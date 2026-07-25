@@ -389,6 +389,8 @@ ECF_TEST_CASE(test_v1_v2_corpus_valid_differential) {
                             r2.accepted,
                             " flat='",
                             r2.flat,
+                            "' error='",
+                            r2.error,
                             "'"});
             }
         }
