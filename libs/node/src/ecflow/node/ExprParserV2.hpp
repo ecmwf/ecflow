@@ -14,11 +14,12 @@ namespace ecf::expression::v2 {
 /// @brief Parses a trigger/complete expression and builds an abstract syntax tree (AST).
 ///
 /// @details This is the handcrafted implementation that replaces the Boost.Spirit Classic grammar
-/// used by ecf::expression::v1::ExprParser. The implementation is a recursive-descent parser with
-/// a hand-written lexer, producing an identical Ast* tree to V1 for every accepted expression.
+/// used by ecf::expression::v1::ExprParser. It is a recursive-descent parser written production by
+/// production from the grammar of docs/ug/user_manual/expression_spec.rst, and builds the same Ast*
+/// classes as V1. Where V1 departs from the specification, V2 follows the specification.
 ///
-/// The ExprDuplicate cache is consulted first so identical expressions incur the parse cost only
-/// once per process lifetime.
+/// The ExprDuplicate cache is consulted first, so that identical expressions incur the parse cost only
+/// once per process lifetime; a clone of each accepted tree is stored under the expression text.
 ///
 /// @invariant After a successful doParse(), getAst() returns a non-null pointer and the returned
 ///            ast() unique_ptr is non-null until moved.
@@ -42,8 +43,11 @@ public:
     ///
     /// @brief Parses the bound expression and builds the AST.
     ///
-    /// @param[out] errorMsg Diagnostic message populated when parsing fails; empty on success.
+    /// @param[out] errorMsg Diagnostic message populated when parsing fails, with the position and what was
+    ///                      expected there; left unchanged on success.
     /// @return true when the expression is accepted and the AST is valid; false otherwise.
+    /// @note A malformed expression, including an integer beyond the range of int or an invalid date/time
+    ///       instant, never throws: it is reported through @p errorMsg.
     ///
     bool doParse(std::string& errorMsg);
 
