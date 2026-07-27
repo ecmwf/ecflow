@@ -1,12 +1,5 @@
-/*
- * Copyright 2009- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation
- * nor does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @brief Differential harness for the trigger/complete expression parser migration.
@@ -38,15 +31,15 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/node/ExprAst.hpp"
 #include "ecflow/node/ExprDuplicate.hpp"
-#include "ecflow/node/ExprParser.hpp"
+#include "ecflow/node/ExprParserV1.hpp"
 #include "ecflow/node/ExprParserV2.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
 using json = nlohmann::ordered_json;
 
-// ============================================================================
+//
 // Types
-// ============================================================================
+//
 
 ///
 /// @brief Captures the complete result of parsing one expression string.
@@ -59,9 +52,9 @@ struct ParseResult
     std::string error;     ///< diagnostic message set when @c accepted is false.
 };
 
-// ============================================================================
+//
 // Helpers
-// ============================================================================
+//
 
 ///
 /// @brief Parses @p expr with the V1 ExprParser and returns a full ParseResult.
@@ -78,7 +71,7 @@ static ParseResult parse_v1(const std::string& expr) {
     ExprDuplicate reclaim;
 
     ParseResult result;
-    ExprParser parser(expr);
+    ecf::expression::v1::ExprParser parser(expr);
     result.accepted = parser.doParse(result.error);
     if (result.accepted) {
         AstTop* ast = parser.getAst();
@@ -147,9 +140,19 @@ static json load_corpus() {
     return j;
 }
 
-// ============================================================================
+///
+/// @brief Tells whether an invalid corpus entry is marked as accepted by V1.
+///
+/// @param[in] entry An entry of "invalid_expressions".
+/// @return True when the entry carries "v1": "accepted": invalid by the specification, accepted by V1.
+///
+static bool accepted_by_v1(const json& entry) {
+    return entry.contains("v1") && entry.at("v1").get<std::string>() == "accepted";
+}
+
+//
 // Canonical expression list
-// ============================================================================
+//
 // These are taken from TestExprParser.cpp (test_expression_parser_basic) and
 // exercise every operand type and operator form independently of the corpus.
 
@@ -204,11 +207,13 @@ static const std::vector<std::string> k_canonical_expressions = {
     ":YYYYMMDDThhmmss >= 19700101T000000 + 3",
 };
 
-// ============================================================================
-// Test suites
-// ============================================================================
+BOOST_AUTO_TEST_SUITE(U_ExpressionsParser)
 
-BOOST_AUTO_TEST_SUITE(U_ExprParserV1V2)
+//
+// V1 consistency tests
+//
+
+BOOST_AUTO_TEST_SUITE(T_V1Consistency)
 
 ///
 /// @brief Phase 0 consistency check: the canonical expression list parses reproducibly with V1.
@@ -290,7 +295,9 @@ BOOST_AUTO_TEST_CASE(test_v1_corpus_valid_consistency) {
 /// @brief Phase 0 consistency check: all invalid corpus expressions are rejected by V1.
 ///
 /// Verifies that the rejection corpus is loaded and that V1 correctly rejects every entry,
-/// confirming the harness correctly captures parse failures.
+/// confirming the harness correctly captures parse failures. An entry marked "v1": "accepted" is
+/// invalid by the specification but accepted by V1: the check asserts that V1 accepts it, so that the
+/// deliberate difference is shown to exist.
 ///
 BOOST_AUTO_TEST_CASE(test_v1_corpus_invalid_rejection) {
     ECF_NAME_THIS_TEST();
@@ -304,7 +311,13 @@ BOOST_AUTO_TEST_CASE(test_v1_corpus_invalid_rejection) {
         const std::string expr = entry.at("expression").get<std::string>();
 
         const ParseResult r = parse_v1(expr);
-        if (r.accepted) {
+        if (accepted_by_v1(entry)) {
+            if (!r.accepted) {
+                BOOST_ERROR("V1 rejected an invalid corpus expression marked as accepted by V1: '" << expr << "'");
+                ++unexpected_accepts;
+            }
+        }
+        else if (r.accepted) {
             BOOST_ERROR("V1 accepted an invalid corpus expression: '" << expr << "'  rendered: " << r.flat);
             ++unexpected_accepts;
         }
@@ -317,9 +330,13 @@ BOOST_AUTO_TEST_CASE(test_v1_corpus_invalid_rejection) {
                           unexpected_accepts << " invalid corpus expression(s) were incorrectly accepted by V1");
 }
 
-// ============================================================================
+BOOST_AUTO_TEST_SUITE_END()
+
+//
 // V1 vs V2 differential tests
-// ============================================================================
+//
+
+BOOST_AUTO_TEST_SUITE(T_V1V2Differential)
 
 ///
 /// @brief Differential test: V1 and V2 must produce identical results for all canonical expressions.
@@ -396,6 +413,8 @@ BOOST_AUTO_TEST_CASE(test_v1_v2_corpus_valid_differential) {
 ///
 /// @brief Differential test: V1 and V2 must agree on rejecting all invalid corpus expressions.
 ///
+/// An entry marked "v1": "accepted" is a deliberate difference: V1 accepts it and V2 rejects it.
+///
 BOOST_AUTO_TEST_CASE(test_v1_v2_corpus_invalid_differential) {
     ECF_NAME_THIS_TEST();
 
@@ -409,6 +428,16 @@ BOOST_AUTO_TEST_CASE(test_v1_v2_corpus_invalid_differential) {
 
         const ParseResult r1 = parse_v1(expr);
         const ParseResult r2 = parse_v2(expr);
+
+        if (accepted_by_v1(entry)) {
+            if (!r1.accepted || r2.accepted) {
+                ++failures;
+                BOOST_ERROR("Expected V1 to accept and V2 to reject (invalid corpus): '"
+                            << expr << "'  V1 accepted=" << r1.accepted << " V2 accepted=" << r2.accepted);
+            }
+            ++checked;
+            continue;
+        }
 
         // Both must reject.  A V2 acceptance when V1 rejects is a regression.
         if (r2.accepted && !r1.accepted) {
@@ -429,5 +458,7 @@ BOOST_AUTO_TEST_CASE(test_v1_v2_corpus_invalid_differential) {
                                                          << " mismatch(es)");
     BOOST_REQUIRE_MESSAGE(failures == 0, failures << " invalid corpus expression(s) show V1/V2 accept/reject mismatch");
 }
+
+BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE_END()
