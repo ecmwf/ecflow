@@ -1,12 +1,5 @@
-/*
- * Copyright 2009- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation
- * nor does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @brief Benchmarks V1 and V2 expression parsers using checkpoint-derived JSON datasets.
@@ -66,6 +59,21 @@ struct Timing
     double seconds;
     std::size_t parsed;
 };
+
+///
+/// @brief Returns the source checkpoint filename represented by an extracted JSON dataset.
+///
+/// @param[in] dataset JSON dataset path emitted by extract_checkpoint_expression_sets.py.
+/// @return Filename with the extraction-only `.expressions.json` suffix removed.
+///
+std::string checkpoint_display_name(const fs::path& dataset) {
+    constexpr std::string_view suffix = ".expressions.json";
+    std::string name                  = dataset.filename().string();
+    if (name.size() >= suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0) {
+        name.erase(name.size() - suffix.size());
+    }
+    return name;
+}
 
 ///
 /// @brief Clears the process-global duplicate expression cache.
@@ -242,10 +250,10 @@ void print_row(const fs::path& dataset,
                const Timing& v1,
                const Timing& v2) {
     const double ratio = v1.seconds == 0.0 ? 0.0 : v2.seconds / v1.seconds;
-    std::cout << "| " << dataset.filename().string() << " | " << mode << " | " << extracted << " | " << parsed << " | "
-              << rejected << " | " << unique << " | " << std::fixed << std::setprecision(6) << v1.seconds << " | "
-              << v2.seconds << " | " << std::setprecision(0) << throughput(v1) << " | " << throughput(v2) << " | "
-              << std::setprecision(3) << ratio << " |\n";
+    std::cout << "| " << checkpoint_display_name(dataset) << " | " << mode << " | " << extracted << " | " << parsed
+              << " | " << rejected << " | " << unique << " | " << std::fixed << std::setprecision(6) << v1.seconds
+              << " | " << v2.seconds << " | " << std::setprecision(0) << throughput(v1) << " | " << throughput(v2)
+              << " | " << std::setprecision(3) << ratio << " |\n";
 }
 
 } // namespace
@@ -284,6 +292,9 @@ int main(int argc, char* argv[]) {
             continue;
         }
         const std::vector<std::string> raw_unique = unique_expressions(full);
+        if (raw_unique.size() < 10) {
+            continue;
+        }
         std::vector<std::string> accepted_unique;
         std::size_t rejected_unique = 0;
         // Equivalence is independent of duplicate ordering, so preflight each distinct raw
@@ -344,5 +355,6 @@ int main(int argc, char* argv[]) {
                   unique_v1,
                   unique_v2);
     }
+
     return 0;
 }
