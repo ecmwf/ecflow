@@ -194,7 +194,8 @@ BOOST_AUTO_TEST_CASE(test_map_every_setting_of_the_server) {
                                             R"(,
                 "job_generation": false,
                 "log": {"commands": {"enabled": true}},
-                "persona": {"enabled": true, "default": "ecflow-default"}
+                "persona": {"enabled": true, "default": "ecflow-default"},
+                "permissions": [{"user": "admin", "permissions": "rwxlops"}]
             }
         }
     })",

@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+#include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -649,6 +650,18 @@ ecf::cfg::Configuration ServerEnvironment::read_configuration(const ServerOption
                 reason.erase(0, std::char_traits<char>::length(where));
             }
             throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/persona/default: " + reason);
+        }
+    }
+
+    // The server Permissions attribute is checked as the value it stands for
+    permissions_.reset();
+    if (const auto found = ecf_cfg.entries.find(ecf::cfg::Key::for_option("ecflow.server.permissions"));
+        found != ecf_cfg.entries.end()) {
+        try {
+            permissions_ = ecf::Permissions::parse_json(std::get<ecf::cfg::Json>(found->second).text);
+        }
+        catch (const std::runtime_error& e) {
+            throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/permissions: " + e.what());
         }
     }
 

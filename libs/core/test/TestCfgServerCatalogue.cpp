@@ -152,6 +152,10 @@ std::vector<Expected> expected_settings() {
          Type::Text,
          std::nullopt,
          Names{std::nullopt, "/ecflow/server/persona/default", std::nullopt, std::nullopt}},
+        {"ecflow.server.permissions",
+         Type::Json,
+         std::nullopt,
+         Names{std::nullopt, "/ecflow/server/permissions", std::nullopt, std::nullopt}},
     };
 }
 

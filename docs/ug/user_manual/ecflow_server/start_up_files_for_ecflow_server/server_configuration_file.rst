@@ -57,7 +57,9 @@ The file is a JSON document, holding an object with the following members:
   - ``variables``: an object holding the server variables, each under its name, e.g. ``ECF_HOME``;
   - ``http``, ``ipv6``, ``ssl``, ``job_generation``: the options of the server, as booleans;
   - ``log``: the extra information written to the :ref:`log file <ecflow_log_file>`, available only in this file;
-  - ``persona``: whether the server enables Personas, and its default Persona, available only in this file.
+  - ``persona``: whether the server enables Personas, and its default Persona, available only in this file;
+  - ``permissions``: the server :ref:`Permissions attribute <permissions_attribute_server>`, available only in this
+    file.
 
 For example:
 
@@ -147,6 +149,10 @@ the server name it.
       }
     }
 
+The ``permissions`` member holds the server Permissions attribute, in its JSON form, a list of entries such as
+``{"user": "admin", "permissions": "rwxlops"}``; without it, the server sets no server attribute. See
+:ref:`permissions_attribute_server`.
+
 The settings, their defaults and their accepted values are listed in :ref:`server_configuration`.
 
 Values
@@ -157,6 +163,7 @@ Each value has the native JSON type of its setting:
 - **Integer:** a JSON integer, e.g. ``300``; not a string, nor a number with a fraction or an exponent.
 - **Text:** a JSON string, e.g. ``"server.log"``.
 - **Boolean:** ``true`` or ``false``, e.g. for ``ECF_DEBUG_SERVER`` and the options.
+- **JSON:** a JSON array, for ``permissions``.
 
 The file can also state the host and the port of its server, which must then match its name:
 
