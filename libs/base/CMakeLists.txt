@@ -16,6 +16,7 @@ set(test_srcs
   test/TestConnectionDiagnosisAgainstPeers.cpp
   test/TestDeleteNodeCmd.cpp
   test/TestErrorCode.cpp
+  test/TestMockServerIdentity.cpp
   test/TestForceCmd.cpp
   test/TestFreeDepCmd.cpp
   test/TestHelpCatalog.cpp
