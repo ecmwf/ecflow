@@ -52,6 +52,7 @@ set(test_srcs
   test/TestCfgConfiguration.cpp
   test/TestCfgEnvReader.cpp
   test/TestCfgJsonReader.cpp
+  test/TestCfgJsonValue.cpp
   test/TestCfgMapper.cpp
   test/TestCfgServerCatalogue.cpp
   test/TestChrono.cpp
