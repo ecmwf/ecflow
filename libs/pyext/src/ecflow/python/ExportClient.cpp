@@ -5,6 +5,7 @@
 #include <string_view>
 #include <utility>
 
+#include "ecflow/base/PermissionDenied.hpp"
 #include "ecflow/base/WhyCmd.hpp"
 #include "ecflow/core/ErrorCode.hpp"
 #ifdef ECF_OPENSSL
@@ -27,6 +28,7 @@ PyObject* coded_error_type         = nullptr;
 PyObject* file_handling_error_type = nullptr;
 PyObject* empty_content_error_type = nullptr;
 PyObject* group_error_type         = nullptr;
+PyObject* permission_denied_type   = nullptr;
 
 void initialise_coded_error(py::object self, const std::string& description, int code, const std::string& message) {
     py::reinterpret_borrow<py::object>(PyExc_RuntimeError).attr("__init__")(self, description);
@@ -1082,7 +1084,6 @@ void ClientInvoker_enable_ssl(ClientInvoker* self) {
 } // namespace
 
 void export_Client(py::module& m) {
-
     // Python exceptions retain the C++ hierarchy and expose the raw server value on the exception itself.
     BoundException<ecf::CodedError>(m, "CodedError", PyExc_RuntimeError)
         .doc("Server failure with a raw numeric code. Subclasses RuntimeError; code zero is still a failure. "
@@ -1135,6 +1136,22 @@ void export_Client(py::module& m) {
             return py::make_tuple(py::type::of(self),
                                   py::make_tuple(py::str(self), self.attr("_message").cast<std::string>()));
         });
+    // A request denied by the authorisation of the server; a CodedError, and so a RuntimeError, as every other
+    // refused request
+    BoundException<ecf::PermissionDenied>(m, "PermissionDenied", m.attr("CodedError"))
+        .doc("Request denied by the authorisation of the server; code is PERMISSION_DENIED. "
+             "Construct with (formatted_description, unformatted_server_message='').")
+        .def(
+            "__init__",
+            [](py::object self, const std::string& description, const std::string& message) {
+                initialise_coded_error(self, description, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED), message);
+            },
+            py::arg("description"),
+            py::arg("message") = "")
+        .def("__reduce__", [](py::object self) {
+            return py::make_tuple(py::type::of(self),
+                                  py::make_tuple(py::str(self), self.attr("_message").cast<std::string>()));
+        });
     BoundException<ecf::GroupError>(m, "GroupError", PyExc_RuntimeError)
         .doc("Group failure with ordered child (raw code, unformatted message) entries; no group-level code. "
              "Construct with (formatted_description, ordered_failed_children).")
@@ -1154,18 +1171,25 @@ void export_Client(py::module& m) {
                                   py::make_tuple(py::str(self), self.attr("_entries").cast<py::object>()));
         });
 
-    m.attr("UNCLASSIFIED")     = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
-    m.attr("FILE_UNAVAILABLE") = static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE);
-    m.attr("EMPTY_CONTENT")    = static_cast<int>(ecf::ErrorCode::EMPTY_CONTENT);
-    coded_error_type           = m.attr("CodedError").ptr();
-    file_handling_error_type   = m.attr("FileHandlingError").ptr();
-    empty_content_error_type   = m.attr("EmptyContentError").ptr();
-    group_error_type           = m.attr("GroupError").ptr();
+    m.attr("UNCLASSIFIED")      = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
+    m.attr("FILE_UNAVAILABLE")  = static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE);
+    m.attr("EMPTY_CONTENT")     = static_cast<int>(ecf::ErrorCode::EMPTY_CONTENT);
+    m.attr("PERMISSION_DENIED") = static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED);
+    coded_error_type            = m.attr("CodedError").ptr();
+    file_handling_error_type    = m.attr("FileHandlingError").ptr();
+    empty_content_error_type    = m.attr("EmptyContentError").ptr();
+    group_error_type            = m.attr("GroupError").ptr();
+    permission_denied_type      = m.attr("PermissionDenied").ptr();
     py::register_exception_translator([](std::exception_ptr error) {
         try {
             if (error) {
                 std::rethrow_exception(error);
             }
+        }
+        catch (const ecf::PermissionDenied& e) {
+            auto denied   = py::reinterpret_borrow<py::object>(permission_denied_type);
+            auto instance = denied(e.what(), e.message());
+            PyErr_SetObject(denied.ptr(), instance.ptr());
         }
         catch (const ecf::EmptyContentError& e) {
             auto empty    = py::reinterpret_borrow<py::object>(empty_content_error_type);

@@ -1111,6 +1111,15 @@ EMPTY_CONTENT
 
    A manual file was found but had no usable content.
 
+PERMISSION_DENIED
+-----------------
+
+.. _rust_permission_denied:
+
+.. describe:: pub const PERMISSION_DENIED: i32 = 3
+
+   The request was denied by the authorisation of the server.
+
 GroupErrorEntry
 ---------------
 
@@ -1204,6 +1213,13 @@ Failure
 .. describe:: RejectedRequest
 
    The peer answered, refusing the request.
+
+.. _rust_failure_permissiondenied:
+
+.. describe:: PermissionDenied
+
+   The server answered, denying the request to the requester: its
+   authorisation does not allow it.
 
 .. _rust_failure_other:
 

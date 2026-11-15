@@ -121,6 +121,10 @@ STC_Cmd_ptr PreAllocatedReply::error_cmd(const std::string& error_msg, int code)
     return error_cmd_;
 }
 
+STC_Cmd_ptr PreAllocatedReply::denied_cmd(const std::string& error_msg) {
+    return error_cmd(error_msg, ecf::ErrorCode::PERMISSION_DENIED);
+}
+
 STC_Cmd_ptr PreAllocatedReply::client_handle_cmd(int handle) {
     auto* cmd = dynamic_cast<SClientHandleCmd*>(client_handle_cmd_.get());
     cmd->init(handle);

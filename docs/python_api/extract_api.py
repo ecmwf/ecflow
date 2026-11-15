@@ -155,7 +155,7 @@ def generate():
             continue
         cls = getattr(ecflow, name)
         if not isinstance(cls, type):
-            if name in {"UNCLASSIFIED", "FILE_UNAVAILABLE", "EMPTY_CONTENT"} and isinstance(cls, int):
+            if name in {"UNCLASSIFIED", "FILE_UNAVAILABLE", "EMPTY_CONTENT", "PERMISSION_DENIED"} and isinstance(cls, int):
                 continue
             raise SystemExit(f"extract_api.py: unexpected non-class module member: {name}")
         lines = class_lines(name, cls)

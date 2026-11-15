@@ -26,5 +26,6 @@ pub use client::{
 };
 pub use ecflow_sys::Zombie;
 pub use error::{
-    EMPTY_CONTENT, Error, FILE_UNAVAILABLE, Failure, GroupErrorEntry, Result, UNCLASSIFIED,
+    EMPTY_CONTENT, Error, FILE_UNAVAILABLE, Failure, GroupErrorEntry, PERMISSION_DENIED, Result,
+    UNCLASSIFIED,
 };

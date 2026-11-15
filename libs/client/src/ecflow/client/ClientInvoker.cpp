@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "ecflow/base/Client.hpp"
+#include "ecflow/base/PermissionDenied.hpp"
 #include "ecflow/base/ServerProtocolProbe.hpp"
 #include "ecflow/base/cts/task/AbortCmd.hpp"
 #include "ecflow/base/cts/task/CompleteCmd.hpp"
@@ -117,6 +118,7 @@ namespace {
 ///
 /// @param[in] reply Reply containing a formatted diagnostic and optional server classification.
 /// @throws ecf::GroupError for grouped child failures.
+/// @throws ecf::PermissionDenied for a request denied by the authorisation of the server.
 /// @throws ecf::FileHandlingError for recognised file failures.
 /// @throws ecf::CodedError for unclassified or unknown server codes.
 /// @throws std::runtime_error for failures without a server error code.
@@ -126,6 +128,9 @@ namespace {
         throw ecf::GroupError(reply.error_msg(), reply.group_errors());
     }
     if (reply.has_error_code()) {
+        if (reply.error_code() == static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED)) {
+            throw ecf::PermissionDenied(reply.error_msg(), reply.raw_error_message());
+        }
         if (reply.error_code() == static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE)) {
             throw ecf::FileHandlingError(
                 reply.error_msg(), ecf::ErrorCode::FILE_UNAVAILABLE, reply.raw_error_message());
@@ -430,6 +435,11 @@ int ClientInvoker::invoke(const CommandLine& cl) const {
         explain_older_server(cts_cmd);
     }
 
+    // A denial is a failure of its own kind
+    if (res == 1 && server_reply_.permission_denied()) {
+        diagnosis_.failure = ecf::ConnectionFailure::PermissionDenied;
+    }
+
     // Every request converges here, including the paths that give up before a reply is handled.
     // Mirroring the diagnosis onto the reply keeps the two views identical, so that a caller
     // handed only the reply -- the ecFlow UI, for one -- sees the same failure as the invoker.
@@ -466,6 +476,11 @@ int ClientInvoker::invoke(const Cmd_ptr& cts_cmd) const {
     int res = do_invoke_cmd(cts_cmd);
     if (res == 1) {
         explain_older_server(cts_cmd);
+    }
+
+    // A denial is a failure of its own kind
+    if (res == 1 && server_reply_.permission_denied()) {
+        diagnosis_.failure = ecf::ConnectionFailure::PermissionDenied;
     }
 
     // Every request converges here, including the paths that give up before a reply is handled.

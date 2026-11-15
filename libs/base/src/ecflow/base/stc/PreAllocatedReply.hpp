@@ -111,6 +111,14 @@ public:
     /// @throws std::bad_alloc if storing the diagnostic fails.
     ///
     static STC_Cmd_ptr error_cmd(const std::string& error_msg, int code);
+
+    ///
+    /// @brief Returns the reply denying a request, an error reply with the code PERMISSION_DENIED.
+    ///
+    /// @param[in] error_msg The message, which names no node, entry or command argument
+    /// @return The reply, shared with other requests: it is valid until the next error reply is built.
+    ///
+    static STC_Cmd_ptr denied_cmd(const std::string& error_msg);
     static STC_Cmd_ptr client_handle_cmd(int handle);
 
     ///
