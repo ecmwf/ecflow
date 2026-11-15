@@ -50,8 +50,7 @@ public:
     ///
     /// @brief Replaces a reusable reply's diagnostic and numeric classification.
     ///
-    /// The diagnostic is written to the server log, except for a denial (PERMISSION_DENIED), which the server records
-    /// itself, at a bounded rate.
+    /// The diagnostic is written to the server log, for errors and denials (PERMISSION_DENIED) alike.
     ///
     /// @param[in] errorMsg Server diagnostic to transmit; must be non-empty.
     /// @param[in] code Raw numeric classification; zero resets an earlier code.

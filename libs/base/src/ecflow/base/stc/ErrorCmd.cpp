@@ -39,10 +39,7 @@ void ErrorCmd::init(const std::string& errorMsg, int code) {
     if (pos != std::string::npos) {
         error_msg_.erase(error_msg_.begin() + pos);
     }
-    // A denial is not logged as an error: the server records denials itself, at a bounded rate
-    if (code_ != static_cast<int>(ErrorCode::PERMISSION_DENIED)) {
-        ecf::log(Log::ERR, error_msg_); // will automatically add end of line
-    }
+    ecf::log(Log::ERR, error_msg_); // will automatically add end of line; denials included
 }
 
 std::string ErrorCmd::print() const {
