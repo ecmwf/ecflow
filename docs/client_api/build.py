@@ -60,6 +60,7 @@ PROTOCOL_ANCHORS = {
     "log": "LogCmd",
     "msg": "LogMessageCmd",
     "order": "OrderNodeCmd",
+    "permissions": "PermissionsCmd",
     "persona": "PersonaCmd",
     "plug": "PlugCmd",
     "query": "QueryCmd",

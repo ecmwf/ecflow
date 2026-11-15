@@ -175,6 +175,10 @@ Commands
       - :term:`user command`
       - Re-orders the nodes held by the server
 
+    * - :ref:`permissions_cli`
+      - :term:`user command`
+      - Read or change the Permissions attribute of a node, or of the server
+
     * - :ref:`persona_cli`
       - :term:`user command`
       - Create, read, update or remove the Persona of a node
@@ -372,6 +376,7 @@ Commands
     msg <api/msg.rst>
     news <api/news.rst>
     order <api/order.rst>
+    permissions <api/permissions.rst>
     persona <api/persona.rst>
     ping <api/ping.rst>
     plug <api/plug.rst>
