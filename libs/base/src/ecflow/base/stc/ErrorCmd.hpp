@@ -84,6 +84,13 @@ public:
     std::string print() const override;
 
     ///
+    /// @copydoc ServerToClientCmd::filtering
+    ///
+    /// Not filtered: messages only; a denial names the request of its own requester.
+    ///
+    [[nodiscard]] ecf::ReplyFiltering filtering() const override { return ecf::ReplyFiltering::None; }
+
+    ///
     /// @brief Checks whether another reply is an ErrorCmd with the same numeric classification.
     ///
     /// @param[in] rhs Reply to compare; a null or different reply type does not match.
