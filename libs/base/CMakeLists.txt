@@ -42,6 +42,7 @@ set(test_srcs
   test/TestSSyncCmdPersona.cpp
   test/TestSSyncCmd_CH1.cpp
   test/TestStatsCmd.cpp
+  test/TestUserNameAuthentication.cpp
 )
 
 ecflow_add_test(
