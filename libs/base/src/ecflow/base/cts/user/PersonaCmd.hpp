@@ -159,10 +159,10 @@ public:
     ///
     /// @brief Authorises the request by the read or write access rules to its path, as decides isWrite().
     ///
-    /// @param[in] server The server receiving the request.
+    /// @param[in] context The context of the request being handled.
     /// @return The outcome of the authorisation, with its reason.
     ///
-    [[nodiscard]] ecf::authorisation_t authorise(AbstractServer& server) const override;
+    [[nodiscard]] ecf::authorisation_t authorise(const ecf::RequestContext& context) const override;
 
     ///
     /// @brief Returns the name of the option, persona.

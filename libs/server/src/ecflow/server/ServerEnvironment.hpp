@@ -127,6 +127,13 @@ public:
     ///
     const std::optional<std::string>& default_persona() const { return default_persona_; }
 
+    ///
+    /// @brief Returns whether the configuration ignores the white list file (/ecflow/server/whitelist/ignore).
+    ///
+    /// @return True when the white list file is neither loaded nor reloaded.
+    ///
+    bool ignores_whitelist() const { return ignore_whitelist_; }
+
     /// Whenever we save the checkpt, we time how long this takes.
     /// For very large definition the time can be significant and start to interfere with
     /// the scheduling. (i.e since write to disk is blocking).
@@ -390,6 +397,7 @@ private:
     bool log_commands_{false};
     bool personas_enabled_{false};
     std::optional<std::string> default_persona_;
+    bool ignore_whitelist_{false};
     ecf::Protocol protocol_;
     bool debug_;
     bool help_option_;

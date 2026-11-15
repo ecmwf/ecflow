@@ -292,6 +292,7 @@ the whitelist, the server also summarises the :ref:`Permissions attributes <perm
 .. code-block:: text
 
   MSG:[12:00:00 18.10.2026] Permissions:
+  MSG:[12:00:00 18.10.2026]   Mode = permissions
   MSG:[12:00:00 18.10.2026]   Source = checkpoint
   MSG:[12:00:00 18.10.2026]   Users = 3
   MSG:[12:00:00 18.10.2026]   Sticky users = admin, ops
@@ -299,6 +300,8 @@ the whitelist, the server also summarises the :ref:`Permissions attributes <perm
 
 The block lists:
 
+- ``Mode``: the :ref:`authorisation mode <permissions_attribute_modes>` in force, as in the ``Authorisation`` block:
+  ``permissions`` (a server attribute applies, and the whitelist is not used), ``whitelist`` or ``unrestricted``;
 - ``Source``: where the server attribute in force comes from: ``configuration file``, ``checkpoint`` (which
   overrides the configuration file), or ``none``;
 - ``Users``: the number of users listed by the server attribute;
@@ -317,7 +320,9 @@ The authorisation block lists:
 
 - ``Mode``: the permissions applied:
 
-  - ``whitelist``:   those of the whitelist file;
+  - ``permissions``: those of the :ref:`Permissions attributes <permissions_attribute>`, as a server attribute is
+    configured; the whitelist is not used;
+  - ``whitelist``: those of the whitelist file;
   - ``unrestricted``: none; without a whitelist file, all users have read/write access.
 
 - ``ECF_LISTS``: the whitelist file, by absolute path, ``loaded`` or ``absent``.

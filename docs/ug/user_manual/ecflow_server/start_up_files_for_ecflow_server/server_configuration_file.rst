@@ -59,7 +59,8 @@ The file is a JSON document, holding an object with the following members:
   - ``log``: the extra information written to the :ref:`log file <ecflow_log_file>`, available only in this file;
   - ``persona``: whether the server enables Personas, and its default Persona, available only in this file;
   - ``permissions``: the server :ref:`Permissions attribute <permissions_attribute_server>`, available only in this
-    file.
+    file;
+  - ``whitelist``: whether the :ref:`whitelist file <ecflow_white_list_file>` is ignored, available only in this file.
 
 For example:
 

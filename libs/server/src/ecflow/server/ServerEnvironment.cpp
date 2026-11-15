@@ -235,8 +235,8 @@ bool ServerEnvironment::valid(std::string& errorMsg) const {
     log_authentication();
 
     // *WHEN* the server starts, it is possible that the white list file is empty or simply does not exist, since any
-    // user is free to access the server.
-    if (ecf_white_list_file_.empty() || !fs::exists(ecf_white_list_file_)) {
+    // user is free to access the server. The configuration may also ignore it.
+    if (ignore_whitelist_ || ecf_white_list_file_.empty() || !fs::exists(ecf_white_list_file_)) {
         log_authorisation();
         return true;
     }
@@ -304,6 +304,10 @@ bool ServerEnvironment::reloadWhiteListFile(std::string& errorMsg) {
         std::cout << "ServerEnvironment::reloadWhiteListFile:(" << ecf_white_list_file_ << ") CWD("
                   << fs::current_path().string() << ")\n";
     }
+    if (ignore_whitelist_) {
+        errorMsg += "The ECF_LISTS file is ignored by the configuration (/ecflow/server/whitelist/ignore)";
+        return false;
+    }
     if (ecf_white_list_file_.empty()) {
         errorMsg += "The ECF_LISTS file ";
         errorMsg += ecf_white_list_file_;
@@ -364,17 +368,21 @@ std::vector<std::string> ServerEnvironment::authentication_lines() const {
 }
 
 std::vector<std::string> ServerEnvironment::authorisation_lines() const {
-    // The whitelist, once loaded, restricts access; without it, access is unrestricted
+    // A server attribute, which only the configuration file can set, puts the server in Permissions mode, whatever the
+    // whitelist; otherwise the whitelist, once loaded, restricts access, and without it access is unrestricted
     const bool whitelist = !white_list_file_.path().empty();
+    std::string mode     = whitelist ? "whitelist" : "unrestricted";
+    if (permissions()) {
+        mode = "permissions";
+    }
 
-    std::vector<std::string> lines{"Authorisation:",
-                                   std::string("  Mode = ") + (whitelist ? "whitelist" : "unrestricted")};
+    std::vector<std::string> lines{"Authorisation:", "  Mode = " + mode};
     if (ecf_white_list_file_.empty()) {
         lines.emplace_back("  ECF_LISTS = not set");
     }
     else {
         lines.push_back("  ECF_LISTS (" + fs::absolute(ecf_white_list_file_).lexically_normal().string() +
-                        ") = " + (whitelist ? "loaded" : "absent"));
+                        ") = " + (ignore_whitelist_ ? "ignored" : (whitelist ? "loaded" : "absent")));
     }
     if (whitelist) {
         lines.emplace_back("  Users:");
@@ -504,6 +512,7 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     if (const auto value = configuration.get(ecf::cfg::Key::for_option("ecflow.server.persona.default")); value) {
         default_persona_ = std::get<std::string>(*value);
     }
+    ignore_whitelist_        = option("ecflow.server.whitelist.ignore");
     if (option("ecflow.server.http")) {
         protocol_ = ecf::Protocol::Http;
     }
