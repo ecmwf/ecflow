@@ -106,6 +106,7 @@ if (ENABLE_SERVER)
     test/TestPermissionsBenchmarkHelpers.cpp
     test/TestPermissionsAuthorisation.cpp
     test/TestPermissionsDenial.cpp
+    test/TestPermissionsNodeRoles.cpp
     test/TestPermissionsRoles.cpp
     test/TestPermissionsHarness.cpp
     test/TestGroupCmd.cpp
