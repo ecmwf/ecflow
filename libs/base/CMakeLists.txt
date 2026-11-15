@@ -20,6 +20,7 @@ set(test_srcs
   test/TestErrorCode.cpp
   test/TestMockServerIdentity.cpp
   test/TestForceCmd.cpp
+  test/TestFiltering.cpp
   test/TestFreeDepCmd.cpp
   test/TestHelpCatalog.cpp
   test/TestInLimitAndLimit.cpp
