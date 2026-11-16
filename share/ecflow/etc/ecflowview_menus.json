@@ -1092,7 +1092,7 @@
         {
             "menu"           : "Node",
             "name"           : "Edit ...",
-            "visible_for"    : "label or meter or event or limit or trigger or var or genvar or persona",
+            "visible_for"    : "label or meter or event or limit or trigger or var or genvar or persona or permissions",
             "command"        : "edit",
             "multi"          : "false",
             "handler"        : "tree",
