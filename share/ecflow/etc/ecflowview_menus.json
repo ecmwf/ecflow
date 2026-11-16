@@ -601,6 +601,25 @@
 
         {
             "menu"           : "Special",
+            "name"           : "-",
+            "visible_for"    : "node and (not has_permissions)"
+        },
+        {
+            "menu"           : "Special",
+            "name"           : "Add permissions",
+            "visible_for"    : "node and (not has_permissions)",
+            "command"        : "add_permissions",
+            "multi"          : "false",
+            "status_tip"     : "__cmd__"
+        },
+        {
+            "menu"           : "Special",
+            "name"           : "-",
+            "visible_for"    : "node and (not has_permissions)"
+        },
+
+        {
+            "menu"           : "Special",
             "name"           : "Check node state in UI",
             "visible_for"    : "(server or node) and ECFLOWUI_DEVELOP_MODE)",
             "command"        : "check_ui_node_state",
@@ -1086,6 +1105,14 @@
             "command"        : "ecflow_client --persona=remove <parent_name>",
             "question"       : "Confirm removing the Persona of this node: its commands then run as the Persona of its closest ancestor holding one, or as the server account",
             "default_answer" : "No",
+            "multi"          : "false",
+            "status_tip"     : "__cmd__"
+        },
+        {
+            "menu"           : "Node",
+            "name"           : "Delete",
+            "visible_for"    : "permissions",
+            "command"        : "delete_permissions",
             "multi"          : "false",
             "status_tip"     : "__cmd__"
         },
