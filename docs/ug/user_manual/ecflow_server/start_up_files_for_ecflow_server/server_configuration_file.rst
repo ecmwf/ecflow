@@ -60,7 +60,9 @@ The file is a JSON document, holding an object with the following members:
   - ``persona``: whether the server enables Personas, and its default Persona, available only in this file;
   - ``permissions``: the server :ref:`Permissions attribute <permissions_attribute_server>`, available only in this
     file;
-  - ``whitelist``: whether the :ref:`whitelist file <ecflow_white_list_file>` is ignored, available only in this file.
+  - ``whitelist``: whether the :ref:`whitelist file <ecflow_white_list_file>` is ignored, available only in this file;
+  - ``authorisation``: whether the Permissions attributes apply in :ref:`audit-only mode <permissions_attribute_audit>`,
+    available only in this file.
 
 For example:
 

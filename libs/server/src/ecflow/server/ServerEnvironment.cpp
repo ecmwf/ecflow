@@ -373,7 +373,7 @@ std::vector<std::string> ServerEnvironment::authorisation_lines() const {
     const bool whitelist = !white_list_file_.path().empty();
     std::string mode     = whitelist ? "whitelist" : "unrestricted";
     if (permissions()) {
-        mode = "permissions";
+        mode = audit_only_ ? "permissions (audit only)" : "permissions";
     }
 
     std::vector<std::string> lines{"Authorisation:", "  Mode = " + mode};
@@ -513,6 +513,7 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
         default_persona_ = std::get<std::string>(*value);
     }
     ignore_whitelist_        = option("ecflow.server.whitelist.ignore");
+    audit_only_              = option("ecflow.server.authorisation.audit_only");
     if (option("ecflow.server.http")) {
         protocol_ = ecf::Protocol::Http;
     }

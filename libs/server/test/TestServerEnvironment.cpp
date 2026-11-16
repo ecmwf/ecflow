@@ -3523,21 +3523,29 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_permissions_mode_logged) {
     const std::string variables   = R"("ECF_LISTS": ")" + lists.string() + R"(")";
     const std::string permissions = R"("permissions": [{"user": "alice", "permissions": "rwxlops"}])";
 
-    auto directory = ecf::test::scaffold::MakeDirectory{}.create();
-    IsolatedServerStartup isolation;
-    std::list<WithTestEnvironmentVariable> overrides;
-    prepare_configuration_file(
-        directory.path(),
-        WithConfigurationFile{std::nullopt, "3141", configuration_document(variables, permissions)},
-        overrides);
+    for (const bool audit_only : {false, true}) {
+        BOOST_TEST_CONTEXT("audit only: " << audit_only) {
+            auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+            IsolatedServerStartup isolation;
+            std::list<WithTestEnvironmentVariable> overrides;
+            prepare_configuration_file(
+                directory.path(),
+                WithConfigurationFile{
+                    std::nullopt,
+                    "3141",
+                    configuration_document(
+                        variables, permissions + (audit_only ? R"(, "authorisation": {"audit_only": true})" : ""))},
+                overrides);
 
-    ServerEnvironment serverEnv(std::vector<std::string>{"ServerEnvironment"});
-    std::string error;
-    BOOST_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+            ServerEnvironment serverEnv(std::vector<std::string>{"ServerEnvironment"});
+            std::string error;
+            BOOST_REQUIRE_MESSAGE(serverEnv.valid(error), error);
 
-    const auto block = last_block("Authorisation:");
-    BOOST_REQUIRE_GE(block.size(), 1U);
-    BOOST_CHECK_EQUAL(block[0], "Mode = permissions");
+            const auto block = last_block("Authorisation:");
+            BOOST_REQUIRE_GE(block.size(), 1U);
+            BOOST_CHECK_EQUAL(block[0], audit_only ? "Mode = permissions (audit only)" : "Mode = permissions");
+        }
+    }
 }
 
 ///

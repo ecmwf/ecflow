@@ -301,7 +301,8 @@ the whitelist, the server also summarises the :ref:`Permissions attributes <perm
 The block lists:
 
 - ``Mode``: the :ref:`authorisation mode <permissions_attribute_modes>` in force, as in the ``Authorisation`` block:
-  ``permissions`` (a server attribute applies, and the whitelist is not used), ``whitelist`` or ``unrestricted``;
+  ``permissions`` (a server attribute applies, and the whitelist is not used), ``permissions (audit only)`` (the same,
+  in :ref:`audit-only mode <permissions_attribute_audit>`), ``whitelist`` or ``unrestricted``;
 - ``Source``: where the server attribute in force comes from: ``configuration file``, ``checkpoint`` (which
   overrides the configuration file), or ``none``;
 - ``Users``: the number of users listed by the server attribute;
@@ -322,6 +323,8 @@ The authorisation block lists:
 
   - ``permissions``: those of the :ref:`Permissions attributes <permissions_attribute>`, as a server attribute is
     configured; the whitelist is not used;
+  - ``permissions (audit only)``: the same, in :ref:`audit-only mode <permissions_attribute_audit>`: a request the
+    attributes deny is logged and executed;
   - ``whitelist``: those of the whitelist file;
   - ``unrestricted``: none; without a whitelist file, all users have read/write access.
 
