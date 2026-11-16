@@ -484,6 +484,9 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     auto option = [&configuration](const char* path) {
         return std::get<bool>(*configuration.get(ecf::cfg::Key::for_option(path)));
     };
+    auto limit = [&configuration](const char* path) {
+        return static_cast<std::size_t>(std::get<std::int64_t>(*configuration.get(ecf::cfg::Key::for_option(path))));
+    };
     auto text    = [&value](const char* name) { return std::get<std::string>(value(name)); };
     auto integer = [&value](const char* name) { return static_cast<int>(std::get<std::int64_t>(value(name))); };
 
@@ -512,8 +515,11 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     if (const auto value = configuration.get(ecf::cfg::Key::for_option("ecflow.server.persona.default")); value) {
         default_persona_ = std::get<std::string>(*value);
     }
-    ignore_whitelist_        = option("ecflow.server.whitelist.ignore");
-    audit_only_              = option("ecflow.server.authorisation.audit_only");
+    ignore_whitelist_           = option("ecflow.server.whitelist.ignore");
+    audit_only_                 = option("ecflow.server.authorisation.audit_only");
+    limits_.request_size        = limit("ecflow.server.limits.request_size");
+    limits_.permissions_entries = limit("ecflow.server.limits.permissions_entries");
+    limits_.handles_per_user    = limit("ecflow.server.limits.handles_per_user");
     if (option("ecflow.server.http")) {
         protocol_ = ecf::Protocol::Http;
     }

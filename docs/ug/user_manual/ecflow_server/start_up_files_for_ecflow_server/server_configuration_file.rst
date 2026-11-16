@@ -62,7 +62,9 @@ The file is a JSON document, holding an object with the following members:
     file;
   - ``whitelist``: whether the :ref:`whitelist file <ecflow_white_list_file>` is ignored, available only in this file;
   - ``authorisation``: whether the Permissions attributes apply in :ref:`audit-only mode <permissions_attribute_audit>`,
-    available only in this file.
+    available only in this file;
+  - ``limits``: the limits on the size of requests, the entries of Permissions attributes and the client handles of
+    each user, available only in this file.
 
 For example:
 
