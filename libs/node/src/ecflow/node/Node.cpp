@@ -3058,6 +3058,7 @@ void Node::serialize(Archive& ar, std::uint32_t const version) {
     CEREAL_OPTIONAL_NVP(ar, auto_cancel_, [this]() { return auto_cancel_.get(); });   // conditionally save
     CEREAL_OPTIONAL_NVP(ar, auto_archive_, [this]() { return auto_archive_.get(); }); // conditionally save
     CEREAL_OPTIONAL_NVP(ar, auto_restore_, [this]() { return auto_restore_.get(); }); // conditionally save
+    CEREAL_OPTIONAL_NVP(ar, persona_, [this]() { return persona_.get(); });           // conditionally save
 
     if (Archive::is_loading::value) {
         if (auto_restore_) {

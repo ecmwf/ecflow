@@ -11,9 +11,12 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/PrintStyle.hpp"
+#include "ecflow/core/Serialization.hpp"
 #include "ecflow/node/Defs.hpp"
+#include "ecflow/node/ServerState.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
+#include "ecflow/test/scaffold/CerealReference.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -162,6 +165,43 @@ BOOST_AUTO_TEST_CASE(test_checkpoint_without_persona_is_unchanged) {
         std::stringstream expected;
         expected << in.rdbuf();
         BOOST_CHECK_MESSAGE(text == expected.str(), fixture << " checkpoint differs from " << path << ":\n" << text);
+    }
+}
+
+///
+/// The cereal output of definitions without any Persona is the same as that of the base commit, and that output is
+/// restored into the same definitions (R-CMP-1030). The server variables, which depend on the host and the version,
+/// are replaced by fixed ones before serialising. Both sides are compared in their canonical form, which leaves out
+/// what depends on the build (the name of the root member, the layout) and pins the times of the calendars, which
+/// depend on the time of the parsing (see ecf::test::scaffold::canonical_cereal). The reference files hold the
+/// serialisation of the parent of the commit adding the Persona to it; they are not to be regenerated.
+///
+BOOST_AUTO_TEST_CASE(test_cereal_without_persona_is_unchanged) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string fixture : fixtures) {
+        Defs defs;
+        DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
+        std::string error, warning;
+        BOOST_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+        defs.server_state().set_server_variables({Variable("ECF_HOME", "/ecf_home"), Variable("ECF_PORT", "3141")});
+
+        std::string json;
+        ecf::save_as_string(json, defs);
+        std::string path = reference_path(fixture, PrintStyle::NOTHING);
+        path.replace(path.size() - std::string(".NOTHING.txt").size(), std::string::npos, ".cereal.json");
+        std::ifstream in(path);
+        BOOST_REQUIRE_MESSAGE(in, "Missing reference " << path);
+        std::stringstream expected;
+        expected << in.rdbuf();
+        BOOST_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
+                                ecf::test::scaffold::canonical_cereal(expected.str()),
+                            fixture << " in cereal differs from " << path << ":\n"
+                                    << json);
+
+        Defs restored;
+        ecf::restore_from_string(expected.str(), restored);
+        BOOST_CHECK_MESSAGE(restored == defs, fixture << ": the reference does not restore into the same definitions");
     }
 }
 

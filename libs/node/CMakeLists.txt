@@ -98,6 +98,7 @@ set(test_srcs
   test/parser/TestParser.cpp
   test/parser/TestParser_main.cpp # test entry point
   test/parser/TestPersonaParsing.cpp
+  test/parser/TestPersonaPersistence.cpp
   test/parser/TestPersonaReference.cpp
   test/parser/TestRepeatPersistence.cpp
   test/parser/TestVariableParsing.cpp

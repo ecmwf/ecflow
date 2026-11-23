@@ -1,0 +1,1136 @@
+{
+"4Defs": {
+"cereal_class_version": 0,
+"state_change_no_": 0,
+"modify_change_no_": 0,
+"updateCalendarCount_": 0,
+"state_": {
+"st_": 0
+},
+"server_": {
+"cereal_class_version": 0,
+"server_state_": 2,
+"server_variables_": [
+{
+"n_": "ECF_HOME",
+"v_": "/ecf_home"
+},
+{
+"n_": "ECF_PORT",
+"v_": "3141"
+}
+]
+},
+"suiteVec_": [
+{
+"polymorphic_id": 1073741824,
+"ptr_wrapper": {
+"id": 2147483649,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"cereal_class_version": 0,
+"value0": {
+"cereal_class_version": 0,
+"n_": "ecflow_1550",
+"d_st_": {
+"st_": 6
+},
+"vars_": [
+{
+"n_": "SLEEP",
+"v_": "120"
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 2147483649,
+"polymorphic_name": "Family",
+"ptr_wrapper": {
+"id": 2147483650,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"value0": {
+"n_": "barrier",
+"repeat_": {
+"cereal_class_version": 0,
+"type_": {
+"polymorphic_id": 2147483650,
+"polymorphic_name": "RepeatEnumerated",
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"name_": "YMD"
+},
+"theEnums_": [
+"1",
+"2",
+"3",
+"4",
+"5",
+"6",
+"7",
+"8"
+],
+"currentIndex_": 0
+}
+}
+}
+}
+},
+"nodes_": [
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483651,
+"data": {
+"value0": {
+"value0": {
+"n_": "start",
+"c_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "start/0 == complete and start/1 == complete and start/2 == complete and start/3 == complete and start/4 == complete and start/5 == complete and start/6 == complete"
+}
+]
+}
+}
+}
+},
+"nodes_": [
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483652,
+"data": {
+"value0": {
+"value0": {
+"n_": "0",
+"times_": [
+{
+"ts_": {
+"cereal_class_version": 0,
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 1
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 2147483651,
+"polymorphic_name": "Task",
+"ptr_wrapper": {
+"id": 2147483653,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"cereal_class_version": 0,
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483654,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483655,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483656,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483657,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483658,
+"data": {
+"value0": {
+"value0": {
+"n_": "1",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 2
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483659,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483660,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483661,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483662,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483663,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483664,
+"data": {
+"value0": {
+"value0": {
+"n_": "2",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 3
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483665,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483666,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483667,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483668,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483669,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483670,
+"data": {
+"value0": {
+"value0": {
+"n_": "3",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 4
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483671,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483672,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483673,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483674,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483675,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483676,
+"data": {
+"value0": {
+"value0": {
+"n_": "4",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 5
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483677,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483678,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483679,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483680,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483681,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483682,
+"data": {
+"value0": {
+"value0": {
+"n_": "5",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 6
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483683,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483684,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483685,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483686,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483687,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+},
+{
+"polymorphic_id": 1,
+"ptr_wrapper": {
+"id": 2147483688,
+"data": {
+"value0": {
+"value0": {
+"n_": "6",
+"times_": [
+{
+"ts_": {
+"start_": {
+"h_": 23,
+"m_": 59
+}
+}
+}
+],
+"days_": [
+{
+"day_": 0
+}
+]
+},
+"nodes_": [
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483689,
+"data": {
+"value0": {
+"value0": {
+"n_": "t1"
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483690,
+"data": {
+"value0": {
+"value0": {
+"n_": "t2",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t1 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483691,
+"data": {
+"value0": {
+"value0": {
+"n_": "t3",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t2 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483692,
+"data": {
+"value0": {
+"value0": {
+"n_": "t4",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t3 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"polymorphic_id": 3,
+"ptr_wrapper": {
+"id": 2147483693,
+"data": {
+"value0": {
+"value0": {
+"n_": "t5",
+"t_expr_": {
+"ptr_wrapper": {
+"valid": 1,
+"data": {
+"vec_": [
+{
+"exp_": "./t4 == complete"
+}
+]
+}
+}
+}
+}
+}
+}
+}
+}
+]
+}
+}
+}
+}
+]
+}
+}
+}
+}
+]
+}
+}
+}
+}
+]
+},
+"cal_": {
+"cereal_class_version": 0,
+"initTime_": {
+"ptime": "2026-Nov-23 00:00:00"
+}
+}
+}
+}
+}
+]
+}
+}

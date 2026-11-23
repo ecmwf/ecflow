@@ -15,6 +15,7 @@ ecflow_add_library(
   NOINSTALL
   TYPE STATIC
   SOURCES
+    test/scaffold/ecflow/test/scaffold/CerealReference.hpp
     test/scaffold/ecflow/test/scaffold/EcfPortLock.hpp
     test/scaffold/ecflow/test/scaffold/LockFile.hpp
     test/scaffold/ecflow/test/scaffold/Naming.hpp
@@ -28,6 +29,7 @@ ecflow_add_library(
   PUBLIC_LIBS
     Boost::boost
     ${ADDITIONAL_BOOST_COMPONENTS}
+    nlohmann::json
   FORMAT
 )
 
