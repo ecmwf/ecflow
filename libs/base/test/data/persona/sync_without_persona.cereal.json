@@ -1,0 +1,83 @@
+{
+"NSt3__110shared_ptrI17ServerToClientCmdEE": {
+"polymorphic_id": 2147483649,
+"polymorphic_name": "SSyncCmd",
+"ptr_wrapper": {
+"id": 2147483649,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"cereal_class_version": 0
+},
+"full_defs_": false,
+"incremental_changes_": {
+"cereal_class_version": 0,
+"server_state_change_no_": 1002,
+"server_modify_change_no_": 2000,
+"compound_mementos_": [
+{
+"ptr_wrapper": {
+"id": 2147483650,
+"data": {
+"cereal_class_version": 0,
+"clear_attributes_": true,
+"absNodePath_": "/s/f",
+"vec_": [
+{
+"polymorphic_id": 2147483650,
+"polymorphic_name": "NodeEventMemento",
+"ptr_wrapper": {
+"id": 2147483651,
+"data": {
+"cereal_class_version": 0,
+"value0": {
+"cereal_class_version": 0
+},
+"event_": {
+"n_": "e"
+}
+}
+}
+},
+{
+"polymorphic_id": 2147483651,
+"polymorphic_name": "NodeVariableMemento",
+"ptr_wrapper": {
+"id": 2147483652,
+"data": {
+"cereal_class_version": 0,
+"value0": {},
+"var_": {
+"n_": "V",
+"v_": "x"
+}
+}
+}
+},
+{
+"polymorphic_id": 2147483652,
+"polymorphic_name": "FlagMemento",
+"ptr_wrapper": {
+"id": 2147483653,
+"data": {
+"cereal_class_version": 0,
+"value0": {},
+"flag_": {
+"cereal_class_version": 0,
+"flag_": 0
+}
+}
+}
+}
+]
+}
+}
+}
+]
+},
+"server_defs_": "",
+"value1": ""
+}
+}
+}
+}

@@ -31,6 +31,7 @@
 
 #include "ecflow/attribute/GenericAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/attribute/QueueAttr.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/attribute/ZombieAttr.hpp"
@@ -696,6 +697,44 @@ private:
     }
 
     ecf::LateAttr late_;
+    friend class Node;
+
+    friend class cereal::access;
+    template <class Archive>
+    void serialize(Archive& ar, std::uint32_t const version);
+};
+
+///
+/// @brief Represents the Persona of a node, sent to clients whenever the attributes of the node are resent.
+///
+/// @details The Persona has no changeable state of its own: adding, changing or removing it changes the attributes of
+///          the node, which are then all resent, this memento included when the node has a Persona, or when its
+///          Persona was removed since the client last synchronised (the memento then holds no Persona).
+///
+class NodePersonaMemento : public Memento {
+public:
+    ///
+    /// @brief Creates a memento for the given Persona.
+    ///
+    /// @param[in] persona The Persona of the node.
+    ///
+    explicit NodePersonaMemento(const ecf::PersonaAttr& persona)
+        : persona_(persona),
+          present_(true) {}
+
+    ///
+    /// @brief Creates a memento stating that the node has no Persona (any longer); also used for deserialisation.
+    ///
+    NodePersonaMemento() = default;
+
+private:
+    /// @copydoc Memento::do_incremental_node_sync
+    void do_incremental_node_sync(Node* n, std::vector<ecf::Aspect::Type>& aspects, bool f) const override {
+        n->set_memento(this, aspects, f);
+    }
+
+    ecf::PersonaAttr persona_;
+    bool present_{false}; // false when the Persona was removed
     friend class Node;
 
     friend class cereal::access;

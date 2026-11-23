@@ -459,8 +459,9 @@ void Node::addPersona(const ecf::PersonaAttr& persona) {
         throw std::runtime_error("Add Persona failed: A node can only have one Persona attribute, see node " +
                                  debugNodePath());
     }
-    persona_         = std::make_unique<ecf::PersonaAttr>(persona);
-    state_change_no_ = Ecf::incr_state_change_no();
+    persona_           = std::make_unique<ecf::PersonaAttr>(persona);
+    state_change_no_   = Ecf::incr_state_change_no();
+    persona_change_no_ = state_change_no_;
 }
 
 void Node::addLate(const ecf::LateAttr& l) {

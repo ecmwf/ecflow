@@ -440,8 +440,9 @@ void Node::changePersona(const ecf::PersonaAttr& persona) {
     if (persona.user().empty()) {
         throw std::runtime_error("Change Persona failed: The Persona is empty, see node " + debugNodePath());
     }
-    persona_         = std::make_unique<ecf::PersonaAttr>(persona);
-    state_change_no_ = Ecf::incr_state_change_no();
+    persona_           = std::make_unique<ecf::PersonaAttr>(persona);
+    state_change_no_   = Ecf::incr_state_change_no();
+    persona_change_no_ = state_change_no_;
 }
 
 void Node::changeLate(const ecf::LateAttr& late) {

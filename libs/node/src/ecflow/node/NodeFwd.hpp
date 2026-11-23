@@ -91,6 +91,7 @@ class NodeLimitMemento;
 class NodeInLimitMemento;
 class NodeVariableMemento;
 class NodeLateMemento;
+class NodePersonaMemento;
 class NodeTodayMemento;
 class NodeTimeMemento;
 class NodeDayMemento;

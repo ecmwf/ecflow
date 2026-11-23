@@ -47,7 +47,8 @@ public:
         QUEUE_INDEX,
         GENERIC,
         AVISO,
-        MIRROR
+        MIRROR,
+        PERSONA
     };
 
     // Disable default construction

@@ -769,6 +769,14 @@ public:
     void set_memento(const NodeInLimitMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
     void set_memento(const NodeVariableMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
     void set_memento(const NodeLateMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
+    ///
+    /// @brief Applies a Persona received by a synchronised client: sets it, or removes it when the memento holds none.
+    ///
+    /// @param[in] memento The memento.
+    /// @param[in,out] aspects The aspects changed, to which Aspect::PERSONA is added when @p f is true.
+    /// @param[in] f When true, only the aspect is added, as done before the change is applied.
+    ///
+    void set_memento(const NodePersonaMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
     void set_memento(const NodeTodayMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
     void set_memento(const NodeTimeMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
     void set_memento(const NodeDayMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
@@ -1172,6 +1180,7 @@ private:
     unsigned int state_change_no_{
         0}; // *not* persisted, only used on server side,Used to indicate addition or deletion of attribute
     unsigned int variable_change_no_{0};  // *not* persisted, placed here rather than Variable, to save memory
+    unsigned int persona_change_no_{0};   // *not* persisted, last addition, change or removal of the Persona
     unsigned int suspended_change_no_{0}; // *not* persisted,
 
 #ifdef DEBUG_JOB_SUBMISSION_INTERVAL

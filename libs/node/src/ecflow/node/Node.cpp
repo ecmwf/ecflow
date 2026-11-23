@@ -241,6 +241,7 @@ Node& Node::operator=(const Node& rhs) {
 
         state_change_no_     = 0;
         variable_change_no_  = 0;
+        persona_change_no_   = 0;
         suspended_change_no_ = 0;
         graphic_ptr_         = nullptr;
 
