@@ -6,6 +6,7 @@
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Message.hpp"
@@ -443,6 +444,23 @@ void Node::add_autorestore(const ecf::AutoRestoreAttr& ar) {
     auto_restore_ = std::make_unique<ecf::AutoRestoreAttr>(ar);
     auto_restore_->set_node(this);
     state_change_no_ = Ecf::incr_state_change_no(); // Only add where used in AlterCmd
+}
+
+void Node::addPersona(const ecf::PersonaAttr& persona) {
+    if (isAlias()) {
+        throw std::runtime_error(
+            "Add Persona failed: An alias cannot have a Persona (it uses the Persona of its task), see node " +
+            debugNodePath());
+    }
+    if (persona.user().empty()) {
+        throw std::runtime_error("Add Persona failed: The Persona is empty, see node " + debugNodePath());
+    }
+    if (persona_) {
+        throw std::runtime_error("Add Persona failed: A node can only have one Persona attribute, see node " +
+                                 debugNodePath());
+    }
+    persona_         = std::make_unique<ecf::PersonaAttr>(persona);
+    state_change_no_ = Ecf::incr_state_change_no();
 }
 
 void Node::addLate(const ecf::LateAttr& l) {

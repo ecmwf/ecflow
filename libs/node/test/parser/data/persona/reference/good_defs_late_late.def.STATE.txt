@@ -1,0 +1,87 @@
+defs_state STATE cal_count:0
+# server state: RUNNING
+suite late
+# edit SUITE 'late'
+# edit ECF_DIRNAME ''
+# edit ECF_BASENAME 'late'
+# edit ECF_DATE ''
+# edit YYYY ''
+# edit DOW ''
+# edit DOY ''
+# edit DATE ''
+# edit DAY ''
+# edit DD ''
+# edit MM ''
+# edit MONTH ''
+# edit ECF_CLOCK ''
+# edit ECF_TIME ''
+# edit ECF_JULIAN ''
+# edit TIME ''
+family f
+# edit FAMILY 'f'
+# edit FAMILY1 'f'
+# edit ECF_DIRNAME '/late'
+# edit ECF_BASENAME 'f'
+task t1
+late -s +00:15 -a 20:00 -c +02:00
+# edit TASK 't1'
+# edit ECF_DIRNAME '/late/f'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './late/f/t1.job0'
+# edit ECF_SCRIPT './late/f/t1.ecf'
+# edit ECF_JOBOUT './late/f/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/late/f/t1'
+# edit ECF_PASS ''
+task t2
+late -s +00:15 -a 20:00 -c +02:00
+# edit TASK 't2'
+# edit ECF_DIRNAME '/late/f'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './late/f/t2.job0'
+# edit ECF_SCRIPT './late/f/t2.ecf'
+# edit ECF_JOBOUT './late/f/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/late/f/t2'
+# edit ECF_PASS ''
+task t3
+late -s +00:15 -a 20:00 -c +02:00
+# edit TASK 't3'
+# edit ECF_DIRNAME '/late/f'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './late/f/t3.job0'
+# edit ECF_SCRIPT './late/f/t3.ecf'
+# edit ECF_JOBOUT './late/f/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/late/f/t3'
+# edit ECF_PASS ''
+task t4
+late -s +00:02 -c +00:05
+# edit TASK 't4'
+# edit ECF_DIRNAME '/late/f'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './late/f/t4.job0'
+# edit ECF_SCRIPT './late/f/t4.ecf'
+# edit ECF_JOBOUT './late/f/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/late/f/t4'
+# edit ECF_PASS ''
+task t5
+late -s +00:01 -a 14:30 -c +00:01
+# edit TASK 't5'
+# edit ECF_DIRNAME '/late/f'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './late/f/t5.job0'
+# edit ECF_SCRIPT './late/f/t5.ecf'
+# edit ECF_JOBOUT './late/f/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/late/f/t5'
+# edit ECF_PASS ''
+endfamily
+endsuite
+# enddef

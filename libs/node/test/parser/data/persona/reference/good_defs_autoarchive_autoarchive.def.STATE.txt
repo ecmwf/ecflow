@@ -1,0 +1,314 @@
+defs_state STATE cal_count:0
+# server state: RUNNING
+suite autoarchive
+# edit SUITE 'autoarchive'
+# edit ECF_DIRNAME ''
+# edit ECF_BASENAME 'autoarchive'
+# edit ECF_DATE ''
+# edit YYYY ''
+# edit DOW ''
+# edit DOY ''
+# edit DATE ''
+# edit DAY ''
+# edit DD ''
+# edit MM ''
+# edit MONTH ''
+# edit ECF_CLOCK ''
+# edit ECF_TIME ''
+# edit ECF_JULIAN ''
+# edit TIME ''
+family f1
+# edit FAMILY 'f1'
+# edit FAMILY1 'f1'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f1'
+autoarchive +00:02
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f1'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f1/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f1/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f1/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f1/t1'
+# edit ECF_PASS ''
+endfamily
+family f2
+# edit FAMILY 'f2'
+# edit FAMILY1 'f2'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f2'
+autoarchive 01:00
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f2'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f2/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f2/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f2/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f2/t1'
+# edit ECF_PASS ''
+endfamily
+family f3
+# edit FAMILY 'f3'
+# edit FAMILY1 'f3'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f3'
+autoarchive 1
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f3'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f3/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f3/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f3/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f3/t1'
+# edit ECF_PASS ''
+endfamily
+family f4
+# edit FAMILY 'f4'
+# edit FAMILY1 'f4'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f4'
+autoarchive 0
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f4'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f4/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f4/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f4/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f4/t1'
+# edit ECF_PASS ''
+endfamily
+family f5
+# edit FAMILY 'f5'
+# edit FAMILY1 'f5'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f5'
+autoarchive +00:01
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f5'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f5/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f5/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f5/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f5/t1'
+# edit ECF_PASS ''
+endfamily
+family f5_1
+defstatus aborted
+# edit FAMILY 'f5_1'
+# edit FAMILY1 'f5_1'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f5_1'
+autoarchive +00:01
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f5_1'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f5_1/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f5_1/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f5_1/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f5_1/t1'
+# edit ECF_PASS ''
+endfamily
+family f5_2
+# edit FAMILY 'f5_2'
+# edit FAMILY1 'f5_2'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f5_2'
+autoarchive 0
+task t1
+trigger 1== 0
+# Trigger Evaluation Tree
+# EQUAL (false)
+# INTEGER 1
+# INTEGER 0
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f5_2'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f5_2/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f5_2/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f5_2/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f5_2/t1'
+# edit ECF_PASS ''
+endfamily
+family f6
+# edit FAMILY 'f6'
+# edit FAMILY1 'f6'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f6'
+autoarchive +00:02 -i
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f6'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f6/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f6/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f6/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f6/t1'
+# edit ECF_PASS ''
+endfamily
+family f7
+# edit FAMILY 'f7'
+# edit FAMILY1 'f7'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f7'
+autoarchive 01:00 -i
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f7'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f7/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f7/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f7/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f7/t1'
+# edit ECF_PASS ''
+endfamily
+family f8
+# edit FAMILY 'f8'
+# edit FAMILY1 'f8'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f8'
+autoarchive 1 -i
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f8'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f8/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f8/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f8/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f8/t1'
+# edit ECF_PASS ''
+endfamily
+family f9
+# edit FAMILY 'f9'
+# edit FAMILY1 'f9'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f9'
+autoarchive 0 -i
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f9'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f9/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f9/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f9/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f9/t1'
+# edit ECF_PASS ''
+endfamily
+family f10
+# edit FAMILY 'f10'
+# edit FAMILY1 'f10'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f10'
+autoarchive +00:01 -i
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f10'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f10/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f10/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f10/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f10/t1'
+# edit ECF_PASS ''
+endfamily
+family f11
+# edit FAMILY 'f11'
+# edit FAMILY1 'f11'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f11'
+autoarchive +00:01 -i
+task t1
+trigger 1 == 0
+# Trigger Evaluation Tree
+# EQUAL (false)
+# INTEGER 1
+# INTEGER 0
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f11'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f11/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f11/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f11/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f11/t1'
+# edit ECF_PASS ''
+endfamily
+family f12
+defstatus aborted
+# edit FAMILY 'f12'
+# edit FAMILY1 'f12'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f12'
+autoarchive 0 -i
+task t1
+trigger 1 == 0
+# Trigger Evaluation Tree
+# EQUAL (false)
+# INTEGER 1
+# INTEGER 0
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f12'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f12/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f12/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f12/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f12/t1'
+# edit ECF_PASS ''
+endfamily
+family f13
+defstatus aborted
+# edit FAMILY 'f13'
+# edit FAMILY1 'f13'
+# edit ECF_DIRNAME '/autoarchive'
+# edit ECF_BASENAME 'f13'
+autoarchive +00:01 -i
+task t1
+trigger 1 == 0
+# Trigger Evaluation Tree
+# EQUAL (false)
+# INTEGER 1
+# INTEGER 0
+# edit TASK 't1'
+# edit ECF_DIRNAME '/autoarchive/f13'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './autoarchive/f13/t1.job0'
+# edit ECF_SCRIPT './autoarchive/f13/t1.ecf'
+# edit ECF_JOBOUT './autoarchive/f13/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/autoarchive/f13/t1'
+# edit ECF_PASS ''
+endfamily
+endsuite
+# enddef

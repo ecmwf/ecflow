@@ -6,6 +6,7 @@
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Stl.hpp"
 #include "ecflow/node/AutoRestoreAttr.hpp"
@@ -447,6 +448,15 @@ void Node::delete_zombie(Child::ZombieType zt) {
         misc_attrs_->delete_zombie(zt);
         delete_misc_attrs_if_empty();
     }
+}
+
+void Node::deletePersona() {
+    if (!persona_) {
+        throw std::runtime_error("Delete Persona failed: The node has no Persona attribute, see node " +
+                                 debugNodePath());
+    }
+    persona_.reset(nullptr);
+    state_change_no_ = Ecf::incr_state_change_no();
 }
 
 void Node::deleteLate() {

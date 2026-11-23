@@ -43,6 +43,7 @@ set(test_srcs
   test/TestOperations.cpp
   test/TestOrder.cpp
   test/TestPersistence.cpp
+  test/TestPersona.cpp
   test/TestPreProcessing.cpp
   test/TestRepeatWithTimeDependencies.cpp
   test/TestReplace.cpp
@@ -96,6 +97,8 @@ set(test_srcs
   test/parser/TestMultiStatementParsing.cpp
   test/parser/TestParser.cpp
   test/parser/TestParser_main.cpp # test entry point
+  test/parser/TestPersonaParsing.cpp
+  test/parser/TestPersonaReference.cpp
   test/parser/TestRepeatPersistence.cpp
   test/parser/TestVariableParsing.cpp
 )

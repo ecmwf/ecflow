@@ -3393,6 +3393,33 @@
       ]
     },
     {
+      "name": "persona",
+      "kind": "attribute",
+      "attaches_to": "Node (Suite, Family, and Task)",
+      "summary": "The OS account under which the server runs the job, kill and status commands of the node.",
+      "description": [
+        "The OS account under which the server runs the job, kill and status commands of the node (ECF_JOB_CMD, ECF_KILL_CMD and ECF_STATUS_CMD), when the server enables Personas.",
+        "",
+        "A node without a Persona uses the Persona of its closest ancestor that has one; without any, the commands run as the server account. An alias cannot have a Persona: it uses that of its task.",
+        "",
+        "Syntax",
+        "  persona user",
+        "",
+        "Parameters",
+        "  user",
+        "      An account name (not a numeric id): 1 to 32 letters, digits, '.', '_' or '-', not starting",
+        "      with '-', and not made of digits only.",
+        "",
+        "Semantics",
+        "  At most one persona is allowed per node. Only the syntax is checked when the attribute is",
+        "  defined; the server checks the account when it runs a command. Commands run as a Persona",
+        "  on Linux only; on other platforms, a Persona has no effect on the account that runs them.",
+        "",
+        "Examples",
+        "  persona alice"
+      ]
+    },
+    {
       "name": "queue",
       "kind": "attribute",
       "attaches_to": "Node (Suite, Family, Task, and Alias)",

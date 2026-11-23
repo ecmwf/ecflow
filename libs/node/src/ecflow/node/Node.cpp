@@ -9,6 +9,7 @@
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Extract.hpp"
@@ -91,6 +92,7 @@ Node::Node(const Node& rhs)
       dates_(rhs.dates_),
       days_(rhs.days_),
       late_((rhs.late_) ? new ecf::LateAttr(*rhs.late_) : nullptr),
+      persona_((rhs.persona_) ? new ecf::PersonaAttr(*rhs.persona_) : nullptr),
       misc_attrs_((rhs.misc_attrs_) ? new MiscAttrs(*rhs.misc_attrs_) : nullptr),
       repeat_(rhs.repeat_),
       inLimitMgr_(rhs.inLimitMgr_),
@@ -159,6 +161,7 @@ void Node::delete_attributes() {
     c_expr_.reset(nullptr);
     t_expr_.reset(nullptr);
     late_.reset(nullptr);
+    persona_.reset(nullptr);
     misc_attrs_.reset(nullptr);
 }
 
@@ -206,6 +209,9 @@ Node& Node::operator=(const Node& rhs) {
         }
         if (rhs.t_expr_) {
             t_expr_ = std::make_unique<Expression>(*rhs.t_expr_);
+        }
+        if (rhs.persona_) {
+            persona_ = std::make_unique<ecf::PersonaAttr>(*rhs.persona_);
         }
         if (rhs.late_) {
             late_ = std::make_unique<ecf::LateAttr>(*rhs.late_);
@@ -2208,6 +2214,25 @@ bool Node::operator==(const Node& rhs) const {
 #ifdef DEBUG
         if (Ecf::debug_equality()) {
             std::cout << "Node::operator==   if (!(repeat_ == rhs.repeat_)) " << debugNodePath() << "\n";
+        }
+#endif
+        return false;
+    }
+
+    if ((persona_ && !rhs.persona_) || (!persona_ && rhs.persona_)) {
+#ifdef DEBUG
+        if (Ecf::debug_equality()) {
+            std::cout << "Node::operator== (( persona_ && !rhs.persona_) || ( !persona_ && rhs.persona_)) "
+                      << debugNodePath() << "\n";
+        }
+#endif
+        return false;
+    }
+    if (persona_ && rhs.persona_ && !(*persona_ == *rhs.persona_)) {
+#ifdef DEBUG
+        if (Ecf::debug_equality()) {
+            std::cout << "Node::operator== ( persona_ && rhs.persona_ && !(*persona_ == *(rhs.persona_))) "
+                      << debugNodePath() << "\n";
         }
 #endif
         return false;

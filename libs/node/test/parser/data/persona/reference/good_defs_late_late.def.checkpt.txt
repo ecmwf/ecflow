@@ -1,0 +1,17 @@
+defs_state MIGRATE cal_count:0
+history / MSG:[00:00:00 23.11.2026] --begin=/ :user@hostMSG:[00:00:01 23.11.2026] --alter change variable V x / :user@host
+suite late
+family f
+task t1
+late -s +00:15 -a 20:00 -c +02:00
+task t2
+late -s +00:15 -a 20:00 -c +02:00
+task t3
+late -s +00:15 -a 20:00 -c +02:00
+task t4
+late -s +00:02 -c +00:05
+task t5
+late -s +00:01 -a 14:30 -c +00:01
+endfamily
+endsuite
+# enddef

@@ -55,6 +55,7 @@ namespace ecf {
 class Calendar;
 class NodeTreeVisitor;
 class LateAttr;
+class PersonaAttr;
 } // namespace ecf
 
 class Node : public std::enable_shared_from_this<Node> {
@@ -504,6 +505,14 @@ public:
     const ecf::AutoCancelAttr* get_autocancel() const { return auto_cancel_.get(); }
     ecf::AutoArchiveAttr* get_autoarchive() { return auto_archive_.get(); }
     const ecf::AutoArchiveAttr* get_autoarchive() const { return auto_archive_.get(); }
+
+    ///
+    /// @brief Returns the Persona attribute of this node, if any.
+    ///
+    /// @return The Persona held by this node, or nullptr when the node has none (it then inherits the Persona of an
+    ///         ancestor, if any).
+    ///
+    const ecf::PersonaAttr* get_persona() const { return persona_.get(); }
     ecf::Flag& get_flag() { return flag_; }
     const ecf::Flag& get_flag() const { return flag_; }
 
@@ -621,6 +630,15 @@ public:
     void add_autoarchive(const ecf::AutoArchiveAttr&);
     void add_autorestore(const ecf::AutoRestoreAttr&);
     void addLate(const ecf::LateAttr&);
+
+    ///
+    /// @brief Adds the Persona attribute to this node.
+    ///
+    /// @param[in] persona The Persona to add.
+    /// @throws std::runtime_error if @p persona is empty, if the node already has a Persona, or if the node is an
+    ///         alias (an alias uses the Persona of its task).
+    ///
+    void addPersona(const ecf::PersonaAttr& persona);
     void addRepeat(Repeat&&);             // will throw std::runtime_error if duplicate
     void addRepeat(const Repeat&);        // will throw std::runtime_error if duplicate
     void addZombie(const ZombieAttr&);    // will throw std::runtime_error if duplicate
@@ -666,6 +684,13 @@ public:
     void deleteInlimit(const std::string& name);
     void deleteZombie(const std::string& type); // string must be one of [ user | ecf | path ]
     void deleteLate();
+
+    ///
+    /// @brief Removes the Persona attribute of this node.
+    ///
+    /// @throws std::runtime_error if the node has no Persona.
+    ///
+    void deletePersona();
     void deleteAutoCancel();
     void deleteAutoRestore();
     void deleteAutoArchive();
@@ -704,6 +729,14 @@ public:
     void reset_limit_value(const std::string& name);
     void changeDefstatus(const std::string& state);
     void changeLate(const ecf::LateAttr&);
+
+    ///
+    /// @brief Replaces the Persona attribute of this node.
+    ///
+    /// @param[in] persona The new Persona.
+    /// @throws std::runtime_error if the node has no Persona, or if @p persona is empty.
+    ///
+    void changePersona(const ecf::PersonaAttr& persona);
     void change_time(const std::string&, const std::string&);
     void change_today(const std::string&, const std::string&);
 
@@ -1121,9 +1154,10 @@ private:
     std::vector<DateAttr> dates_;
     std::vector<DayAttr> days_;
 
-    std::unique_ptr<ecf::LateAttr> late_;   // Can only have one late attribute per node
-    std::unique_ptr<MiscAttrs> misc_attrs_; // VerifyAttr(used for statistics and test verification) & Zombies
-    Repeat repeat_;                         // each node can only have one repeat. By value, since has pimpl
+    std::unique_ptr<ecf::LateAttr> late_;       // Can only have one late attribute per node
+    std::unique_ptr<ecf::PersonaAttr> persona_; // Can only have one persona attribute per node
+    std::unique_ptr<MiscAttrs> misc_attrs_;     // VerifyAttr(used for statistics and test verification) & Zombies
+    Repeat repeat_;                             // each node can only have one repeat. By value, since has pimpl
 
     std::vector<limit_ptr> limits_; // Ptrs since many in-limits can point to a single limit
     InLimitMgr inLimitMgr_{this};   // manages the inlimit

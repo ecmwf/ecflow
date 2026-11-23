@@ -227,6 +227,15 @@ BOOST_AUTO_TEST_CASE(test_help_defs_item_renders_detail_without_env_banner) {
     BOOST_CHECK(!contains(out, task_env_banner));
 }
 
+BOOST_AUTO_TEST_CASE(test_help_defs_persona_describes_the_keyword) {
+    ECF_NAME_THIS_TEST();
+
+    std::string out = render("defs/persona");
+    BOOST_CHECK(contains(out, "persona"));
+    BOOST_CHECK(contains(out, "The OS account under which the server runs the job, kill and status commands"));
+    BOOST_CHECK(!contains(out, "No matching definition item found"));
+}
+
 BOOST_AUTO_TEST_CASE(test_help_defs_unknown_falls_back_to_definition_item_list) {
     ECF_NAME_THIS_TEST();
 

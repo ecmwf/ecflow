@@ -9,6 +9,7 @@
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Version.hpp"
@@ -1204,6 +1205,22 @@ struct Writer<Event, Stream>
     }
 };
 
+///
+/// @brief Writes the Persona of a node as its definition line, `persona <user>`, in every print style.
+///
+/// @tparam Stream The output stream, holding the text written in its member buf.
+///
+template <typename Stream>
+struct Writer<PersonaAttr, Stream>
+{
+    static void write(Stream& output, const PersonaAttr& item, FormatContext& ctx) {
+        Indent l1(ctx);
+        output << l1;
+        item.write(output.buf);
+        output << "\n";
+    }
+};
+
 template <typename Stream>
 struct Writer<GenericAttr, Stream>
 {
@@ -1987,6 +2004,10 @@ struct Writer<Node, Stream>
 
         Writer<DState::State, Stream>::write(output, item.defStatus(), ctx);
         // Notice: if item.defStatus() != DState::default_state(), the above does not generate any output line
+
+        if (const auto* persona = item.get_persona(); persona) {
+            Writer<PersonaAttr, Stream>::write(output, *persona, ctx);
+        }
 
         if (auto late = item.get_late(); late) {
             Writer<LateAttr, Stream>::write(output, *late, ctx);

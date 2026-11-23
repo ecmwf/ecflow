@@ -1,0 +1,4 @@
+suite alias
+  task t1
+endsuite
+# enddef

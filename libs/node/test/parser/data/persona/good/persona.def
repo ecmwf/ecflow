@@ -1,0 +1,14 @@
+# Personas on a suite, a family and a task; other nodes inherit or have none
+suite s
+  persona alice
+  family f
+    persona charlie   # a comment after the value is ignored
+    task t1
+      persona bob
+    task t2
+  endfamily
+  task t3
+endsuite
+suite unowned
+  task t
+endsuite

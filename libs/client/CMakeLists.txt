@@ -107,6 +107,7 @@ if (ENABLE_SERVER)
     test/TestLoadDefsCmd.cpp
     test/TestLogAndCheckptErrors.cpp
     test/TestPasswdFile.cpp
+    test/TestPersonaDefinitions.cpp
     test/TestPlugCmd.cpp
     test/TestServer.cpp
     test/TestServerAndLifeCycle.cpp
