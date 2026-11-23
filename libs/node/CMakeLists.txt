@@ -44,6 +44,7 @@ set(test_srcs
   test/TestOrder.cpp
   test/TestPersistence.cpp
   test/TestPersona.cpp
+  test/TestPersonaResolution.cpp
   test/TestPreProcessing.cpp
   test/TestRepeatWithTimeDependencies.cpp
   test/TestReplace.cpp

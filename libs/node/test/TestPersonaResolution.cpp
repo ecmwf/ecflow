@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
+
+#include <string>
+
+#include <boost/test/unit_test.hpp>
+
+#include "ecflow/attribute/PersonaAttr.hpp"
+#include "ecflow/node/Alias.hpp"
+#include "ecflow/node/Defs.hpp"
+#include "ecflow/node/Family.hpp"
+#include "ecflow/node/Persona.hpp"
+#include "ecflow/node/Suite.hpp"
+#include "ecflow/node/Task.hpp"
+#include "ecflow/test/scaffold/Naming.hpp"
+
+using namespace ecf;
+
+BOOST_AUTO_TEST_SUITE(U_Node)
+
+BOOST_AUTO_TEST_SUITE(T_PersonaResolution)
+
+namespace {
+
+struct Tree
+{
+    Defs defs;
+    suite_ptr s;
+    family_ptr f;
+    task_ptr t;
+    alias_ptr a;
+
+    Tree() {
+        s = defs.add_suite("s");
+        f = s->add_family("f");
+        t = f->add_task("t");
+        a = t->add_alias_only();
+    }
+};
+
+void check_resolved(const Node& node, const std::string& expected_user, const Node& expected_origin) {
+    auto resolved = persona::resolve(node);
+    BOOST_REQUIRE_MESSAGE(resolved.has_value(), "Expected an effective Persona for " << node.absNodePath());
+    if (!resolved) {
+        return;
+    }
+    BOOST_CHECK_EQUAL(resolved->persona.user(), expected_user);
+    BOOST_CHECK(resolved->origin == &expected_origin);
+    BOOST_CHECK_EQUAL(resolved->origin_path(), expected_origin.absNodePath());
+}
+
+} // namespace
+
+BOOST_AUTO_TEST_CASE(test_resolve_without_any_persona) {
+    ECF_NAME_THIS_TEST();
+
+    Tree tree;
+    for (const Node* node : {static_cast<const Node*>(tree.s.get()),
+                             static_cast<const Node*>(tree.f.get()),
+                             static_cast<const Node*>(tree.t.get()),
+                             static_cast<const Node*>(tree.a.get())}) {
+        BOOST_CHECK_MESSAGE(!persona::resolve(*node).has_value(), "No Persona expected for " << node->absNodePath());
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_resolve_own_and_inherited_persona) {
+    ECF_NAME_THIS_TEST();
+
+    Tree tree;
+    tree.s->addPersona(PersonaAttr::create("alice"));
+    check_resolved(*tree.s, "alice", *tree.s);
+    check_resolved(*tree.f, "alice", *tree.s);
+    check_resolved(*tree.t, "alice", *tree.s);
+
+    // The closest Persona wins
+    tree.f->addPersona(PersonaAttr::create("charlie"));
+    check_resolved(*tree.s, "alice", *tree.s);
+    check_resolved(*tree.f, "charlie", *tree.f);
+    check_resolved(*tree.t, "charlie", *tree.f);
+
+    tree.t->addPersona(PersonaAttr::create("bob"));
+    check_resolved(*tree.t, "bob", *tree.t);
+
+    // Removing a Persona makes the node inherit again
+    tree.t->deletePersona();
+    check_resolved(*tree.t, "charlie", *tree.f);
+    tree.f->deletePersona();
+    check_resolved(*tree.t, "alice", *tree.s);
+}
+
+BOOST_AUTO_TEST_CASE(test_resolve_on_a_sibling_branch) {
+    ECF_NAME_THIS_TEST();
+
+    // A Persona applies to its own subtree only
+    Tree tree;
+    family_ptr g = tree.s->add_family("g");
+    task_ptr u   = g->add_task("u");
+    tree.f->addPersona(PersonaAttr::create("charlie"));
+    BOOST_CHECK(!persona::resolve(*u).has_value());
+    BOOST_CHECK(!persona::resolve(*g).has_value());
+}
+
+BOOST_AUTO_TEST_CASE(test_resolve_alias_through_its_task) {
+    ECF_NAME_THIS_TEST();
+
+    Tree tree;
+    tree.f->addPersona(PersonaAttr::create("charlie"));
+    check_resolved(*tree.a, "charlie", *tree.f);
+
+    tree.t->addPersona(PersonaAttr::create("bob"));
+    check_resolved(*tree.a, "bob", *tree.t);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE_END()
