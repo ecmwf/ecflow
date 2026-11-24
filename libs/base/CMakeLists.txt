@@ -25,6 +25,7 @@ set(test_srcs
   test/TestMeterCmd.cpp
   test/TestPermissions.cpp
   test/TestPersonaAlter.cpp
+  test/TestPersonaCmd.cpp
   test/TestProgramOptions.cpp
   test/TestQueryCmd.cpp
   test/TestQueueCmd.cpp

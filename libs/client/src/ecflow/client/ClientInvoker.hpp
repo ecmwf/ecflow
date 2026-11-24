@@ -480,6 +480,18 @@ public:
               const std::string& attribute,
               bool evaluate = false);
 
+    ///
+    /// @brief Creates, reads, updates or removes the Persona of a node.
+    ///
+    /// @param[in] op The operation, one of [create | read | update | remove].
+    /// @param[in] path The absolute path of the node.
+    /// @param[in] user The user of the Persona, for create and update; empty for read and remove.
+    /// @return 0 on success, 1 on failure (see errorMsg()); for read, the reply (the lines persona=, effective= and
+    ///         origin=) is available through get_string() (printed instead, from the command line).
+    /// @throws std::runtime_error on failure, instead of returning 1, unless set_throw_on_error(false) was called.
+    ///
+    int persona(const std::string& op, const std::string& path, const std::string& user = "") const;
+
     int alter(const std::vector<std::string>& paths,
               const std::string& alterType, /* one of [ add | change | delete | set_flag | clear_flag ] */
               const std::string& attrType,
@@ -566,6 +578,19 @@ private:
     int invoke(const Cmd_ptr& command) const;
 
     int do_invoke_cmd(Cmd_ptr) const;
+
+    ///
+    /// @brief Replaces the error of a failed request by an explicit message when the request holds a command that the
+    ///        server is too old to know (the persona command, alone or within a group).
+    ///
+    /// @details Over TCP, the version is read from the error of the server. Over HTTP, an older server closes the
+    ///          connection without a reply: its version is then asked in one exchange of its own with the same
+    ///          endpoint (no retry, no other host), which changes nothing, and the failed request is not sent again.
+    ///          The reply and the diagnosis of the failed request are kept; only its error is replaced, when explained.
+    ///
+    /// @param[in] cts_cmd The request that failed.
+    ///
+    void explain_older_server(const Cmd_ptr& cts_cmd) const;
 
     /// Builds the message for a failed exchange, preferring the structured explanation over the
     /// raw transport message, and opening with the same prefix as every other failure report.

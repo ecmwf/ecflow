@@ -58,6 +58,7 @@ set(test_srcs
   test/TestInitAddVariables.cpp
   test/TestLifeCycle.cpp
   test/TestJobGenOnly.cpp
+  test/TestPersonaOlderServer.cpp
   test/TestRtt.cpp
   test/TestUrlCmd.cpp
 )
@@ -107,6 +108,7 @@ if (ENABLE_SERVER)
     test/TestLoadDefsCmd.cpp
     test/TestLogAndCheckptErrors.cpp
     test/TestPasswdFile.cpp
+    test/TestPersonaCmd.cpp
     test/TestPersonaDefinitions.cpp
     test/TestPlugCmd.cpp
     test/TestServer.cpp

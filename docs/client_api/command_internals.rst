@@ -1504,6 +1504,8 @@ largest. The commands below are listed alphabetically.
      - Change a node's position among its siblings.
    * - `PathsCmd`_
      - Node operations (suspend, resume, kill, status, check, archive, and so on).
+   * - `PersonaCmd`_
+     - Create, read, update or remove the Persona of a node.
    * - `PlugCmd`_
      - Move a node subtree to a new parent, possibly on another server.
    * - `QueryCmd`_
@@ -5195,6 +5197,162 @@ targets by ``paths_``:
                       "cereal_class_version": 0,
                       "value0": { "cereal_class_version": 0 },
                       "str_": "..."
+                    }
+                  }
+                }
+              }
+            }
+
+.. _proto_PersonaCmd:
+
+PersonaCmd
+~~~~~~~~~~
+
+.. list-table::
+   :stub-columns: 1
+   :widths: 20 80
+
+   * - Type
+     - User command
+   * - C++ class
+     - ``.../libs/base/src/ecflow/base/cts/user/PersonaCmd.hpp``
+   * - Action
+     - ``--persona``
+   * - Parameters
+     - - ``arg1`` (operation): ``create`` (``op_`` ``0``), ``read`` (``1``), ``update`` (``2``) or
+         ``remove`` (``3``).
+       - ``arg2`` (path): the absolute path of the suite, family or task whose Persona is managed
+         (``path_``).
+       - ``arg3`` (user, ``create`` and ``update`` only): the account name of the new Persona
+         (``user_``, empty otherwise).
+   * - Environment variables
+     - - ``ECF_USER`` (optional): overrides the authenticated user name.
+
+Creates, reads, updates or removes the Persona of a node: the OS account under which the server runs
+the job, kill and status commands of the node, when the server enables Personas. ``read`` is a read
+command; the other operations are write commands, recorded in the edit history. All are authorised
+by the existing access rules only. The arguments are checked by the client, and again by the server;
+only the syntax of the user is checked, never the account database. **A server older than 5.20.0
+cannot decode the request.** Over TCP it replies with a generic ``Invalid argument`` error holding
+its version; over HTTP it closes the connection without a reply, and the client then asks its
+version in one request of its own to the same server. In both cases the client explains the
+failure as an unsupported command, when the version is known.
+
+.. tabs::
+
+    .. tab:: Usage
+
+        .. code-block:: shell
+
+            ecflow_client --persona create /suite alice
+            ecflow_client --persona read /suite/family/task
+
+    .. tab:: Help
+
+        Verbatim ``ecflow_client --persona`` output (the common environment-variable footer is
+        omitted):
+
+        .. code-block:: none
+
+            persona
+            -------
+
+            Create, read, update or remove the Persona of a node
+
+            The Persona of a node is the OS account under which the server runs the job, kill and status
+            commands of the node (ECF_JOB_CMD, ECF_KILL_CMD and ECF_STATUS_CMD), when the server enables
+            Personas. A node without a Persona uses the Persona of its closest ancestor that has one; an alias
+            uses that of its task.
+
+            The user is an account name: 1 to 32 letters, digits, '.', '_' or '-', not starting with '-', and
+            not made of digits only. Only this syntax is checked when the Persona is set: the account need not
+            exist then, and the server checks it when it runs a command.
+
+            Reading requires read access to the node; the other operations require write access to it:
+              - create: on a node without a Persona;
+              - update: on a node with a Persona, replacing it;
+              - remove: on a node with a Persona; the node then uses the Persona of its closest ancestor again.
+
+            Argument(s):
+
+                operation: [ create | read | update | remove ]
+
+                path: path
+                    # The absolute path of a suite, family or task.
+
+                user: user
+                    # The account name of the Persona; required for create and update, rejected for read and remove.
+
+            read prints three lines: persona=<the Persona of the node>, effective=<the effective Persona>
+            and origin=<the path of the node holding it>; '<n/a>' denotes an absent Persona or origin.
+
+            This command can fail because:
+            - The path does not name a suite, family or task of the server
+            - The node already has a Persona (create), or has none (update, remove)
+            - The user does not have the syntax of an account name
+            - The requester does not have the required access
+            - The server is older than ecFlow 5.20.0, which does not support Personas
+
+            Usage:
+
+                --persona create /suite alice        # the commands of /suite run as alice
+                --persona read /suite/family/task    # persona=<n/a>, effective=alice, origin=/suite
+                --persona update /suite bob          # the commands of /suite now run as bob
+                --persona remove /suite              # /suite no longer has a Persona
+
+    .. tab:: Request
+
+        ``--persona create /suite/family alice`` (``op_`` ``0``; ``user_`` is empty for ``read`` and
+        ``remove``):
+
+        .. code-block:: json
+
+            {
+              "21ClientToServerRequest": {
+                "cmd_": {
+                  "polymorphic_id": 2147483649,
+                  "polymorphic_name": "PersonaCmd",
+                  "ptr_wrapper": {
+                    "id": 2147483649,
+                    "data": {
+                      "cereal_class_version": 0,
+                      "value0": {
+                        "cereal_class_version": 0,
+                        "value0": {
+                          "cereal_class_version": 0,
+                          "cl_host_": "host.example.com"
+                        },
+                        "user_": "operator"
+                      },
+                      "op_": 0,
+                      "path_": "/suite/family",
+                      "user_": "alice"
+                    }
+                  }
+                }
+              }
+            }
+
+    .. tab:: Reply
+
+        For ``create``, ``update`` and ``remove``, the generic success reply (``StcCmd`` with ``api_``
+        equal to ``0``). For ``read``, an ``SStringCmd`` whose ``str_`` field holds three lines:
+        ``persona`` (the Persona of the node), ``effective`` (its effective Persona) and ``origin`` (the
+        path of the node holding the effective Persona), each ``<n/a>`` when absent:
+
+        .. code-block:: json
+
+            {
+              "22ServerToClientResponse": {
+                "stc_cmd_": {
+                  "polymorphic_id": 2147483649,
+                  "polymorphic_name": "SStringCmd",
+                  "ptr_wrapper": {
+                    "id": 2147483649,
+                    "data": {
+                      "cereal_class_version": 0,
+                      "value0": { "cereal_class_version": 0 },
+                      "str_": "persona=<n/a>\neffective=alice\norigin=/suite"
                     }
                   }
                 }

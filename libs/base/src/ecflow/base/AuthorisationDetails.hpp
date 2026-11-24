@@ -35,6 +35,7 @@
 #include "ecflow/base/cts/user/MoveCmd.hpp"
 #include "ecflow/base/cts/user/OrderNodeCmd.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
+#include "ecflow/base/cts/user/PersonaCmd.hpp"
 #include "ecflow/base/cts/user/PlugCmd.hpp"
 #include "ecflow/base/cts/user/QueryCmd.hpp"
 #include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
@@ -401,6 +402,16 @@ struct Authoriser<PathsCmd>
     }
 
     static void paths(const PathsCmd& command, std::vector<std::string>& paths) { select_all_paths(command, paths); }
+};
+
+template <>
+struct Authoriser<PersonaCmd>
+{
+    static authorisation_t accept(const PersonaCmd& command, AbstractServer& server) {
+        return allows_as_per_read_write_rules(command, server);
+    }
+
+    static void paths(const PersonaCmd& command, std::vector<std::string>& paths) { paths.push_back(command.path()); }
 };
 
 template <>

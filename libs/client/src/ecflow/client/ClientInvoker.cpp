@@ -35,6 +35,7 @@
 #include "ecflow/base/cts/user/LogMessageCmd.hpp"
 #include "ecflow/base/cts/user/OrderNodeCmd.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
+#include "ecflow/base/cts/user/PersonaCmd.hpp"
 #include "ecflow/base/cts/user/PlugCmd.hpp"
 #include "ecflow/base/cts/user/QueryCmd.hpp"
 #include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
@@ -340,6 +341,60 @@ int ClientInvoker::get_cmd_from_args(const CommandLine& cl, Cmd_ptr& cts_cmd) co
     return 1;
 }
 
+void ClientInvoker::explain_older_server(const Cmd_ptr& cts_cmd) const {
+    auto is_persona = [](const Cmd_ptr& cmd) { return dynamic_cast<const PersonaCmd*>(cmd.get()) != nullptr; };
+    bool concerned  = is_persona(cts_cmd);
+    if (auto group = dynamic_cast<const GroupCTSCmd*>(cts_cmd.get()); group) {
+        for (const auto& cmd : group->cmdVec()) {
+            concerned = concerned || is_persona(cmd);
+        }
+    }
+    if (!concerned) {
+        return;
+    }
+
+    // Over TCP, a server that cannot decode the request replies with an error holding its version
+    if (auto explained = PersonaCmd::explain_older_server(server_reply_.error_msg()); explained) {
+        server_reply_.set_error_msg(*explained);
+        return;
+    }
+
+    // Over HTTP, it closes the connection without a reply: its version is asked in a request of its own, known to
+    // every version, which changes nothing; the request that failed is not sent again
+    if (!ecf::is_any_variation_of_http(effective_protocol_) ||
+        diagnosis_.failure != ecf::ConnectionFailure::ClosedWithoutReply) {
+        return;
+    }
+    // One exchange with the endpoint that failed, into a reply of its own: no retry, no other host, and the reply and
+    // the diagnosis of the failed request left as they are
+    std::string version;
+    try {
+        auto version_cmd = std::make_shared<ServerVersionCmd>();
+        if (version_cmd->setup_user_authentification(clientEnv_)) {
+            ecf::ConnectionDiagnosis version_diagnosis;
+            HttpClient version_client(version_cmd,
+                                      ecf::scheme_for(effective_protocol_),
+                                      diagnosis_.host,
+                                      diagnosis_.port,
+                                      clientEnv_.connect_timeout(),
+                                      &version_diagnosis);
+            cfg(clientEnv_, version_client);
+            version_client.run();
+            ServerReply version_reply;
+            version_reply.clear_for_invoke(false); // the version is returned, not printed
+            if (version_client.handle_server_response(version_reply, false)) {
+                version = version_reply.get_string();
+            }
+        }
+    }
+    catch (const std::exception&) {
+        // The version stays unknown (for example, refused to the user): the failure is reported as it is
+    }
+    if (auto explained = PersonaCmd::explain_older_server_version(version, server_reply_.error_msg()); explained) {
+        server_reply_.set_error_msg(*explained);
+    }
+}
+
 int ClientInvoker::invoke(const CommandLine& cl) const {
     server_reply_.clear_error_codes();
     // Enable logging of request, and allow logging of round trip time.
@@ -371,6 +426,9 @@ int ClientInvoker::invoke(const CommandLine& cl) const {
     request_logger.set_cts_cmd(cts_cmd);
 
     int res = do_invoke_cmd(cts_cmd);
+    if (res == 1) {
+        explain_older_server(cts_cmd);
+    }
 
     // Every request converges here, including the paths that give up before a reply is handled.
     // Mirroring the diagnosis onto the reply keeps the two views identical, so that a caller
@@ -406,6 +464,9 @@ int ClientInvoker::invoke(const Cmd_ptr& cts_cmd) const {
     request_logger.set_cts_cmd(cts_cmd);
 
     int res = do_invoke_cmd(cts_cmd);
+    if (res == 1) {
+        explain_older_server(cts_cmd);
+    }
 
     // Every request converges here, including the paths that give up before a reply is handled.
     // Mirroring the diagnosis onto the reply keeps the two views identical, so that a caller
@@ -1647,6 +1708,32 @@ int ClientInvoker::query(const std::string& query_type,
     }
     return invoke(
         std::make_shared<QueryCmd>(query_type, path_to_attribute, attribute, clientEnv_.task_path(), evaluate));
+}
+
+int ClientInvoker::persona(const std::string& op, const std::string& path, const std::string& user) const {
+    if (testInterface_) {
+        return invoke(CtsApi::persona(op, path, user));
+    }
+
+    server_reply_.clear_for_invoke(cli());
+    Cmd_ptr cts_cmd;
+    try {
+        auto the_op = PersonaCmd::to_op(op);
+        if (!the_op) {
+            throw std::runtime_error(
+                "ClientInvoker::persona: expected an operation, one of [create | read | update | remove], but found '" +
+                op + "'");
+        }
+        cts_cmd = std::make_shared<PersonaCmd>(*the_op, path, user);
+    }
+    catch (std::exception& e) {
+        server_reply_.set_error_msg(e.what());
+        if (on_error_throw_exception_) {
+            throw std::runtime_error(server_reply_.error_msg());
+        }
+        return 1;
+    }
+    return invoke(cts_cmd);
 }
 
 // ======================================================================================================

@@ -60,6 +60,19 @@ std::string persona_on_server(ClientInvoker& client, const std::string& path) {
     return node->get_persona() ? node->get_persona()->user() : "<none>";
 }
 
+///
+/// @brief Returns the Persona of a node as the server reads it.
+///
+/// @param[in] client A client of the server.
+/// @param[in] path The absolute path of the node.
+/// @return The reply of --persona read: the Persona, the effective Persona and its origin, one per line (without a
+///         final newline).
+///
+std::string read_on_server(ClientInvoker& client, const std::string& path) {
+    BOOST_REQUIRE_MESSAGE(client.persona("read", path) == 0, "read of " << path << " failed: " << client.errorMsg());
+    return client.server_reply().get_string();
+}
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(S_Client)
@@ -101,6 +114,60 @@ BOOST_AUTO_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
     BOOST_CHECK_EQUAL(persona_on_server(client, "/other/f/t"), persona_a);
     BOOST_CHECK_EQUAL(persona_on_server(client, "/other"), "<none>");
     BOOST_CHECK_EQUAL(persona_on_server(client, "/s/f"), "<no node>");
+}
+
+BOOST_AUTO_TEST_CASE(test_archive_and_restore_keep_personas) {
+    ECF_NAME_THIS_TEST();
+
+    if (!ClientEnvironment::hostSpecified().empty()) {
+        std::cout << "...Client:: ...test_archive_and_restore_keep_personas ignored when HOST specified\n";
+        return; // the test needs servers of its own, never one given by ECF_HOST
+    }
+
+    InvokeServer server("", SCPort::next());
+    BOOST_REQUIRE_MESSAGE(server.server_started(),
+                          "Server failed to start on " << server.host() << ":" << server.port());
+    ClientInvoker client(server.host(), server.port());
+    client.set_throw_on_error(false);
+
+    // s (persona_a) / f (persona_b) / t (its own) and u (inheriting f); s / g / v (inheriting s)
+    const std::string suite = "persona_archive";
+    auto defs               = make_defs(suite, persona_a, "nosuchpersona3");
+    node_ptr f              = defs->findAbsNode("/" + suite + "/f");
+    f->addPersona(PersonaAttr::create(persona_b));
+    f->isFamily()->add_task("u");
+    defs->findSuite(suite)->add_family("g")->add_task("v");
+    BOOST_REQUIRE_MESSAGE(client.load(defs) == 0, "load failed: " << client.errorMsg());
+
+    const std::string s = "/" + suite;
+    for (const auto* family : {"/f", "/g"}) {
+        BOOST_REQUIRE_MESSAGE(client.archive(s + family, true) == 0, "archive failed: " << client.errorMsg());
+        BOOST_REQUIRE_EQUAL(persona_on_server(client, s + family + (family[1] == 'f' ? "/t" : "/v")), "<no node>");
+    }
+
+    // The ancestor changes while the families are archived: the restored nodes inherit its Persona of now
+    BOOST_REQUIRE_MESSAGE(client.persona("update", s, persona_b) == 0, "update failed: " << client.errorMsg());
+
+    for (const auto* family : {"/f", "/g"}) {
+        BOOST_REQUIRE_MESSAGE(client.restore(s + family) == 0, "restore failed: " << client.errorMsg());
+    }
+    BOOST_CHECK_EQUAL(read_on_server(client, s + "/f"),
+                      "persona=" + persona_b + "\neffective=" + persona_b + "\norigin=" + s + "/f");
+    BOOST_CHECK_EQUAL(read_on_server(client, s + "/f/t"),
+                      "persona=nosuchpersona3\neffective=nosuchpersona3\norigin=" + s + "/f/t");
+    BOOST_CHECK_EQUAL(read_on_server(client, s + "/f/u"),
+                      "persona=<n/a>\neffective=" + persona_b + "\norigin=" + s + "/f");
+    BOOST_CHECK_EQUAL(read_on_server(client, s + "/g/v"),
+                      "persona=<n/a>\neffective=" + persona_b + "\norigin=" + s + "");
+
+    // Archived and restored again, after a change of its own Persona (held by the family, which stays in place): its
+    // children inherit it once restored
+    BOOST_REQUIRE_MESSAGE(client.persona("update", s + "/f", persona_a) == 0, "update failed: " << client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(client.archive(s + "/f", true) == 0, "archive failed: " << client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(client.restore(s + "/f") == 0, "restore failed: " << client.errorMsg());
+    BOOST_CHECK_EQUAL(persona_on_server(client, s + "/f"), persona_a);
+    BOOST_CHECK_EQUAL(read_on_server(client, s + "/f/u"),
+                      "persona=<n/a>\neffective=" + persona_a + "\norigin=" + s + "/f");
 }
 
 BOOST_AUTO_TEST_CASE(test_remote_plug_keeps_personas) {
