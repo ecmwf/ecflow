@@ -20,7 +20,7 @@ The image extends an ecFlow build image (by default `marcosbento/lumen:ubuntu-26
 | Item | Value |
 |---|---|
 | Server account | `ecflow`, running the code under test and the servers |
-| Test accounts | `alice`, `bob`, named by the Personas of the tests |
+| Test accounts | `alice`, `bob`, named by the Personas of the tests; `alice` also belongs to the group `personas` |
 | Default Persona | `ecflow-default`, without login (`/usr/sbin/nologin`), with a group of its own |
 | Account refused as default | `ecflow-sharing`, member of the group `ecflow` of the server account |
 | Tools | `setcap`, `getcap` (and `setpriv`, not used by the tests) |

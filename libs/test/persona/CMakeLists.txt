@@ -18,6 +18,7 @@ ecflow_add_test(
     # Helpers
     PersonaEnvironment.hpp
     # Test sources
+    TestPersona.Accounts.cpp
     TestPersona.Environment.cpp
     TestPersona.Server.cpp
   LIBS

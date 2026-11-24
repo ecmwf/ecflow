@@ -89,6 +89,12 @@ inline const std::string default_account = "ecflow-default";
 /// An account in the group of the server account, refused as a default Persona
 inline const std::string sharing_account = "ecflow-sharing";
 
+/// The supplementary group of alice, of which bob is not a member
+inline const std::string supplementary_group = "personas";
+
+/// A second supplementary group of alice, whose id is below that of her own group
+inline const std::string low_group = "users";
+
 /// The password of every ecFlow user of the tests
 inline const std::string password = "persona_secret";
 
@@ -203,6 +209,20 @@ inline std::vector<std::string> missing_prerequisites() {
         else if (entry->pw_uid == 0) {
             missing.emplace_back("the account " + account + " with a user id other than 0");
         }
+    }
+    const group* personas = ::getgrnam(supplementary_group.c_str());
+    if (personas == nullptr) {
+        missing.emplace_back("the group " + supplementary_group);
+    }
+    const group* low      = ::getgrnam(low_group.c_str());
+    const passwd* account = ::getpwnam(alice.c_str());
+    bool member           = false;
+    for (char** name = low ? low->gr_mem : nullptr; name && *name; ++name) {
+        member = member || alice == *name;
+    }
+    if (low == nullptr || account == nullptr || low->gr_gid >= account->pw_gid || !member) {
+        missing.emplace_back("the group " + low_group + ", holding " + alice +
+                             ", with an id below that of her own group");
     }
     for (const auto* executable : {"setcap", "getcap"}) {
         if (!find_executable(executable)) {

@@ -14,11 +14,15 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends util-linux libcap2-bin \
  && rm -rf /var/lib/apt/lists/*
 
-# The server account, and the two test accounts named by the Personas of the tests
+# The server account, and the two test accounts named by the Personas of the tests; alice also belongs to the group
+# personas, and to the group users (gid 100), below her own group, so that the supplementary groups of an account are
+# checked, in any order of their ids
 RUN useradd --create-home --user-group ecflow \
  && for account in alice bob; do \
       useradd --create-home --user-group --shell /bin/bash "${account}"; \
-    done
+    done \
+ && groupadd personas \
+ && usermod --append --groups personas,users alice
 
 # The default Persona of the tests, an account without login and with a group of its own; and an account in the group
 # of the server account, which the server refuses as its default Persona
