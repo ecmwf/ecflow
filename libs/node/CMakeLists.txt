@@ -50,6 +50,7 @@ set(test_srcs
   test/TestReplace.cpp
   test/TestSetState.cpp
   test/TestSpecificIssues.cpp
+  test/TestSpawnAsPersona.cpp
   test/TestSystem.cpp
   test/TestSystemDescriptors.cpp
   test/TestSystemLogCommands.cpp

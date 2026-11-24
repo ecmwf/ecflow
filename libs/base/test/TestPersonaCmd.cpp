@@ -19,7 +19,9 @@
 #include "ecflow/base/cts/task/LabelCmd.hpp"
 #include "ecflow/base/cts/user/CtsApi.hpp"
 #include "ecflow/base/cts/user/GroupCTSCmd.hpp"
+#include "ecflow/base/cts/user/LoadDefsCmd.hpp"
 #include "ecflow/base/cts/user/PersonaCmd.hpp"
+#include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
 #include "ecflow/base/stc/SStringCmd.hpp"
 #include "ecflow/base/stc/SSyncCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
@@ -32,8 +34,10 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
+#include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
+#include "ecflow/test/scaffold/FakeAccountDatabase.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
 
@@ -496,6 +500,48 @@ BOOST_AUTO_TEST_CASE(test_older_server_is_explained_from_the_version_it_reports)
          {"5.20.0", "6.0.0", "", "unknown", "5.19", "99999999999999999999.1.0", "5.19.01234567890"}) {
         BOOST_CHECK_MESSAGE(!PersonaCmd::explain_older_server_version(version, error).has_value(), version);
     }
+}
+
+///
+/// @brief Setting a Persona checks its syntax only: with Personas enabled, and an account database that fails if
+///        consulted, the server accepts through --persona, --load and --replace a Persona of an account that does not
+///        exist (R-MOD-0050).
+///
+BOOST_AUTO_TEST_CASE(test_setting_a_persona_never_consults_the_accounts) {
+    ECF_NAME_THIS_TEST();
+
+    Fixture fixture;
+    auto db = std::make_shared<ecf::test::scaffold::FakeAccountDatabase>();
+    db->fail_lookups(true, true);
+    System::Configuration configuration;
+    configuration.personas_enabled = true;
+    configuration.accounts         = db;
+    System::instance()->set_configuration(configuration);
+    struct Destroy
+    {
+        ~Destroy() { System::destroy(); }
+    } destroy;
+
+    const std::string account = "ecfnosuchaccount1958";
+    BOOST_CHECK_NO_THROW(fixture.handle(Op::CREATE, "/s/f/t", account));
+    BOOST_REQUIRE(fixture.persona_of("/s/f/t"));
+    BOOST_CHECK_EQUAL(fixture.persona_of("/s/f/t")->user(), account);
+
+    // --load and --replace of definitions holding the Persona
+    auto client_defs = Defs::create();
+    client_defs->add_suite("s2")->add_task("t")->addPersona(PersonaAttr::create(account));
+    STC_Cmd_ptr loaded = LoadDefsCmd(client_defs, true).handleRequest(&fixture.server);
+    BOOST_REQUIRE(loaded);
+    BOOST_CHECK_MESSAGE(loaded->ok(), loaded->error());
+    BOOST_REQUIRE(fixture.persona_of("/s2/t"));
+
+    auto replacement = Defs::create();
+    replacement->add_suite("s")->add_family("f")->add_task("t")->addPersona(PersonaAttr::create(account + "b"));
+    STC_Cmd_ptr replaced = ReplaceNodeCmd("/s/f", false, replacement, true).handleRequest(&fixture.server);
+    BOOST_REQUIRE(replaced);
+    BOOST_CHECK_MESSAGE(replaced->ok(), replaced->error());
+    BOOST_REQUIRE(fixture.persona_of("/s/f/t"));
+    BOOST_CHECK_EQUAL(fixture.persona_of("/s/f/t")->user(), account + "b");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

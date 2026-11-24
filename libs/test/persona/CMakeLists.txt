@@ -22,6 +22,7 @@ ecflow_add_test(
     TestPersona.Environment.cpp
     TestPersona.Server.cpp
     TestPersona.Spawn.cpp
+    TestPersona.System.cpp
   LIBS
     ecflow_all
     test_scaffold
