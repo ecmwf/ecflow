@@ -20,6 +20,7 @@ ecflow_add_test(
     # Test sources
     TestPersona.Accounts.cpp
     TestPersona.Environment.cpp
+    TestPersona.Jobs.cpp
     TestPersona.Server.cpp
     TestPersona.Spawn.cpp
     TestPersona.System.cpp

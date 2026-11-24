@@ -6,12 +6,14 @@
 #include <chrono>
 #include <csignal>
 #include <cstdio>
+#include <fstream>
 #include <initializer_list>
 #include <memory>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <unistd.h>
 #include <vector>
 
@@ -24,9 +26,14 @@
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
 #include "ecflow/core/os/Spawn.hpp"
+#include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
+#include "ecflow/node/EcfFile.hpp"
+#include "ecflow/node/Family.hpp"
 #include "ecflow/node/Flag.hpp"
+#include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Signal.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
@@ -157,6 +164,9 @@ public:
     /// The user and the home of the identity of each plan spawned by the default spawner, with a Persona
     const std::vector<std::string>& identities() const { return identities_; }
     const fs::path& directory() const { return directory_.path(); }
+
+    /// The definitions given to System
+    const defs_ptr& defs() const { return defs_; }
 
     /// Adds the task /s/<name> to the definitions given to System, so that a failure is reported on it
     task_ptr add_task(const std::string& name) {
@@ -771,6 +781,415 @@ BOOST_AUTO_TEST_CASE(test_signals_as_while_disabled) {
         seen.push_back(signals);
     }
     BOOST_CHECK_EQUAL(seen.at(1), seen.at(0));
+}
+
+///
+/// @brief A task run without a script, with its own Persona when one is given: its job, kill and status commands
+///        append "job", "kill" and "status" to the file named after the task, in the directory of the test.
+///
+task_ptr no_script_task(WithPersonas& personas, const std::string& name, const std::string& persona) {
+    const auto task = personas.add_task(name);
+    task->addVariable(Variable::new_variable("ECF_NO_SCRIPT", "1"));
+    const auto out = personas.directory().string();
+    task->addVariable(Variable::new_variable("ECF_JOB_CMD", "echo job >> '" + out + "/" + name + "'"));
+    task->addVariable(Variable::new_variable("ECF_KILL_CMD", "echo kill >> '" + out + "/" + name + "'"));
+    task->addVariable(Variable::new_variable("ECF_STATUS_CMD", "echo status >> '" + out + "/" + name + "'"));
+    if (!persona.empty()) {
+        task->addPersona(PersonaAttr::create(persona));
+    }
+    return task;
+}
+
+///
+/// @brief A job that cannot run as its Persona aborts its task with JOBCMD_FAILED and an abort reason holding the
+///        reason of the refusal, which is logged; nothing runs (R-EXE-0590, R-EXE-0600, R-EXE-0610, R-EXE-0700,
+///        R-EXE-0710).
+///
+BOOST_AUTO_TEST_CASE(test_refused_job_aborts_with_the_reason) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    const std::vector<std::pair<std::string, std::string>> cases{
+        {"nosuchuser", "unknown"},
+        {"ecfroot", "superuser"},
+        {"ecfserver", ::getuid() == 0 ? "superuser" : "server account"}};
+    for (const auto& [account, reason] : cases) {
+        BOOST_TEST_CONTEXT(account) {
+            const auto task = no_script_task(personas, "job_" + account, account);
+            JobsParam jobs(60, true, true);
+            BOOST_CHECK(!task->submitJob(jobs));
+            BOOST_CHECK(task->state() == NState::ABORTED);
+            BOOST_CHECK(task->get_flag().is_set(Flag::JOBCMD_FAILED));
+            BOOST_CHECK_MESSAGE(task->abortedReason().find("Persona " + account) != std::string::npos,
+                                task->abortedReason());
+            BOOST_CHECK_MESSAGE(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
+            BOOST_CHECK_EQUAL(personas.count("ERR", "/s/job_" + account + " as Persona " + account), 1U);
+            // The reason appears once among the errors of the submission
+            const std::string errors = jobs.errorMsg();
+            const std::string what   = "ECF_JOB_CMD of /s/job_" + account + " as Persona " + account;
+            BOOST_CHECK_MESSAGE(errors.find(what) != std::string::npos && errors.find(what) == errors.rfind(what),
+                                errors);
+            wait_for_children();
+            BOOST_CHECK(!fs::exists(personas.directory() / ("job_" + account)));
+        }
+    }
+    BOOST_CHECK_EQUAL(personas.existing_spawns(), 0);
+}
+
+///
+/// @brief A job whose set-up fails, and a job submitted from a script, abort with the reason too; a job that ran and
+///        failed is aborted from its exit status, without the reason of a refusal (R-EXE-0700, D30).
+///
+BOOST_AUTO_TEST_CASE(test_failed_setup_and_failed_job_are_distinct) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    System::instance()->set_test_seams(personas.seams_with([](const ecf::os::ChildPlan& plan) {
+        auto own = plan;
+        own.identity.reset();
+        if (plan.command.find("setup") != std::string::npos) {
+            own.fault = ecf::os::InjectedFault{ecf::os::SetupStep::UserId};
+        }
+        return ecf::os::spawn(own);
+    }));
+
+    const auto setup = no_script_task(personas, "setup", "alice");
+    JobsParam setup_jobs(60, true, true);
+    BOOST_CHECK(!setup->submitJob(setup_jobs));
+    BOOST_CHECK(setup->state() == NState::ABORTED);
+    BOOST_CHECK_MESSAGE(setup->abortedReason().find("could not set the user id") != std::string::npos,
+                        setup->abortedReason());
+
+    // From a script: the other submission function
+    const auto home = personas.directory() / "home";
+    fs::create_directories(home / "s");
+    std::ofstream(home / "s" / "scripted.ecf") << "echo hello\n";
+    const auto scripted = personas.add_task("scripted");
+    scripted->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+    scripted->addVariable(Variable::new_variable("ECF_JOB_CMD", "echo setup > /dev/null"));
+    scripted->addPersona(PersonaAttr::create("nosuchuser"));
+    JobsParam script_jobs(60, true, true);
+    BOOST_CHECK(!scripted->submitJob(script_jobs));
+    BOOST_CHECK(scripted->state() == NState::ABORTED);
+    BOOST_CHECK(scripted->get_flag().is_set(Flag::JOBCMD_FAILED));
+    BOOST_CHECK_MESSAGE(scripted->abortedReason().find("Persona nosuchuser") != std::string::npos,
+                        scripted->abortedReason());
+    BOOST_CHECK_MESSAGE(scripted->abortedReason().find("unknown") != std::string::npos, scripted->abortedReason());
+
+    // A job that runs, and fails
+    const auto ran = personas.add_task("ran");
+    ran->addVariable(Variable::new_variable("ECF_NO_SCRIPT", "1"));
+    ran->addVariable(Variable::new_variable("ECF_JOB_CMD", "exit 3"));
+    ran->addPersona(PersonaAttr::create("alice"));
+    JobsParam ran_jobs(60, true, true);
+    BOOST_CHECK(ran->submitJob(ran_jobs));
+    BOOST_CHECK(ran->state() == NState::SUBMITTED);
+    wait_for_children();
+    BOOST_CHECK(ran->state() == NState::ABORTED);
+    BOOST_CHECK_MESSAGE(ran->abortedReason().find("exited with status 3") != std::string::npos, ran->abortedReason());
+    BOOST_CHECK_MESSAGE(ran->abortedReason().find("Could not run") == std::string::npos, ran->abortedReason());
+}
+
+///
+/// @brief With Personas disabled, the script of a task through ECF_SCRIPT_CMD is obtained by popen(), and a failure
+///        reported as before Personas, without a detail of the capture (R-EXE-0780).
+///
+BOOST_AUTO_TEST_CASE(test_script_commands_while_disabled_are_unchanged) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(false);
+    int captures            = 0;
+    System::TestSeams seams = personas.seams_with({});
+    seams.capturer          = [&](const ecf::os::ChildPlan& plan) {
+        ++captures;
+        return ecf::os::run_capture(plan);
+    };
+    System::instance()->set_test_seams(seams);
+    const auto home = personas.directory() / "home";
+    fs::create_directories(home / "s");
+    const auto task = personas.add_task("disabled");
+    task->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+    task->addVariable(Variable::new_variable("ECF_SCRIPT_CMD", "exit 1"));
+    task->addPersona(PersonaAttr::create("alice"));
+    BOOST_CHECK_EXCEPTION(
+        {
+            std::string script;
+            task->locatedEcfFile().script(script);
+        },
+        std::runtime_error,
+        [](const std::runtime_error& e) {
+            const std::string expected = "EcfFile::script: Could not open script for task/alias /s/disabled using "
+                                         "command exit 1";
+            BOOST_TEST_INFO("what: " << e.what());
+            return std::string(e.what()) == expected;
+        });
+    BOOST_CHECK_EQUAL(captures, 0);
+}
+
+///
+/// @brief The script of a job obtained by ECF_SCRIPT_CMD or ECF_FETCH is produced by a command run as the Persona of
+///        the task, otherwise as the default Persona; one that cannot run so leaves the job uncreated, the task
+///        aborted, with the reason among the errors of the submission (R-EXE-1200, R-EXE-1210, R-EXE-1220).
+///
+BOOST_AUTO_TEST_CASE(test_script_commands_run_as_the_persona_of_the_task) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    personas.set_default("bob");
+    std::vector<std::string> planned;
+    System::TestSeams seams = personas.seams_with([](const ecf::os::ChildPlan& plan) {
+        auto own = plan;
+        own.identity.reset();
+        return ecf::os::spawn(own);
+    });
+    seams.capturer          = [&](const ecf::os::ChildPlan& plan) {
+        planned.push_back((plan.identity ? plan.identity->user : "<server>") + ": " + plan.command);
+        auto own = plan;
+        own.identity.reset();
+        return ecf::os::run_capture(own);
+    };
+    System::instance()->set_test_seams(seams);
+
+    const auto home = personas.directory() / "home";
+    fs::create_directories(home / "s");
+    auto scripted = [&](const std::string& name, const std::string& variable, const std::string& persona) {
+        const auto task = personas.add_task(name);
+        task->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+        task->addVariable(Variable::new_variable(
+            variable, variable == "ECF_FETCH" ? "printf 'echo fetched\\n'; true" : "printf 'echo scripted\\n'"));
+        task->addVariable(Variable::new_variable("ECF_JOB_CMD", "true"));
+        if (!persona.empty()) {
+            task->addPersona(PersonaAttr::create(persona));
+        }
+        return task;
+    };
+
+    const auto by_alice = scripted("by_alice", "ECF_SCRIPT_CMD", "alice");
+    const auto by_bob   = scripted("by_bob", "ECF_FETCH", "");
+    JobsParam jobs(60, true, true);
+    BOOST_CHECK_MESSAGE(by_alice->submitJob(jobs), jobs.errorMsg());
+    BOOST_CHECK_MESSAGE(by_bob->submitJob(jobs), jobs.errorMsg());
+    wait_for_children();
+    BOOST_REQUIRE_EQUAL(planned.size(), 2U);
+    BOOST_CHECK_MESSAGE(planned.at(0) == "alice: printf 'echo scripted\\n'", planned.at(0));
+    BOOST_CHECK_MESSAGE(planned.at(1).rfind("bob: printf 'echo fetched\\n'; true -s by_bob", 0) == 0, planned.at(1));
+    std::string job;
+    BOOST_REQUIRE(File::open((home / "s" / "by_alice.job1").string(), job));
+    BOOST_CHECK_MESSAGE(job.find("echo scripted") != std::string::npos, job);
+    BOOST_REQUIRE(File::open((home / "s" / "by_bob.job1").string(), job));
+    BOOST_CHECK_MESSAGE(job.find("echo fetched") != std::string::npos, job);
+
+    // Refused: no job, the task aborted, the reason reported
+    const auto refused = scripted("refused", "ECF_SCRIPT_CMD", "nosuchuser");
+    JobsParam refused_jobs(60, true, true);
+    BOOST_CHECK(!refused->submitJob(refused_jobs));
+    BOOST_CHECK(refused->state() == NState::ABORTED);
+    BOOST_CHECK_MESSAGE(refused_jobs.errorMsg().find(
+                            "Could not run ECF_SCRIPT_CMD of /s/refused as Persona nosuchuser") != std::string::npos,
+                        refused_jobs.errorMsg());
+    BOOST_CHECK(!fs::exists(home / "s" / "refused.job1"));
+    BOOST_CHECK_EQUAL(planned.size(), 2U);
+
+    // The script asked for by --file: the reason of the refusal returned with the error (R-EXE-1220)
+    BOOST_CHECK_EXCEPTION(
+        {
+            std::string script;
+            refused->locatedEcfFile().script(script);
+        },
+        std::runtime_error,
+        [](const std::runtime_error& e) {
+            const std::string what = e.what();
+            BOOST_TEST_INFO("what: " << what);
+            return what.find("Could not run ECF_SCRIPT_CMD of /s/refused as Persona nosuchuser") != std::string::npos &&
+                   what.find("unknown account") != std::string::npos;
+        });
+
+    // Submitted with user variables (an edited submission): the reason reaches the abort reason of the task too
+    const auto edited = scripted("edited", "ECF_SCRIPT_CMD", "nosuchuser");
+    JobsParam edited_jobs(60, true, true);
+    edited_jobs.set_user_edit_variables({{"SOME", "value"}});
+    BOOST_CHECK(!edited->submitJob(edited_jobs));
+    BOOST_CHECK(edited->state() == NState::ABORTED);
+    {
+        // Once in the reply of the submission
+        const std::string reply = edited_jobs.errorMsg();
+        const std::string what  = "ECF_SCRIPT_CMD of /s/edited as Persona nosuchuser";
+        BOOST_CHECK_MESSAGE(reply.find(what) != std::string::npos && reply.find(what) == reply.rfind(what), reply);
+    }
+    BOOST_CHECK_MESSAGE(edited->abortedReason().find("ECF_SCRIPT_CMD of /s/edited as Persona nosuchuser") !=
+                            std::string::npos,
+                        edited->abortedReason());
+
+    // The include of a fetched script is obtained through a command too, run as the identity of the task. (As on the
+    // base commit, that command is the path of the include followed by -i, not ECF_FETCH: it fails here, and so does
+    // the job; see U11 of the report)
+    std::ofstream(home / "fetch.sh") << "printf '%%include <inc.h>\\necho body\\n'\n";
+    const auto with_include = personas.add_task("with_include");
+    with_include->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+    with_include->addVariable(Variable::new_variable("ECF_FETCH", "sh " + (home / "fetch.sh").string()));
+    with_include->addVariable(Variable::new_variable("ECF_JOB_CMD", "true"));
+    with_include->addPersona(PersonaAttr::create("alice"));
+    planned.clear();
+    JobsParam include_jobs(60, true, true);
+    BOOST_CHECK(!with_include->submitJob(include_jobs));
+    BOOST_REQUIRE_EQUAL(planned.size(), 2U);
+    BOOST_CHECK_MESSAGE(planned.at(0).find("alice: sh ") == 0 &&
+                            planned.at(0).find(" -s with_include") != std::string::npos,
+                        planned.at(0));
+    BOOST_CHECK_MESSAGE(planned.at(1).find("alice: ") == 0 && planned.at(1).find("inc.h -i") != std::string::npos,
+                        planned.at(1));
+
+    // An output that cannot be read is a failure, never a script (R-EXE-1220)
+    seams.capturer = [](const ecf::os::ChildPlan&) {
+        ecf::os::Captured captured;
+        captured.status     = 0;
+        captured.read_error = EIO;
+        return captured;
+    };
+    System::instance()->set_test_seams(seams);
+    const auto unread = scripted("unread", "ECF_SCRIPT_CMD", "alice");
+    JobsParam unread_jobs(60, true, true);
+    BOOST_CHECK(!unread->submitJob(unread_jobs));
+    BOOST_CHECK_MESSAGE(unread_jobs.errorMsg().find("Could not read the output of ECF_SCRIPT_CMD of /s/unread") !=
+                            std::string::npos,
+                        unread_jobs.errorMsg());
+    BOOST_CHECK(!fs::exists(home / "s" / "unread.job1"));
+    BOOST_CHECK_EQUAL(personas.existing_spawns(), 0);
+}
+
+///
+/// @brief A kill or a status that cannot run as its Persona sets its flag, leaves the active task as it is, and
+///        throws the reason, which the server returns to the client; a kill or a status that ran and failed sets its
+///        flag from its exit status only (R-EXE-0720, R-EXE-0730, R-EXE-0740, D30).
+///
+BOOST_AUTO_TEST_CASE(test_refused_kill_and_status_keep_the_task) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    // Each refused account, and a set-up failing (as alice)
+    const std::vector<std::tuple<std::string, std::string, bool>> cases{
+        {"nosuchuser", "unknown", false},
+        {"ecfroot", "superuser", false},
+        {"ecfserver", ::getuid() == 0 ? "superuser" : "server account", false},
+        {"alice", "could not set the user id", true}};
+    for (const auto& [account, reason, setup] : cases) {
+        BOOST_TEST_CONTEXT(account << (setup ? " (set-up)" : "")) {
+            System::instance()->set_test_seams(personas.seams_with([setup = setup](const ecf::os::ChildPlan& plan) {
+                auto own = plan;
+                own.identity.reset();
+                if (setup) {
+                    own.fault = ecf::os::InjectedFault{ecf::os::SetupStep::UserId};
+                }
+                return ecf::os::spawn(own);
+            }));
+            const std::string name = "active_" + account + (setup ? "_setup" : "");
+            const auto task        = no_script_task(personas, name, account);
+            task->init("4242");
+            task->set_state(NState::ACTIVE);
+            const std::string what     = "of /s/" + name + " as Persona " + account;
+            const std::string expected = reason; // a structured binding cannot be captured in C++17
+
+            BOOST_CHECK_EXCEPTION(task->kill(), std::runtime_error, [&](const std::runtime_error& e) {
+                const std::string text = e.what();
+                BOOST_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
+                return text.find("ECF_KILL_CMD " + what) != std::string::npos;
+            });
+            BOOST_CHECK_EXCEPTION(task->status(), std::runtime_error, [&](const std::runtime_error& e) {
+                const std::string text = e.what();
+                BOOST_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
+                return text.find("ECF_STATUS_CMD " + what) != std::string::npos;
+            });
+            wait_for_children(); // a failed child, collected
+            BOOST_CHECK(task->get_flag().is_set(Flag::KILLCMD_FAILED));
+            BOOST_CHECK(task->get_flag().is_set(Flag::STATUSCMD_FAILED));
+            BOOST_CHECK(!task->get_flag().is_set(Flag::KILLED));
+            BOOST_CHECK(!task->get_flag().is_set(Flag::STATUS));
+            BOOST_CHECK(task->state() == NState::ACTIVE);
+            BOOST_CHECK(!fs::exists(personas.directory() / name));
+        }
+    }
+    System::instance()->set_test_seams(personas.seams_with([](const ecf::os::ChildPlan& plan) {
+        auto own = plan;
+        own.identity.reset();
+        return ecf::os::spawn(own);
+    }));
+
+    // Commands that run as their Persona, and fail
+    const auto ran = personas.add_task("ran");
+    ran->addVariable(Variable::new_variable("ECF_KILL_CMD", "exit 3"));
+    ran->addVariable(Variable::new_variable("ECF_STATUS_CMD", "exit 4"));
+    ran->addPersona(PersonaAttr::create("alice"));
+    ran->init("4243");
+    ran->set_state(NState::ACTIVE);
+    BOOST_CHECK_NO_THROW(ran->kill());
+    BOOST_CHECK_NO_THROW(ran->status());
+    BOOST_CHECK(!ran->get_flag().is_set(Flag::KILLCMD_FAILED));
+    wait_for_children();
+    BOOST_CHECK(ran->get_flag().is_set(Flag::KILLCMD_FAILED));
+    BOOST_CHECK(ran->get_flag().is_set(Flag::STATUSCMD_FAILED));
+    BOOST_CHECK(ran->state() == NState::ACTIVE);
+    BOOST_CHECK_EQUAL(personas.count("ERR", "Could not run ECF_KILL_CMD of /s/ran"), 0U);
+    BOOST_CHECK_EQUAL(personas.existing_spawns(), 0);
+}
+
+///
+/// @brief The job, kill and status commands resolve the effective Persona at the moment of the spawn: of the task, of
+///        its family, of its suite, of the task of an alias, and the Persona set since (R-EXE-0530, R-EXE-0540,
+///        R-EXE-0560, D12, D27).
+///
+BOOST_AUTO_TEST_CASE(test_commands_resolve_the_effective_persona) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    // Records the user of each plan
+    auto users = std::make_shared<std::vector<std::string>>();
+    System::instance()->set_test_seams(personas.seams_with([users](const ecf::os::ChildPlan& plan) {
+        users->push_back(plan.identity ? plan.identity->user : std::string("(server)"));
+        auto own = plan;
+        own.identity.reset();
+        return ecf::os::spawn(own);
+    }));
+
+    const auto suite = personas.defs()->add_suite("p");
+    suite->addPersona(PersonaAttr::create("alice"));
+    suite->addVariable(Variable::new_variable("ECF_NO_SCRIPT", "1"));
+    suite->addVariable(Variable::new_variable("ECF_JOB_CMD", "true"));
+    suite->addVariable(Variable::new_variable("ECF_KILL_CMD", "true"));
+    suite->addVariable(Variable::new_variable("ECF_STATUS_CMD", "true"));
+    const auto of_suite  = suite->add_task("of_suite");
+    const auto family    = suite->add_family("f");
+    const auto of_family = family->add_task("of_family");
+    family->addPersona(PersonaAttr::create("bob"));
+    const auto own_task = family->add_task("own");
+    own_task->addPersona(PersonaAttr::create("alice"));
+    const auto alias = own_task->add_alias_only();
+    const auto none  = personas.defs()->add_suite("q")->add_task("none");
+    none->addVariable(Variable::new_variable("ECF_NO_SCRIPT", "1"));
+    none->addVariable(Variable::new_variable("ECF_JOB_CMD", "true"));
+
+    for (Submittable* submittable :
+         std::vector<Submittable*>{of_suite.get(), of_family.get(), own_task.get(), alias.get(), none.get()}) {
+        JobsParam jobs(60, true, true);
+        BOOST_CHECK_MESSAGE(submittable->submitJob(jobs), jobs.errorMsg());
+    }
+    {
+        const std::vector<std::string> expected{"alice", "bob", "alice", "alice", "(server)"};
+        BOOST_CHECK_EQUAL_COLLECTIONS(users->begin(), users->end(), expected.begin(), expected.end());
+    }
+
+    // Kill and status after a change of Persona: resolved again
+    users->clear();
+    own_task->init("4300");
+    own_task->set_state(NState::ACTIVE);
+    own_task->deletePersona();
+    own_task->addPersona(PersonaAttr::create("bob"));
+    own_task->kill();
+    own_task->status();
+    {
+        const std::vector<std::string> expected{"bob", "bob"};
+        BOOST_CHECK_EQUAL_COLLECTIONS(users->begin(), users->end(), expected.begin(), expected.end());
+    }
+    wait_for_children();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

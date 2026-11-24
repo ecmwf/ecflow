@@ -145,7 +145,15 @@ private:
 
     // Use when we _only_ want to set the state,
     void set_aborted_only(const std::string& reason);
-    bool createChildProcess(JobsParam& jobsParam);
+    ///
+    /// @brief Spawns the job command of the task.
+    ///
+    /// @param[in,out] jobsParam The parameters of the job generation.
+    /// @param[out] failure On failure with Personas enabled, the reason the command could not run as its Persona,
+    ///                     carried to the abort reason; empty otherwise.
+    /// @return true when the command was spawned.
+    ///
+    bool createChildProcess(JobsParam& jobsParam, std::string& failure);
     void clear(); // process_id password and aborted reason
 
     bool script_based_job_submission(JobsParam& jobsParam);

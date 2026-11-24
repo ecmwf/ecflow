@@ -20,7 +20,9 @@
 #include "ecflow/base/cts/user/CtsApi.hpp"
 #include "ecflow/base/cts/user/GroupCTSCmd.hpp"
 #include "ecflow/base/cts/user/LoadDefsCmd.hpp"
+#include "ecflow/base/cts/user/PathsCmd.hpp"
 #include "ecflow/base/cts/user/PersonaCmd.hpp"
+#include "ecflow/base/cts/user/PlugCmd.hpp"
 #include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
 #include "ecflow/base/stc/SStringCmd.hpp"
 #include "ecflow/base/stc/SSyncCmd.hpp"
@@ -542,6 +544,62 @@ BOOST_AUTO_TEST_CASE(test_setting_a_persona_never_consults_the_accounts) {
     BOOST_CHECK_MESSAGE(replaced->ok(), replaced->error());
     BOOST_REQUIRE(fixture.persona_of("/s/f/t"));
     BOOST_CHECK_EQUAL(fixture.persona_of("/s/f/t")->user(), account + "b");
+}
+
+///
+/// @brief With Personas enabled, a --kill and a --status whose command cannot run as its Persona return the reason to
+///        the client, the active task keeping its state (R-EXE-0720, R-EXE-0730, R-EXE-0740); an active task under a
+///        Persona cannot be moved by --plug, as today.
+///
+BOOST_AUTO_TEST_CASE(test_refused_kill_and_status_reach_the_client) {
+    ECF_NAME_THIS_TEST();
+
+    Fixture fixture;
+    auto db = std::make_shared<ecf::test::scaffold::FakeAccountDatabase>();
+    System::Configuration configuration;
+    configuration.personas_enabled = true;
+    configuration.accounts         = db;
+    System::instance()->set_configuration(configuration);
+    struct Destroy
+    {
+        ~Destroy() { System::destroy(); }
+    } destroy;
+
+    const auto suite = fixture.defs->findSuite("s");
+    suite->addPersona(PersonaAttr::create("ecfnosuchaccount1958"));
+    suite->addVariable(Variable("ECF_KILL_CMD", "true %ECF_RID%"));
+    suite->addVariable(Variable("ECF_STATUS_CMD", "true %ECF_RID%"));
+    fixture.defs->beginAll();
+    auto* task = fixture.defs->findAbsNode("/s/f/t")->isSubmittable();
+    task->init("4242");
+    task->set_state(NState::ACTIVE);
+
+    // The error returned to the client: an error reply, or the exception the server turns into one
+    auto error_of = [&](const ClientToServerCmd& cmd) -> std::string {
+        try {
+            STC_Cmd_ptr reply = cmd.handleRequest(&fixture.server);
+            return reply && !reply->ok() ? reply->error() : std::string();
+        }
+        catch (const std::exception& e) {
+            return e.what();
+        }
+    };
+    for (auto api : {PathsCmd::KILL, PathsCmd::STATUS}) {
+        BOOST_TEST_CONTEXT(api) {
+            const auto error = error_of(PathsCmd(api, "/s/f/t"));
+            BOOST_CHECK_MESSAGE(error.find("as Persona ecfnosuchaccount1958") != std::string::npos, error);
+            BOOST_CHECK_MESSAGE(error.find("unknown") != std::string::npos, error);
+            BOOST_CHECK(task->state() == NState::ACTIVE);
+        }
+    }
+    BOOST_CHECK(task->get_flag().is_set(ecf::Flag::KILLCMD_FAILED));
+    BOOST_CHECK(task->get_flag().is_set(ecf::Flag::STATUSCMD_FAILED));
+
+    // Moving the active task under another Persona is refused, as for any active task
+    fixture.defs->add_suite("other")->addPersona(PersonaAttr::create("bob"));
+    const auto plugged = error_of(PlugCmd("/s/f/t", "/other"));
+    BOOST_CHECK_MESSAGE(plugged.find("is active") != std::string::npos, plugged);
+    BOOST_CHECK(fixture.defs->findAbsNode("/s/f/t"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

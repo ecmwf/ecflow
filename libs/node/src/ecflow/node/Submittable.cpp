@@ -23,6 +23,7 @@
 #include "ecflow/node/JobCreationCtrl.hpp"
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Memento.hpp"
+#include "ecflow/node/Persona.hpp"
 #include "ecflow/node/System.hpp"
 
 using namespace ecf;
@@ -626,6 +627,7 @@ bool Submittable::submit_job_only(JobsParam& jobsParam) {
 }
 
 bool Submittable::script_based_job_submission(JobsParam& jobsParam) {
+    std::string spawn_failure;
     try {
         // Locate the ecf files corresponding to the task.
         // Assign lifetime of EcfFile to JobsParam.
@@ -642,7 +644,7 @@ bool Submittable::script_based_job_submission(JobsParam& jobsParam) {
             //... make sure ECF_PASS is set on the task, This is substituted in <head.h> file
             //... and hence must be done before variable substitution in ECF_/JOB file
             //... This is used by client->server authentication
-            if (createChildProcess(jobsParam)) {
+            if (createChildProcess(jobsParam, spawn_failure)) {
                 set_state(NState::SUBMITTED, false, job_size);
                 return true;
             }
@@ -673,7 +675,11 @@ bool Submittable::script_based_job_submission(JobsParam& jobsParam) {
     std::string reason = " Job creation failed for task ";
     reason += absNodePath();
     reason += " could not create child process.";
+    // The errors already hold why the command could not run as its Persona: only the abort reason gains it (D30)
     jobsParam.errorMsg() += reason;
+    if (!spawn_failure.empty()) {
+        reason += " " + spawn_failure;
+    }
     set_aborted_only(reason);
     return false;
 }
@@ -686,7 +692,8 @@ bool Submittable::non_script_based_job_submission(JobsParam& jobsParam) {
     //     ecflow_client (--meter,--event,--label);
     //  ecflow_client --hcomplete
 
-    if (createChildProcess(jobsParam)) {
+    std::string spawn_failure;
+    if (createChildProcess(jobsParam, spawn_failure)) {
         set_state(NState::SUBMITTED, false, ecf::string_constants::empty);
         return true;
     }
@@ -696,7 +703,11 @@ bool Submittable::non_script_based_job_submission(JobsParam& jobsParam) {
     std::string reason = " Job creation failed for task ";
     reason += absNodePath();
     reason += " could not create child process.";
+    // The errors already hold why the command could not run as its Persona: only the abort reason gains it (D30)
     jobsParam.errorMsg() += reason;
+    if (!spawn_failure.empty()) {
+        reason += " " + spawn_failure;
+    }
     set_aborted_only(reason);
     return false;
 }
@@ -866,17 +877,25 @@ void Submittable::kill(const std::string& zombie_pid) {
                                          << absNodePath() << "\n"));
     }
 
-    // Please note: this is *non-blocking* the output of the command(ECF_KILL_CMD) should be written to %ECF_JOB%.kill
-    // The output is accessible via the --file cmd
-    // Done as two separate steps as kill command is not blocking on the server
+    // Please note: the command is not waited for; with Personas enabled, only its set-up is, within a bound.
+    // The output of the command (ECF_KILL_CMD) should be written to %ECF_JOB%.kill, and is accessible via --file.
+    // Done as two separate steps, as the kill command does not block the server.
     //   LOG(Log::DBG,"Submittable::kill " << absNodePath() << "  " << ecf_kill_cmd );
     std::string errorMsg;
     if (given_rid) {
         // The process id given replaced %ECF_RID% before the substitution, and is recorded as its value
         record.variables.emplace_back(ecf::environment::ECF_RID, zombie_pid);
     }
-    if (!System::instance()->spawn(
-            System::ECF_KILL_CMD, ecf_kill_cmd, record.masked_command, record.variables, absNodePath(), errorMsg)) {
+    // Run as the effective Persona at this time: of this task or alias, which, for a zombie, is the node held at its
+    // path when the kill is spawned (D12, D27)
+    const auto persona = ecf::persona::resolve(*this);
+    if (!System::instance()->spawn(System::ECF_KILL_CMD,
+                                   ecf_kill_cmd,
+                                   record.masked_command,
+                                   record.variables,
+                                   absNodePath(),
+                                   errorMsg,
+                                   persona ? &persona->persona : nullptr)) {
         get_flag().set(ecf::Flag::KILLCMD_FAILED);
         throw std::runtime_error(errorMsg);
     }
@@ -933,11 +952,19 @@ void Submittable::status() {
                                          << absNodePath() << "\n"));
     }
 
-    // Please note: this is *non-blocking* the output of the command(ECF_STATUS_CMD) should be written to %ECF_JOB%.stat
-    // SPAWN process, attach signal to monitor process. returns true
+    // Please note: the command is not waited for; with Personas enabled, only its set-up is, within a bound.
+    // The output of the command (ECF_STATUS_CMD) should be written to %ECF_JOB%.stat. The child is monitored through
+    // SIGCHLD.
     std::string errorMsg;
-    if (!System::instance()->spawn(
-            System::ECF_STATUS_CMD, ecf_status_cmd, record.masked_command, record.variables, absNodePath(), errorMsg)) {
+    // Run as the effective Persona at this time (D12, D27)
+    const auto persona = ecf::persona::resolve(*this);
+    if (!System::instance()->spawn(System::ECF_STATUS_CMD,
+                                   ecf_status_cmd,
+                                   record.masked_command,
+                                   record.variables,
+                                   absNodePath(),
+                                   errorMsg,
+                                   persona ? &persona->persona : nullptr)) {
         get_flag().set(ecf::Flag::STATUSCMD_FAILED);
         throw std::runtime_error(errorMsg);
     }
@@ -945,7 +972,8 @@ void Submittable::status() {
     get_flag().set(ecf::Flag::STATUS);
 }
 
-bool Submittable::createChildProcess(JobsParam& jobsParam) {
+bool Submittable::createChildProcess(JobsParam& jobsParam, std::string& failure) {
+    failure.clear();
 #ifdef DEBUG_JOB_SUBMISSION
     cout << "Submittable::createChildProcess for task " << name() << endl;
 #endif
@@ -972,13 +1000,24 @@ bool Submittable::createChildProcess(JobsParam& jobsParam) {
 
     if (jobsParam.spawnJobs()) {
 
-        // SPAWN process, attach signal to monitor process. returns true
-        return System::instance()->spawn(System::ECF_JOB_CMD,
-                                         ecf_job_cmd,
-                                         record.masked_command,
-                                         record.variables,
-                                         absNodePath(),
-                                         jobsParam.errorMsg());
+        // SPAWN process, attach signal to monitor process. returns true. The job runs as the effective Persona at this
+        // time (D12, D27)
+        const auto persona = ecf::persona::resolve(*this);
+        std::string error;
+        if (System::instance()->spawn(System::ECF_JOB_CMD,
+                                      ecf_job_cmd,
+                                      record.masked_command,
+                                      record.variables,
+                                      absNodePath(),
+                                      error,
+                                      persona ? &persona->persona : nullptr)) {
+            return true;
+        }
+        jobsParam.errorMsg() = error; // as System reported it before Personas existed
+        if (System::instance()->configuration().personas_enabled) {
+            failure = error;
+        }
+        return false;
     }
 
     // Test path ONLY
