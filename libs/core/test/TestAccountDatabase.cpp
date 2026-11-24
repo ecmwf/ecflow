@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -18,6 +19,7 @@
 #include "ecflow/core/os/AccountLookup.hpp"
 #include "ecflow/core/os/PersonaEligibility.hpp"
 #include "ecflow/test/scaffold/FakeAccountDatabase.hpp"
+#include "ecflow/test/scaffold/FakePrivileges.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
 using namespace ecf::os;
@@ -169,6 +171,48 @@ BOOST_AUTO_TEST_CASE(test_eligibility_refuses_superuser_and_server_account) {
     check_refused(eligibility, "toor", "superuser"); // any name with uid 0
     check_refused(eligibility, "ecflow", "server account");
     check_refused(eligibility, "alias", "server account"); // any name with the uid of the server
+}
+
+///
+/// @brief The default Persona must be eligible as any Persona, and share no group with the server: neither its real or
+///        effective group id nor a supplementary group, through the primary or a supplementary group of the account
+///        (R-CFG-1140, R-CFG-1150).
+///
+BOOST_AUTO_TEST_CASE(test_default_persona_is_checked_with_the_groups_of_the_server) {
+    ECF_NAME_THIS_TEST();
+
+    FakeAccountDatabase db;
+    db.add_user("ecflow-default", 2000, 2000)
+        .add_user("in-primary", 2001, 1000)               // the real and effective group of the server
+        .add_user("in-effective", 2002, 2002, {1001})     // the effective group of the server, below
+        .add_user("in-supplementary", 2003, 2003, {1500}) // a supplementary group of the server
+        .add_user("elsewhere", 2004, 2004, {3000, 3001})
+        .add_user("root", 0, 0)
+        .add_user("ecflow", 1000, 1000);
+    ecf::test::scaffold::FakePrivileges privileges;
+    privileges.ids           = {1000, 1000, 1000};
+    privileges.gids          = {1000, 1001, 1001};
+    privileges.supplementary = {1500};
+
+    BOOST_CHECK(!check_default_persona("ecflow-default", db, privileges).has_value());
+    BOOST_CHECK(!check_default_persona("elsewhere", db, privileges).has_value());
+    for (const auto& [user, expected] :
+         std::vector<std::pair<std::string, std::string>>{{"in-primary", "in the group 1000 of the server"},
+                                                          {"in-effective", "in the group 1001 of the server"},
+                                                          {"in-supplementary", "in the group 1500 of the server"},
+                                                          {"root", "superuser"},
+                                                          {"ecflow", "server account"},
+                                                          {"nosuchaccount", "unknown account"}}) {
+        const auto reason = check_default_persona(user, db, privileges);
+        BOOST_REQUIRE_MESSAGE(reason.has_value(), user);
+        const std::string text = reason.value_or("");
+        BOOST_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
+        BOOST_CHECK_MESSAGE(text.find("The default Persona cannot be used") == 0, text);
+    }
+
+    // The account database, or the groups, cannot be read: an error, not an acceptance
+    db.fail_lookups(true, false);
+    BOOST_CHECK_THROW(check_default_persona("ecflow-default", db, privileges), std::runtime_error);
 }
 
 BOOST_AUTO_TEST_CASE(test_lookup_grows_the_buffer) {

@@ -3,12 +3,14 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include <sys/types.h>
 
 #include "ecflow/core/Result.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
+#include "ecflow/core/os/Privileges.hpp"
 
 namespace ecf::os {
 
@@ -45,5 +47,22 @@ private:
     const AccountDatabase& db_;
     uid_t server_uid_;
 };
+
+///
+/// @brief Checks the default Persona of a server, at its start-up.
+///
+/// @details The account must be eligible as any Persona (PersonaEligibility, for the real user id of the server), and
+///          none of its groups, primary or supplementary, may be the real group id, the effective group id or a
+///          supplementary group of the server: through such a group, every command run as the default would reach the
+///          files of the server.
+///
+/// @param[in] user The user name of the default Persona.
+/// @param[in] db The account database.
+/// @param[in] privileges The privileges of the server, giving its ids and groups.
+/// @return The reason the account cannot be the default Persona, naming it; no value when it can.
+/// @throws std::runtime_error if the account database, or the ids or groups of the server, cannot be read.
+///
+std::optional<std::string>
+check_default_persona(const std::string& user, const AccountDatabase& db, const Privileges& privileges);
 
 } // namespace ecf::os

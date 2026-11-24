@@ -35,6 +35,7 @@ ecflow_add_test(
     TestPersona.Accounts.cpp
     TestPersona.Environment.cpp
     TestPersona.Jobs.cpp
+    TestPersona.Personas.cpp
     TestPersona.Server.cpp
     TestPersona.Spawn.cpp
     TestPersona.Startup.cpp

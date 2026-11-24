@@ -13,6 +13,7 @@
 ///
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -107,6 +108,23 @@ public:
     /// @return True when the spawn, context and termination records of the commands are written; false by default.
     ///
     bool log_commands() const { return log_commands_; }
+
+    ///
+    /// @brief Returns whether the commands run as their Personas, as set by `/ecflow/server/persona/enabled` in
+    /// `<host>.<port>.ecf.cfg`, and nowhere else (R-CFG-0370).
+    ///
+    /// @return True when Personas are enabled; false by default (R-CFG-0380).
+    ///
+    bool personas_enabled() const { return personas_enabled_; }
+
+    ///
+    /// @brief Returns the default Persona, as set by `/ecflow/server/persona/default` in `<host>.<port>.ecf.cfg`, and
+    /// nowhere else (R-CFG-1110): the account of the commands of a node without an effective Persona.
+    ///
+    /// @return The user name; no value by default. The server refuses to start when it is set while Personas are
+    ///         disabled, or without the syntax of a Persona (R-CFG-1120, R-CFG-1130).
+    ///
+    const std::optional<std::string>& default_persona() const { return default_persona_; }
 
     /// Whenever we save the checkpt, we time how long this takes.
     /// For very large definition the time can be significant and start to interfere with
@@ -362,6 +380,8 @@ private:
     int ecf_task_threshold_; ///< Effective signed millisecond threshold, validated before updating the profiler.
     bool jobGeneration_;     // used in debug/test mode only
     bool log_commands_{false};
+    bool personas_enabled_{false};
+    std::optional<std::string> default_persona_;
     ecf::Protocol protocol_;
     bool debug_;
     bool help_option_;

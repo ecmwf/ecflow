@@ -618,6 +618,7 @@ set(srcs
   server/src/ecflow/server/Server.hpp
   server/src/ecflow/server/ServerEnvironment.hpp
   server/src/ecflow/server/ServerOptions.hpp
+  server/src/ecflow/server/ServerStartup.hpp
   server/src/ecflow/server/SslTcpServer.hpp
   server/src/ecflow/server/TcpBaseServer.hpp
   server/src/ecflow/server/TcpServer.hpp
@@ -634,6 +635,7 @@ set(srcs
   server/src/ecflow/server/Server.cpp
   server/src/ecflow/server/ServerEnvironment.cpp
   server/src/ecflow/server/ServerOptions.cpp
+  server/src/ecflow/server/ServerStartup.cpp
   server/src/ecflow/server/TcpBaseServer.cpp
   server/src/ecflow/server/TcpServer.cpp
   $<$<BOOL:${OPENSSL_FOUND}>:server/src/ecflow/server/SslTcpServer.cpp>

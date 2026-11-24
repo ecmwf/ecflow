@@ -194,6 +194,31 @@ BOOST_FIXTURE_TEST_CASE(test_each_read_has_a_reply_of_its_own, Fixture) {
     BOOST_CHECK_EQUAL(second->get_string(), "persona=bob\neffective=bob\norigin=/s/f/t");
 }
 
+///
+/// @brief A read gives the Persona of the definitions, whatever the default Persona of the server: a node without one
+///        reads as without one (R-CMD-1230).
+///
+BOOST_FIXTURE_TEST_CASE(test_read_ignores_the_default_persona, Fixture) {
+    ECF_NAME_THIS_TEST();
+
+    System::Configuration configuration;
+    configuration.personas_enabled = true;
+    configuration.default_persona  = "ecflow-default";
+    System::instance()->set_configuration(configuration);
+    struct Destroy
+    {
+        ~Destroy() { System::destroy(); }
+    } destroy;
+
+    STC_Cmd_ptr none = PersonaCmd(Op::READ, "/s/f/t").handleRequest(&server);
+    BOOST_REQUIRE(none);
+    BOOST_CHECK_EQUAL(none->get_string(), "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
+    handle(Op::CREATE, "/s", "alice");
+    STC_Cmd_ptr inherited = PersonaCmd(Op::READ, "/s/f/t").handleRequest(&server);
+    BOOST_REQUIRE(inherited);
+    BOOST_CHECK_EQUAL(inherited->get_string(), "persona=<n/a>\neffective=alice\norigin=/s");
+}
+
 BOOST_FIXTURE_TEST_CASE(test_changes_reach_synchronised_clients, Fixture) {
     ECF_NAME_THIS_TEST();
 

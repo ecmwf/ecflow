@@ -781,6 +781,8 @@ struct Launch
     bool setid          = true;           ///< Whether CAP_SETUID and CAP_SETGID are kept as ambient capabilities
     fs::path executable;                  ///< The server executable; the one of the build when empty
     std::string configuration;            ///< The content of <host>.<port>.ecf.cfg; no file when empty
+    fs::path
+        checkpoint; ///< A checkpoint copied into the home as <host>.<port>.ecf.check before the start; none when empty
 };
 
 ///
@@ -814,6 +816,12 @@ public:
         write_file_of(custom_passwords_file, passwords, owner, 0600);
         if (!launch.configuration.empty()) {
             write_file_of(configuration_file(), launch.configuration, owner, 0600);
+        }
+        if (!launch.checkpoint.empty()) {
+            write_file_of(home_.path() / (host_.value() + "." + std::to_string(port_.value()) + ".ecf.check"),
+                          read_file(launch.checkpoint),
+                          owner,
+                          0600);
         }
 
         const fs::path server = launch.executable.empty() ? fs::path(CMAKE_ECFLOW_BUILD_DIR()) / "bin" / "ecflow_server"
