@@ -546,6 +546,7 @@ struct Authoriser<GroupCTSCmd>
                           MoveCmd,
                           OrderNodeCmd,
                           PathsCmd,
+                          PersonaCmd,
                           PlugCmd,
                           QueryCmd,
                           QueueCmd,

@@ -14,8 +14,11 @@
 
 #include "MockServer.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
+#include "ecflow/base/ClientToServerRequest.hpp"
 #include "ecflow/base/ServerReply.hpp"
+#include "ecflow/base/cts/task/LabelCmd.hpp"
 #include "ecflow/base/cts/user/CtsApi.hpp"
+#include "ecflow/base/cts/user/GroupCTSCmd.hpp"
 #include "ecflow/base/cts/user/PersonaCmd.hpp"
 #include "ecflow/base/stc/SStringCmd.hpp"
 #include "ecflow/base/stc/SSyncCmd.hpp"
@@ -27,6 +30,7 @@
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
@@ -295,6 +299,133 @@ BOOST_FIXTURE_TEST_CASE(test_requests_built_without_the_client_checks, Fixture) 
     handle(Op::CREATE, "/s", "alice");
     check_refused(PersonaCmd::make_unchecked(Op::UPDATE, "/s", "1000"), "ersona");
     BOOST_CHECK_EQUAL(persona_of("/s")->user(), "alice");
+}
+
+namespace {
+
+/// Returns the entries of the edit history of the node that mention the Persona command
+std::vector<std::string> persona_history(const Defs& defs, const std::string& path) {
+    std::vector<std::string> entries;
+    for (const auto& entry : defs.get_edit_history(path)) {
+        if (entry.find("--persona") != std::string::npos) {
+            entries.push_back(entry);
+        }
+    }
+    return entries;
+}
+
+/// Handles a group of commands as the server does, returning the reply of the group
+STC_Cmd_ptr group_reply(MockServer& server, const std::vector<Cmd_ptr>& commands, Cmd_ptr* group_cmd = nullptr) {
+    auto group = std::make_shared<GroupCTSCmd>();
+    for (const auto& command : commands) {
+        group->addChild(command);
+    }
+    if (group_cmd) {
+        *group_cmd = group;
+    }
+    ClientToServerRequest request;
+    request.set_cmd(group);
+    STC_Cmd_ptr reply = request.handleRequest(&server);
+    BOOST_REQUIRE(reply);
+    return reply;
+}
+
+/// Handles a group of commands as the server does, returning whether every command succeeded
+bool handle_group(MockServer& server, const std::vector<Cmd_ptr>& commands) {
+    return group_reply(server, commands)->ok();
+}
+
+} // namespace
+
+BOOST_FIXTURE_TEST_CASE(test_message_flag_of_a_change, Fixture) {
+    ECF_NAME_THIS_TEST();
+
+    // An accepted change sets the message flag of its node, as any edit recorded in its history; a read and a
+    // refused change leave it as it is
+    auto flagged = [this](const std::string& path) {
+        return defs->findAbsNode(path)->get_flag().is_set(ecf::Flag::MESSAGE);
+    };
+    BOOST_REQUIRE(!flagged("/s") && !flagged("/s/f"));
+
+    handle(Op::READ, "/s");
+    check_refused(PersonaCmd(Op::REMOVE, "/s"), "no Persona");
+    BOOST_CHECK(!flagged("/s"));
+
+    for (auto op : {Op::CREATE, Op::UPDATE, Op::REMOVE}) {
+        defs->findAbsNode("/s")->get_flag().clear(ecf::Flag::MESSAGE);
+        handle(op, "/s", op == Op::REMOVE ? "" : "alice");
+        BOOST_CHECK_MESSAGE(flagged("/s"), PersonaCmd::to_string(op));
+    }
+    BOOST_CHECK(!flagged("/s/f"));
+}
+
+BOOST_FIXTURE_TEST_CASE(test_edit_history_of_changes_within_groups, Fixture) {
+    ECF_NAME_THIS_TEST();
+
+    // R-CMD-0330: an accepted change is recorded on its node; a read and a refused change are recorded nowhere
+    defs->findAbsNode("/s/f/t")->addLabel(Label("lbl", "value"));
+    defs->beginAll();
+
+    // A change followed by a refused change: the first is kept and recorded, the second recorded nowhere
+    BOOST_CHECK(!handle_group(
+        server,
+        {std::make_shared<PersonaCmd>(Op::CREATE, "/s", "alice"), std::make_shared<PersonaCmd>(Op::REMOVE, "/s/f")}));
+    BOOST_REQUIRE(persona_of("/s"));
+    BOOST_CHECK(defs->findAbsNode("/s")->get_flag().is_set(ecf::Flag::MESSAGE));
+    BOOST_CHECK(!defs->findAbsNode("/s/f")->get_flag().is_set(ecf::Flag::MESSAGE));
+    BOOST_REQUIRE_EQUAL(persona_history(*defs, "/s").size(), 1U);
+    BOOST_CHECK(persona_history(*defs, "/s").front().find("--persona=create /s alice") != std::string::npos);
+    BOOST_CHECK(persona_history(*defs, "/s/f").empty());
+    BOOST_CHECK(persona_history(*defs, "/").empty());
+
+    // A change with a read
+    BOOST_CHECK(handle_group(
+        server,
+        {std::make_shared<PersonaCmd>(Op::CREATE, "/s/f", "bob"), std::make_shared<PersonaCmd>(Op::READ, "/s")}));
+    BOOST_CHECK_EQUAL(persona_history(*defs, "/s/f").size(), 1U);
+    BOOST_CHECK_EQUAL(persona_history(*defs, "/s").size(), 1U);
+    BOOST_CHECK(persona_history(*defs, "/").empty());
+
+    // A change within a group holding a task command
+    defs->findAbsNode("/s")->get_flag().clear(ecf::Flag::MESSAGE);
+    BOOST_CHECK(handle_group(server,
+                             {std::make_shared<PersonaCmd>(Op::UPDATE, "/s", "charlie"),
+                              std::make_shared<LabelCmd>("/s/f/t",
+                                                         Submittable::DUMMY_JOBS_PASSWORD(),
+                                                         Submittable::DUMMY_PROCESS_OR_REMOTE_ID(),
+                                                         1,
+                                                         "lbl",
+                                                         "new")}));
+    BOOST_CHECK_EQUAL(persona_of("/s")->user(), "charlie");
+    BOOST_CHECK(defs->findAbsNode("/s")->get_flag().is_set(ecf::Flag::MESSAGE));
+    BOOST_REQUIRE_EQUAL(persona_history(*defs, "/s").size(), 2U);
+    BOOST_CHECK(persona_history(*defs, "/s").back().find("--persona=update /s charlie") != std::string::npos);
+    BOOST_CHECK(persona_history(*defs, "/").empty());
+}
+
+BOOST_FIXTURE_TEST_CASE(test_client_prints_every_read_of_a_group, Fixture) {
+    ECF_NAME_THIS_TEST();
+
+    // R-CMD-0290 and R-CMD-0360: two reads of a group, with a change between, are each printed with their own result
+    handle(Op::CREATE, "/s", "alice");
+    Cmd_ptr group;
+    STC_Cmd_ptr reply = group_reply(server,
+                                    {std::make_shared<PersonaCmd>(Op::READ, "/s/f/t"),
+                                     std::make_shared<PersonaCmd>(Op::CREATE, "/s/f", "charlie"),
+                                     std::make_shared<PersonaCmd>(Op::READ, "/s/f/t")},
+                                    &group);
+    BOOST_REQUIRE_MESSAGE(reply->ok(), reply->error());
+
+    ServerReply server_reply;
+    server_reply.clear_for_invoke(true);
+    std::ostringstream captured;
+    auto* previous = std::cout.rdbuf(captured.rdbuf());
+    reply->handle_server_response(server_reply, group, false);
+    std::cout.rdbuf(previous);
+
+    BOOST_CHECK_EQUAL(captured.str(),
+                      "persona=<n/a>\neffective=alice\norigin=/s\n"
+                      "persona=<n/a>\neffective=charlie\norigin=/s/f\n");
 }
 
 BOOST_AUTO_TEST_CASE(test_client_prints_the_reply_of_read) {

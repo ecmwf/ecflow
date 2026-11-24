@@ -217,6 +217,11 @@ void PersonaCmd::create(Cmd_ptr& cmd, boost::program_options::variables_map& vm,
 }
 
 STC_Cmd_ptr PersonaCmd::doHandleRequest(AbstractServer* as) const {
+    // The command records its own edit history, for an accepted change only: the generic mechanism would record a read
+    // or a refused change on the root when another command of the group changes the definitions, and would record
+    // nothing for a group holding a task command
+    use_EditHistoryMgr_ = false;
+
     check_arguments(op_, path_, user_); // the request may come from any client
 
     Defs* defs = as->defs().get();
@@ -232,7 +237,7 @@ STC_Cmd_ptr PersonaCmd::doHandleRequest(AbstractServer* as) const {
         return std::make_shared<SStringCmd>(reply);
     }
 
-    // Every check is made before the node is marked for its edit history, so that a refusal changes nothing
+    // Every check is made before the change, so that a refusal changes nothing
     node_ptr node = find_target(find_node(defs, path_), path_);
     if (op_ == Op::CREATE && node->get_persona()) {
         throw std::runtime_error("PersonaCmd: the node '" + path_ + "' already has a Persona ('" +
@@ -242,7 +247,6 @@ STC_Cmd_ptr PersonaCmd::doHandleRequest(AbstractServer* as) const {
         throw std::runtime_error("PersonaCmd: the node '" + path_ + "' has no Persona to " + to_string(op_));
     }
 
-    node = find_node_for_edit(defs, path_);
     SuiteChangedPtr changed(node.get());
     switch (op_) {
         case Op::CREATE:
@@ -257,6 +261,8 @@ STC_Cmd_ptr PersonaCmd::doHandleRequest(AbstractServer* as) const {
         case Op::READ: // handled above
             break;
     }
+    node->get_flag().set(ecf::Flag::MESSAGE); // as for any edit recorded in the history of a node
+    add_edit_history(defs, node->absNodePath());
     return PreAllocatedReply::ok_cmd();
 }
 
