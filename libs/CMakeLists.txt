@@ -377,6 +377,7 @@ set(srcs
   core/src/ecflow/core/os/AccountDatabase.hpp
   core/src/ecflow/core/os/AccountLookup.hpp
   core/src/ecflow/core/os/PersonaEligibility.hpp
+  core/src/ecflow/core/os/Spawn.hpp
   core/src/ecflow/core/exceptions/Exceptions.hpp
   core/src/ecflow/core/resources/Machine.hpp
   # Core -- Sources
@@ -426,6 +427,7 @@ set(srcs
   core/src/ecflow/core/cfg/ServerCatalogue.cpp
   core/src/ecflow/core/os/AccountDatabase.cpp
   core/src/ecflow/core/os/PersonaEligibility.cpp
+  core/src/ecflow/core/os/Spawn.cpp
   core/src/ecflow/core/resources/Machine.cpp
 
   # Node -- Headers

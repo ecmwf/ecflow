@@ -21,6 +21,7 @@ ecflow_add_test(
     TestPersona.Accounts.cpp
     TestPersona.Environment.cpp
     TestPersona.Server.cpp
+    TestPersona.Spawn.cpp
   LIBS
     ecflow_all
     test_scaffold

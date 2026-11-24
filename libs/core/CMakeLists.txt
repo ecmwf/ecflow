@@ -81,6 +81,7 @@ set(test_srcs
   test/TestSanitizerAS.cpp
   test/TestSanitizerUB.cpp
   test/TestSerialisation.cpp
+  test/TestSpawn.cpp
   test/TestStr.cpp
   test/TestStringSplitPerf.cpp
   test/TestStringSplitter.cpp
