@@ -9,9 +9,10 @@ FROM ${BASE_IMAGE}
 
 USER root
 
-# setpriv (util-linux) runs code with ambient capabilities; setcap and getcap (libcap2-bin) give file capabilities
+# setpriv (util-linux) runs code with ambient capabilities; setcap and getcap (libcap2-bin) give file capabilities;
+# setfacl (acl) gives an executable an extended access control list
 RUN apt-get update \
- && apt-get install -y --no-install-recommends util-linux libcap2-bin \
+ && apt-get install -y --no-install-recommends util-linux libcap2-bin acl \
  && rm -rf /var/lib/apt/lists/*
 
 # The server account, and the two test accounts named by the Personas of the tests; alice also belongs to the group
