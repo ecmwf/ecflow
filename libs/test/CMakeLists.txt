@@ -4,5 +4,6 @@
 if (ENABLE_SERVER)
   add_subdirectory(foolproof)
   add_subdirectory(overall)
+  add_subdirectory(persona)
 endif ()
 add_subdirectory(simulator)

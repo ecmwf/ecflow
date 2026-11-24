@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
+
+if (NOT ENABLE_SERVER)
+  return() # Do not proceed if server is not enabled
+endif ()
+
+# The privileged Persona tests: they only run in the privileged test image (see docker/README.md), and report
+# themselves skipped (exit status 77) elsewhere. They are not part of the nightly tests.
+ecflow_add_test(
+  TARGET
+    s_persona
+  LABELS
+    integration privileged slow
+  SOURCES
+    # Test entry point
+    TestPersona_main.cpp
+    # Helpers
+    PersonaEnvironment.hpp
+    # Test sources
+    TestPersona.Environment.cpp
+    TestPersona.Server.cpp
+  LIBS
+    ecflow_all
+    test_scaffold
+    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
+    ${ADDITIONAL_BOOST_COMPONENTS}
+  DEPENDS
+    ecflow_server
+    ecflow_client
+  ENVIRONMENT
+    # The launched servers listen on ports reserved from this base (range 10000-10999)
+    ECF_TEST_PERSONA_PORT_BASE=10000
+  TEST_PROPERTIES
+    SKIP_RETURN_CODE 77
+    TIMEOUT 1800 # a backstop: every wait of the cases is bounded (the children of the harness, within 300 s)
+  CONDITION
+    ENABLE_TESTS
+  FORMAT
+)
