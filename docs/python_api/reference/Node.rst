@@ -703,6 +703,43 @@ The trigger for task2 is equivalent to:
 3. add_part_trigger(self: ecflow.Node, arg0: str, arg1: bool) -> ecflow.Node
 
 
+.. py:method:: Node.add_persona(*args, **kwargs)
+   :module: ecflow
+
+Overloaded function.
+
+1. add_persona(self: ecflow.Node, arg0: ecflow.Persona) -> ecflow.Node
+
+Adds the Persona of the node, as a Persona or as the name of an account. See :py:class:`ecflow.Persona`
+
+A node holds at most one Persona, and an alias none: adding a second one, or one to an alias, raises
+RuntimeError, as does a name that is not a portable user name.
+
+Usage:
+
+.. code-block:: python
+
+   suite = Suite('s')
+   suite.add_persona(Persona('alice'))
+   family = suite.add_family('f').add_persona('bob')
+
+
+2. add_persona(self: ecflow.Node, arg0: str) -> ecflow.Node
+
+Adds the Persona of the node, as a Persona or as the name of an account. See :py:class:`ecflow.Persona`
+
+A node holds at most one Persona, and an alias none: adding a second one, or one to an alias, raises
+RuntimeError, as does a name that is not a portable user name.
+
+Usage:
+
+.. code-block:: python
+
+   suite = Suite('s')
+   suite.add_persona(Persona('alice'))
+   family = suite.add_family('f').add_persona('bob')
+
+
 .. py:method:: Node.add_queue(*args, **kwargs)
    :module: ecflow
 
@@ -1211,6 +1248,12 @@ Overloaded function.
    :module: ecflow
 
 
+.. py:method:: Node.delete_persona(self: ecflow.Node) -> None
+   :module: ecflow
+
+Removes the Persona of the node; raises RuntimeError if it has none
+
+
 .. py:method:: Node.delete_queue(self: ecflow.Node, arg0: str) -> None
    :module: ecflow
 
@@ -1389,6 +1432,18 @@ Returns all the child nodes
 Returns the state of node. This will include suspended state
 
 
+.. py:method:: Node.get_effective_persona(self: ecflow.Node) -> ecflow.Persona | None
+   :module: ecflow
+
+The effective Persona: the node's own, otherwise that of its closest ancestor holding one, up to the suite; None when there is none, the commands of the node then running as the server account
+
+
+.. py:method:: Node.get_effective_persona_origin(self: ecflow.Node) -> str | None
+   :module: ecflow
+
+The absolute path of the node holding the effective Persona; None when there is none
+
+
 .. py:method:: Node.get_flag(self: ecflow.Node) -> ecflow.Flag
    :module: ecflow
 
@@ -1415,6 +1470,12 @@ Retrieves the list of generated variables. Pass in ecflow.VariableList as argume
 
 .. py:method:: Node.get_parent(self: ecflow.Node) -> ecflow.Node
    :module: ecflow
+
+
+.. py:method:: Node.get_persona(self: ecflow.Node) -> ecflow.Persona | None
+   :module: ecflow
+
+The Persona held by the node itself (a copy), or None
 
 
 .. py:method:: Node.get_repeat(self: ecflow.Node) -> ecflow.Repeat

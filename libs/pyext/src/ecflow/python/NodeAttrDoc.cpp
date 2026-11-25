@@ -450,6 +450,28 @@ const char* NodeAttrDoc::today_doc() {
            "            Today('10:30 20:10 00:10')) # Create today in place\n";
 }
 
+const char* NodeAttrDoc::persona_doc() {
+    return "The Persona of a node: the account of the operating system under which a server enabling Personas runs\n"
+           "the job, kill and status commands of the node (ECF_JOB_CMD, ECF_KILL_CMD and ECF_STATUS_CMD).\n\n"
+           "A node holds at most one Persona. A node without one has the Persona of its closest ancestor holding one,\n"
+           "up to the suite (its effective Persona); a node with no Persona on its path has none, and its commands "
+           "run\n"
+           "as the server account. An alias cannot hold a Persona: it uses the Persona of its task.\n"
+           "\nConstructor::\n\n"
+           "   Persona(user)\n"
+           "      string user: the name of an account, of 1 to 32 letters, digits, '.', '_' or '-', not starting\n"
+           "                   with '-' and not made of digits only; any other value raises RuntimeError\n"
+           "\nUsage:\n\n"
+           ".. code-block:: python\n\n"
+           "   suite = Suite('s', Persona('alice'))\n"
+           "   family = suite.add_family('f')\n"
+           "   family.add_persona(Persona('bob'))\n"
+           "   task = family.add_task('t')\n"
+           "   assert task.get_persona() is None\n"
+           "   assert task.get_effective_persona() == Persona('bob')\n"
+           "   assert task.get_effective_persona_origin() == '/s/f'\n";
+}
+
 const char* NodeAttrDoc::late_doc() {
     return "Sets the :term:`late` flag.\n\n"
            "When a Node is classified as being late, the only action :term:`ecflow_server` can take\n"

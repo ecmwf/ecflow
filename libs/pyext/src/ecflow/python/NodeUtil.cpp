@@ -16,6 +16,7 @@
 #include "ecflow/attribute/DayAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/attribute/NodeAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/attribute/RepeatAttr.hpp"
 #include "ecflow/attribute/TimeAttr.hpp"
 #include "ecflow/attribute/TodayAttr.hpp"
@@ -124,6 +125,9 @@ void NodeUtil::add(Node& self, const py::handle& arg) {
     }
     else if (auto found = py_extract<ecf::LateAttr>(arg); found) {
         self.addLate(found.value());
+    }
+    else if (auto found = py_extract<ecf::PersonaAttr>(arg); found) {
+        self.addPersona(found.value());
     }
     else if (auto found = py_extract<ZombieAttr>(arg); found) {
         self.addZombie(found.value());

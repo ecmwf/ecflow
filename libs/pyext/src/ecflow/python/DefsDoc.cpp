@@ -644,6 +644,17 @@ const char* DefsDoc::add_cron_doc() {
            "00:30',days_of_week=[0,1,2,3,4,5,6],days_of_month=[1,2,3,4,5,6],months=[1,2,3,4,5,6]))\n";
 }
 
+const char* DefsDoc::add_persona_doc() {
+    return "Adds the Persona of the node, as a Persona or as the name of an account. See :py:class:`ecflow.Persona`\n\n"
+           "A node holds at most one Persona, and an alias none: adding a second one, or one to an alias, raises\n"
+           "RuntimeError, as does a name that is not a portable user name.\n"
+           "\nUsage:\n\n"
+           ".. code-block:: python\n\n"
+           "   suite = Suite('s')\n"
+           "   suite.add_persona(Persona('alice'))\n"
+           "   family = suite.add_family('f').add_persona('bob')\n";
+}
+
 const char* DefsDoc::add_late_doc() {
     return "Add a :term:`late` attribute. See :py:class:`ecflow.Late`\n\n"
            "\nException:\n\n"

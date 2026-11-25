@@ -59,6 +59,12 @@ public:
     static const char* ch_auto_add();
     static const char* get_file();
     static const char* plug();
+    ///
+    /// @brief Returns the docstring of the Python method Client.persona.
+    ///
+    /// @return The docstring, as reStructuredText, with static storage duration.
+    ///
+    static const char* persona();
     static const char* query();
     static const char* alter();
     static const char* force_state();

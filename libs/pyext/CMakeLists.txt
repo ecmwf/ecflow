@@ -124,6 +124,7 @@ set(u_tests
   u_TestNodeReplace
   u_TestParent
   u_TestParsingMultiStatement
+  u_TestPersona
   u_TestPrint
   u_TestPythonBindings
   u_TestRemove
@@ -141,6 +142,7 @@ set(u_tests
 
 set(s_tests
   s_TestClientApi
+  s_TestPersona
   s_TestPythonChildApi
   s_TestServerPortReservation
   s_TestSslSetup

@@ -34,6 +34,12 @@ public:
     static const char* time_doc();
     static const char* today_doc();
     static const char* late_doc();
+    ///
+    /// @brief Returns the docstring of the Python class Persona.
+    ///
+    /// @return The docstring, as reStructuredText, with static storage duration.
+    ///
+    static const char* persona_doc();
     static const char* autocancel_doc();
     static const char* autoarchive_doc();
     static const char* autorestore_doc();

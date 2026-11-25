@@ -21,14 +21,14 @@ namespace {
 ///
 /// @brief Returns the path of a Persona fixture.
 ///
-/// @details The fixtures live outside the good and bad definitions walked by the other parser tests and by the
-///          Python traversal test, which cannot reproduce a Persona yet.
+/// @details The definitions that parse live among the good definitions, walked by the other parser tests and by the
+///          Python traversal test; the others live apart, as each one is refused or migrated for its own reason.
 ///
-/// @param[in] relative The path of the fixture, relative to the directory of the Persona fixtures.
+/// @param[in] relative The path of the fixture, relative to the directory of the parser test data.
 /// @return The path of the fixture.
 ///
 std::string fixture(const std::string& relative) {
-    return File::test_data("libs/node/test/parser/data/persona/" + relative, "parser");
+    return File::test_data("libs/node/test/parser/data/" + relative, "parser");
 }
 
 ///
@@ -56,7 +56,7 @@ BOOST_AUTO_TEST_CASE(test_persona_is_parsed_on_suites_families_and_tasks) {
 
     Defs defs;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(parse(fixture("good/persona.def"), defs, error), error);
+    BOOST_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     auto persona_of = [&defs](const std::string& path) -> std::string {
         node_ptr node = defs.findAbsNode(path);
@@ -77,7 +77,7 @@ BOOST_AUTO_TEST_CASE(test_persona_survives_every_print_style) {
 
     Defs defs;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(parse(fixture("good/persona.def"), defs, error), error);
+    BOOST_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         PersistHelper helper;
@@ -91,7 +91,7 @@ BOOST_AUTO_TEST_CASE(test_persona_survives_the_text_checkpoint) {
 
     Defs defs;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(parse(fixture("good/persona.def"), defs, error), error);
+    BOOST_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     PersistHelper helper;
     BOOST_CHECK_MESSAGE(helper.test_defs_checkpt_and_reload(defs), helper.errorMsg());
@@ -100,12 +100,12 @@ BOOST_AUTO_TEST_CASE(test_persona_survives_the_text_checkpoint) {
 BOOST_AUTO_TEST_CASE(test_invalid_personas_are_rejected_by_the_parser) {
     ECF_NAME_THIS_TEST();
 
-    for (const std::string file : {"bad/persona_twice.def",
-                                   "bad/persona_invalid_value.def",
-                                   "bad/persona_with_group.def",
-                                   "bad/persona_missing_value.def",
-                                   "bad/persona_extra_value.def",
-                                   "bad/persona_on_alias.def"}) {
+    for (const std::string file : {"persona/bad/persona_twice.def",
+                                   "persona/bad/persona_invalid_value.def",
+                                   "persona/bad/persona_with_group.def",
+                                   "persona/bad/persona_missing_value.def",
+                                   "persona/bad/persona_extra_value.def",
+                                   "persona/bad/persona_on_alias.def"}) {
         Defs defs;
         std::string error;
         BOOST_CHECK_MESSAGE(!parse(fixture(file), defs, error), "Expected " << file << " to be rejected");
@@ -120,7 +120,7 @@ BOOST_AUTO_TEST_CASE(test_persona_on_alias_is_ignored_in_a_persisted_style) {
     // instead of failing, as for any other keyword an alias does not accept; the alias still holds no Persona.
     Defs defs;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(parse(fixture("migrate/persona_on_alias.def"), defs, error), error);
+    BOOST_REQUIRE_MESSAGE(parse(fixture("persona/migrate/persona_on_alias.def"), defs, error), error);
     node_ptr alias = defs.findAbsNode("/s/t/alias0");
     BOOST_REQUIRE(alias);
     BOOST_CHECK(alias->get_persona() == nullptr);

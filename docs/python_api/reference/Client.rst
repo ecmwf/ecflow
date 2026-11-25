@@ -1812,6 +1812,32 @@ Usage:
        print(str(e))
 
 
+.. py:method:: Client.persona(self: ecflow.Client, op: str, path: str, user: str = '') -> str
+   :module: ecflow
+
+Creates, reads, updates or removes the Persona of a node on the server.
+
+- op: 'create', 'read', 'update' or 'remove'
+- path: the absolute path of a suite, family or task
+- user: the Persona, as the name of an account, for 'create' and 'update' only
+
+'create' requires a node without a Persona, 'update' and 'remove' one with a Persona.
+
+Returns, for 'read', three lines: the Persona of the node (persona=), its effective Persona
+(effective=) and the path of the node holding it (origin=), each <n/a> when absent; an empty string
+otherwise. Raises RuntimeError when the request is invalid or the server refuses it, with the reason.
+
+Usage:
+
+.. code-block:: python
+
+   ci = Client()
+   ci.persona('create', '/s', 'alice')
+   ci.persona('update', '/s', 'bob')
+   print(ci.persona('read', '/s/f/t'))
+   ci.persona('remove', '/s')
+
+
 .. py:method:: Client.ping(self: ecflow.Client) -> int
    :module: ecflow
 

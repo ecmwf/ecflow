@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <optional>
 #include <stdexcept>
+#include <string>
 
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
@@ -17,6 +19,7 @@
 #include "ecflow/node/Node.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/NodeContainer.hpp"
+#include "ecflow/node/Persona.hpp"
 #include "ecflow/python/DefsDoc.hpp"
 #include "ecflow/python/Edit.hpp"
 #include "ecflow/python/ExportCollections.hpp"
@@ -659,6 +662,71 @@ node_ptr Node_add_autorestore1(node_ptr self, const py::list& list) {
 node_ptr Node_add_cron(node_ptr self, const ecf::CronAttr& attr) {
     self->addCron(attr);
     return self;
+}
+
+///
+/// @brief Adds the Persona attribute to the node.
+///
+/// @param[in] self The node.
+/// @param[in] persona The Persona to add.
+/// @return The node (for method chaining).
+/// @throws std::runtime_error if the node already has a Persona, or is an alias.
+///
+node_ptr Node_add_persona(node_ptr self, const ecf::PersonaAttr& persona) {
+    self->addPersona(persona);
+    return self;
+}
+
+///
+/// @brief Adds the Persona attribute to the node, given as the name of an account.
+///
+/// @param[in] self The node.
+/// @param[in] user The name of the account.
+/// @return The node (for method chaining).
+/// @throws std::runtime_error if the name is not a portable user name, the node already has a Persona, or is an alias.
+///
+node_ptr Node_add_persona_s(node_ptr self, const std::string& user) {
+    self->addPersona(ecf::PersonaAttr::create(user));
+    return self;
+}
+
+///
+/// @brief Returns the Persona held by the node itself.
+///
+/// @param[in] self The node.
+/// @return A copy of the Persona (the Persona of the node can be deleted or replaced meanwhile), or None.
+///
+std::optional<ecf::PersonaAttr> Node_get_persona(const Node& self) {
+    if (const auto* persona = self.get_persona(); persona) {
+        return *persona;
+    }
+    return std::nullopt;
+}
+
+///
+/// @brief Returns the effective Persona of the node: its own, otherwise that of its closest ancestor holding one.
+///
+/// @param[in] self The node.
+/// @return The effective Persona, or None when no node on the path holds a Persona.
+///
+std::optional<ecf::PersonaAttr> Node_get_effective_persona(const Node& self) {
+    if (auto resolved = ecf::persona::resolve(self); resolved) {
+        return resolved->persona;
+    }
+    return std::nullopt;
+}
+
+///
+/// @brief Returns the absolute path of the node holding the effective Persona of the node.
+///
+/// @param[in] self The node.
+/// @return The path, as it is at the time of the call, or None when no node on the path holds a Persona.
+///
+std::optional<std::string> Node_get_effective_persona_origin(const Node& self) {
+    if (auto resolved = ecf::persona::resolve(self); resolved) {
+        return resolved->origin_path();
+    }
+    return std::nullopt;
 }
 
 ///
@@ -1477,6 +1545,8 @@ void export_Node(py::module& m) {
         .def("add_cron", &Node_add_cron, DefsDoc::add_cron_doc())
 
         .def("add_late", &Node_add_late, DefsDoc::add_late_doc())
+        .def("add_persona", &Node_add_persona, DefsDoc::add_persona_doc())
+        .def("add_persona", &Node_add_persona_s, DefsDoc::add_persona_doc())
 
         .def("add_autocancel", &Node_add_autocancel, DefsDoc::add_autocancel_doc())
         .def("add_autocancel", &Node_add_autocancel_1)
@@ -1521,6 +1591,9 @@ void export_Node(py::module& m) {
         .def("add_zombie", &Node_add_zombie, NodeAttrDoc::zombie_doc())
 
         .def("delete_variable", &Node::deleteVariable)
+        .def("delete_persona",
+             &Node::deletePersona,
+             "Removes the Persona of the node; raises RuntimeError if it has none")
 
         .def("delete_event", &Node::deleteEvent)
 
@@ -1662,6 +1735,15 @@ void export_Node(py::module& m) {
         .def("get_repeat", &Node::repeat, py::return_value_policy::reference_internal)
 
         .def("get_late", &Node_get_late, py::return_value_policy::reference_internal)
+
+        .def("get_persona", &Node_get_persona, "The Persona held by the node itself (a copy), or None")
+        .def("get_effective_persona",
+             &Node_get_effective_persona,
+             "The effective Persona: the node's own, otherwise that of its closest ancestor holding one, up to the "
+             "suite; None when there is none, the commands of the node then running as the server account")
+        .def("get_effective_persona_origin",
+             &Node_get_effective_persona_origin,
+             "The absolute path of the node holding the effective Persona; None when there is none")
 
         .def("get_autocancel", &Node_get_autocancel, py::return_value_policy::reference_internal)
 

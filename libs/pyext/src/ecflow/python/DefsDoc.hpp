@@ -44,6 +44,12 @@ public:
     static const char* add_time_doc();
     static const char* add_cron_doc();
     static const char* add_late_doc();
+    ///
+    /// @brief Returns the docstring of the Python method Node.add_persona.
+    ///
+    /// @return The docstring, as reStructuredText, with static storage duration.
+    ///
+    static const char* add_persona_doc();
     static const char* add_autocancel_doc();
     static const char* add_autoarchive_doc();
     static const char* add_autorestore_doc();
