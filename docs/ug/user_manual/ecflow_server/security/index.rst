@@ -33,3 +33,4 @@ credentials remain visible elsewhere, e.g. in job files and in the variables sho
     ecflow_white_list_file
     black_list_file
     open_ssl
+    personas

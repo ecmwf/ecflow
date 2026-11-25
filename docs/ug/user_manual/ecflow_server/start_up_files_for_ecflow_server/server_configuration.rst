@@ -241,7 +241,8 @@ Settings
      - no
      - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/persona/enabled``: ``true`` runs the job, kill and
        status commands of each node as its effective :ref:`Persona <persona>`; the server then starts only on Linux,
-       as a non-root account holding the capabilities ``CAP_SETUID`` and ``CAP_SETGID``
+       as a non-root account holding the capabilities ``CAP_SETUID`` and ``CAP_SETGID``, see
+       :ref:`persona_deployment`
    * - Default Persona
      - none
      - no
@@ -250,7 +251,8 @@ Settings
      - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/persona/default``, with Personas enabled: the account
        under which the commands of a node without an effective :ref:`Persona <persona>` run, ``ECF_FETCH`` and
        ``ECF_SCRIPT_CMD`` included; without it, they run as the server account. The server refuses to start when the
-       account is unknown, is ``root`` or the server account, or shares a group with the server
+       account is unknown, is ``root`` or the server account, or shares a group with the server, see
+       :ref:`persona_deployment`
 
 Notes:
 

@@ -120,4 +120,5 @@ Moreover:
 See also:
 
 - :ref:`attr-persona`, in the definition file format;
-- :ref:`server_configuration`, for the setting that enables Personas.
+- :ref:`server_configuration`, for the setting that enables Personas;
+- :ref:`persona_deployment`, to deploy a server enabling Personas.
