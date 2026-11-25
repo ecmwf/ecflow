@@ -494,6 +494,216 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /suites/{nodeName}/persona:
+    get:
+      summary: Show the Persona of a node (suite, family or task)
+      operationId: showNodePersona
+      tags:
+        - nodes
+      parameters:
+        - name: nodeName
+          in: path
+          required: true
+          description: The name of the node
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The Persona of the node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        '400':
+          description: An alias, which holds no Persona (its attributes show the Persona of its task)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '404':
+          description: No such node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Create the Persona of a node that has none
+      operationId: createNodePersona
+      tags:
+        - nodes
+      parameters:
+        - name: nodeName
+          in: path
+          required: true
+          description: The name of the node
+          schema:
+            type: string
+      description: >-
+        The change is sent to the server as the authenticated user: the user named with Basic authentication, or
+        the account of the REST service with a token, as for any request with a token.
+      security:
+        - BasicAuth: []
+        - TokenAuth: []
+        - ApiKeyAuth: []
+        - ApiKeyAuthLegacy: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonaRequest"
+      responses:
+        '201':
+          description: The Persona of the node after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        '400':
+          description: An invalid Persona, or a body without one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '404':
+          description: No such node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '409':
+          description: The node already has a Persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '502':
+          description: The change is applied, but reading it back from the server failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Update the Persona of a node that has one
+      operationId: updateNodePersona
+      tags:
+        - nodes
+      parameters:
+        - name: nodeName
+          in: path
+          required: true
+          description: The name of the node
+          schema:
+            type: string
+      description: >-
+        The change is sent to the server as the authenticated user: the user named with Basic authentication, or
+        the account of the REST service with a token, as for any request with a token.
+      security:
+        - BasicAuth: []
+        - TokenAuth: []
+        - ApiKeyAuth: []
+        - ApiKeyAuthLegacy: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonaRequest"
+      responses:
+        '200':
+          description: The Persona of the node after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        '400':
+          description: An invalid Persona, or a body without one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '404':
+          description: No such node, or a node without a Persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '502':
+          description: The change is applied, but reading it back from the server failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Remove the Persona of a node that has one
+      operationId: deleteNodePersona
+      tags:
+        - nodes
+      parameters:
+        - name: nodeName
+          in: path
+          required: true
+          description: The name of the node
+          schema:
+            type: string
+      description: >-
+        The change is sent to the server as the authenticated user: the user named with Basic authentication, or
+        the account of the REST service with a token, as for any request with a token.
+      security:
+        - BasicAuth: []
+        - TokenAuth: []
+        - ApiKeyAuth: []
+        - ApiKeyAuthLegacy: []
+      responses:
+        '200':
+          description: The Persona of the node after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        '400':
+          description: An alias, which holds no Persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '404':
+          description: No such node, or a node without a Persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '502':
+          description: The change is applied, but reading it back from the server failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /suites/{nodeName}/script:
     get:
       summary: Show script for a task
@@ -810,6 +1020,38 @@ paths:
 
 components:
   schemas:
+    Persona:
+      type: object
+      properties:
+        path:
+          type: string
+        persona:
+          type: string
+          nullable: true
+          description: The Persona held by the node itself, the name of an account
+        effective_persona:
+          type: string
+          nullable: true
+          description: >-
+            The effective Persona of the node: its own, otherwise that of its closest ancestor holding one, up to
+            the suite; null when there is none, the commands of the node then running as the server account
+        effective_persona_origin:
+          type: string
+          nullable: true
+          description: The path of the node holding the effective Persona
+    PersonaRequest:
+      type: object
+      required:
+        - persona
+      properties:
+        persona:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '^(?![0-9]+$)[A-Za-z0-9._][A-Za-z0-9._-]*$'
+          description: >-
+            The Persona, the name of an account: 1 to 32 letters, digits, '.', '_' or '-', not starting with '-',
+            and not made of digits only
     ServerAction:
       type: object
       required:
@@ -1392,6 +1634,12 @@ components:
           type: object
           allOf:
             - $ref: "#/components/schemas/AutoArchive"
+        persona:
+          $ref: "#/components/schemas/Persona/properties/persona"
+        effective_persona:
+          $ref: "#/components/schemas/Persona/properties/effective_persona"
+        effective_persona_origin:
+          $ref: "#/components/schemas/Persona/properties/effective_persona_origin"
 
   securitySchemes:
     BasicAuth:

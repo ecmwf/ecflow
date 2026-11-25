@@ -545,6 +545,7 @@ ojson get_node_attributes(const std::string& path) {
     j["autorestore"] = node->get_autorestore();
     j["avisos"]      = node->avisos();
     j["mirrors"]     = node->mirrors();
+    add_persona(*node, j);
 
     j["variables"] = get_node_variables_array(*node);
 
@@ -866,11 +867,66 @@ ecf::AutoRestoreAttr create_from_text(const std::string& line) {
     return ecf::AutoRestoreAttr(tasks);
 }
 
+namespace {
+
+/// The Persona is not a generic attribute: it has a route of its own
+void refuse_persona_attribute(const std::string& type) {
+    if (type == "persona") {
+        throw HttpServerException(HttpStatusCode::client_error_bad_request,
+                                  "The Persona of a node is not an attribute of this route: use "
+                                  "/v1/suites/<path>/persona");
+    }
+}
+
+} // namespace
+
+ojson get_node_persona(const std::string& path) {
+    auto node = get_node(path);
+    if (node->isAlias()) {
+        // As the server refuses a read of an alias; its attributes and its tree show the Persona of its task
+        throw HttpServerException(
+            HttpStatusCode::client_error_bad_request,
+            "The path '" + path +
+                "' names an alias, which cannot hold a Persona; an alias uses the Persona of its task");
+    }
+    ojson j = ojson{{"path", path}};
+    add_persona(*node, j);
+    return j;
+}
+
+ojson change_node_persona(const httplib::Request& request, const std::string& operation) {
+    const std::string path = request.matches.str(1);
+    auto client            = get_client(request); // authenticated before the body is read
+    std::string user;
+    if (operation != "remove") {
+        const ojson payload = ojson::parse(request.body);
+        if (!payload.contains("persona")) {
+            throw HttpServerException(HttpStatusCode::client_error_bad_request,
+                                      "The body must hold the Persona, as {\"persona\": \"<user>\"}");
+        }
+        if (!payload.at("persona").is_string()) {
+            // Converted to text, null, true or a number would be valid names
+            throw HttpServerException(HttpStatusCode::client_error_bad_request,
+                                      "The Persona must be a string, the name of an account");
+        }
+        user = payload.at("persona").get<std::string>();
+    }
+    return persona_after_change(
+        path,
+        operation,
+        [&] { client->persona(operation, path, user); },
+        [&] {
+            client->persona("read", path);
+            return client->server_reply().get_string();
+        });
+}
+
 ojson add_node_attribute(const httplib::Request& request) {
     const std::string path = request.matches[1];
     const ojson payload    = ojson::parse(request.body);
 
-    const std::string type  = payload.at("type");
+    const std::string type = payload.at("type");
+    refuse_persona_attribute(type);
     const std::string value = json_type_to_string(payload.at("value"));
 
     auto client = get_client(request);
@@ -1103,6 +1159,8 @@ ojson update_node_attribute(const httplib::Request& request) {
     // whether the Client code supports it or not.
     //
 
+    refuse_persona_attribute(payload.value("type", std::string{}));
+
     if (payload.contains("ECF_NAME")) {
         return update_node_attribute_by_task(request);
     }
@@ -1116,7 +1174,8 @@ ojson delete_node_attribute(const httplib::Request& request) {
     const ojson payload    = ojson::parse(request.body);
 
     const std::string type = payload.at("type");
-    auto client            = get_client(request);
+    refuse_persona_attribute(type);
+    auto client = get_client(request);
 
     if (type == "time" || type == "today" || type == "day" || type == "date" || type == "cron" || type == "late" ||
         type == "complete") {

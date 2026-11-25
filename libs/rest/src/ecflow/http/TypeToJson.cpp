@@ -3,8 +3,15 @@
 
 #include "ecflow/http/TypeToJson.hpp"
 
+#include <array>
+#include <sstream>
+#include <string>
+
+#include "ecflow/base/cts/user/PersonaCmd.hpp"
 #include "ecflow/core/Child.hpp"
 #include "ecflow/core/SState.hpp"
+#include "ecflow/http/HttpServerException.hpp"
+#include "ecflow/node/Persona.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 
 using ecf::http::ojson;
@@ -293,6 +300,80 @@ void to_json(ojson& j, const ecf::CronAttr& a) {
 
 void to_json(ojson& j, const ecf::Flag& a) {
     j["value"] = a.to_string();
+}
+
+void add_persona(const Node& node, ojson& j) {
+    ojson own       = nullptr;
+    ojson effective = nullptr;
+    ojson origin    = nullptr;
+    if (const auto* persona = node.get_persona(); persona) {
+        own = persona->user();
+    }
+    if (auto resolved = ecf::persona::resolve(node); resolved) {
+        effective = resolved->persona.user();
+        origin    = resolved->origin_path();
+    }
+    j.update(ojson{{"persona", own}, {"effective_persona", effective}, {"effective_persona_origin", origin}});
+}
+
+ojson persona_from_reply(const std::string& path, const std::string& reply) {
+    // A failure of the server behind the API, not of the request
+    auto invalid = [&reply]() {
+        return ecf::http::HttpServerException(ecf::http::HttpStatusCode::server_error_bad_gateway,
+                                              "Unexpected reply to a persona read: '" + reply + "'");
+    };
+
+    // The keys of the reply, in the order of the fields of the object
+    const std::array<std::pair<const char*, const char*>, 3> keys{
+        {{"persona", "persona"}, {"effective", "effective_persona"}, {"origin", "effective_persona_origin"}}};
+    std::array<std::string, 3> values;
+    std::array<bool, 3> seen{};
+
+    std::istringstream lines(reply);
+    for (std::string line; std::getline(lines, line);) {
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) {
+            throw invalid();
+        }
+        const std::string key = line.substr(0, separator);
+        std::size_t i         = 0;
+        while (i < keys.size() && key != keys.at(i).first) {
+            ++i;
+        }
+        if (i == keys.size() || seen.at(i)) {
+            throw invalid(); // unknown, or twice
+        }
+        seen.at(i)   = true;
+        values.at(i) = line.substr(separator + 1);
+    }
+
+    ojson j = ojson::object();
+    j.emplace("path", path);
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        if (!seen.at(i)) {
+            throw invalid();
+        }
+        j.emplace(keys.at(i).second, values.at(i) == PersonaCmd::absent ? ojson(nullptr) : ojson(values.at(i)));
+    }
+    return j;
+}
+
+ojson persona_after_change(const std::string& path,
+                           const std::string& operation,
+                           const std::function<void()>& change,
+                           const std::function<std::string()>& read_back) {
+    change();
+
+    // The change is applied: read back as the server replies, which the definitions held by the API may not show yet. A
+    // failure of this second request does not undo the change, and is told apart from a refusal of the change
+    try {
+        return persona_from_reply(path, read_back()); // an unexpected reply is a failure of the read back too
+    }
+    catch (const std::exception& e) {
+        throw ecf::http::HttpServerException(ecf::http::HttpStatusCode::server_error_bad_gateway,
+                                             "The Persona of '" + path + "' was changed (" + operation +
+                                                 "), but reading it back failed: " + e.what());
+    }
 }
 
 void to_json(ojson& j, const ecf::LateAttr* a) {

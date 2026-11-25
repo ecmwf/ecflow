@@ -308,13 +308,14 @@ API v1 Documentation
 
 The API supports operations using GET, POST, PUT and DELETE methods.
 Generally the last word of the URL defines the target of the query. For
-example, https://localhost/v1/suites. There are eight different
+example, https://localhost/v1/suites. There are ten different
 supported targets:
 
 -  attributes
 -  definition
 -  info
 -  output
+-  persona
 -  ping
 -  script
 -  status
@@ -351,6 +352,12 @@ output
 
 Output target is used to retrieve the task output. Supported REST
 methods are: GET
+
+persona
+~~~~~~~
+
+The Persona of a node names the account under which a server enabling Personas runs the job, kill and status commands
+of the node. Supported REST methods are: GET, POST, PUT, DELETE.
 
 ping
 ~~~~
@@ -417,6 +424,9 @@ API v1 supports the following endpoints -- specification for each endpoing can b
    * - /v1/suites/{path}/attributes
      - POST, GET, PUT, DELETE
      - Operations related to Node attributes
+   * - /v1/suites/{path}/persona
+     - POST, GET, PUT, DELETE
+     - Operations related to the Persona of a Node
    * - /v1/suites/{path}/script
      - GET
      - Obtain Node script
@@ -1080,6 +1090,9 @@ The inherited variables grouped by ancestor node, each identified by the node na
     "autorestore": { ... },
     "avisos": [ { ... }, ... ],
     "mirrors" : [ { ... }, ... ],
+    "persona": "..." | null,
+    "effective_persona": "..." | null,
+    "effective_persona_origin": "..." | null,
     "variables": [
       {
         "name": "..."
@@ -1292,6 +1305,120 @@ Delete a Node attribute
      - :code:`{"type":"...","name":"..."}`
    * - Response
      - :code:`{"message":""Attribute deleted successfully"}`
+
+Endpoint :code:`/v1/suites/{path}/persona`
+------------------------------------------
+
+The Persona of a node names the account of the operating system under which a server enabling Personas runs the job,
+kill and status commands of the node (:code:`ECF_JOB_CMD`, :code:`ECF_KILL_CMD` and :code:`ECF_STATUS_CMD`). It is
+not an attribute of :code:`/v1/suites/{path}/attributes`, which refuses the type :code:`persona` (status 400).
+
+The Persona of a node is described by:
+
+- :code:`persona`: the Persona held by the node itself, or :code:`null`;
+- :code:`effective_persona`: its effective Persona (its own, otherwise that of its closest ancestor holding one, up to
+  the suite), or :code:`null`, its commands then running as the server account;
+- :code:`effective_persona_origin`: the path of the node holding the effective Persona, or :code:`null`.
+
+The same keys appear in the attributes of a node, and in each node of a tree with :code:`content=full`.
+
+A change is sent to the server as the authenticated user: the user named with Basic authentication, or the account
+of the REST service with a token, as for any request with a token. Every holder of a token can therefore set any
+Persona that the account of the REST service can set. A change is answered with the Persona of the node as the server
+reads it in a second request, after the change: a change made meanwhile by another client shows, and when that read
+fails, the answer has status 502 and says that the change was applied (a failure of the change itself is told by its
+reason). A read of the Persona is not forwarded to the server: like the attributes and the tree, it answers from the
+definitions held by the REST service, which follow the server shortly after.
+
+A request is refused with status 400 for an invalid Persona or an alias (which holds no Persona; its attributes and
+tree show the Persona of its task), 404 for an unknown node or, on update and remove, a node without a Persona, and 409
+when creating the Persona of a node that already has one; the reason is in the message.
+
+Create the Persona of a Node
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :stub-columns: 1
+   :width: 100%
+   :widths: 20 80
+
+   * - Endpoint
+     - :code:`/v1/suites/{path}/persona`
+   * - Method
+     - :code:`POST`
+   * - Description
+     - **Create** the Persona of the node at :code:`/{path}`, which has none
+   * - Parameters
+     - *none*
+   * - Payload
+     - :code:`{"persona":"user"}`
+   * - Response
+     - The Persona of the node, as above (status 201)
+
+Obtain the Persona of a Node
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :stub-columns: 1
+   :width: 100%
+   :widths: 20 80
+
+   * - Endpoint
+     - :code:`/v1/suites/{path}/persona`
+   * - Method
+     - :code:`GET`
+   * - Description
+     - **Read** the Persona of the node at :code:`/{path}`
+   * - Parameters
+     - *none*
+   * - Payload
+     - *empty*
+   * - Response
+     - :code:`{"path":"...","persona":...,"effective_persona":...,"effective_persona_origin":...}`
+   * - Example
+     - :code:`curl https://localhost:8080/v1/suites/path/to/node/persona`
+
+Update the Persona of a Node
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :stub-columns: 1
+   :width: 100%
+   :widths: 20 80
+
+   * - Endpoint
+     - :code:`/v1/suites/{path}/persona`
+   * - Method
+     - :code:`PUT`
+   * - Description
+     - **Update** the Persona of the node at :code:`/{path}`, which has one
+   * - Parameters
+     - *none*
+   * - Payload
+     - :code:`{"persona":"user"}`
+   * - Response
+     - The Persona of the node, as above
+
+Remove the Persona of a Node
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :stub-columns: 1
+   :width: 100%
+   :widths: 20 80
+
+   * - Endpoint
+     - :code:`/v1/suites/{path}/persona`
+   * - Method
+     - :code:`DELETE`
+   * - Description
+     - **Remove** the Persona of the node at :code:`/{path}`, which has one
+   * - Parameters
+     - *none*
+   * - Payload
+     - *empty*
+   * - Response
+     - The Persona of the node, as above
 
 Endpoint :code:`/v1/suites/{path}/script`
 -----------------------------------------

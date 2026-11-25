@@ -86,6 +86,14 @@ void handle_exception(const std::exception& e,
     else if (err.find("No such file") != std::string::npos) {
         status_code = HttpStatusCode::client_error_not_found;
     }
+    else if (err.find("PersonaCmd: the node") != std::string::npos &&
+             err.find("already has a Persona") != std::string::npos) {
+        status_code = HttpStatusCode::client_error_conflict;
+    }
+    else if (err.find("PersonaCmd: the node") != std::string::npos &&
+             err.find("has no Persona to") != std::string::npos) {
+        status_code = HttpStatusCode::client_error_not_found;
+    }
     else if (err.find("Add Suite failed: A Suite of name") != std::string::npos) {
         status_code = HttpStatusCode::client_error_conflict;
     }
@@ -425,6 +433,52 @@ void node_attributes_options(const httplib::Request& request, httplib::Response&
     });
 }
 
+void node_persona_options(const httplib::Request& request, httplib::Response& response) {
+    trycatch(request, response, [&]() {
+        response.status = HttpStatusCode::success_no_content;
+        set_allowed_methods(response, "GET, PUT, POST, DELETE, HEAD");
+        set_cors(response);
+    });
+}
+
+void node_persona_read(const httplib::Request& request, httplib::Response& response) {
+    trycatch(request, response, [&]() {
+        num_cached_requests++;
+        ojson j         = filter_json(get_node_persona(request.matches.str(1)), request);
+        response.status = HttpStatusCode::success_ok;
+        response.set_content(j.dump(), "application/json");
+        set_cors(response);
+    });
+}
+
+void node_persona_create(const httplib::Request& request, httplib::Response& response) {
+    trycatch(request, response, [&]() {
+        ojson j         = change_node_persona(request, "create");
+        response.status = HttpStatusCode::success_created;
+        response.set_content(j.dump(), "application/json");
+        response.set_header("Location", "/v1/suites" + request.matches.str(1) + "/persona");
+        set_cors(response);
+    });
+}
+
+void node_persona_update(const httplib::Request& request, httplib::Response& response) {
+    trycatch(request, response, [&]() {
+        ojson j         = change_node_persona(request, "update");
+        response.status = HttpStatusCode::success_ok;
+        response.set_content(j.dump(), "application/json");
+        set_cors(response);
+    });
+}
+
+void node_persona_delete(const httplib::Request& request, httplib::Response& response) {
+    trycatch(request, response, [&]() {
+        ojson j         = change_node_persona(request, "remove");
+        response.status = HttpStatusCode::success_ok;
+        response.set_content(j.dump(), "application/json");
+        set_cors(response);
+    });
+}
+
 void node_attributes_create(const httplib::Request& request, httplib::Response& response) {
     trycatch(request, response, [&]() {
         ojson j         = add_node_attribute(request);
@@ -756,6 +810,17 @@ void routing(httplib::Server& http_server) {
         http_server.Get(resource_path, v1::node_attributes_read);        // Read
         http_server.Put(resource_path, v1::node_attributes_update);      // Update
         http_server.Delete(resource_path, v1::node_attributes_delete);   // Delete
+    }
+
+    /* .../suites/<path>/persona */
+    {
+        std::string resource_path = R"(/v1/suites([A-Za-z0-9_\/\.]+)/persona$)";
+
+        http_server.Options(resource_path, v1::node_persona_options); // Options
+        http_server.Post(resource_path, v1::node_persona_create);     // Create
+        http_server.Get(resource_path, v1::node_persona_read);        // Read
+        http_server.Put(resource_path, v1::node_persona_update);      // Update
+        http_server.Delete(resource_path, v1::node_persona_delete);   // Delete
     }
 
     /* .../suites/<path>/script */

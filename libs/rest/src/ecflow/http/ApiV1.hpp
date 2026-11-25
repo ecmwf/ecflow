@@ -39,6 +39,50 @@ void node_info_read(const httplib::Request& request, httplib::Response& response
 void node_attributes_options(const httplib::Request& request, httplib::Response& response);
 void node_attributes_create(const httplib::Request& request, httplib::Response& response);
 void node_attributes_read(const httplib::Request& request, httplib::Response& response);
+///
+/// @brief Answers an OPTIONS request of /v1/suites/{path}/persona, with the methods allowed.
+///
+/// @param[in] request The request; `matches[1]` holds the path of the node.
+/// @param[out] response The response: 204 with the methods allowed; otherwise an error status, with the reason in the
+/// message.
+///
+void node_persona_options(const httplib::Request& request, httplib::Response& response);
+///
+/// @brief Creates the Persona of a node without one, from the body {"persona": "<user>"}, as the authenticated user.
+///
+/// @param[in] request The request; `matches[1]` holds the path of the node.
+/// @param[out] response The response: 201 with the Persona of the node as the server reads it, and its Location;
+/// otherwise 401 without authentication, 400 for an invalid Persona or body, 404 for an unknown node, 409 for a node
+/// already holding a Persona, 502 for an unexpected reply of the server, with the reason in the message.
+///
+void node_persona_create(const httplib::Request& request, httplib::Response& response);
+///
+/// @brief Reads the Persona of a node, its effective Persona and the node holding it, from the definitions held by the
+/// API.
+///
+/// @param[in] request The request; `matches[1]` holds the path of the node.
+/// @param[out] response The response: 200 with the Persona of the node; otherwise 404 for an unknown node, with the
+/// reason in the message.
+///
+void node_persona_read(const httplib::Request& request, httplib::Response& response);
+///
+/// @brief Replaces the Persona of a node holding one, from the body {"persona": "<user>"}, as the authenticated user.
+///
+/// @param[in] request The request; `matches[1]` holds the path of the node.
+/// @param[out] response The response: 200 with the Persona of the node as the server reads it; otherwise 401 without
+/// authentication, 400 for an invalid Persona or body, 404 for an unknown node or a node without a Persona, 502 for an
+/// unexpected reply of the server, with the reason in the message.
+///
+void node_persona_update(const httplib::Request& request, httplib::Response& response);
+///
+/// @brief Removes the Persona of a node holding one, as the authenticated user.
+///
+/// @param[in] request The request; `matches[1]` holds the path of the node.
+/// @param[out] response The response: 200 with the Persona of the node as the server reads it; otherwise 401 without
+/// authentication, 404 for an unknown node or a node without a Persona, 502 for an unexpected reply of the server, with
+/// the reason in the message.
+///
+void node_persona_delete(const httplib::Request& request, httplib::Response& response);
 void node_attributes_update(const httplib::Request& request, httplib::Response& response);
 void node_attributes_delete(const httplib::Request& request, httplib::Response& response);
 
