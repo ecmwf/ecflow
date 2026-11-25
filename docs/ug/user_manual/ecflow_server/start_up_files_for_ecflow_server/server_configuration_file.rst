@@ -56,7 +56,8 @@ The file is a JSON document, holding an object with the following members:
 
   - ``variables``: an object holding the server variables, each under its name, e.g. ``ECF_HOME``;
   - ``http``, ``ipv6``, ``ssl``, ``job_generation``: the options of the server, as booleans;
-  - ``log``: the extra information written to the :ref:`log file <ecflow_log_file>`, available only in this file.
+  - ``log``: the extra information written to the :ref:`log file <ecflow_log_file>`, available only in this file;
+  - ``persona``: whether the server enables Personas, and its default Persona, available only in this file.
 
 For example:
 
@@ -117,6 +118,31 @@ For example:
           "log": {
             "commands": { "enabled": true }
           }
+        }
+      }
+    }
+
+The ``persona`` member holds ``enabled``, a boolean, ``false`` by default; ``true`` runs the job, kill and status
+commands of each node as its effective :ref:`Persona <persona>`, and its ``ECF_FETCH`` and ``ECF_SCRIPT_CMD`` too.
+Commands run as a Persona on Linux only: on any other platform, a server enabling Personas refuses to start, and a
+Persona has no effect on the account that runs commands.
+
+It may also hold ``default``, the name of an account, absent by default: the **default Persona**, under which the
+commands of a node without an effective Persona run, rather than under the server account. It is meant for an account
+of its own, without login, such as ``ecflow-default``. The server refuses to start when ``default`` is set without
+``enabled`` being ``true``, when it is not the name of an account (the syntax of a Persona), or when its account is
+unknown, is ``root`` or the server account, or is in a group of the server. A command whose node has an effective
+Persona that cannot be used is refused, never run as the default Persona. The default Persona belongs to the server:
+the Persona of a node, read by ``--persona read`` and shown by every client, is unchanged; ``--stats`` and the log of
+the server name it.
+
+.. code-block:: json
+
+    {
+      "version": 1,
+      "ecflow": {
+        "server": {
+          "persona": { "enabled": true, "default": "ecflow-default" }
         }
       }
     }

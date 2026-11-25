@@ -153,6 +153,15 @@ Node attribute overview
      -
      -
      -
+   * - :term:`persona`
+     -
+     -
+     -
+     -
+     -
+     -
+     - ❎
+     -
    * - :term:`repeat`
      - ❎
      -

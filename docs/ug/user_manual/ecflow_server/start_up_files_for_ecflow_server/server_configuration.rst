@@ -234,6 +234,23 @@ Settings
      - no
      - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/log/commands/enabled``: ``true`` records the spawned
        commands in the log, see :ref:`ecflow_log_file_commands`
+   * - Personas
+     - disabled
+     - no
+     - no
+     - no
+     - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/persona/enabled``: ``true`` runs the job, kill and
+       status commands of each node as its effective :ref:`Persona <persona>`; the server then starts only on Linux,
+       as a non-root account holding the capabilities ``CAP_SETUID`` and ``CAP_SETGID``
+   * - Default Persona
+     - none
+     - no
+     - no
+     - no
+     - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/persona/default``, with Personas enabled: the account
+       under which the commands of a node without an effective :ref:`Persona <persona>` run, ``ECF_FETCH`` and
+       ``ECF_SCRIPT_CMD`` included; without it, they run as the server account. The server refuses to start when the
+       account is unknown, is ``root`` or the server account, or shares a group with the server
 
 Notes:
 
@@ -241,5 +258,6 @@ Notes:
   and port of the server. An explicitly set filename equal to the default filename, e.g.
   ``ECF_LOG = ecf.log``, is prefixed in the same way.
 - Relative paths are resolved as described in :ref:`start_up_files_for_ecflow_server`.
+- Commands run as a Persona on Linux only: on any other platform, a server enabling Personas refuses to start, and a Persona has no effect on the account that runs commands.
 - A server built without SSL support refuses ``ECF_SSL`` and any request for SSL, whatever the origin, before
   creating its log.
