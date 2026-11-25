@@ -795,43 +795,58 @@ endif()
 file(GLOB image_files "${CMAKE_CURRENT_SOURCE_DIR}/../images/*.*")
 add_custom_target(Qt_resource_cpp DEPENDS ${VIEWER_RES} ${image_files})
 
+# The sources of ecFlowUI, other than its entry point, form an object library shared by the executable and the tests
+# (an object library, rather than a static one, keeps the self-registering objects of every source)
+set(viewer_libs
+  viewer
+  ecflow_all
+  Threads::Threads
+  m
+  dl
+  $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
+  # Qt5
+  $<$<TARGET_EXISTS:Qt5::Core>:Qt5::Core>
+  $<$<TARGET_EXISTS:Qt5::Gui>:Qt5::Gui>
+  $<$<TARGET_EXISTS:Qt5::Svg>:Qt5::Svg>
+  $<$<TARGET_EXISTS:Qt5::Widgets>:Qt5::Widgets>
+  $<$<TARGET_EXISTS:Qt5::Network>:Qt5::Network>
+  $<$<TARGET_EXISTS:Qt5::Charts>:Qt5::Charts>
+  # Qt6
+  $<$<TARGET_EXISTS:Qt6::Core>:Qt6::Core>
+  $<$<TARGET_EXISTS:Qt6::Gui>:Qt6::Gui>
+  $<$<TARGET_EXISTS:Qt6::Svg>:Qt6::Svg>
+  $<$<TARGET_EXISTS:Qt6::Widgets>:Qt6::Widgets>
+  $<$<TARGET_EXISTS:Qt6::Network>:Qt6::Network>
+  $<$<TARGET_EXISTS:Qt6::Charts>:Qt6::Charts>
+  $<$<TARGET_EXISTS:Qt6::Core5Compat>:Qt6::Core5Compat>
+)
+set(viewer_library_srcs ${viewer_srcs})
+list(REMOVE_ITEM viewer_library_srcs ViewerMain.cpp)
+
+add_library(ecflow_ui_objects OBJECT
+  ${viewer_library_srcs}
+  ${viewer_moc_files}
+  ${VIEWER_RES}
+  ${VIEWER_FORMS_HEADERS}
+)
+target_include_directories(ecflow_ui_objects PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/TextPager
+  ${CMAKE_CURRENT_BINARY_DIR}
+)
+target_link_libraries(ecflow_ui_objects PUBLIC ${viewer_libs})
+set_target_properties(ecflow_ui_objects PROPERTIES AUTOMOC ON)
+target_clangformat(ecflow_ui_objects)
+
 ecflow_add_executable(
   TARGET
     ecflow_ui.x
   SOURCES
-    ${viewer_srcs}
-    ${viewer_moc_files}
-    ${VIEWER_RES}
-    ${VIEWER_FORMS_HEADERS}
-  INCLUDES
-    .
-    TextPager
-    ${CMAKE_CURRENT_BINARY_DIR}
+    ViewerMain.cpp
   LIBS
-    viewer
-    ecflow_all
-    Threads::Threads
-    m
-    dl
-    $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
-    # Qt5
-    $<$<TARGET_EXISTS:Qt5::Core>:Qt5::Core>
-    $<$<TARGET_EXISTS:Qt5::Gui>:Qt5::Gui>
-    $<$<TARGET_EXISTS:Qt5::Svg>:Qt5::Svg>
-    $<$<TARGET_EXISTS:Qt5::Widgets>:Qt5::Widgets>
-    $<$<TARGET_EXISTS:Qt5::Network>:Qt5::Network>
-    $<$<TARGET_EXISTS:Qt5::Charts>:Qt5::Charts>
-    # Qt6
-    $<$<TARGET_EXISTS:Qt6::Core>:Qt6::Core>
-    $<$<TARGET_EXISTS:Qt6::Gui>:Qt6::Gui>
-    $<$<TARGET_EXISTS:Qt6::Svg>:Qt6::Svg>
-    $<$<TARGET_EXISTS:Qt6::Widgets>:Qt6::Widgets>
-    $<$<TARGET_EXISTS:Qt6::Network>:Qt6::Network>
-    $<$<TARGET_EXISTS:Qt6::Charts>:Qt6::Charts>
-    $<$<TARGET_EXISTS:Qt6::Core5Compat>:Qt6::Core5Compat>
+    ecflow_ui_objects
   FORMAT
 )
-set_target_properties(ecflow_ui.x PROPERTIES AUTOMOC ON)
 
 set(ENABLE_ECFLOW_UI_LOG "OFF")
 # The following target, ecflow_ui_log, is inconsistent
