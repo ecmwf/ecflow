@@ -20,7 +20,10 @@
 pub mod client;
 pub mod error;
 
-pub use client::{CheckPtMode, Client, DefsStyle, NodeOrder, NodeState, ssl_supported, version};
+pub use client::{
+    CheckPtMode, Client, DefsStyle, NodeOrder, NodePersona, NodeState, PersonaRequest,
+    ssl_supported, version,
+};
 pub use ecflow_sys::Zombie;
 pub use error::{
     EMPTY_CONTENT, Error, FILE_UNAVAILABLE, Failure, GroupErrorEntry, Result, UNCLASSIFIED,

@@ -162,6 +162,19 @@ add_custom_command(
 )
 add_custom_target(ecflow_rust_docs DEPENDS generate_ecflow_rust_docs)
 
+# The extraction of the Rust API reference, tested apart from the documentation build, which does not check its output
+ecflow_add_test(
+  TARGET
+    docs_rust_extract_api
+  CONDITION
+    HAVE_TESTS
+  LABELS
+    unit python nightly fast
+  TYPE PYTHON
+  ARGS
+    -m pytest ${CMAKE_CURRENT_SOURCE_DIR}/rust_api/test_extract_api.py -v -p no:cacheprovider
+)
+
 #
 # Build ecFlow documentation
 #

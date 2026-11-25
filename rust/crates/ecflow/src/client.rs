@@ -115,6 +115,89 @@ impl From<NodeState> for ecflow_sys::NodeState {
     }
 }
 
+/// What [`Client::persona`] does with the Persona of a node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PersonaRequest<'a> {
+    /// Add a Persona, the name of an account, to a node without one.
+    Create(&'a str),
+    /// Read the Persona of the node, its effective Persona, and the node holding it.
+    Read,
+    /// Replace the Persona of a node that has one.
+    Update(&'a str),
+    /// Remove the Persona of a node that has one.
+    Remove,
+}
+
+impl PersonaRequest<'_> {
+    /// The operation, as the server names it.
+    const fn operation(&self) -> &'static str {
+        match self {
+            Self::Create(_) => "create",
+            Self::Read => "read",
+            Self::Update(_) => "update",
+            Self::Remove => "remove",
+        }
+    }
+
+    /// The Persona given, empty for the operations without one.
+    const fn user(&self) -> &str {
+        match self {
+            Self::Create(user) | Self::Update(user) => user,
+            Self::Read | Self::Remove => "",
+        }
+    }
+}
+
+/// The value written by a read for an absent Persona or origin; never a valid Persona.
+const ABSENT: &str = "<n/a>";
+
+/// The Persona of a node, as read by [`Client::persona`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NodePersona {
+    /// The Persona held by the node itself, if any.
+    pub persona: Option<String>,
+    /// The effective Persona of the node, if any: its own, otherwise that of
+    /// its closest ancestor holding one, up to the suite. Without one, the
+    /// commands of the node run as the server account.
+    pub effective: Option<String>,
+    /// The absolute path of the node holding the effective Persona, if any.
+    pub origin: Option<String>,
+}
+
+impl NodePersona {
+    /// Parses the reply of a read: the lines `persona=`, `effective=` and
+    /// `origin=`, each exactly once, `<n/a>` meaning no value. A reply with a
+    /// field missing or twice, or with any other line (an empty one
+    /// included), is an error.
+    fn parse(reply: &str) -> Result<Self> {
+        let invalid = || {
+            Error::new(
+                Failure::UndecodableReply,
+                format!("unexpected reply to a persona read: {reply:?}"),
+            )
+        };
+        let (mut persona, mut effective, mut origin) = (None, None, None);
+        for line in reply.lines() {
+            let (key, value) = line.split_once('=').ok_or_else(invalid)?;
+            let field = match key {
+                "persona" => &mut persona,
+                "effective" => &mut effective,
+                "origin" => &mut origin,
+                _ => return Err(invalid()),
+            };
+            if field.is_some() {
+                return Err(invalid()); // the field twice
+            }
+            *field = Some((value != ABSENT).then(|| value.to_owned()));
+        }
+        Ok(Self {
+            persona: persona.ok_or_else(invalid)?,
+            effective: effective.ok_or_else(invalid)?,
+            origin: origin.ok_or_else(invalid)?,
+        })
+    }
+}
+
 /// A client for an ecFlow server, wrapping the C++ `ClientInvoker`.
 ///
 /// Every request is a blocking round trip. On connection failure the invoker
@@ -693,6 +776,28 @@ impl Client {
         Ok(())
     }
 
+    /// Create, read, update or remove the Persona of the node at `path`: the
+    /// account under which a server enabling Personas runs the job, kill and
+    /// status commands of the node. A read returns the Persona of the node;
+    /// the other requests return `None`. The client refuses a name that is not
+    /// a portable user name before sending it; the server refuses to create a
+    /// Persona on a node that has one, to update or remove one on a node
+    /// without, and a request on an alias. The reason is in the error.
+    pub fn persona(
+        &mut self,
+        path: &str,
+        request: PersonaRequest<'_>,
+    ) -> Result<Option<NodePersona>> {
+        let_cxx_string!(operation = request.operation());
+        let_cxx_string!(path = path);
+        let_cxx_string!(user = request.user());
+        self.diagnose(self.inner.persona(&operation, &path, &user))?;
+        Ok(match request {
+            PersonaRequest::Read => Some(NodePersona::parse(&self.inner.get_string().to_string())?),
+            _ => None,
+        })
+    }
+
     /// Query the node. `query_type` is `state`, `dstate`
     /// (the state with `suspended`), `repeat`, `event`, `meter`, `label`,
     /// `variable`, `limit`, `limit_max`, or `trigger` to evaluate an
@@ -1253,4 +1358,58 @@ fn millis(duration: Duration) -> u64 {
 
 fn secs(duration: Duration) -> u32 {
     u32::try_from(duration.as_secs()).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{NodePersona, PersonaRequest};
+    use crate::Failure;
+
+    #[test]
+    fn persona_requests_map_to_the_operations_of_the_server() {
+        assert_eq!(PersonaRequest::Create("alice").operation(), "create");
+        assert_eq!(PersonaRequest::Create("alice").user(), "alice");
+        assert_eq!(PersonaRequest::Read.operation(), "read");
+        assert_eq!(PersonaRequest::Read.user(), "");
+        assert_eq!(PersonaRequest::Update("bob").operation(), "update");
+        assert_eq!(PersonaRequest::Update("bob").user(), "bob");
+        assert_eq!(PersonaRequest::Remove.operation(), "remove");
+        assert_eq!(PersonaRequest::Remove.user(), "");
+    }
+
+    #[test]
+    fn persona_reply_parsed_with_absent_as_no_value() {
+        let read =
+            NodePersona::parse("persona=<n/a>\neffective=alice\norigin=/s/f").expect("valid");
+        assert_eq!(read.persona, None);
+        assert_eq!(read.effective.as_deref(), Some("alice"));
+        assert_eq!(read.origin.as_deref(), Some("/s/f"));
+
+        let own = NodePersona::parse("persona=bob\neffective=bob\norigin=/s/f/t\n").expect("valid");
+        assert_eq!(own.persona.as_deref(), Some("bob"));
+
+        let nothing =
+            NodePersona::parse("persona=<n/a>\neffective=<n/a>\norigin=<n/a>").expect("valid");
+        assert_eq!(nothing, NodePersona::default());
+    }
+
+    #[test]
+    fn persona_reply_incomplete_or_unexpected_refused() {
+        for reply in [
+            "",
+            "persona=<n/a>\n",
+            "persona=<n/a>\neffective=alice\n",
+            "effective=alice\norigin=/s\n",
+            "persona=<n/a>\norigin=/s\n",
+            "persona=<n/a>\neffective=alice\norigin=/s\nsurprise=1\n",
+            "persona=<n/a>\neffective=alice\norigin=/s\nno separator\n",
+            "persona=<n/a>\neffective=alice\n\norigin=/s\n",
+            "persona=<n/a>\neffective=alice\norigin=/s\norigin=/t\n",
+            "persona=alice\npersona=bob\neffective=alice\norigin=/s\n",
+            "owner=alice\neffective=alice\norigin=/s\n",
+        ] {
+            let error = NodePersona::parse(reply).expect_err(reply);
+            assert_eq!(error.failure(), Failure::UndecodableReply, "{reply:?}");
+        }
+    }
 }

@@ -1715,7 +1715,9 @@ int ClientInvoker::persona(const std::string& op, const std::string& path, const
         return invoke(CtsApi::persona(op, path, user));
     }
 
+    // Arguments refused here are diagnosed afresh, as no failure of the transport, not as the previous request
     server_reply_.clear_for_invoke(cli());
+    diagnosis_.clear();
     Cmd_ptr cts_cmd;
     try {
         auto the_op = PersonaCmd::to_op(op);

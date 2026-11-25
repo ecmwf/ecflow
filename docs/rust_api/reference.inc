@@ -474,6 +474,18 @@ Nodes
    ``terminate``) reads the answer from standard input unless given
    ``yes``, and ``show`` and ``why`` write to standard output.
 
+.. _rust_client_persona:
+
+.. describe:: pub fn persona(&mut self, path: &str, request: PersonaRequest<'_>) -> Result<Option<NodePersona>>
+
+   Create, read, update or remove the Persona of the node at ``path``: the
+   account under which a server enabling Personas runs the job, kill and
+   status commands of the node. A read returns the Persona of the node;
+   the other requests return ``None``. The client refuses a name that is not
+   a portable user name before sending it; the server refuses to create a
+   Persona on a node that has one, to update or remove one on a node
+   without, and a request on an alias. The reason is in the error.
+
 .. _rust_client_query:
 
 .. describe:: pub fn query(&mut self, query_type: &str, path: &str, attribute: &str, evaluate: bool) -> Result<String>
@@ -991,6 +1003,68 @@ NodeState
 .. describe:: Active
 
    Running.
+
+PersonaRequest
+--------------
+
+.. _rust_personarequest:
+
+.. describe:: pub enum PersonaRequest<'a>
+
+   What :ref:`Client::persona <rust_client_persona>` does with the Persona of a node.
+
+.. _rust_personarequest_create:
+
+.. describe:: Create(&'a str)
+
+   Add a Persona, the name of an account, to a node without one.
+
+.. _rust_personarequest_read:
+
+.. describe:: Read
+
+   Read the Persona of the node, its effective Persona, and the node holding it.
+
+.. _rust_personarequest_update:
+
+.. describe:: Update(&'a str)
+
+   Replace the Persona of a node that has one.
+
+.. _rust_personarequest_remove:
+
+.. describe:: Remove
+
+   Remove the Persona of a node that has one.
+
+NodePersona
+-----------
+
+.. _rust_nodepersona:
+
+.. describe:: pub struct NodePersona
+
+   The Persona of a node, as read by :ref:`Client::persona <rust_client_persona>`.
+
+.. _rust_nodepersona_persona:
+
+.. describe:: persona: Option<String>
+
+   The Persona held by the node itself, if any.
+
+.. _rust_nodepersona_effective:
+
+.. describe:: effective: Option<String>
+
+   The effective Persona of the node, if any: its own, otherwise that of
+   its closest ancestor holding one, up to the suite. Without one, the
+   commands of the node run as the server account.
+
+.. _rust_nodepersona_origin:
+
+.. describe:: origin: Option<String>
+
+   The absolute path of the node holding the effective Persona, if any.
 
 version
 -------

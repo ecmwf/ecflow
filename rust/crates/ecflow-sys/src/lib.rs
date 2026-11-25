@@ -439,6 +439,14 @@ mod ffi {
         fn plug(self: &Client, source_path: &CxxString, dest_path: &CxxString) -> Result<i32>;
         /// Run `;` separated commands, in `ecflow_client` syntax, as one request.
         fn group(self: &Client, request: &CxxString) -> Result<i32>;
+        /// Create, read, update or remove the Persona of a node (`op` is `create`, `read`, `update` or
+        /// `remove`; `user` the Persona, for `create` and `update`); the reply of `read` is in `get_string`.
+        fn persona(
+            self: &Client,
+            op: &CxxString,
+            path: &CxxString,
+            user: &CxxString,
+        ) -> Result<i32>;
         /// Query an attribute or evaluate an expression; the answer is in `get_string`.
         fn query(
             self: Pin<&mut Client>,

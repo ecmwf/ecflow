@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <fcntl.h>
 #include <iomanip>
 #include <iostream>
@@ -541,6 +542,25 @@ BOOST_AUTO_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_
     }
     // None of these requests reached the server
     BOOST_CHECK_EQUAL(server.stop_and_count_connections(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_failure) {
+    ECF_NAME_THIS_TEST();
+
+    // Nothing listens on the port: the ping is refused
+    auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
+    ClientInvoker client("127.0.0.1", ecf::convert_to<std::string>(port.value()));
+    client.set_throw_on_error(false);
+    client.set_connection_attempts(1);
+    client.set_retry_connection_period(std::chrono::milliseconds{100});
+    BOOST_REQUIRE_EQUAL(client.pingServer(), 1);
+    BOOST_REQUIRE(client.connection_diagnosis().failure == ecf::ConnectionFailure::ConnectionRefused);
+
+    // A request refused before it is sent is diagnosed afresh, not with the failure of the previous one
+    BOOST_CHECK_EQUAL(client.persona("create", "/s", "not a user"), 1);
+    BOOST_CHECK_MESSAGE(client.errorMsg().find("Invalid Persona") != std::string::npos, client.errorMsg());
+    BOOST_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
+    BOOST_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
 }
 
 BOOST_AUTO_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_is) {
