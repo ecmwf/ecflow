@@ -117,6 +117,7 @@ set(viewer_srcs
   OutputModel.hpp
   OverviewItemWidget.hpp
   OverviewProvider.hpp
+  PersonaEditor.hpp
   PlainTextEdit.hpp
   PlainTextSearchInterface.hpp
   PlainTextSearchLine.hpp
@@ -237,6 +238,7 @@ set(viewer_srcs
   VNodeList.hpp
   VNodeMover.hpp
   VNodeStateDiag.hpp
+  VPersonaAttr.hpp
   VParam.hpp
   VProperty.hpp
   VQueueAttr.hpp
@@ -398,6 +400,7 @@ set(viewer_srcs
   OutputDirWidget.cpp
   OverviewItemWidget.cpp
   OverviewProvider.cpp
+  PersonaEditor.cpp
   PlainTextEdit.cpp
   PlainTextSearchLine.cpp
   PlainTextSearchInterface.cpp
@@ -515,6 +518,7 @@ set(viewer_srcs
   VNodeMover.cpp
   VNodeStateDiag.cpp
   VNState.cpp
+  VPersonaAttr.cpp
   VParam.cpp
   VProperty.cpp
   VQueueAttr.cpp
@@ -628,6 +632,7 @@ set(viewer_moc_files
   OutputItemWidget.hpp
   OutputDirProvider.hpp
   OutputDirWidget.hpp
+  PersonaEditor.hpp
   PlainTextEdit.hpp
   PlainTextWidget.hpp
   PropertyDialog.hpp

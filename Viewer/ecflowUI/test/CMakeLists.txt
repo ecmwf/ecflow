@@ -22,10 +22,19 @@ ecflow_add_test(
   LABELS
     unit nightly fast
   SOURCES
+    TestMain.cpp
     TestAttributes.cpp
+    TestPersona.cpp
+    TestRouting.cpp
+    TestSuites.cpp
   LIBS
     ecflow_ui_objects
     ${viewer_qt_test}
+  DEFINITIONS
+    ECF_TEST_UI_MENUS="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_menus.json"
+    ECF_TEST_UI_VIEW_CONF="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_view_conf.json"
+    ECF_TEST_UI_QUERY_CONF="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_query_conf.json"
+    ECF_TEST_UI_HIGHLIGHTER="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_highlighter.json"
   ENVIRONMENT
     # No display is needed
     QT_QPA_PLATFORM=offscreen

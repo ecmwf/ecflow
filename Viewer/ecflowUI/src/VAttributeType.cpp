@@ -165,6 +165,7 @@ static SimpleLoader<VAttributeType> loader("attribute");
 #include "VLimiterAttr.hpp"
 #include "VMeterAttr.hpp"
 #include "VMirrorAttr.hpp"
+#include "VPersonaAttr.hpp"
 #include "VQueueAttr.hpp"
 #include "VRepeatAttr.hpp"
 #include "VTimeAttr.hpp"
@@ -189,3 +190,4 @@ static VAutoArchiveAttrType autoarchiveAttrType;
 static VAutoCancelAttrType autoacancelAttrType;
 static VAutoRestoreAttrType autorestoreAttrType;
 static VQueueAttrType queueAttrType;
+static VPersonaAttrType personaAttrType;

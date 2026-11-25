@@ -576,6 +576,15 @@
         },
         {
             "menu"           : "Special",
+            "name"           : "Add persona",
+            "visible_for"    : "(suite or family or task)",
+            "enabled_for"    : "not has_persona",
+            "command"        : "add_persona",
+            "multi"          : "false",
+            "status_tip"     : "__cmd__"
+        },
+        {
+            "menu"           : "Special",
             "name"           : "Add JIRA label",
             "visible_for"    : "node",
             "command"        : "add_jira_label",
@@ -1072,8 +1081,18 @@
         },
         {
             "menu"           : "Node",
+            "name"           : "Remove",
+            "visible_for"    : "persona",
+            "command"        : "ecflow_client --persona=remove <parent_name>",
+            "question"       : "Confirm removing the Persona of this node: its commands then run as the Persona of its closest ancestor holding one, or as the server account",
+            "default_answer" : "No",
+            "multi"          : "false",
+            "status_tip"     : "__cmd__"
+        },
+        {
+            "menu"           : "Node",
             "name"           : "Edit ...",
-            "visible_for"    : "label or meter or event or limit or trigger or var or genvar",
+            "visible_for"    : "label or meter or event or limit or trigger or var or genvar or persona",
             "command"        : "edit",
             "multi"          : "false",
             "handler"        : "tree",

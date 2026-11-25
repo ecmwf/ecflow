@@ -8,6 +8,7 @@
 
 #include "NodeExpression.hpp"
 #include "StringMatchMode.hpp"
+#include "TestSuites.hpp"
 #include "VAttribute.hpp"
 #include "VAttributeType.hpp"
 #include "VNode.hpp"
@@ -121,5 +122,13 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(TestAttributes)
+int run_test_attributes(int argc, char** argv) {
+    TestAttributes test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+const QMetaObject* meta_test_attributes() {
+    return &TestAttributes::staticMetaObject;
+}
+
 #include "TestAttributes.moc"

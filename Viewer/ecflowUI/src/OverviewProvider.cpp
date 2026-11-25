@@ -9,6 +9,7 @@
 #include "VFileInfo.hpp"
 #include "VNState.hpp"
 #include "VNode.hpp"
+#include "VPersonaAttr.hpp"
 #include "VSState.hpp"
 #include "VTriggerAttr.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
@@ -222,11 +223,12 @@ void OverviewProvider::nodeInfo(VInfoNode* info, std::stringstream& f) {
     }
     // if(!ServerDefsAccess(server).defs()) return;
 
-    VNode* node = info->node();
-    if (!node) {
-        return;
+    if (VNode* node = info->node(); node) {
+        nodeText(node, f);
     }
+}
 
+void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
     static const std::string inc = "  ";
 
     std::string typeName = node->nodeType();
@@ -249,6 +251,8 @@ void OverviewProvider::nodeInfo(VInfoNode* info, std::stringstream& f) {
     if (!state_change_time.is_special()) {
         f << "at      : " << boost::posix_time::to_simple_string(state_change_time) << "\n";
     }
+
+    f << VPersonaAttr::effective_persona(*nn);
 
     f << "----------\n";
 
