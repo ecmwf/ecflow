@@ -48,7 +48,7 @@ namespace {
 // Custom users, authenticated by the custom password file; none of them is an account of the host
 const std::string writer   = "ecfpersonawriter";   // write access
 const std::string reader   = "ecfpersonareader";   // read access only (white list)
-const std::string stranger = "ecfpersonastranger"; // no access (neither in the white list nor in PERMISSIONS)
+const std::string stranger = "ecfpersonastranger"; // no access (not in the white list)
 const std::string limited  = "ecfpersonalimited";  // write access to the suite /open only (white list)
 
 std::string as_content(const std::vector<std::string>& lines) {
@@ -254,65 +254,6 @@ BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
     BOOST_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "<n/a>");
     client.set_user_name(limited);
     BOOST_REQUIRE_MESSAGE(client.group("persona create /open/f bob") == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "bob");
-
-    client.set_user_name(login);
-}
-
-BOOST_AUTO_TEST_CASE(test_persona_operations_with_permissions) {
-    ECF_NAME_THIS_TEST();
-
-    if (!ClientEnvironment::hostSpecified().empty()) {
-        std::cout << "...Client:: ...test_persona_operations_with_permissions ignored when HOST specified\n";
-        return; // the password file must be set up for the server
-    }
-
-    // No white list: the PERMISSIONS of the nodes apply
-    Credentials credentials;
-    const auto& login = credentials.login;
-    ecf::test::scaffold::WithTestFile passwd(
-        ecf::test::scaffold::NamedTestFile{credentials.host.ecf_custom_passwd_file(credentials.port)},
-        credentials.passwd_content());
-    ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", passwd.path().string());
-
-    InvokeServer invokeServer("Client:: ...test_persona_operations_with_permissions", credentials.port);
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
-
-    ClientInvoker client(invokeServer.host(), invokeServer.port());
-    client.set_throw_on_error(false);
-    client.set_user_name(login);
-
-    defs_ptr defs = Defs::create();
-    auto s        = defs->add_suite("s");
-    s->addVariable(Variable("PERMISSIONS", login + "," + writer));
-    s->add_family("f");
-    defs->add_suite("open")->add_family("f");
-    BOOST_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
-
-    // A user listed in PERMISSIONS reads and changes
-    client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/s/f", "alice") == 0, client.errorMsg());
-    check_read(client, writer, "/s/f", "persona=alice\neffective=alice\norigin=/s/f");
-
-    // A user not listed can neither read nor change, there
-    check_refused(client, login, stranger, "read", "/s/f", "", "Insufficient permissions");
-    check_refused(client, login, stranger, "create", "/s", "bob", "Insufficient permissions");
-    check_refused(client, login, stranger, "update", "/s/f", "bob", "Insufficient permissions");
-    check_refused(client, login, stranger, "remove", "/s/f", "", "Insufficient permissions");
-
-    // ... but can on a suite without PERMISSIONS
-    client.set_user_name(stranger);
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/open/f", "bob") == 0, client.errorMsg());
-    check_read(client, stranger, "/open/f", "persona=bob\neffective=bob\norigin=/open/f");
-
-    // R-CMD-0360 with PERMISSIONS: within --group as when alone
-    client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.group("persona update /s/f charlie; persona read /s/f") == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(client.get_string(), "persona=charlie\neffective=charlie\norigin=/s/f");
-    check_group_refused(client, login, stranger, "persona read /s/f", "Insufficient permissions");
-    check_group_refused(
-        client, login, stranger, "persona remove /open/f; persona remove /s/f", "Insufficient permissions");
     BOOST_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "bob");
 
     client.set_user_name(login);

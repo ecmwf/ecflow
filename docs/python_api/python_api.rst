@@ -54,6 +54,7 @@ The state of the elements of a suite definition can be set using the Client-serv
    reference/Node
    reference/NodeContainer
    reference/PartExpression
+   reference/Permissions
    reference/Persona
    reference/Queue
    reference/Repeat
@@ -138,8 +139,8 @@ Client-Server API
 The Client-Server API provides the capability of communicating with the server.
 Server failures expose numeric codes through ``CodedError.code()`` and, for
 grouped requests, ordered ``GroupError.entries()``. The module constants
-``UNCLASSIFIED`` (0), ``FILE_UNAVAILABLE`` (1), and ``EMPTY_CONTENT`` (2)
-name the published codes. Zero still denotes a failure when an exception
+``UNCLASSIFIED`` (0), ``FILE_UNAVAILABLE`` (1), ``EMPTY_CONTENT`` (2) and
+``PERMISSION_DENIED`` (3) name the published codes. Zero still denotes a failure when an exception
 carries it; local connection failures need not have a server code.
 
 
@@ -152,6 +153,7 @@ carries it; local connection failures need not have a server code.
    reference/EmptyContentError
    reference/FileHandlingError
    reference/GroupError
+   reference/PermissionDenied
 
 
 .. contents::

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm> // for std::transform
+#include <iterator>
 #include <string_view>
 #include <utility>
 
+#include "ecflow/base/PermissionDenied.hpp"
 #include "ecflow/base/WhyCmd.hpp"
 #include "ecflow/core/ErrorCode.hpp"
 #ifdef ECF_OPENSSL
@@ -18,6 +20,7 @@
 #include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/python/ClientDoc.hpp"
+#include "ecflow/python/PermissionsUtil.hpp"
 #include "ecflow/python/PythonBinding.hpp"
 #include "ecflow/python/PythonUtil.hpp"
 
@@ -27,6 +30,7 @@ PyObject* coded_error_type         = nullptr;
 PyObject* file_handling_error_type = nullptr;
 PyObject* empty_content_error_type = nullptr;
 PyObject* group_error_type         = nullptr;
+PyObject* permission_denied_type   = nullptr;
 
 void initialise_coded_error(py::object self, const std::string& description, int code, const std::string& message) {
     py::reinterpret_borrow<py::object>(PyExc_RuntimeError).attr("__init__")(self, description);
@@ -143,6 +147,33 @@ const std::string& ClientInvoker_query(ClientInvoker* self,
                                        bool evaluate) {
     self->query(query_type, path_to_attribute, attribute, evaluate);
     return self->get_string();
+}
+
+///
+/// @brief Adds a Permissions attribute to a node, or changes that of a node or of the server (--permissions).
+///
+/// @param self The client invoker.
+/// @param operation Either "create" or "update".
+/// @param path The absolute path of the node, or "/" for the server attribute (update only).
+/// @param value The attribute: a Permissions object, a string in either textual form, or a list of entries.
+///
+void ClientInvoker_change_permissions(ClientInvoker* self,
+                                      const std::string& operation,
+                                      const std::string& path,
+                                      const py::object& value) {
+    self->permissions(operation, path, PermissionsUtil::from(value).to_json(), false);
+}
+
+///
+/// @brief Returns the Permissions attribute of a node, or of the server (--permissions read).
+///
+/// @param self The client invoker.
+/// @param path The absolute path of the node, or "/" for the server attribute.
+/// @return The attribute.
+///
+ecf::Permissions ClientInvoker_get_permissions(ClientInvoker* self, const std::string& path) {
+    self->permissions("read", path, "", true);
+    return ecf::Permissions::parse_json(self->get_string());
 }
 
 ///
@@ -813,6 +844,30 @@ void ClientInvoker_alter(ClientInvoker* self,
 }
 
 ///
+/// @brief Check, with `--check`, that the nodes named by a list of paths exist, before a request given the list.
+///
+/// Notes:
+///
+/// - The path `/` names the server, which `--check` does not know, and is left out.
+/// - When no other path remains, nothing is checked, since `--check` without paths checks the whole definitions.
+/// - `--check` stops at the first node whose expressions are in error, without checking the paths after it; a missing
+///   path after such a node is then not detected before the request.
+///
+/// @param self The client invoker.
+/// @param paths The absolute paths given to the request.
+/// @throws std::runtime_error when a node does not exist (with the message of `--check`), or when the server refuses
+///         the check (under Permissions, the check needs the role r at every node).
+///
+void check_nodes_exist(ClientInvoker* self, const std::vector<std::string>& paths) {
+    std::vector<std::string> nodes;
+    std::copy_if(
+        paths.begin(), paths.end(), std::back_inserter(nodes), [](const std::string& path) { return path != "/"; });
+    if (!nodes.empty()) {
+        self->check(nodes);
+    }
+}
+
+///
 /// @brief Alter an attribute on all nodes in the given list of paths.
 ///
 /// @param self The client invoker.
@@ -830,7 +885,7 @@ void ClientInvoker_alter_s(ClientInvoker* self,
                            const std::string& value = "") {
     std::vector<std::string> paths;
     py_list_to_str_vec(list, paths);
-    self->check(paths);
+    check_nodes_exist(self, paths);
     self->alter(paths, alterType, attrType, name, value);
 }
 
@@ -863,7 +918,7 @@ void ClientInvoker_alter_sort_s(ClientInvoker* self,
                                 bool recursive = true) {
     std::vector<std::string> paths;
     py_list_to_str_vec(list, paths);
-    self->check(paths);
+    check_nodes_exist(self, paths);
     self->alter_sort(paths, attribute_name, recursive);
 }
 
@@ -1082,7 +1137,6 @@ void ClientInvoker_enable_ssl(ClientInvoker* self) {
 } // namespace
 
 void export_Client(py::module& m) {
-
     // Python exceptions retain the C++ hierarchy and expose the raw server value on the exception itself.
     BoundException<ecf::CodedError>(m, "CodedError", PyExc_RuntimeError)
         .doc("Server failure with a raw numeric code. Subclasses RuntimeError; code zero is still a failure. "
@@ -1135,6 +1189,21 @@ void export_Client(py::module& m) {
             return py::make_tuple(py::type::of(self),
                                   py::make_tuple(py::str(self), self.attr("_message").cast<std::string>()));
         });
+    // A request denied by the authorisation of the server; a CodedError, and so a RuntimeError, as every other
+    // refused request
+    BoundException<ecf::PermissionDenied>(m, "PermissionDenied", m.attr("CodedError"))
+        .doc(ClientDoc::permission_denied())
+        .def(
+            "__init__",
+            [](py::object self, const std::string& description, const std::string& message) {
+                initialise_coded_error(self, description, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED), message);
+            },
+            py::arg("description"),
+            py::arg("message") = "")
+        .def("__reduce__", [](py::object self) {
+            return py::make_tuple(py::type::of(self),
+                                  py::make_tuple(py::str(self), self.attr("_message").cast<std::string>()));
+        });
     BoundException<ecf::GroupError>(m, "GroupError", PyExc_RuntimeError)
         .doc("Group failure with ordered child (raw code, unformatted message) entries; no group-level code. "
              "Construct with (formatted_description, ordered_failed_children).")
@@ -1154,18 +1223,25 @@ void export_Client(py::module& m) {
                                   py::make_tuple(py::str(self), self.attr("_entries").cast<py::object>()));
         });
 
-    m.attr("UNCLASSIFIED")     = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
-    m.attr("FILE_UNAVAILABLE") = static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE);
-    m.attr("EMPTY_CONTENT")    = static_cast<int>(ecf::ErrorCode::EMPTY_CONTENT);
-    coded_error_type           = m.attr("CodedError").ptr();
-    file_handling_error_type   = m.attr("FileHandlingError").ptr();
-    empty_content_error_type   = m.attr("EmptyContentError").ptr();
-    group_error_type           = m.attr("GroupError").ptr();
+    m.attr("UNCLASSIFIED")      = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
+    m.attr("FILE_UNAVAILABLE")  = static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE);
+    m.attr("EMPTY_CONTENT")     = static_cast<int>(ecf::ErrorCode::EMPTY_CONTENT);
+    m.attr("PERMISSION_DENIED") = static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED);
+    coded_error_type            = m.attr("CodedError").ptr();
+    file_handling_error_type    = m.attr("FileHandlingError").ptr();
+    empty_content_error_type    = m.attr("EmptyContentError").ptr();
+    group_error_type            = m.attr("GroupError").ptr();
+    permission_denied_type      = m.attr("PermissionDenied").ptr();
     py::register_exception_translator([](std::exception_ptr error) {
         try {
             if (error) {
                 std::rethrow_exception(error);
             }
+        }
+        catch (const ecf::PermissionDenied& e) {
+            auto denied   = py::reinterpret_borrow<py::object>(permission_denied_type);
+            auto instance = denied(e.what(), e.message());
+            PyErr_SetObject(denied.ptr(), instance.ptr());
         }
         catch (const ecf::EmptyContentError& e) {
             auto empty    = py::reinterpret_borrow<py::object>(empty_content_error_type);
@@ -1198,7 +1274,9 @@ void export_Client(py::module& m) {
         "Returns the server version, can throw for old servers, that did not implement this request.";
 
     static const char* ClientInvoker_set_user_name_doc =
-        "Set user name. A password must be provided in the file <host>.<port>.ecf.custom_passwd";
+        "Set user name. A password must be provided in the file <host>.<port>.ecf.custom_passwd.\n"
+        "The name follows the user name model (valid UTF-8; no white space, control character, '#', ',', ':' or ';'; "
+        "not starting with '-'; not '*'): a request under another name raises RuntimeError, before anything is sent.";
 
     static const char* ClientInvoker_get_host_doc =
         "Returns the host, assume set_host_port() has been set, otherwise return localhost";
@@ -1404,6 +1482,42 @@ void export_Client(py::module& m) {
              ClientDoc::get_file())
 
         .def("plug", &ClientInvoker::plug, ClientDoc::plug())
+
+        .def(
+            "create_permissions",
+            [](ClientInvoker* self, const std::string& path, const py::object& value) {
+                ClientInvoker_change_permissions(self, "create", path, value);
+            },
+            py::arg("path"),
+            py::arg("value"),
+            ClientDoc::create_permissions())
+
+        .def("get_permissions", &ClientInvoker_get_permissions, py::arg("path"), ClientDoc::get_permissions())
+
+        .def(
+            "update_permissions",
+            [](ClientInvoker* self, const std::string& path, const py::object& value) {
+                ClientInvoker_change_permissions(self, "update", path, value);
+            },
+            py::arg("path"),
+            py::arg("value"),
+            ClientDoc::update_permissions())
+
+        .def(
+            "delete_permissions",
+            [](ClientInvoker* self, const std::string& path) { self->permissions("delete", path, "", false); },
+            py::arg("path"),
+            ClientDoc::delete_permissions())
+
+        .def(
+            "effective_permissions",
+            [](ClientInvoker* self, const std::string& path, const std::string& user) {
+                self->permissions("effective", path, user, false);
+                return self->get_string();
+            },
+            py::arg("path"),
+            py::arg("user") = "",
+            ClientDoc::effective_permissions())
 
         .def(
             "persona",

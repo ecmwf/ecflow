@@ -221,6 +221,27 @@ public:
 
     /// The SSyncCmd will set if we have a full sync(ie retrieved full node tree from server) or incremental sync
     bool full_sync() const { return full_sync_; }
+
+    ///
+    /// @brief Returns whether the last request was denied by the authorisation of the server.
+    ///
+    /// A request is denied when its error reply, or that of one of the commands of a group, has the code
+    /// PERMISSION_DENIED.
+    ///
+    /// @return True for a denial.
+    ///
+    bool permission_denied() const noexcept {
+        constexpr int denied = static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED);
+        if (has_error_code()) {
+            return error_code() == denied;
+        }
+        for (const auto& [code, message] : group_errors()) {
+            if (code == denied) {
+                return true;
+            }
+        }
+        return false;
+    }
     void set_full_sync(bool f) { full_sync_ = f; }
 
     /// Only valid after a call to news()

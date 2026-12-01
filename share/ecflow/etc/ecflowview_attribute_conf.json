@@ -67,6 +67,9 @@
         },
         "persona" : {
           "label" : "Persona"
+        },
+        "permissions" : {
+          "label" : "Permissions"
         }
     }
 }

@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+#include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -221,8 +222,8 @@ bool ServerEnvironment::valid(std::string& errorMsg) const {
         errorMsg = ss.str();
         return false;
     }
-    // The permissions of the nodes apply, unless replaced by those of a whitelist file
-    if (auto result = AuthorisationService::load_permissions_from_nodes(); result.ok()) {
+    // Access is unrestricted, unless restricted by a whitelist file
+    if (auto result = AuthorisationService::make_unrestricted(); result.ok()) {
         authorisation_service_ = result.value();
     }
 
@@ -234,8 +235,8 @@ bool ServerEnvironment::valid(std::string& errorMsg) const {
     log_authentication();
 
     // *WHEN* the server starts, it is possible that the white list file is empty or simply does not exist, since any
-    // user is free to access the server.
-    if (ecf_white_list_file_.empty() || !fs::exists(ecf_white_list_file_)) {
+    // user is free to access the server. The configuration may also ignore it.
+    if (ignore_whitelist_ || ecf_white_list_file_.empty() || !fs::exists(ecf_white_list_file_)) {
         log_authorisation();
         return true;
     }
@@ -303,6 +304,10 @@ bool ServerEnvironment::reloadWhiteListFile(std::string& errorMsg) {
         std::cout << "ServerEnvironment::reloadWhiteListFile:(" << ecf_white_list_file_ << ") CWD("
                   << fs::current_path().string() << ")\n";
     }
+    if (ignore_whitelist_) {
+        errorMsg += "The ECF_LISTS file is ignored by the configuration (/ecflow/server/whitelist/ignore)";
+        return false;
+    }
     if (ecf_white_list_file_.empty()) {
         errorMsg += "The ECF_LISTS file ";
         errorMsg += ecf_white_list_file_;
@@ -363,16 +368,21 @@ std::vector<std::string> ServerEnvironment::authentication_lines() const {
 }
 
 std::vector<std::string> ServerEnvironment::authorisation_lines() const {
-    // The whitelist, once loaded, replaces the permissions of the nodes
+    // A server attribute, which only the configuration file can set, puts the server in Permissions mode, whatever the
+    // whitelist; otherwise the whitelist, once loaded, restricts access, and without it access is unrestricted
     const bool whitelist = !white_list_file_.path().empty();
+    std::string mode     = whitelist ? "whitelist" : "unrestricted";
+    if (permissions()) {
+        mode = audit_only_ ? "permissions (audit only)" : "permissions";
+    }
 
-    std::vector<std::string> lines{"Authorisation:", std::string("  Mode = ") + (whitelist ? "whitelist" : "nodes")};
+    std::vector<std::string> lines{"Authorisation:", "  Mode = " + mode};
     if (ecf_white_list_file_.empty()) {
         lines.emplace_back("  ECF_LISTS = not set");
     }
     else {
         lines.push_back("  ECF_LISTS (" + fs::absolute(ecf_white_list_file_).lexically_normal().string() +
-                        ") = " + (whitelist ? "loaded" : "absent"));
+                        ") = " + (ignore_whitelist_ ? "ignored" : (whitelist ? "loaded" : "absent")));
     }
     if (whitelist) {
         lines.emplace_back("  Users:");
@@ -474,6 +484,9 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     auto option = [&configuration](const char* path) {
         return std::get<bool>(*configuration.get(ecf::cfg::Key::for_option(path)));
     };
+    auto limit = [&configuration](const char* path) {
+        return static_cast<std::size_t>(std::get<std::int64_t>(*configuration.get(ecf::cfg::Key::for_option(path))));
+    };
     auto text    = [&value](const char* name) { return std::get<std::string>(value(name)); };
     auto integer = [&value](const char* name) { return static_cast<int>(std::get<std::int64_t>(value(name))); };
 
@@ -502,6 +515,11 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     if (const auto value = configuration.get(ecf::cfg::Key::for_option("ecflow.server.persona.default")); value) {
         default_persona_ = std::get<std::string>(*value);
     }
+    ignore_whitelist_           = option("ecflow.server.whitelist.ignore");
+    audit_only_                 = option("ecflow.server.authorisation.audit_only");
+    limits_.request_size        = limit("ecflow.server.limits.request_size");
+    limits_.permissions_entries = limit("ecflow.server.limits.permissions_entries");
+    limits_.handles_per_user    = limit("ecflow.server.limits.handles_per_user");
     if (option("ecflow.server.http")) {
         protocol_ = ecf::Protocol::Http;
     }
@@ -648,6 +666,18 @@ ecf::cfg::Configuration ServerEnvironment::read_configuration(const ServerOption
                 reason.erase(0, std::char_traits<char>::length(where));
             }
             throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/persona/default: " + reason);
+        }
+    }
+
+    // The server Permissions attribute is checked as the value it stands for
+    permissions_.reset();
+    if (const auto found = ecf_cfg.entries.find(ecf::cfg::Key::for_option("ecflow.server.permissions"));
+        found != ecf_cfg.entries.end()) {
+        try {
+            permissions_ = ecf::Permissions::parse_json(std::get<ecf::cfg::Json>(found->second).text);
+        }
+        catch (const std::runtime_error& e) {
+            throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/permissions: " + e.what());
         }
     }
 

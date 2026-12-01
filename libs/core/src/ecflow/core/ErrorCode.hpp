@@ -15,7 +15,7 @@ namespace ecf {
 ///
 /// @invariant Published values are never renumbered or reused; successful operations have no error code.
 ///
-enum class ErrorCode : int { UNCLASSIFIED = 0, FILE_UNAVAILABLE = 1, EMPTY_CONTENT = 2 };
+enum class ErrorCode : int { UNCLASSIFIED = 0, FILE_UNAVAILABLE = 1, EMPTY_CONTENT = 2, PERMISSION_DENIED = 3 };
 
 ///
 /// @brief Retains a raw server code, including values unknown to this client.

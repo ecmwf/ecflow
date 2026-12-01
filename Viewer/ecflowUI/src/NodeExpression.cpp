@@ -55,7 +55,7 @@ NodeExpressionParser::NodeExpressionParser() {
 
     QStringList attrNames;
     attrNames << "meter" << "event" << "repeat" << "trigger" << "label" << "time" << "date" << "late" << "limit"
-              << "limiter" << "var" << "genvar" << "mirror" << "aviso" << "persona";
+              << "limiter" << "var" << "genvar" << "mirror" << "aviso" << "persona" << "permissions";
     Q_FOREACH (QString s, attrNames) {
         VAttributeType* t = VAttributeType::find(s.toStdString());
         Q_ASSERT(t);
@@ -111,7 +111,7 @@ bool NodeExpressionParser::isEnvVar(const std::string& str) const {
 
 bool NodeExpressionParser::isNodeHasAttribute(const std::string& str) const {
     constexpr std::array searchable = {
-        "has_triggers", "has_time", "has_date", "locked", "has_aviso", "has_mirror", "has_persona"};
+        "has_triggers", "has_time", "has_date", "locked", "has_aviso", "has_mirror", "has_persona", "has_permissions"};
     return std::find(searchable.begin(), searchable.end(), str) != searchable.end();
 }
 
@@ -139,7 +139,8 @@ bool NodeExpressionParser::isWhatToSearchIn(const std::string& str, bool& isAttr
             "time_name",          "limit_name",         "limit_value",        "limit_max",    "limiter_name",
             "repeat_name",        "repeat_value",       "trigger_expression", "mirror_name",  "mirror_remote_path",
             "mirror_remote_host", "mirror_remote_port", "mirror_polling",     "aviso_name",   "aviso_listener",
-            "aviso_url",          "aviso_auth",         "aviso_collapse",     "aviso_repeat", "persona_value"};
+            "aviso_url",          "aviso_auth",         "aviso_collapse",     "aviso_repeat", "persona_value",
+            "permissions_value",  "permissions_users"};
         return std::find(searchable.begin(), searchable.end(), str) != searchable.end();
     };
 
@@ -811,6 +812,11 @@ bool NodeAttributeCondition::execute(VItem* item) {
         if (nodeAttrName_ == "locked") {
             return false; //  XXX temporary for now
         }
+        if (nodeAttrName_ == "has_permissions") {
+            // The server attribute: present only on a server using Permissions
+            ServerHandler* server = item->isServer()->server();
+            return server && server->usesPermissions();
+        }
     }
 
     else if (item->isNode()) {
@@ -834,6 +840,9 @@ bool NodeAttributeCondition::execute(VItem* item) {
         }
         else if (nodeAttrName_ == "has_persona") {
             return node->get_persona() != nullptr;
+        }
+        else if (nodeAttrName_ == "has_permissions") {
+            return node->permissions() != nullptr;
         }
     }
 

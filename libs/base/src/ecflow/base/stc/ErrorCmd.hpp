@@ -50,6 +50,8 @@ public:
     ///
     /// @brief Replaces a reusable reply's diagnostic and numeric classification.
     ///
+    /// The diagnostic is written to the server log, for errors and denials (PERMISSION_DENIED) alike.
+    ///
     /// @param[in] errorMsg Server diagnostic to transmit; must be non-empty.
     /// @param[in] code Raw numeric classification; zero resets an earlier code.
     /// @throws std::bad_alloc if storing the diagnostic fails.
@@ -82,10 +84,17 @@ public:
     std::string print() const override;
 
     ///
-    /// @brief Checks whether another reply has the ErrorCmd type.
+    /// @copydoc ServerToClientCmd::filtering
+    ///
+    /// Not filtered: messages only; a denial names the request of its own requester.
+    ///
+    [[nodiscard]] ecf::ReplyFiltering filtering() const override { return ecf::ReplyFiltering::None; }
+
+    ///
+    /// @brief Checks whether another reply is an ErrorCmd with the same numeric classification.
     ///
     /// @param[in] rhs Reply to compare; a null or different reply type does not match.
-    /// @return True for another ErrorCmd according to the base reply comparison.
+    /// @return True for another ErrorCmd with the same code, according to the base reply comparison.
     ///
     bool equals(ServerToClientCmd* rhs) const override;
 

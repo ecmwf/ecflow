@@ -546,7 +546,7 @@ fn server_commands(client: &mut Client) {
 
 #[test]
 fn connection_refused_is_diagnosed() {
-    let port = TcpListener::bind("127.0.0.1:0")
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
         .expect("bind a free port")
         .local_addr()
         .expect("local address")

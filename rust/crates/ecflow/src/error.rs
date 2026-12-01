@@ -9,6 +9,8 @@ pub const UNCLASSIFIED: i32 = 0;
 pub const FILE_UNAVAILABLE: i32 = 1;
 /// A manual file was found but had no usable content.
 pub const EMPTY_CONTENT: i32 = 2;
+/// The request was denied by the authorisation of the server.
+pub const PERMISSION_DENIED: i32 = 3;
 
 /// A failed child of a grouped server reply, in reply order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +61,9 @@ pub enum Failure {
     UndecodableReply,
     /// The peer answered, refusing the request.
     RejectedRequest,
+    /// The server answered, denying the request to the requester: its
+    /// authorisation does not allow it.
+    PermissionDenied,
     /// A failure that none of the other values describes.
     Other,
 }
@@ -77,6 +82,7 @@ impl From<ecflow_sys::ConnectionFailure> for Failure {
             Bridge::CertificateRejected => Self::CertificateRejected,
             Bridge::UndecodableReply => Self::UndecodableReply,
             Bridge::RejectedRequest => Self::RejectedRequest,
+            Bridge::PermissionDenied => Self::PermissionDenied,
             _ => Self::Other,
         }
     }

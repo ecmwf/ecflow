@@ -24,6 +24,16 @@ class QFontMetrics;
 
 class ViewerUtil {
 public:
+    ///
+    /// @brief The split behaviour that drops empty parts, under the name of the Qt version in use (Qt::SkipEmptyParts
+    ///        since Qt 5.14, QString::SkipEmptyParts before).
+    ///
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    static constexpr auto skipEmptyParts = Qt::SkipEmptyParts;
+#else
+    static constexpr auto skipEmptyParts = QString::SkipEmptyParts;
+#endif
+
     static void initComboBox(QSettings&, QString key, QComboBox* cb);
     static void initComboBoxByData(QString dataValue, QComboBox* cb);
     static bool initTreeColumnWidth(QSettings& settings, QString key, QTreeView* tree);
