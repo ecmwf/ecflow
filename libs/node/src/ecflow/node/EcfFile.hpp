@@ -166,8 +166,24 @@ private:
     /// returns the extension, i.e for task->.ecf for alias->.usr, will throw if node_ is not task or alias
     const std::string& get_extn() const;
 
-    bool
-    do_popen(const std::string& the_cmd, EcfFile::Type, std::vector<std::string>& lines, std::string& errormsg) const;
+    ///
+    /// @brief Runs the command of ECF_FETCH or ECF_SCRIPT_CMD, and appends its standard output to the lines.
+    ///
+    /// @details With Personas enabled (System::personas_enabled()), the command runs through System::capture(), with
+    ///          the identity a job of the node would have, its standard input and standard error on /dev/null.
+    ///          Otherwise through popen(), as before Personas. Either way, the output is split into lines by fgets()
+    ///          with LINE_MAX, a longer line giving several.
+    ///
+    /// @param[in] the_cmd The command, as rendered.
+    /// @param[in] type The kind of file obtained, for the messages.
+    /// @param[in,out] lines Receives the lines of the output, without their line breaks.
+    /// @param[in,out] errormsg Receives, appended, the reason of a failure.
+    /// @return True when the command ran and exited with status 0.
+    ///
+    bool do_popen(const std::string& the_cmd,
+                  EcfFile::Type type,
+                  std::vector<std::string>& lines,
+                  std::string& errormsg) const;
 
     fs::path file_creation_path() const;
     std::string script_or_job_path() const;

@@ -1,0 +1,22 @@
+defs_state NET cal_count:0
+suite alias
+task t1
+alias alias0 # state:queued
+edit VAR 'value !£$%^&*() ~@: ?><,.'
+edit VAR1 '123'
+edit VAR2 'value2'
+edit VAR3 ''
+edit VAR55 ''
+edit VAR56 '#'
+edit VAR57 '#'
+edit name:1 '1'
+edit namx$1 '1'
+edit DO_PUSH_TO_WEB:yes 'yes'
+edit ECF_HOME:0 '/vol/emos_nc/output'
+edit ECF_OUT:0 '/vol/emos_nc/output'
+edit EDACLASS:"od" 'od'
+edit EDACLASS:undef 'od'
+edit EDAEXPVER:"0001" '0001'
+endalias
+endsuite
+# enddef

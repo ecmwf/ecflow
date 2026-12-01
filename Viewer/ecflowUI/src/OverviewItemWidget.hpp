@@ -21,6 +21,17 @@ public:
     void infoProgress(VReply*) override;
 
     void nodeChanged(const VNode*, const std::vector<ecf::Aspect::Type>&) override;
+
+    ///
+    /// @brief Tells whether a change notified to the panel changes what it shows.
+    ///
+    /// @param[in] shown The node shown by the panel.
+    /// @param[in] changed The node changed: the node shown or, as the panel follows them, one of its ancestors.
+    /// @param[in] aspect The aspects of the change.
+    /// @return true for any change of the node shown but of its order; for an ancestor, for a change of the Persona in
+    ///         effect for the node shown.
+    ///
+    static bool reloads(const VNode* shown, const VNode* changed, const std::vector<ecf::Aspect::Type>& aspect);
     void defsChanged(const std::vector<ecf::Aspect::Type>&) override;
     void connectStateChanged() override;
 

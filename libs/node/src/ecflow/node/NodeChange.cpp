@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "ecflow/attribute/LateAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Log.hpp"
@@ -429,6 +430,19 @@ void Node::changeDefstatus(const std::string& theState) {
 
     // Updates state_change_no on the defStatus
     d_st_.setState(DState::toState(theState));
+}
+
+void Node::changePersona(const ecf::PersonaAttr& persona) {
+    if (!persona_) {
+        throw std::runtime_error("Change Persona failed: The node has no Persona attribute, see node " +
+                                 debugNodePath());
+    }
+    if (persona.user().empty()) {
+        throw std::runtime_error("Change Persona failed: The Persona is empty, see node " + debugNodePath());
+    }
+    persona_           = std::make_unique<ecf::PersonaAttr>(persona);
+    state_change_no_   = Ecf::incr_state_change_no();
+    persona_change_no_ = state_change_no_;
 }
 
 void Node::changeLate(const ecf::LateAttr& late) {

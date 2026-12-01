@@ -81,6 +81,7 @@ set(srcs
   attribute/src/ecflow/attribute/GenericAttr.hpp
   attribute/src/ecflow/attribute/LateAttr.hpp
   attribute/src/ecflow/attribute/NodeAttr.hpp
+  attribute/src/ecflow/attribute/PersonaAttr.hpp
   attribute/src/ecflow/attribute/QueueAttr.hpp
   attribute/src/ecflow/attribute/RepeatAttr.hpp
   attribute/src/ecflow/attribute/RepeatRange.hpp
@@ -100,6 +101,7 @@ set(srcs
   attribute/src/ecflow/attribute/GenericAttr.cpp
   attribute/src/ecflow/attribute/LateAttr.cpp
   attribute/src/ecflow/attribute/NodeAttr.cpp
+  attribute/src/ecflow/attribute/PersonaAttr.cpp
   attribute/src/ecflow/attribute/QueueAttr.cpp
   attribute/src/ecflow/attribute/RepeatAttr.cpp
   attribute/src/ecflow/attribute/TimeAttr.cpp
@@ -171,6 +173,7 @@ set(srcs
   base/src/ecflow/base/cts/user/MoveCmd.hpp
   base/src/ecflow/base/cts/user/OrderNodeCmd.hpp
   base/src/ecflow/base/cts/user/PathsCmd.hpp
+  base/src/ecflow/base/cts/user/PersonaCmd.hpp
   base/src/ecflow/base/cts/user/PlugCmd.hpp
   base/src/ecflow/base/cts/user/QueryCmd.hpp
   base/src/ecflow/base/cts/user/ReplaceNodeCmd.hpp
@@ -254,6 +257,7 @@ set(srcs
   base/src/ecflow/base/cts/user/MoveCmd.cpp
   base/src/ecflow/base/cts/user/OrderNodeCmd.cpp
   base/src/ecflow/base/cts/user/PathsCmd.cpp
+  base/src/ecflow/base/cts/user/PersonaCmd.cpp
   base/src/ecflow/base/cts/user/PlugCmd.cpp
   base/src/ecflow/base/cts/user/QueryCmd.cpp
   base/src/ecflow/base/cts/user/ReplaceNodeCmd.cpp
@@ -370,6 +374,11 @@ set(srcs
   core/src/ecflow/core/cfg/Mapper.hpp
   core/src/ecflow/core/cfg/Reader.hpp
   core/src/ecflow/core/cfg/ServerCatalogue.hpp
+  core/src/ecflow/core/os/AccountDatabase.hpp
+  core/src/ecflow/core/os/AccountLookup.hpp
+  core/src/ecflow/core/os/PersonaEligibility.hpp
+  core/src/ecflow/core/os/Privileges.hpp
+  core/src/ecflow/core/os/Spawn.hpp
   core/src/ecflow/core/exceptions/Exceptions.hpp
   core/src/ecflow/core/resources/Machine.hpp
   # Core -- Sources
@@ -417,6 +426,10 @@ set(srcs
   core/src/ecflow/core/cfg/Mapper.cpp
   core/src/ecflow/core/cfg/Reader.cpp
   core/src/ecflow/core/cfg/ServerCatalogue.cpp
+  core/src/ecflow/core/os/AccountDatabase.cpp
+  core/src/ecflow/core/os/PersonaEligibility.cpp
+  core/src/ecflow/core/os/Privileges.cpp
+  core/src/ecflow/core/os/Spawn.cpp
   core/src/ecflow/core/resources/Machine.cpp
 
   # Node -- Headers
@@ -461,6 +474,7 @@ set(srcs
   node/src/ecflow/node/NodeTreeVisitor.hpp
   node/src/ecflow/node/Operations.hpp
   node/src/ecflow/node/Permissions.hpp
+  node/src/ecflow/node/Persona.hpp
   node/src/ecflow/node/ResolveExternsVisitor.hpp
   node/src/ecflow/node/ServerState.hpp
   node/src/ecflow/node/Signal.hpp
@@ -498,6 +512,7 @@ set(srcs
   node/src/ecflow/node/parser/LimitParser.hpp
   node/src/ecflow/node/parser/MeterParser.hpp
   node/src/ecflow/node/parser/MirrorParser.hpp
+  node/src/ecflow/node/parser/PersonaParser.hpp
   node/src/ecflow/node/parser/Parser.hpp
   node/src/ecflow/node/parser/QueueParser.hpp
   node/src/ecflow/node/parser/RepeatParser.hpp
@@ -547,6 +562,7 @@ set(srcs
   node/src/ecflow/node/NodeTime.cpp
   node/src/ecflow/node/NodeTreeVisitor.cpp
   node/src/ecflow/node/Permissions.cpp
+  node/src/ecflow/node/Persona.cpp
   node/src/ecflow/node/ResolveExternsVisitor.cpp
   node/src/ecflow/node/ServerState.cpp
   node/src/ecflow/node/Signal.cpp
@@ -579,6 +595,7 @@ set(srcs
   node/src/ecflow/node/parser/LimitParser.cpp
   node/src/ecflow/node/parser/MeterParser.cpp
   node/src/ecflow/node/parser/MirrorParser.cpp
+  node/src/ecflow/node/parser/PersonaParser.cpp
   node/src/ecflow/node/parser/Parser.cpp
   node/src/ecflow/node/parser/QueueParser.cpp
   node/src/ecflow/node/parser/RepeatParser.cpp
@@ -601,6 +618,7 @@ set(srcs
   server/src/ecflow/server/Server.hpp
   server/src/ecflow/server/ServerEnvironment.hpp
   server/src/ecflow/server/ServerOptions.hpp
+  server/src/ecflow/server/ServerStartup.hpp
   server/src/ecflow/server/SslTcpServer.hpp
   server/src/ecflow/server/TcpBaseServer.hpp
   server/src/ecflow/server/TcpServer.hpp
@@ -617,6 +635,7 @@ set(srcs
   server/src/ecflow/server/Server.cpp
   server/src/ecflow/server/ServerEnvironment.cpp
   server/src/ecflow/server/ServerOptions.cpp
+  server/src/ecflow/server/ServerStartup.cpp
   server/src/ecflow/server/TcpBaseServer.cpp
   server/src/ecflow/server/TcpServer.cpp
   $<$<BOOL:${OPENSSL_FOUND}>:server/src/ecflow/server/SslTcpServer.cpp>

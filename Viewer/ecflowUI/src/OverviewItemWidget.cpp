@@ -3,11 +3,15 @@
 
 #include "OverviewItemWidget.hpp"
 
+#include <algorithm>
+
 #include <QScrollBar>
 
 #include "Highlighter.hpp"
 #include "OverviewProvider.hpp"
 #include "VConfig.hpp"
+#include "VNode.hpp"
+#include "VPersonaAttr.hpp"
 #include "VReply.hpp"
 
 //========================================================
@@ -30,8 +34,14 @@ OverviewItemWidget::OverviewItemWidget(QWidget* parent)
 
     infoProvider_ = new OverviewProvider(this);
 
+    // The effective Persona shown can come from an ancestor
+    useAncestors_ = true;
+
     // Editor font
-    textEdit_->setFontProperty(VConfig::instance()->find("panel.overview.font"));
+    // (loaded at start-up; absent only where the configuration is not, as in the tests of ecFlowUI)
+    if (VProperty* font = VConfig::instance()->find("panel.overview.font"); font) {
+        textEdit_->setFontProperty(font);
+    }
 }
 
 OverviewItemWidget::~OverviewItemWidget() = default;
@@ -97,17 +107,32 @@ void OverviewItemWidget::infoFailed(VReply* reply) {
     reloadTb_->setEnabled(true);
 }
 
-// At this point we can be sure that the node is handled by this item.
-void OverviewItemWidget::nodeChanged(const VNode* /*node*/, const std::vector<ecf::Aspect::Type>& aspect) {
+bool OverviewItemWidget::reloads(const VNode* shown,
+                                 const VNode* changed,
+                                 const std::vector<ecf::Aspect::Type>& aspect) {
+    if (!shown || !changed) {
+        return false;
+    }
+    if (shown == changed) {
+        return std::any_of(aspect.begin(), aspect.end(), [](auto it) {
+            return it != ecf::Aspect::ORDER && it != ecf::Aspect::NOT_DEFINED;
+        });
+    }
+    // Of an ancestor, only a change of its Persona can change what is shown, and only when it is the one in effect
+    const bool persona = std::find(aspect.begin(), aspect.end(), ecf::Aspect::PERSONA) != aspect.end();
+    return persona && shown->node() && changed->node() &&
+           VPersonaAttr::affects_effective_persona(*shown->node(), *changed->node());
+}
+
+// At this point we can be sure that the node, or one of its ancestors, is handled by this item.
+void OverviewItemWidget::nodeChanged(const VNode* node, const std::vector<ecf::Aspect::Type>& aspect) {
     if (frozen_) {
         return;
     }
 
-    for (auto it : aspect) {
-        if (it != ecf::Aspect::ORDER && it != ecf::Aspect::NOT_DEFINED) {
-            reload();
-            return;
-        }
+    if (info_ && reloads(info_->node(), node, aspect)) {
+        reload();
+        return;
     }
 }
 

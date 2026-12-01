@@ -1,0 +1,4 @@
+suite s
+  task t
+    persona 1000
+endsuite

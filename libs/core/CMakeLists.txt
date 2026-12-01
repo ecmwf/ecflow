@@ -15,7 +15,10 @@ ecflow_add_library(
   NOINSTALL
   TYPE STATIC
   SOURCES
+    test/scaffold/ecflow/test/scaffold/CerealReference.hpp
     test/scaffold/ecflow/test/scaffold/EcfPortLock.hpp
+    test/scaffold/ecflow/test/scaffold/FakeAccountDatabase.hpp
+    test/scaffold/ecflow/test/scaffold/FakePrivileges.hpp
     test/scaffold/ecflow/test/scaffold/LockFile.hpp
     test/scaffold/ecflow/test/scaffold/Naming.hpp
     test/scaffold/ecflow/test/scaffold/Process.hpp
@@ -28,6 +31,7 @@ ecflow_add_library(
   PUBLIC_LIBS
     Boost::boost
     ${ADDITIONAL_BOOST_COMPONENTS}
+    nlohmann::json
   FORMAT
 )
 
@@ -35,6 +39,7 @@ set(test_srcs
   # Headers
   test/TestVersioning.hpp
   # Sources
+  test/TestAccountDatabase.cpp
   test/TestBase64.cpp
   test/TestCalendar.cpp
   test/TestCereal.cpp
@@ -69,6 +74,7 @@ set(test_srcs
   test/TestPasswdFile.cpp
   test/TestPasswordEncryption.cpp
   test/TestPerfTimer.cpp
+  test/TestPrivileges.cpp
   test/TestPTree.cpp
   test/TestRealCalendar.cpp
   test/TestResources.cpp
@@ -77,6 +83,7 @@ set(test_srcs
   test/TestSanitizerAS.cpp
   test/TestSanitizerUB.cpp
   test/TestSerialisation.cpp
+  test/TestSpawn.cpp
   test/TestStr.cpp
   test/TestStringSplitPerf.cpp
   test/TestStringSplitter.cpp

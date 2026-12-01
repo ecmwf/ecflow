@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cerrno>
+#include <iterator>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
@@ -21,7 +22,9 @@
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/JobsParam.hpp"
+#include "ecflow/node/Persona.hpp"
 #include "ecflow/node/Submittable.hpp"
+#include "ecflow/node/System.hpp"
 
 // #define DEBUG_ECF_ 1
 // #define DEBUG_PRE_PROCESS 1
@@ -249,8 +252,11 @@ void EcfFile::script(std::string& theScript) const {
     lines.push_back(ecf_file_origin_dump());
     std::string error_msg;
     if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, error_msg)) {
+        // With Personas enabled, the reason as do_popen() gives it, the identity refused (R-EXE-1220); the reply is
+        // otherwise as before Personas
         auto message = MESSAGE("EcfFile::script: Could not open script for task/alias "
-                               << node_->absNodePath() << " using command " << script_path_or_cmd_);
+                               << node_->absNodePath() << " using command " << script_path_or_cmd_
+                               << (System::personas_enabled() ? ": " + error_msg : std::string()));
         if (script_origin_ != ECF_FETCH_CMD && script_origin_ != ECF_SCRIPT_CMD &&
             ecf::file_is_absent(script_path_or_cmd_)) {
             throw ecf::FileHandlingError(message, ecf::ErrorCode::FILE_UNAVAILABLE);
@@ -336,7 +342,15 @@ const std::string& EcfFile::create_job(JobsParam& jobsParam) {
             // *USER* edit, two kinds
             if (jobsParam.user_edit_file().empty()) {
                 // *USE* user variables, but ECF file accessible from the server
-                if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, jobsParam.errorMsg())) {
+                if (System::personas_enabled()) {
+                    // The reason carried by the exception, which the caller appends to the errors of the submission
+                    // and to the abort reason of the task, once (R-EXE-1220)
+                    if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, error_msg)) {
+                        throw std::runtime_error("EcfFile::create_job: User variables, Could not open script: " +
+                                                 error_msg);
+                    }
+                }
+                else if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, jobsParam.errorMsg())) {
                     throw std::runtime_error("EcfFile::create_job: User variables, Could not open script: " +
                                              error_msg);
                 }
@@ -655,6 +669,23 @@ bool EcfFile::do_popen(const std::string& the_cmd,
                        EcfFile::Type type,
                        std::vector<std::string>& lines,
                        std::string& errormsg) const {
+    if (System::personas_enabled()) {
+        // Run with the identity a job of the node would have, its standard output read by the server (R-EXE-1200,
+        // R-EXE-1210); the effective Persona is resolved at the time of the call, as for the job (D27)
+        const auto persona       = ecf::persona::resolve(*node_);
+        const std::string origin = script_origin_ == ECF_FETCH_CMD ? "ECF_FETCH" : "ECF_SCRIPT_CMD";
+        std::vector<std::string> captured;
+        std::string error;
+        if (!System::instance()->capture(
+                origin, the_cmd, node_->absNodePath(), persona ? &persona->persona : nullptr, captured, error)) {
+            errormsg += MESSAGE("EcfFile::do_popen: " << error << " : " << fileType(type) << " via cmd " << the_cmd
+                                                      << " for task " << node_->absNodePath());
+            return false;
+        }
+        lines.insert(lines.end(), std::make_move_iterator(captured.begin()), std::make_move_iterator(captured.end()));
+        return true;
+    }
+
     FILE* fp = popen(the_cmd.c_str(), "r");
     if (!fp) {
         errormsg +=

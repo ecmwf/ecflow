@@ -1,0 +1,5 @@
+suite s
+  persona alice
+  persona bob
+  task t
+endsuite

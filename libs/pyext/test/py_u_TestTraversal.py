@@ -100,6 +100,10 @@ class DefsTraverser:
         if not repeat.empty():
             self._writeln(str(repeat) + " # value: " + str(repeat.value()))
 
+        persona = node.get_persona()
+        if persona:
+            self._writeln("persona " + str(persona))
+
         late = node.get_late()
         if late:
             self._writeln(str(late) + " # is_late: " + str(late.is_late()))

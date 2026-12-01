@@ -45,12 +45,12 @@ SOURCES = [
 FIRST = ["Client"]
 
 GROUP = re.compile(r"^// =+ (.+?) =+$")
-TYPE = re.compile(r"^(pub )?(struct|enum) (\w+)")
+TYPE = re.compile(r"^(pub )?(struct|enum) (\w+)(<[^>{]*>)?")
 ALIAS = re.compile(r"^pub type (\w+).*;$")
 CONSTANT = re.compile(r"^pub const (\w+): .+;$")
-IMPL = re.compile(r"^impl (\w+) \{$")
+IMPL = re.compile(r"^impl(?:<[^>]*>)? (\w+)(?:<[^>]*>)? \{$")
 FUNCTION = re.compile(r"^pub (const )?fn (\w+)")
-VARIANT = re.compile(r"^(\w+),$")
+VARIANT = re.compile(r"^(\w+)(\([^)]*\))?,$")
 FIELD = re.compile(r"^(pub )?(\w+): (.+),$")
 LINK = re.compile(r"\[`([\w:]+)`\]")
 LITERAL = re.compile(r"(?<!`)`([^`]+)`(?!`)(?=(\w?))")
@@ -100,9 +100,9 @@ def parse(path, only):
         elif members is None:
             closing = indent + "}"
             if match := TYPE.match(text):
-                public, kind, name = match.groups()
+                public, kind, name, generics = match.groups()
                 if name in only if only is not None else public:
-                    items[name] = (f"pub {kind} {name}", doc, [])
+                    items[name] = (f"pub {kind} {name}{generics or ''}", doc, [])
                     members, is_enum, group = items[name][2], kind == "enum", None
             elif match := IMPL.match(text):
                 members = items.get(match.group(1), (None, None, None))[2]
@@ -116,7 +116,7 @@ def parse(path, only):
         elif match := GROUP.match(text):
             group = match.group(1)
         elif is_enum and (match := VARIANT.match(text)):
-            members.append((group, match.group(1), match.group(1), doc))
+            members.append((group, match.group(1), match.group(1) + (match.group(2) or ""), doc))
         elif line.startswith(indent_of(closing) + "    pub ") and (match := FUNCTION.match(text)):
             members.append((group, match.group(2), signature(lines, number), doc))
         elif indent == indent_of(closing) + "    " and (match := FIELD.match(text)):

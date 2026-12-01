@@ -367,6 +367,8 @@ The following table shows where each keyword may legally appear.
    * - Suite
      - - ``clock``
        - ``endclock``
+   * - Suite / Family / Task
+     - - ``persona``
    * - Family / Task / Alias
      - - ``time``
        - ``today``
@@ -412,6 +414,7 @@ Canonical attribute emission order
    .. code-block:: text
 
          > defstatus
+         > persona
          > late
          > complete
          > trigger
@@ -1303,6 +1306,47 @@ This allows other local nodes to be triggered by a remote node's completion.
     mirror --name operationsX --remote_path /s1/f1/t1 --ssl
     mirror --name operationsY --remote_path /s1/f1/t2 --remote_host %ECF_MIRROR_REMOTE_HOST% --polling 20 --remote_port %ECF_MIRROR_REMOTE_PORT% --ssl
 
+.. _attr-persona:
+
+persona
+-------
+
+Names the OS account under which the server runs the job, kill and status commands of the node and of its
+descendants (``ECF_JOB_CMD``, ``ECF_KILL_CMD`` and ``ECF_STATUS_CMD``), when the server enables Personas.
+
+.. note::
+
+   Commands run as a Persona on Linux only: on any other platform, a server enabling Personas refuses to start, and a Persona has no effect on the account that runs commands.
+
+**Attaches to:** Suite, Family and Task (not Alias); at most one per node
+
+**Syntax**
+
+.. code-block:: shell
+
+    persona user
+
+**Parameters**
+
+   user
+      An OS account name: 1 to 32 characters among letters, digits, ``.``, ``_`` and ``-``, not starting with ``-``
+      and not made of digits only. Only this syntax is checked when the definition is read: the account need not
+      exist then, and the server checks it when it runs a command.
+
+**Examples**
+
+.. code-block:: shell
+
+    persona alice
+
+**Notes**
+
+- The effective Persona of a node is its own Persona, otherwise that of its closest ancestor holding one, up to the
+  suite; without any, the commands of the node run as the account of the server. An alias uses the Persona of its
+  task.
+- Once Personas are used, the clients must be of version 5.20.0 or later, matching the server (see :ref:`persona`).
+- See :ref:`persona` for an introduction.
+
 .. _attr-queue:
 
 queue
@@ -1744,6 +1788,7 @@ The formal grammar of a definition file is as follows.
                     : | meter | event | late | defstatus | autocancel | autoarchive
                     : | autorestore | zombie | verify | queue | generic | aviso | mirror | cron
                     : | time_dep                                    -- time/today/date/day: family/task/alias only, not suite
+                    : | persona                                     -- suite/family/task only, not alias; at most one
     time_dep        : time | today | date | day
 
     variable        : "edit" >> identifier >> varvalue
@@ -1776,6 +1821,8 @@ The formal grammar of a definition file is as follows.
     child_cmd_list  : child_cmd >> *( "," >> child_cmd )
     child_cmd       : "init" | "event" | "meter" | "label" | "wait" | "queue" | "abort" | "complete"
     verify          : "verify" >> nstate >> ":" >> unsigned_int
+    persona         : "persona" >> account_name
+    account_name    : (alnum|"_"|".") >> *(alnum|"_"|"."|"-")     -- up to 32 characters, not digits only
     queue           : "queue" >> identifier >> +string
     generic         : "generic" >> identifier >> *string
     aviso           : "aviso" >> "--name" >> identifier >> "--listener" >> "'" >> jsonstring >> "'"

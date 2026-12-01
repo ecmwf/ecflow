@@ -78,6 +78,7 @@ ecflow_add_test(
     src
   SOURCES
     test/TestCheckPtSaver.cpp
+    test/TestPersonaStartup.cpp
     test/TestServerConfigurations.cpp
     test/TestServerEnvironment.cpp
     test/TestServer_main.cpp # test entry point
@@ -88,6 +89,8 @@ ecflow_add_test(
     Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     Threads::Threads
+  DEPENDS
+    ecflow_server # launched by a case of TestPersonaStartup.cpp
   TEST_DEPENDS
     u_base
   CONDITION

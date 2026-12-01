@@ -38,6 +38,26 @@ add_custom_command(
 add_custom_target(ecflow_client_help_validate DEPENDS validate_ecflow_client_help_manifest)
 
 #
+# Check that every keyword of the definition file parser is documented, and the references of the Persona
+#
+# Each keyword needs a production in the grammar of the definition file format and a term in the glossary; the
+# references of the Persona state the minimum client version and the restriction to Linux. The tests of the check run
+# first. The reference of --persona is generated, hence the check runs after the reference pages of the client.
+#
+
+# Run on every build of the documentation, being cheap: the reference of --persona is generated, and a stamp would not
+# follow the regeneration of the pages it checks
+add_custom_target(ecflow_definition_keywords_check
+  COMMAND
+    ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_check_definition_keywords.py
+  COMMAND
+    ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_definition_keywords.py ${PROJECT_SOURCE_DIR}
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  USES_TERMINAL
+)
+add_dependencies(ecflow_definition_keywords_check ecflow_client_docs)
+
+#
 # (Re-)generate ecFlow CLI documentation
 #
 
@@ -162,6 +182,19 @@ add_custom_command(
 )
 add_custom_target(ecflow_rust_docs DEPENDS generate_ecflow_rust_docs)
 
+# The extraction of the Rust API reference, tested apart from the documentation build, which does not check its output
+ecflow_add_test(
+  TARGET
+    docs_rust_extract_api
+  CONDITION
+    HAVE_TESTS
+  LABELS
+    unit python nightly fast
+  TYPE PYTHON
+  ARGS
+    -m pytest ${CMAKE_CURRENT_SOURCE_DIR}/rust_api/test_extract_api.py -v -p no:cacheprovider
+)
+
 #
 # Build ecFlow documentation
 #
@@ -179,6 +212,7 @@ add_custom_command(
     ecflow_client_docs
     ecflow_python_docs
     ecflow_rust_docs
+    ecflow_definition_keywords_check
     ${CMAKE_CURRENT_SOURCE_DIR}/client_api/command_internals.rst
 )
 add_custom_target(ecflow_docs DEPENDS generate_ecflow_docs)

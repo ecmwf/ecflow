@@ -216,6 +216,16 @@ public:
                                           const std::string& attribute,
                                           bool evaluate = false);
 
+    ///
+    /// @brief Builds the command line tokens of a --persona request.
+    ///
+    /// @param[in] op The operation, one of [create | read | update | remove].
+    /// @param[in] path The absolute path of the node.
+    /// @param[in] user The user of the Persona, for create and update; empty otherwise (then omitted).
+    /// @return The tokens, starting with "--persona=<op>".
+    ///
+    static std::vector<std::string> persona(const std::string& op, const std::string& path, const std::string& user);
+
     // Only to be used in Cmd
     static const char* server_version_arg();
     static const char* statsArg();
@@ -286,6 +296,7 @@ public:
     static const char* alterArg();
     static const char* edit_script_arg();
     static const char* queryArg();
+    static const char* personaArg();
 
     ///
     /// @brief Returns the name of the --evaluate option, a modifier of --query that is only valid with query

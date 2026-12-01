@@ -3,9 +3,13 @@
 
 #pragma once
 
+#include <memory>
+
 #include <boost/asio.hpp>
 
 #include "ecflow/base/AbstractServer.hpp"
+#include "ecflow/core/os/AccountDatabase.hpp"
+#include "ecflow/core/os/Privileges.hpp"
 #include "ecflow/server/CheckPtSaver.hpp"
 #include "ecflow/server/NodeTreeTraverser.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
@@ -25,8 +29,33 @@ class BaseServer : public AbstractServer {
 public:
     /// Constructor opens the acceptor and starts waiting for the first incoming
     /// connection.
+    ///
+    /// With Personas enabled (ServerEnvironment::personas_enabled()), the start-up checks of the privileges
+    /// (ecf::os::run_startup_checks()) run first, before the server listens and creates any thread; a failure is
+    /// reported on the standard error, and the constructor throws, so that the server exits with a non-zero status
+    /// (R-CFG-0480, R-CFG-0490).
+    ///
+    /// @throws std::runtime_error if the start-up checks fail.
+    ///
     explicit BaseServer(boost::asio::io_context& io, ServerEnvironment&);
     ~BaseServer() override;
+
+    ///
+    /// @brief Replaces the privileges checked at start-up by those given, for the servers constructed from then on;
+    ///        for unit tests only, nothing outside the C++ API reaching it.
+    ///
+    /// @param[in] privileges The privileges; nullptr restores those of the process.
+    ///
+    static void set_startup_privileges_for_test(std::shared_ptr<ecf::os::Privileges> privileges);
+
+    ///
+    /// @brief Replaces the account database of the servers constructed from then on, in which the default Persona is
+    ///        checked at start-up and every Persona is resolved; for unit tests only, nothing outside the C++ API
+    ///        reaching it.
+    ///
+    /// @param[in] accounts The account database; nullptr restores that of the operating system.
+    ///
+    static void set_startup_accounts_for_test(std::shared_ptr<const ecf::os::AccountDatabase> accounts);
 
     void handle_terminate();
 

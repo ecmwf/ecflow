@@ -151,6 +151,7 @@ private:
     }
 
     static void publish_attributes(const Node& node, ojson& parent, bool with_gen_vars) {
+        add_persona(node, parent);
         ojson& array = parent["attributes"] = ojson::array();
 
         for (const auto& attr : node.labels()) {

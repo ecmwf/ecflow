@@ -11,6 +11,7 @@
 #include "MyDefsFixture.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
 #include "ecflow/base/ServerProtocol.hpp"
+#include "ecflow/base/ServerReply.hpp"
 #include "ecflow/base/Stats.hpp"
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
@@ -235,6 +236,127 @@ BOOST_AUTO_TEST_CASE(is_able_to_preserve_selected_certificate_when_serialised) {
 
     BOOST_CHECK_EQUAL(restored.ECF_SSL_, saved.ECF_SSL_);
     BOOST_CHECK_EQUAL(restored.ECF_SSL_CERTIFICATE_, saved.ECF_SSL_CERTIFICATE_);
+}
+
+///
+/// @brief The statistics state that Personas are enabled, and hold no line about them otherwise; the state survives
+///        serialisation (R-CFG-0510, R-CFG-0520).
+///
+BOOST_AUTO_TEST_CASE(is_able_to_report_personas) {
+    ECF_NAME_THIS_TEST();
+
+    auto shown = [](const Stats& stats) {
+        std::ostringstream os;
+        stats.show(os);
+        return os.str();
+    };
+    Stats stats;
+    BOOST_CHECK_MESSAGE(shown(stats).find("Persona") == std::string::npos, shown(stats));
+
+    stats.personas_ = true;
+    std::istringstream lines(shown(stats));
+    std::vector<std::string> found;
+    for (std::string line; std::getline(lines, line);) {
+        if (line.find("Persona") != std::string::npos) {
+            found.push_back(line);
+        }
+    }
+    BOOST_REQUIRE_EQUAL(found.size(), 1U);
+    BOOST_CHECK_EQUAL(found.front().rfind("  Personas ", 0), 0U);
+    BOOST_CHECK_EQUAL(found.front().substr(Stats::width + 2), "enabled");
+
+    // The default Persona, on a line of its own, only when set (R-CFG-1170)
+    stats.default_persona_ = "ecflow-default";
+    BOOST_CHECK_MESSAGE(shown(stats).find("  Default Persona ") != std::string::npos, shown(stats));
+    BOOST_CHECK_MESSAGE(shown(stats).find("ecflow-default") != std::string::npos, shown(stats));
+    {
+        Stats copied(stats);
+        BOOST_CHECK_EQUAL(copied.default_persona_, "ecflow-default");
+        Stats assigned;
+        assigned = stats;
+        BOOST_CHECK_EQUAL(assigned.default_persona_, "ecflow-default");
+    }
+    stats.default_persona_.clear();
+
+    std::string archive_data;
+    ecf::save_as_string(archive_data, stats);
+    Stats restored;
+    ecf::restore_from_string(archive_data, restored);
+    BOOST_CHECK(restored.personas_);
+
+    // Copied and assigned, each way, including disabled statistics over enabled ones
+    for (const bool enabled : {true, false}) {
+        Stats source;
+        source.personas_ = enabled;
+        const Stats copied(source);
+        BOOST_CHECK_EQUAL(copied.personas_, enabled);
+        Stats assigned;
+        assigned.personas_ = !enabled;
+        assigned           = source;
+        BOOST_CHECK_EQUAL(assigned.personas_, enabled);
+    }
+}
+
+///
+/// @brief Statistics of version 3, from a server that knows nothing of Personas, read into an object that held them
+///        enabled, leave them disabled; statistics of version 4 hold the flag (CP2 review).
+///
+BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_version_3) {
+    ECF_NAME_THIS_TEST();
+
+    Stats saved;
+    saved.personas_        = true;
+    saved.default_persona_ = "ecflow-default";
+    std::string archive_data;
+    ecf::save_as_string(archive_data, saved);
+    BOOST_REQUIRE_MESSAGE(archive_data.find("\"cereal_class_version\": 4") != std::string::npos, archive_data);
+
+    // The archive of version 3: the same, without its last two members, the flag and the default Persona (the members
+    // are written by position)
+    std::string older = archive_data;
+    older.replace(older.find("\"cereal_class_version\": 4"), 25, "\"cereal_class_version\": 3");
+    for (const auto* expected : {"ecflow-default", "true"}) {
+        const auto last  = older.rfind("\"value");
+        const auto start = older.rfind(',', last);
+        const auto end   = older.find('\n', last);
+        BOOST_REQUIRE(last != std::string::npos && start != std::string::npos && end != std::string::npos);
+        BOOST_REQUIRE_MESSAGE(older.substr(last, end - last).find(expected) != std::string::npos, older.substr(last));
+        older.erase(start, end - start);
+    }
+
+    Stats restored;
+    restored.personas_        = true;
+    restored.default_persona_ = "held before";
+    ecf::restore_from_string(older, restored);
+    BOOST_CHECK(!restored.personas_);
+    BOOST_CHECK(restored.default_persona_.empty());
+
+    Stats current;
+    ecf::restore_from_string(archive_data, current);
+    BOOST_CHECK(current.personas_);
+    BOOST_CHECK_EQUAL(current.default_persona_, "ecflow-default");
+}
+
+///
+/// @brief The reply to a request for the statistics of the server carries whether Personas are enabled, as the server
+///        holds it at each request (R-CFG-0510).
+///
+BOOST_AUTO_TEST_CASE(is_able_to_reply_personas_with_the_server_statistics) {
+    ECF_NAME_THIS_TEST();
+
+    TestLog test_log("test_stats_cmd__reply_personas.log");
+    Defs defs;
+    MockServer server(&defs);
+    for (const bool enabled : {true, false, true}) {
+        server.stats().personas_ = enabled;
+        ClientToServerRequest request;
+        request.set_cmd(std::make_shared<CtsCmd>(CtsCmd::STATS_SERVER));
+        auto reply = request.handleRequest(&server);
+        BOOST_REQUIRE(reply);
+        ServerReply server_reply;
+        reply->handle_server_response(server_reply, request.get_cmd(), false);
+        BOOST_CHECK_EQUAL(server_reply.stats().personas_, enabled);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -125,6 +125,7 @@
     <file alias="open_file.svg">../images/open_file.svg</file>
     <file alias="output.svg">../images/output.svg</file>
     <file alias="padlock.svg">../images/padlock.svg</file>
+    <file alias="persona.svg">../images/persona.svg</file>
     <file alias="protocol_plain.svg">../images/protocol_plain.svg</file>
     <file alias="protocol_ssl.svg">../images/protocol_ssl.svg</file>
     <file alias="protocol_http.svg">../images/protocol_http.svg</file>

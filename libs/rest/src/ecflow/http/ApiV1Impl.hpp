@@ -38,6 +38,29 @@ ojson update_node_definition(const httplib::Request& request);
 
 ojson get_node_attributes(const std::string& path);
 ojson add_node_attribute(const httplib::Request& request);
+
+///
+/// @brief Returns the Persona of a node, from the definitions held by the API.
+///
+/// @param[in] path The path of the node.
+/// @return The path, `persona`, `effective_persona` and `effective_persona_origin` (null when absent).
+/// @throws std::exception when the node cannot be found, or is an alias (as the server refuses the read of an alias).
+///
+ojson get_node_persona(const std::string& path);
+
+///
+/// @brief Creates, updates or removes the Persona of a node on the server.
+///
+/// @details The request is sent as the authenticated user: with a token, the account of the REST service.
+///
+/// @param[in] request The request; its body holds `persona` for `create` and `update`.
+/// @param[in] operation `create`, `update` or `remove`.
+/// @return The Persona of the node after the change, as the server reads it in a second request: a change made
+///         meanwhile by another client shows.
+/// @throws std::exception when the request is invalid or the server refuses it, with the reason; with status 502 when
+///         the change is applied but reading it back fails.
+///
+ojson change_node_persona(const httplib::Request& request, const std::string& operation);
 ojson update_node_attribute(const httplib::Request& request);
 ojson delete_node_attribute(const httplib::Request& request);
 

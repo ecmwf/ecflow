@@ -5,9 +5,13 @@
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <initializer_list>
 #include <memory>
+#include <pwd.h>
 #include <random>
+#include <sstream>
 #include <stdexcept>
+#include <unistd.h>
 
 #include <boost/test/unit_test.hpp>
 
@@ -15,6 +19,7 @@
 #include "InvokeServer.hpp"
 #include "TokenFile.hpp"
 #include "ecflow/base/Stats.hpp"
+#include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/Filesystem.hpp"
@@ -2101,6 +2106,310 @@ BOOST_AUTO_TEST_CASE(test_suite_family_delete, *boost::unit_test::depends_on("S_
     auto missing_body = ojson::parse(missing.body);
     BOOST_REQUIRE(missing_body.contains("error_code"));
     BOOST_CHECK_EQUAL(missing_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_from_reply) {
+    ECF_NAME_THIS_TEST();
+
+    // <n/a> is an absent value
+    auto j = ecf::persona_from_reply("/s/f/t", "persona=<n/a>\neffective=alice\norigin=/s");
+    BOOST_CHECK_EQUAL(j.at("path").get<std::string>(), "/s/f/t");
+    BOOST_CHECK(j.at("persona").is_null());
+    BOOST_CHECK_EQUAL(j.at("effective_persona").get<std::string>(), "alice");
+    BOOST_CHECK_EQUAL(j.at("effective_persona_origin").get<std::string>(), "/s");
+
+    j = ecf::persona_from_reply("/s", "persona=bob\neffective=bob\norigin=/s\n");
+    BOOST_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
+    j = ecf::persona_from_reply("/s", "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
+    BOOST_CHECK(j.at("persona").is_null() && j.at("effective_persona").is_null() &&
+                j.at("effective_persona_origin").is_null());
+
+    // Anything else is not a reply to a read: refused, rather than reported as absent values
+    for (const auto* reply : {"",
+                              "persona=<n/a>\neffective=alice",
+                              "persona=<n/a>\norigin=/s",
+                              "effective=alice\norigin=/s",
+                              "persona=<n/a>\neffective=alice\norigin=/s\nsurprise=1",
+                              "persona=<n/a>\neffective=alice\n\norigin=/s",
+                              "persona=<n/a>\neffective=alice\norigin=/s\norigin=/t",
+                              "persona=<n/a>\neffective=alice\norigin=/s\nno separator",
+                              "owner=<n/a>\neffective=alice\norigin=/s"}) {
+        // A failure of the server behind the API, not of the request: 502
+        BOOST_CHECK_EXCEPTION(ecf::persona_from_reply("/s", reply),
+                              ecf::http::HttpServerException,
+                              [](const ecf::http::HttpServerException& e) {
+                                  return e.code() == HttpStatusCode::server_error_bad_gateway &&
+                                         std::string(e.what()).find("Unexpected reply") != std::string::npos;
+                              });
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_after_change) {
+    ECF_NAME_THIS_TEST();
+
+    std::vector<std::string> calls;
+    auto change = [&] { calls.emplace_back("change"); };
+    auto read   = [&] {
+        calls.emplace_back("read");
+        return std::string("persona=bob\neffective=bob\norigin=/s");
+    };
+
+    // The change, then the read: its reply answers
+    auto j = ecf::persona_after_change("/s", "update", change, read);
+    BOOST_CHECK(calls == (std::vector<std::string>{"change", "read"}));
+    BOOST_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
+
+    // A refused change is reported as it is, without a read
+    calls.clear();
+    BOOST_CHECK_EXCEPTION(
+        ecf::persona_after_change(
+            "/s", "create", [] { throw std::runtime_error("the node already has a Persona"); }, read),
+        std::runtime_error,
+        [](const std::runtime_error& e) { return std::string(e.what()) == "the node already has a Persona"; });
+    BOOST_CHECK(calls.empty());
+
+    // An applied change whose read back fails: 502, saying that the change was applied, with the reason
+    calls.clear();
+    BOOST_CHECK_EXCEPTION(
+        ecf::persona_after_change(
+            "/s", "remove", change, []() -> std::string { throw std::runtime_error("connection lost"); }),
+        ecf::http::HttpServerException,
+        [](const ecf::http::HttpServerException& e) {
+            const std::string what = e.what();
+            return e.code() == HttpStatusCode::server_error_bad_gateway &&
+                   what.find("'/s' was changed (remove)") != std::string::npos &&
+                   what.find("connection lost") != std::string::npos;
+        });
+    BOOST_CHECK(calls == (std::vector<std::string>{"change"}));
+
+    // An applied change whose read back replies unexpectedly: likewise
+    BOOST_CHECK_EXCEPTION(ecf::persona_after_change("/s", "create", change, [] { return std::string("surprise"); }),
+                          ecf::http::HttpServerException,
+                          [](const ecf::http::HttpServerException& e) {
+                              const std::string what = e.what();
+                              return e.code() == HttpStatusCode::server_error_bad_gateway &&
+                                     what.find("'/s' was changed (create)") != std::string::npos &&
+                                     what.find("Unexpected reply") != std::string::npos;
+                          });
+}
+
+BOOST_AUTO_TEST_CASE(test_persona) {
+    ECF_NAME_THIS_TEST();
+
+    request("delete", "/v1/suites/personas/definition", "", API_KEY);
+    wait_until([] { return false == check_for_path("/v1/suites/personas/definition"); });
+    handle_response(request("post",
+                            "/v1/suites",
+                            R"({"definition" : "suite personas\n  family f\n    task t\n  endfamily\nendsuite"})",
+                            API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/personas/f/t/definition"); });
+
+    auto read = [](const std::string& path, const httplib::Headers& headers = {}) {
+        return ojson::parse(handle_response(request("get", "/v1/suites" + path + "/persona", "", "", headers),
+                                            HttpStatusCode::success_ok,
+                                            true)
+                                .body);
+    };
+    auto persona = [](const std::string& path, const ojson& own, const ojson& effective, const ojson& origin) {
+        return ojson{
+            {"path", path}, {"persona", own}, {"effective_persona", effective}, {"effective_persona_origin", origin}};
+    };
+    // Reads come from the definitions held by the API, which follow the server shortly after a change
+    auto eventually = [&read](const std::string& path, const ojson& expected) {
+        wait_until([&] { return read(path) == expected; });
+    };
+
+    // Read, without authentication, and with a token
+    for (const auto& headers : {httplib::Headers{}, httplib::Headers{{"X-API-Key", API_KEY}}}) {
+        BOOST_CHECK_EQUAL(read("/personas/f/t", headers), persona("/personas/f/t", nullptr, nullptr, nullptr));
+    }
+
+    // Create, update and remove, each answered with the Persona as the server reads it after the change
+    auto created = handle_response(request("post", "/v1/suites/personas/persona", R"({"persona":"alice"})", API_KEY),
+                                   HttpStatusCode::success_created);
+    BOOST_CHECK_EQUAL(ojson::parse(created.body), persona("/personas", "alice", "alice", "/personas"));
+    BOOST_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/personas/persona");
+    eventually("/personas/f/t", persona("/personas/f/t", nullptr, "alice", "/personas"));
+
+    handle_response(request("post", "/v1/suites/personas/f/t/persona", R"({"persona":"bob"})", API_KEY),
+                    HttpStatusCode::success_created);
+    auto updated =
+        handle_response(request("put", "/v1/suites/personas/f/t/persona", R"({"persona":"carol"})", API_KEY));
+    BOOST_CHECK_EQUAL(ojson::parse(updated.body), persona("/personas/f/t", "carol", "carol", "/personas/f/t"));
+    eventually("/personas/f/t", persona("/personas/f/t", "carol", "carol", "/personas/f/t"));
+
+    auto removed = handle_response(request("delete", "/v1/suites/personas/f/t/persona", "", API_KEY));
+    BOOST_CHECK_EQUAL(ojson::parse(removed.body), persona("/personas/f/t", nullptr, "alice", "/personas"));
+    eventually("/personas/f/t", persona("/personas/f/t", nullptr, "alice", "/personas"));
+
+    // Refusals, each with its reason, which change nothing on the server
+    auto refused = [](const std::string& method,
+                      const std::string& path,
+                      const std::string& payload,
+                      HttpStatusCode code,
+                      const std::string& reason) {
+        BOOST_REQUIRE(!reason.empty());
+        auto response      = handle_response(request(method, "/v1/suites" + path + "/persona", payload, API_KEY), code);
+        const auto message = ojson::parse(response.body).at("message").get<std::string>();
+        BOOST_CHECK_MESSAGE(message.find(reason) != std::string::npos,
+                            method << " " << path << ": expected '" << reason << "' in '" << message << "'");
+    };
+    // The Persona as the server itself reads it, not as the definitions held by the API show it
+    auto on_server = [](const std::string& path) {
+        ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
+#if defined(ECF_TEST_HTTP_BACKEND)
+        client.enable_http();
+#endif
+        client.persona("read", path);
+        return ecf::persona_from_reply(path, client.server_reply().get_string());
+    };
+    refused(
+        "post", "/personas", R"({"persona":"bob"})", HttpStatusCode::client_error_conflict, "already has a Persona");
+    refused("put", "/personas/f", R"({"persona":"bob"})", HttpStatusCode::client_error_not_found, "has no Persona");
+    refused("delete", "/personas/f", "", HttpStatusCode::client_error_not_found, "has no Persona");
+    refused("post",
+            "/personas/f",
+            R"({"persona":"not a user"})",
+            HttpStatusCode::client_error_bad_request,
+            "Invalid Persona");
+    refused("post", "/personas/f", R"({"user":"bob"})", HttpStatusCode::client_error_bad_request, "persona");
+    // Only a string names a Persona: null, true or a number, converted to text, would be valid names
+    for (const auto* value : {"null", "true", "false", "7", R"(["bob"])", R"({"user":"bob"})"}) {
+        const std::string payload = std::string(R"({"persona":)") + value + "}";
+        refused("post", "/personas/f", payload, HttpStatusCode::client_error_bad_request, "must be a string");
+        refused("put", "/personas", payload, HttpStatusCode::client_error_bad_request, "must be a string");
+    }
+    refused("post", "/personas/f", "not json", HttpStatusCode::client_error_bad_request, "parse error");
+    // Unknown nodes, for each operation: the cached read, and the changes refused by the server
+    refused("get", "/personas/no/such/node", "", HttpStatusCode::client_error_not_found, "/personas/no/such/node");
+    for (const auto* method : {"post", "put"}) {
+        refused(method,
+                "/personas/no/such/node",
+                R"({"persona":"bob"})",
+                HttpStatusCode::client_error_not_found,
+                "/personas/no/such/node");
+    }
+    refused("delete", "/personas/no/such/node", "", HttpStatusCode::client_error_not_found, "/personas/no/such/node");
+    // An alias holds no Persona: its read refused, as by the server; its attributes show the Persona of its task
+    {
+        ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
+#if defined(ECF_TEST_HTTP_BACKEND)
+        client.enable_http();
+#endif
+        std::vector<std::string> body = {"%comment", "%end", "echo alias"};
+        BOOST_REQUIRE_NO_THROW(client.edit_script_submit("/personas/f/t", NameValueVec{}, body, true, false));
+    }
+    wait_until([] { return check_for_path("/v1/suites/personas/f/t/alias0/attributes"); });
+    refused("get", "/personas/f/t/alias0", "", HttpStatusCode::client_error_bad_request, "names an alias");
+    auto alias = ojson::parse(handle_response(request("get", "/v1/suites/personas/f/t/alias0/attributes")).body);
+    BOOST_CHECK_EQUAL(alias.at("effective_persona"), "alice");
+    BOOST_CHECK_EQUAL(alias.at("effective_persona_origin"), "/personas");
+    BOOST_CHECK_EQUAL(on_server("/personas/f"), persona("/personas/f", nullptr, "alice", "/personas"));
+    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+    BOOST_CHECK_EQUAL(on_server("/personas/f/t"), persona("/personas/f/t", nullptr, "alice", "/personas"));
+
+    // Changes require authentication
+    for (const auto* method : {"post", "put", "delete"}) {
+        handle_response(request(method, "/v1/suites/personas/persona", R"({"persona":"bob"})"),
+                        HttpStatusCode::client_error_unauthorized);
+    }
+    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+
+    // The generic attribute routes refuse the Persona, pointing to its own route, given a payload otherwise complete
+    for (const auto* method : {"post", "put", "delete"}) {
+        auto response      = handle_response(request(method,
+                                                "/v1/suites/personas/attributes",
+                                                R"({"type":"persona","name":"persona","value":"bob"})",
+                                                API_KEY),
+                                        HttpStatusCode::client_error_bad_request);
+        const auto message = ojson::parse(response.body).at("message").get<std::string>();
+        BOOST_CHECK_MESSAGE(message.find("not an attribute of this route: use /v1/suites/<path>/persona") !=
+                                std::string::npos,
+                            method << ": " << message);
+    }
+    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+
+    // The Persona in the attributes and in the tree, as the route reads it
+    auto attributes = ojson::parse(handle_response(request("get", "/v1/suites/personas/f/t/attributes")).body);
+    for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
+        BOOST_REQUIRE_MESSAGE(attributes.contains(key), "the attributes have no " << key << ": " << attributes.dump());
+        BOOST_CHECK_EQUAL(attributes.at(key), read("/personas/f/t").at(key));
+    }
+    auto tree   = ojson::parse(handle_response(request("get", "/v1/suites/personas/tree?content=full")).body);
+    auto suite  = tree.at("personas");
+    auto family = suite.at("children").at("f");
+    auto task   = family.at("children").at("t");
+    for (const auto& [path, node] : std::initializer_list<std::pair<const char*, ojson*>>{
+             {"/personas", &suite}, {"/personas/f", &family}, {"/personas/f/t", &task}}) {
+        auto expected = read(path);
+        for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
+            BOOST_REQUIRE_MESSAGE(node->contains(key), path << " has no " << key << ": " << node->dump());
+            BOOST_CHECK_MESSAGE(node->at(key) == expected.at(key), path << " " << key << ": " << node->at(key).dump());
+        }
+    }
+    BOOST_CHECK_EQUAL(suite.at("persona").get<std::string>(), "alice");
+    // The compact tree, of the names of the nodes only, is unchanged: no Persona
+    auto compact = handle_response(request("get", "/v1/suites/personas/tree")).body;
+    BOOST_CHECK_MESSAGE(compact.find("persona\"") == std::string::npos, compact);
+    BOOST_CHECK_MESSAGE(ojson::parse(compact).at("personas").contains("f"), compact);
+
+    request("delete", "/v1/suites/personas/definition", "", API_KEY);
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_service_account) {
+    ECF_NAME_THIS_TEST();
+
+    // The account the REST service uses for a request made with a token: ECF_USER, with ECF_PASS, else its own
+    const auto user     = ecf::environment::fetch(ecf::environment::ECF_USER);
+    const auto password = ecf::environment::fetch(ecf::environment::ECF_PASS);
+    std::string service = user && password ? user.value() : std::string{};
+    if (service.empty()) {
+        const auto* account = ::getpwuid(::geteuid());
+        BOOST_REQUIRE(account != nullptr);
+        service = account->pw_name;
+    }
+
+    request("delete", "/v1/suites/requester/definition", "", API_KEY);
+    wait_until([] { return false == check_for_path("/v1/suites/requester/definition"); });
+    handle_response(request("post", "/v1/suites", R"({"definition" : "suite requester\n  task t\nendsuite"})", API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/requester/t/definition"); });
+
+    // With a token: sent as the service account
+    handle_response(request("post", "/v1/suites/requester/persona", R"({"persona":"alice"})", API_KEY),
+                    HttpStatusCode::success_created);
+
+    // With the credentials of a user, by contrast: sent as that user, whom the test server does not know
+    const httplib::Headers basic = {
+        {"Authorization", "Basic " + httplib::detail::base64_encode("ecflow-test-bob:secret")}};
+    auto refused =
+        handle_response(request("post", "/v1/suites/requester/t/persona", R"({"persona":"alice"})", "", basic),
+                        HttpStatusCode::client_error_bad_request);
+    BOOST_CHECK_MESSAGE(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
+
+    ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
+#if defined(ECF_TEST_HTTP_BACKEND)
+    client.enable_http();
+#endif
+    BOOST_REQUIRE_NO_THROW(client.getLog(200));
+    const std::string log = client.server_reply().get_string();
+    auto requester_of     = [&log](const std::string& path) {
+        std::istringstream lines(log);
+        std::string found;
+        for (std::string line; std::getline(lines, line);) {
+            if (line.find("persona") != std::string::npos && line.find(path + " alice :") != std::string::npos) {
+                const auto at = line.rfind('@');
+                const auto by = line.rfind(" :", at);
+                found         = line.substr(by + 2, at - by - 2);
+            }
+        }
+        return found;
+    };
+    BOOST_CHECK_EQUAL(requester_of("/requester"), service);
+    BOOST_CHECK_EQUAL(requester_of("/requester/t"), "ecflow-test-bob"); // the server logs refused requests too
+
+    request("delete", "/v1/suites/requester/definition", "", API_KEY);
 }
 
 BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {

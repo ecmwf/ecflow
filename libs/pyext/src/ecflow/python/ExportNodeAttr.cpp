@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <cstdint>
+#include <functional>
 #include <stdexcept>
+#include <string>
 
 #include <pybind11/stl_bind.h>
 
@@ -15,6 +17,7 @@
 #include "ecflow/attribute/GenericAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/attribute/NodeAttr.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/attribute/QueueAttr.hpp"
 #include "ecflow/attribute/RepeatAttr.hpp"
 #include "ecflow/attribute/TimeAttr.hpp"
@@ -1038,6 +1041,15 @@ void export_NodeAttr(py::module& m) {
              &ecf::TodayAttr::time_series,
              py::return_value_policy::copy,
              "Return the Today's time series");
+
+    py::class_<ecf::PersonaAttr>(m, "Persona", NodeAttrDoc::persona_doc())
+        .def(py::init([](const std::string& user) { return ecf::PersonaAttr::create(user); }), py::arg("user"))
+        .def("user", &ecf::PersonaAttr::user, py::return_value_policy::copy, "The name of the account")
+        .def("__str__", &ecf::PersonaAttr::user)
+        .def("__repr__", [](const ecf::PersonaAttr& persona) { return "Persona('" + persona.user() + "')"; })
+        .def(py::self == py::self)
+        .def("__hash__", [](const ecf::PersonaAttr& persona) { return std::hash<std::string>{}(persona.user()); })
+        .def("__copy__", [](const ecf::PersonaAttr& persona) { return persona; });
 
     py::class_<ecf::LateAttr, std::shared_ptr<ecf::LateAttr>>(m, "Late", py::dynamic_attr(), NodeAttrDoc::late_doc())
 

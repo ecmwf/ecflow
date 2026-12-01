@@ -2911,6 +2911,151 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_enables_the_log_of_commands)
 }
 
 ///
+/// @brief The default Persona is read from <host>.<port>.ecf.cfg only, logged with its origin; it is refused without
+///        Personas enabled, or without the syntax of a Persona (R-CFG-1110, R-CFG-1120, R-CFG-1130, R-CFG-1170).
+///
+BOOST_AUTO_TEST_CASE(test_server_configuration_file_sets_the_default_persona) {
+    ECF_NAME_THIS_TEST();
+
+    const std::vector<std::string> args{"ServerEnvironment", "--port=3144"};
+    // Absent: none, and no line about it
+    check_server_with_file(
+        {std::nullopt, "3144", configuration_document({}, R"("persona": {"enabled": true})"), {}, args},
+        [](const ServerEnvironment& serverEnv) {
+            BOOST_CHECK(!serverEnv.default_persona().has_value());
+            for (const auto& value : logged_values()) {
+                BOOST_CHECK_MESSAGE(value.find("Default Persona") == std::string::npos, value);
+            }
+        });
+    // Set, with Personas enabled
+    check_server_with_file({std::nullopt,
+                            "3144",
+                            configuration_document({}, R"("persona": {"enabled": true, "default": "ecflow-default"})"),
+                            {},
+                            args},
+                           [](const ServerEnvironment& serverEnv) {
+                               BOOST_CHECK(serverEnv.default_persona() == std::optional<std::string>("ecflow-default"));
+                               check_logged_value("Default Persona = ecflow-default");
+                               BOOST_CHECK_EQUAL(logged_origin("Default Persona"), "ecf.cfg");
+                           });
+
+    // Without Personas enabled: refused, whether disabled explicitly or by default
+    for (const auto* options : {R"("persona": {"enabled": false, "default": "ecflow-default"})",
+                                R"("persona": {"default": "ecflow-default"})"}) {
+        check_server_refused_with_file({std::nullopt, "3144", configuration_document({}, options), {}, args},
+                                       "/ecflow/server/persona/default: 'ecflow-default' is set while Personas are "
+                                       "disabled");
+    }
+    // An empty name, refused as for every text setting; an invalid name; a value that is not a string
+    check_server_refused_with_file(
+        {std::nullopt, "3144", configuration_document({}, R"("persona": {"enabled": true, "default": ""})"), {}, args},
+        "/ecflow/server/persona/default: invalid value '': expected a non-empty value");
+    for (const auto* name : {"-dash", "1000", "a b"}) {
+        check_server_refused_with_file(
+            {std::nullopt,
+             "3144",
+             configuration_document({}, std::string(R"("persona": {"enabled": true, "default": ")") + name + "\"}"),
+             {},
+             args},
+            "/ecflow/server/persona/default: Invalid Persona");
+    }
+    check_server_refused_with_file(
+        {std::nullopt, "3144", configuration_document({}, R"("persona": {"enabled": true, "default": 7})"), {}, args},
+        "/ecflow/server/persona/default: expected a string");
+
+    // No other source sets it
+    for (const auto* name : {"ECF_PERSONA_DEFAULT", "ECFLOW_SERVER_PERSONA_DEFAULT"}) {
+        check_server_with_file(
+            {std::nullopt,
+             "3144",
+             configuration_document({}, R"("persona": {"enabled": true})"),
+             {{name, "bob"}},
+             args},
+            [](const ServerEnvironment& serverEnv) { BOOST_CHECK(!serverEnv.default_persona().has_value()); });
+    }
+}
+
+///
+/// @brief Verifies that Personas are disabled by default, and enabled only by the configuration file: an explicit
+///        false, an absent key and an absent file disable; an invalid value is refused; neither an environment variable
+///        nor server_environment.cfg enables; an option of that name is unknown (R-CFG-0370, R-CFG-0380, R-CFG-0500,
+///        R-CFG-0520).
+///
+BOOST_AUTO_TEST_CASE(test_server_configuration_file_enables_personas) {
+    ECF_NAME_THIS_TEST();
+
+    const std::vector<std::string> args{"ServerEnvironment", "--port=3144"};
+    auto no_line_about_personas = [] {
+        for (const auto& value : logged_values()) {
+            BOOST_CHECK_MESSAGE(value.find("Persona") == std::string::npos, value);
+        }
+    };
+    // An absent key
+    check_server_with_file({std::nullopt, "3144", configuration_document({}), {}, args},
+                           [&](const ServerEnvironment& serverEnv) {
+                               BOOST_CHECK(!serverEnv.personas_enabled());
+                               no_line_about_personas();
+                           });
+    for (const bool enabled : {true, false}) {
+        const auto options = std::string(R"("persona": {"enabled": )") + (enabled ? "true" : "false") + "}";
+        check_server_with_file({std::nullopt, "3144", configuration_document({}, options), {}, args},
+                               [&](const ServerEnvironment& serverEnv) {
+                                   BOOST_CHECK_EQUAL(serverEnv.personas_enabled(), enabled);
+                                   if (enabled) {
+                                       check_logged_value("Personas = enabled");
+                                       BOOST_CHECK_EQUAL(logged_origin("Personas"), "ecf.cfg");
+                                   }
+                                   else {
+                                       no_line_about_personas();
+                                   }
+                               });
+    }
+    // An invalid value
+    check_server_refused_with_file(
+        {std::nullopt, "3144", configuration_document({}, R"("persona": {"enabled": "yes"})"), {}, args},
+        "/ecflow/server/persona/enabled: expected a boolean, not a string");
+
+    // Neither an environment variable nor server_environment.cfg enables
+    for (const auto* name : {"ECF_PERSONA", "ECF_PERSONA_ENABLED", "ECFLOW_SERVER_PERSONA_ENABLED"}) {
+        check_server_with_file({std::nullopt, "3144", configuration_document({}), {{name, "true"}}, args},
+                               [](const ServerEnvironment& serverEnv) { BOOST_CHECK(!serverEnv.personas_enabled()); });
+    }
+    for (const auto* line : {"ECF_PERSONA = true", "ECF_PERSONA_ENABLED = 1"}) {
+        BOOST_TEST_CONTEXT(line) {
+            auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+            IsolatedServerStartup isolation;
+            std::list<WithTestEnvironmentVariable> overrides;
+            prepare_configuration_file(
+                directory.path(), {std::string(line) + "\n", "3144", configuration_document({}), {}, args}, overrides);
+            try {
+                ServerEnvironment serverEnv(args);
+                BOOST_CHECK(!serverEnv.personas_enabled()); // accepted and ignored, or refused below: never enabled
+            }
+            catch (const ServerEnvironmentException& e) {
+                BOOST_TEST_MESSAGE("refused: " << e.what());
+            }
+        }
+    }
+
+    // An option of that name is unknown
+    for (const auto* option : {"--persona", "--persona=true", "--persona_enabled"}) {
+        BOOST_TEST_CONTEXT(option) {
+            auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+            IsolatedServerStartup isolation;
+            fs::current_path(directory.path());
+            BOOST_CHECK_THROW(ServerEnvironment({"ServerEnvironment", "--port=3144", option}), std::exception);
+        }
+    }
+
+    // An absent file
+    auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+    IsolatedServerStartup isolation;
+    fs::current_path(directory.path());
+    ServerEnvironment serverEnv(args);
+    BOOST_CHECK(!serverEnv.personas_enabled());
+}
+
+///
 /// @brief Verifies that an invalid configuration file stops start-up, naming the file, the entry and the cause.
 ///
 BOOST_AUTO_TEST_CASE(test_server_configuration_file_refused) {

@@ -1,0 +1,647 @@
+defs_state STATE cal_count:0
+# server state: RUNNING
+suite ecflow_1550
+defstatus suspended
+edit SLEEP '120'
+# edit SUITE 'ecflow_1550'
+# edit ECF_DIRNAME ''
+# edit ECF_BASENAME 'ecflow_1550'
+# edit ECF_DATE ''
+# edit YYYY ''
+# edit DOW ''
+# edit DOY ''
+# edit DATE ''
+# edit DAY ''
+# edit DD ''
+# edit MM ''
+# edit MONTH ''
+# edit ECF_CLOCK ''
+# edit ECF_TIME ''
+# edit ECF_JULIAN ''
+# edit TIME ''
+family barrier
+repeat enumerated YMD "1" "2" "3" "4" "5" "6" "7" "8"
+# edit FAMILY 'barrier'
+# edit FAMILY1 'barrier'
+# edit ECF_DIRNAME '/ecflow_1550'
+# edit ECF_BASENAME 'barrier'
+# edit YMD '1'
+family start
+complete start/0 == complete and start/1 == complete and start/2 == complete and start/3 == complete and start/4 == complete and start/5 == complete and start/6 == complete
+# Trigger Evaluation Tree
+# AND (false)
+# AND (false)
+# AND (false)
+# AND (false)
+# AND (false)
+# AND (false)
+# EQUAL (false)
+# NODE start/0 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/1 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/2 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/3 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/4 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/5 unknown(0)
+# NODE_STATE complete(1)
+# EQUAL (false)
+# NODE start/6 unknown(0)
+# NODE_STATE complete(1)
+# edit FAMILY 'barrier/start'
+# edit FAMILY1 'start'
+# edit ECF_DIRNAME '/ecflow_1550/barrier'
+# edit ECF_BASENAME 'start'
+family 0
+# edit FAMILY 'barrier/start/0'
+# edit FAMILY1 '0'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '0'
+time 23:59
+day monday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/0'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/0/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/0/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/0/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/0/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/0'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/0/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/0/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/0/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/0/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/0'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/0/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/0/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/0/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/0/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/0'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/0/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/0/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/0/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/0/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/0'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/0/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/0/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/0/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/0/t5'
+# edit ECF_PASS ''
+endfamily
+family 1
+# edit FAMILY 'barrier/start/1'
+# edit FAMILY1 '1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '1'
+time 23:59
+day tuesday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/1'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/1/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/1/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/1/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/1/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/1'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/1/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/1/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/1/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/1/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/1'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/1/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/1/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/1/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/1/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/1'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/1/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/1/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/1/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/1/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/1'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/1/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/1/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/1/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/1/t5'
+# edit ECF_PASS ''
+endfamily
+family 2
+# edit FAMILY 'barrier/start/2'
+# edit FAMILY1 '2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '2'
+time 23:59
+day wednesday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/2'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/2/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/2/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/2/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/2/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/2'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/2/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/2/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/2/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/2/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/2'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/2/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/2/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/2/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/2/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/2'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/2/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/2/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/2/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/2/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/2'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/2/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/2/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/2/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/2/t5'
+# edit ECF_PASS ''
+endfamily
+family 3
+# edit FAMILY 'barrier/start/3'
+# edit FAMILY1 '3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '3'
+time 23:59
+day thursday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/3'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/3/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/3/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/3/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/3/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/3'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/3/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/3/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/3/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/3/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/3'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/3/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/3/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/3/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/3/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/3'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/3/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/3/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/3/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/3/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/3'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/3/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/3/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/3/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/3/t5'
+# edit ECF_PASS ''
+endfamily
+family 4
+# edit FAMILY 'barrier/start/4'
+# edit FAMILY1 '4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '4'
+time 23:59
+day friday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/4'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/4/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/4/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/4/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/4/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/4'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/4/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/4/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/4/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/4/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/4'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/4/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/4/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/4/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/4/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/4'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/4/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/4/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/4/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/4/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/4'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/4/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/4/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/4/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/4/t5'
+# edit ECF_PASS ''
+endfamily
+family 5
+# edit FAMILY 'barrier/start/5'
+# edit FAMILY1 '5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '5'
+time 23:59
+day saturday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/5'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/5/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/5/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/5/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/5/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/5'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/5/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/5/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/5/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/5/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/5'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/5/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/5/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/5/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/5/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/5'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/5/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/5/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/5/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/5/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/5'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/5/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/5/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/5/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/5/t5'
+# edit ECF_PASS ''
+endfamily
+family 6
+# edit FAMILY 'barrier/start/6'
+# edit FAMILY1 '6'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start'
+# edit ECF_BASENAME '6'
+time 23:59
+day sunday # date:not-a-date-time
+task t1
+# edit TASK 't1'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/6'
+# edit ECF_BASENAME 't1'
+# edit ECF_JOB './ecflow_1550/barrier/start/6/t1.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/6/t1.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/6/t1.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/6/t1'
+# edit ECF_PASS ''
+task t2
+trigger ./t1 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t1 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't2'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/6'
+# edit ECF_BASENAME 't2'
+# edit ECF_JOB './ecflow_1550/barrier/start/6/t2.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/6/t2.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/6/t2.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/6/t2'
+# edit ECF_PASS ''
+task t3
+trigger ./t2 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t2 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't3'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/6'
+# edit ECF_BASENAME 't3'
+# edit ECF_JOB './ecflow_1550/barrier/start/6/t3.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/6/t3.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/6/t3.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/6/t3'
+# edit ECF_PASS ''
+task t4
+trigger ./t3 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t3 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't4'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/6'
+# edit ECF_BASENAME 't4'
+# edit ECF_JOB './ecflow_1550/barrier/start/6/t4.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/6/t4.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/6/t4.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/6/t4'
+# edit ECF_PASS ''
+task t5
+trigger ./t4 == complete
+# Trigger Evaluation Tree
+# EQUAL (false)
+# NODE ./t4 unknown(0)
+# NODE_STATE complete(1)
+# edit TASK 't5'
+# edit ECF_DIRNAME '/ecflow_1550/barrier/start/6'
+# edit ECF_BASENAME 't5'
+# edit ECF_JOB './ecflow_1550/barrier/start/6/t5.job0'
+# edit ECF_SCRIPT './ecflow_1550/barrier/start/6/t5.ecf'
+# edit ECF_JOBOUT './ecflow_1550/barrier/start/6/t5.0'
+# edit ECF_TRYNO '0'
+# edit ECF_RID ''
+# edit ECF_NAME '/ecflow_1550/barrier/start/6/t5'
+# edit ECF_PASS ''
+endfamily
+endfamily
+endfamily
+endsuite
+# enddef

@@ -19,4 +19,5 @@ nodes in a suite.
    edit_add_variable
    extern
    late
+   persona
    repeat_for_loop

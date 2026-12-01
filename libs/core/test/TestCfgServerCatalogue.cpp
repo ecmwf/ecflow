@@ -144,6 +144,14 @@ std::vector<Expected> expected_settings() {
          Type::Boolean,
          boolean(false),
          Names{std::nullopt, "/ecflow/server/log/commands/enabled", std::nullopt, std::nullopt}},
+        {"ecflow.server.persona.enabled",
+         Type::Boolean,
+         boolean(false),
+         Names{std::nullopt, "/ecflow/server/persona/enabled", std::nullopt, std::nullopt}},
+        {"ecflow.server.persona.default",
+         Type::Text,
+         std::nullopt,
+         Names{std::nullopt, "/ecflow/server/persona/default", std::nullopt, std::nullopt}},
     };
 }
 
@@ -310,6 +318,25 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_log_commands) {
     for (const std::string text : {"", "1", "yes", "True"}) {
         check_refused(key, text);
     }
+}
+
+///
+/// @brief The setting enabling Personas is a boolean of the configuration file only, disabled by default (R-CFG-0370,
+///        R-CFG-0380, D28).
+///
+BOOST_AUTO_TEST_CASE(test_server_catalogue_persona) {
+    ECF_NAME_THIS_TEST();
+
+    const std::string key = "ecflow.server.persona.enabled";
+    check_accepted(key, "true", value_of(true));
+    check_accepted(key, "false", value_of(false));
+    for (const std::string text : {"", "1", "yes", "True"}) {
+        check_refused(key, text);
+    }
+
+    // The default Persona: any non-empty text here, its syntax checked by the server (R-CFG-1110, R-CFG-1130)
+    check_accepted("ecflow.server.persona.default", "ecflow-default", value_of(std::string("ecflow-default")));
+    check_refused("ecflow.server.persona.default", "");
 }
 
 BOOST_AUTO_TEST_CASE(test_server_catalogue_ssl_requires_support) {

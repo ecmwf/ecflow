@@ -48,6 +48,51 @@ Glossary
          * - :ref:`grammar`
            - :token:`autocancel`
 
+   autoarchive
+      autoarchive is a way to automatically archive a :term:`node` which has completed: its children are
+      written to a file and removed from the server, to reduce the size of the definitions it holds.
+
+      The time of the archiving is either:
+
+      - a delay after completion, in hours and minutes (``+hh:mm``) or in days;
+      - a time of day after completion (``hh:mm``).
+
+      With ``-i``, a node left queued or aborted is archived as well. The archived children are restored by
+      :term:`autorestore`, or by the ``--restore`` command.
+
+      .. code-block:: shell
+
+         autoarchive +01:00   # archive one hour after completion
+         autoarchive 2        # archive two days after completion
+         autoarchive 1 -i     # archive one day after completion, or after being left queued or aborted
+
+      See also:
+
+      .. list-table::
+
+         * - :ref:`python_api`
+           - :py:class:`ecflow.Autoarchive`, :py:class:`ecflow.Node.add_autoarchive`
+         * - :ref:`grammar`
+           - :ref:`attr-autoarchive`
+
+   autorestore
+      autorestore is a way to automatically restore archived nodes (see :term:`autoarchive`). The restoration
+      happens when the node holding the attribute completes, and again whenever one of its descendants
+      completes while it is complete.
+
+      .. code-block:: shell
+
+         autorestore /suite/archived_family ./farchive_now
+
+      See also:
+
+      .. list-table::
+
+         * - :ref:`python_api`
+           - :py:class:`ecflow.Autorestore`, :py:class:`ecflow.Node.add_autorestore`
+         * - :ref:`grammar`
+           - :ref:`attr-autorestore`
+
    aviso
       An aviso is an attribute of a :term:`Task<task>` (or an alias of a task), and creates a
       dependency on notifications published by an Aviso server.
@@ -1931,6 +1976,38 @@ Glossary
 
       For python see :py:class:`ecflow.Node`.
 
+   persona
+      The OS account under which the server runs the job, kill and status commands of a :term:`node`
+      (``ECF_JOB_CMD``, ``ECF_KILL_CMD`` and ``ECF_STATUS_CMD``), when the server enables Personas. Commands run as a
+      Persona on Linux only.
+
+      A suite, family or task holds at most one persona attribute, and an alias none. The effective Persona of a node
+      is its own, otherwise that of its closest ancestor holding one; without any, its commands run as the account
+      of the server.
+
+      .. code-block:: shell
+
+         suite s
+            persona alice
+            family f
+               task t
+                  persona bob
+            endfamily
+         endsuite
+
+      See also:
+
+      .. list-table::
+
+         * - :ref:`python_api`
+           - :py:class:`ecflow.Persona`, :py:class:`ecflow.Node.add_persona`
+         * - :ref:`grammar`
+           - :ref:`attr-persona`
+         * - :ref:`attributes`
+           - :ref:`persona`
+         * - Command
+           - :ref:`persona_cli`
+
    pre-processing
       Pre-processing takes place during :term:`job creation` and acts on :term:`directives` specified in :term:`ecf script` file.
 
@@ -2502,6 +2579,16 @@ Glossary
          %VAR:replacement%
 
       This is similar to %VAR% but if VAR is not found in the :term:`suite definition` then 'replacement' is used.
+
+   verify
+      verify embeds, in a definition file, the number of times a :term:`node` is expected to reach a
+      :term:`status`. It is used by the tests of ecFlow only, and is not part of the public interface.
+
+      .. code-block:: shell
+
+         verify complete:3
+
+      See :ref:`attr-verify`.
 
    virtual clock
       Like :term:`real clock` until the :term:`ecflow_server` is suspended (i.e :term:`shutdown` or :term:`halted`),

@@ -401,6 +401,31 @@ std::vector<Setting> server_settings() {
                 std::nullopt,                          // env
                 std::nullopt                           // cli
             }),
+
+        // Whether commands run as their Personas (D28)
+        Setting(
+            Key::for_option("ecflow.server.persona.enabled"),
+            Type::Boolean,
+            Value{false},
+            Names{
+                std::nullopt,                     // env_cfg
+                "/ecflow/server/persona/enabled", // ecf_cfg
+                std::nullopt,                     // env
+                std::nullopt                      // cli
+            }),
+
+        // The account of the commands of a node without a Persona, while Personas are enabled; none by default (D32)
+        Setting(
+            Key::for_option("ecflow.server.persona.default"),
+            Type::Text,
+            std::nullopt,
+            Names{
+                std::nullopt,                     // env_cfg
+                "/ecflow/server/persona/default", // ecf_cfg
+                std::nullopt,                     // env
+                std::nullopt                      // cli
+            },
+            required),
     };
     // clang-format on
 }

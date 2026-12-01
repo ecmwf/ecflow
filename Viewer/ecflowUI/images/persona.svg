@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- The Persona of a node: the account (a person) whose role its commands take on, as an actor wearing a mask -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- The person -->
+  <circle cx="16" cy="10" r="7" fill="#2f6f73"/>
+  <path d="M3 30 C3 21 9 18.5 16 18.5 C23 18.5 29 21 29 30 Z" fill="#2f6f73"/>
+  <!-- The mask, across the eyes -->
+  <path d="M7.5 8.6 C10 7.2 22 7.2 24.5 8.6 C24.8 11 23.4 12.8 21 12.8 C19 12.8 17.6 11.6 16 11.6 C14.4 11.6 13 12.8 11 12.8 C8.6 12.8 7.2 11 7.5 8.6 Z"
+        fill="#f4f1e8" stroke="#1d4547" stroke-width="0.7"/>
+  <ellipse cx="11.6" cy="9.9" rx="1.6" ry="1.1" fill="#1d4547"/>
+  <ellipse cx="20.4" cy="9.9" rx="1.6" ry="1.1" fill="#1d4547"/>
+</svg>

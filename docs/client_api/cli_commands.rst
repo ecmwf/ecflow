@@ -175,6 +175,10 @@ Commands
       - :term:`user command`
       - Re-orders the nodes held by the server
 
+    * - :ref:`persona_cli`
+      - :term:`user command`
+      - Create, read, update or remove the Persona of a node
+
     * - :ref:`ping_cli`
       - :term:`user command`
       - Check if server is running on given host/port. Result reported to standard output.
@@ -368,6 +372,7 @@ Commands
     msg <api/msg.rst>
     news <api/news.rst>
     order <api/order.rst>
+    persona <api/persona.rst>
     ping <api/ping.rst>
     plug <api/plug.rst>
     query <api/query.rst>

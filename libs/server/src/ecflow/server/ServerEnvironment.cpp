@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
@@ -447,6 +448,13 @@ std::vector<std::string> ServerEnvironment::runtime_configuration_lines() const 
     entry("Job scheduling interval", std::to_string(submitJobsInterval_), "ECF_INTERVAL");
     entry("Job generation", jobGeneration_ ? "enabled" : "disabled", "--dis_job_gen");
     entry("Log of commands", log_commands_ ? "enabled" : "disabled", "/ecflow/server/log/commands/enabled");
+    if (personas_enabled_) {
+        // Only when enabled, so that the log of a server without Personas is unchanged (R-CFG-0500, R-CFG-0520)
+        entry("Personas", "enabled", "/ecflow/server/persona/enabled");
+    }
+    if (default_persona_) {
+        entry("Default Persona", *default_persona_, "/ecflow/server/persona/default"); // R-CFG-1170
+    }
     entry("Checkpoint save time alarm", std::to_string(checkpt_save_time_alarm_), {});
     for (const auto& [name, value] : configuration_switches_) {
         entry(name, value ? "true" : "false", name);
@@ -490,6 +498,10 @@ void ServerEnvironment::resolve(const ecf::cfg::Configuration& configuration, st
     debug_                   = std::get<bool>(value("ECF_DEBUG_SERVER"));
     jobGeneration_           = option("ecflow.server.job_generation");
     log_commands_            = option("ecflow.server.log.commands.enabled");
+    personas_enabled_        = option("ecflow.server.persona.enabled");
+    if (const auto value = configuration.get(ecf::cfg::Key::for_option("ecflow.server.persona.default")); value) {
+        default_persona_ = std::get<std::string>(*value);
+    }
     if (option("ecflow.server.http")) {
         protocol_ = ecf::Protocol::Http;
     }
@@ -613,6 +625,29 @@ ecf::cfg::Configuration ServerEnvironment::read_configuration(const ServerOption
     if (const auto found = ecf_cfg.entries.find(variable("ECF_PORT")); found != ecf_cfg.entries.end()) {
         if (const auto value = std::to_string(std::get<std::int64_t>(found->second)); value != port) {
             throw refuse("ECF_PORT", value, "port", port);
+        }
+    }
+    // The default Persona only with Personas enabled, and with the syntax of a Persona (R-CFG-1120, R-CFG-1130)
+    if (const auto found = ecf_cfg.entries.find(ecf::cfg::Key::for_option("ecflow.server.persona.default"));
+        found != ecf_cfg.entries.end()) {
+        const auto& user   = std::get<std::string>(found->second);
+        const auto enabled = ecf_cfg.entries.find(ecf::cfg::Key::for_option("ecflow.server.persona.enabled"));
+        if (enabled == ecf_cfg.entries.end() || !std::get<bool>(enabled->second)) {
+            throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/persona/default: '" + user +
+                                               "' is set while Personas are disabled; set "
+                                               "/ecflow/server/persona/enabled to true, or remove the default");
+        }
+        try {
+            (void)ecf::PersonaAttr::create(user);
+        }
+        catch (const std::exception& e) {
+            // The rule of the name, without the function that applies it
+            std::string reason          = e.what();
+            constexpr const char* where = "PersonaAttr::create: ";
+            if (reason.rfind(where, 0) == 0) {
+                reason.erase(0, std::char_traits<char>::length(where));
+            }
+            throw ecf::cfg::ConfigurationError(file + ": /ecflow/server/persona/default: " + reason);
         }
     }
 

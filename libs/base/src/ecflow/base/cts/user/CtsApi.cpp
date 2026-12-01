@@ -1160,6 +1160,19 @@ std::vector<std::string> CtsApi::query(const std::string& query_type,
     }
     return retVec;
 }
+std::vector<std::string> CtsApi::persona(const std::string& op, const std::string& path, const std::string& user) {
+    std::vector<std::string> retVec;
+    retVec.reserve(3);
+    retVec.push_back(std::string("--") + personaArg() + "=" + op);
+    retVec.push_back(path);
+    if (!user.empty()) {
+        retVec.push_back(user);
+    }
+    return retVec;
+}
+const char* CtsApi::personaArg() {
+    return "persona";
+}
 const char* CtsApi::queryArg() {
     return "query";
 }

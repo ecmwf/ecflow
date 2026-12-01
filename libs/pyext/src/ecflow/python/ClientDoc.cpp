@@ -983,6 +983,24 @@ const char* ClientDoc::get_file() {
            "       print(str(e))\n";
 }
 
+const char* ClientDoc::persona() {
+    return "Creates, reads, updates or removes the Persona of a node on the server.\n\n"
+           "- op: 'create', 'read', 'update' or 'remove'\n"
+           "- path: the absolute path of a suite, family or task\n"
+           "- user: the Persona, as the name of an account, for 'create' and 'update' only\n\n"
+           "'create' requires a node without a Persona, 'update' and 'remove' one with a Persona.\n\n"
+           "Returns, for 'read', three lines: the Persona of the node (persona=), its effective Persona\n"
+           "(effective=) and the path of the node holding it (origin=), each <n/a> when absent; an empty string\n"
+           "otherwise. Raises RuntimeError when the request is invalid or the server refuses it, with the reason.\n"
+           "\nUsage:\n\n"
+           ".. code-block:: python\n\n"
+           "   ci = Client()\n"
+           "   ci.persona('create', '/s', 'alice')\n"
+           "   ci.persona('update', '/s', 'bob')\n"
+           "   print(ci.persona('read', '/s/f/t'))\n"
+           "   ci.persona('remove', '/s')\n";
+}
+
 const char* ClientDoc::plug() {
     return "Plug command is used to move :term:`node`\\ s\n\n"
            "The destination node can be on another :term:`ecflow_server`.\n"

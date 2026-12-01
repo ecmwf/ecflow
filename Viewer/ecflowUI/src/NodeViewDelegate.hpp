@@ -247,6 +247,20 @@ protected:
                                    const QStyleOptionViewItem& option,
                                    QSize&,
                                    const QColor& foregroundColour) const;
+    ///
+    /// @brief Draws a Persona attribute: its icon, the word "persona" in bold and the user.
+    ///
+    /// @param[in] painter The painter.
+    /// @param[in] data The data of the attribute: the type name and the user; nothing is drawn for fewer.
+    /// @param[in] option The style of the item, with the rectangle drawn in.
+    /// @param[out] size The size taken: the full height of an attribute, and the width drawn.
+    /// @param[in] foregroundColour The colour of the text.
+    ///
+    virtual void renderPersona(QPainter* painter,
+                               QStringList data,
+                               const QStyleOptionViewItem& option,
+                               QSize&,
+                               const QColor& foregroundColour) const;
     virtual void renderAutoCancel(QPainter* painter,
                                   QStringList data,
                                   const QStyleOptionViewItem& option,
@@ -322,6 +336,7 @@ protected:
 
     int avisoPixId_;
     int mirrorPixId_;
+    int personaPixId_;
     int holdingTimePixId_;
     int holdingDatePixId_;
 

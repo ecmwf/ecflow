@@ -1,0 +1,71 @@
+defs_state NET cal_count:0
+suite autoarchive
+family f1
+autoarchive +00:02
+task t1
+endfamily
+family f2
+autoarchive 01:00
+task t1
+endfamily
+family f3
+autoarchive 1
+task t1
+endfamily
+family f4
+autoarchive 0
+task t1
+endfamily
+family f5
+autoarchive +00:01
+task t1
+endfamily
+family f5_1
+defstatus aborted
+autoarchive +00:01
+task t1
+endfamily
+family f5_2
+autoarchive 0
+task t1
+trigger 1== 0
+endfamily
+family f6
+autoarchive +00:02 -i
+task t1
+endfamily
+family f7
+autoarchive 01:00 -i
+task t1
+endfamily
+family f8
+autoarchive 1 -i
+task t1
+endfamily
+family f9
+autoarchive 0 -i
+task t1
+endfamily
+family f10
+autoarchive +00:01 -i
+task t1
+endfamily
+family f11
+autoarchive +00:01 -i
+task t1
+trigger 1 == 0
+endfamily
+family f12
+defstatus aborted
+autoarchive 0 -i
+task t1
+trigger 1 == 0
+endfamily
+family f13
+defstatus aborted
+autoarchive +00:01 -i
+task t1
+trigger 1 == 0
+endfamily
+endsuite
+# enddef

@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <cerrno>
+#include <climits>
 #include <csignal>
+#include <cstring>
 #include <unistd.h>
 
 #include <sys/wait.h> // for waitpid
@@ -17,8 +20,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/MaskCredentials.hpp"
+#include "ecflow/core/os/PersonaEligibility.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Signal.hpp"
 #include "ecflow/node/Submittable.hpp"
@@ -33,6 +38,8 @@
 #ifdef DEBUG_FORK
     #include <iostream>
 #endif
+
+extern char** environ; // the environment of the server, given to the commands
 
 namespace ecf {
 
@@ -53,6 +60,26 @@ public:
           cmd_type_(cmd_type),
           pid_(pid) {}
 
+    ///
+    /// @brief Creates the entry of a child, marked as discarded or not.
+    ///
+    /// @param[in] absPath The path of the node of the command.
+    /// @param[in] cmdToSpawn The command spawned.
+    /// @param[in] cmdToLog The command as rendered for the log.
+    /// @param[in] cmd_type The kind of command.
+    /// @param[in] pid The process id of the child.
+    /// @param[in] discarded Whether its termination is collected without being reported (a failed set-up).
+    ///
+    Process(const std::string& absPath,
+            const std::string& cmdToSpawn,
+            const std::string& cmdToLog,
+            System::CmdType cmd_type,
+            pid_t pid,
+            bool discarded)
+        : Process(absPath, cmdToSpawn, cmdToLog, cmd_type, pid) {
+        discarded_ = discarded;
+    }
+
     std::string absNodePath_;     // Path of the node of the command
     std::string cmd_;             // the command that was spawned
     std::string logged_cmd_;      // the command as rendered for the log, with its credentials masked
@@ -61,6 +88,8 @@ public:
     pid_t pid_;                   // The process ID of this child.
     int status_{0};               // The status of this child; 0 if running,
                                   // otherwise a status value from waitpid
+    bool discarded_{false};       ///< Whether the set-up of the child failed: its termination is collected, never
+                                  ///< reported, on any task (D26)
 };
 std::vector<Process> processVec_;
 
@@ -142,7 +171,8 @@ bool System::spawn(System::CmdType cmd_type,
                    const std::string& cmdToLog,
                    const Context& context,
                    const std::string& absPath,
-                   std::string& errorMsg) {
+                   std::string& errorMsg,
+                   const PersonaAttr* persona) {
 #ifdef DEBUG_FORK
     LogToCout logToCoutAsWell;
     LOG(Log::DBG, "  System::spawn path(" << absPath << ") cmd(" << cmdToSpawn << ") cmd_type(" << cmd_type << ")\n");
@@ -150,7 +180,20 @@ bool System::spawn(System::CmdType cmd_type,
 
     std::string msg;
     pid_t child_pid = 0;
-    if (sys(cmd_type, cmdToSpawn, cmdToLog, absPath, child_pid, msg)) {
+    if (configuration_.personas_enabled) {
+        // Never falls back to the spawn below: a command that cannot be run as configured is not run (R-EXE-0680)
+        if (!spawn_with_personas(cmd_type, cmdToSpawn, cmdToLog, absPath, persona, child_pid, errorMsg)) {
+            ecf::log(Log::ERR, errorMsg);
+            return false;
+        }
+    }
+    else if (persona) {
+        // Personas disabled: the command runs as the server account, without any lookup (R-EXE-0790)
+        LOG(Log::WAR,
+            System::cmd_type(cmd_type) << " of " << absPath << " runs as the server account, not as its Persona "
+                                       << persona->user() << " (Personas are disabled)");
+    }
+    if (!configuration_.personas_enabled && sys(cmd_type, cmdToSpawn, cmdToLog, absPath, child_pid, msg)) {
         std::ostringstream ss;
         // The command is reported as rendered for the log, so that no credential reaches the log or the client
         ss << "Child process creation failed( " << msg << ") for command " << mask_credentials(cmdToLog);
@@ -229,8 +272,10 @@ int System::sys(System::CmdType cmd_type,
         return 1;
     }
 
-    // Store the process pid, so that we can wait for it. ho ho.
-    processVec_.emplace_back(absPath, cmdToSpawn, cmdToLog, cmd_type, child_pid);
+    if (seams_.on_existing_spawn) {
+        seams_.on_existing_spawn();
+    }
+    register_process(cmd_type, cmdToSpawn, cmdToLog, absPath, child_pid, false);
     spawned_pid = child_pid;
 
 #ifdef DEBUG_FORK
@@ -238,6 +283,188 @@ int System::sys(System::CmdType cmd_type,
     LOG(Log::DBG, "   submit: Path(" << absPath << ") child_pid(" << child_pid << ") cmd(" << cmdToSpawn << ")");
 #endif
     return 0;
+}
+
+void System::register_process(CmdType cmd_type,
+                              const std::string& cmdToSpawn,
+                              const std::string& cmdToLog,
+                              const std::string& absPath,
+                              pid_t pid,
+                              bool discarded) {
+    if (seams_.before_registration) {
+        seams_.before_registration(pid);
+    }
+    // Store the process pid, so that we can wait for it; SIGCHLD is blocked until then, so that no termination is lost
+    processVec_.emplace_back(absPath, cmdToSpawn, cmdToLog, cmd_type, pid, discarded);
+}
+
+bool System::spawn_with_personas(CmdType cmd_type,
+                                 const std::string& cmdToSpawn,
+                                 const std::string& cmdToLog,
+                                 const std::string& absPath,
+                                 const PersonaAttr* persona,
+                                 pid_t& child_pid,
+                                 std::string& errorMsg) {
+    // Every failure names the command, the node and the Persona; the command only as rendered for the log
+    const std::string command = " [ " + mask_credentials(cmdToLog) + " ]";
+
+    ecf::os::ChildPlan plan;
+    plan.command = cmdToSpawn;
+    std::string as;
+    std::string reason;
+    if (!plan_identity(persona, plan, as, reason)) {
+        errorMsg = "Could not run " + System::cmd_type(cmd_type) + " of " + absPath + as + ": " + reason + command;
+        return false;
+    }
+    const std::string what = System::cmd_type(cmd_type) + " of " + absPath + as;
+
+    // The entry is built, and room made for it, before the child exists: once the child may run, its registration
+    // allocates nothing and cannot fail, so that its termination is always collected (D26)
+    if (processVec_.size() == processVec_.capacity()) {
+        processVec_.reserve(std::max<std::size_t>(16, 2 * processVec_.capacity())); // geometrically, as push_back does
+    }
+    Process entry(absPath, cmdToSpawn, cmdToLog, cmd_type, -1, false);
+
+    ecf::os::Spawned spawned;
+    try {
+        spawned = seams_.spawner ? seams_.spawner(plan) : ecf::os::spawn(plan);
+    }
+    catch (const std::exception& e) {
+        errorMsg = "Could not run " + what + ": " + e.what() + command; // nothing was created
+        return false;
+    }
+
+    // Every child is registered, so that it is collected; one whose set-up failed is discarded on collection (D26)
+    entry.pid_       = spawned.pid;
+    entry.discarded_ = spawned.error.has_value();
+    if (seams_.before_registration) {
+        seams_.before_registration(spawned.pid);
+    }
+    processVec_.push_back(std::move(entry)); // within the capacity reserved: no allocation
+    if (spawned.error) {
+        errorMsg = "Could not run " + what + ": " + spawned.error->message() + command;
+        return false;
+    }
+    if (spawned.unreadable != 0) {
+        LOG(Log::WAR,
+            "The set-up of " << what << " could not be confirmed (" << std::strerror(spawned.unreadable)
+                             << "): the command may run, and its outcome follows from its exit status");
+    }
+    child_pid = spawned.pid;
+    return true;
+}
+
+bool System::plan_identity(const PersonaAttr* persona,
+                           ecf::os::ChildPlan& plan,
+                           std::string& as,
+                           std::string& reason) const {
+    // The effective Persona, otherwise the default one; a refused effective Persona is never replaced by the default
+    // (R-EXE-1190)
+    std::optional<std::string> user;
+    if (persona) {
+        user = persona->user();
+        as   = " as Persona " + *user;
+    }
+    else if (configuration_.default_persona) {
+        user = *configuration_.default_persona;
+        as   = " as the default Persona " + *user;
+    }
+    else {
+        as = " without a Persona";
+    }
+    try {
+        if (user) {
+            // Resolved here, in the server, before the child is created (R-EXE-0580)
+            static const ecf::os::SystemAccountDatabase system_accounts;
+            const ecf::os::AccountDatabase& accounts =
+                configuration_.accounts ? *configuration_.accounts : system_accounts;
+            auto identity = ecf::os::PersonaEligibility(accounts, ::getuid()).check(*user);
+            if (!identity.ok()) {
+                reason = identity.reason();
+                return false;
+            }
+            // Taken once: the value of a Result that is not const is moved out
+            plan.identity    = identity.value();
+            plan.environment = ecf::os::persona_environment(*plan.identity, environ);
+        }
+        else {
+            for (char** entry = environ; entry && *entry; ++entry) {
+                plan.environment.emplace_back(*entry);
+            }
+        }
+    }
+    catch (const std::exception& e) {
+        reason = e.what(); // the account database cannot be queried
+        return false;
+    }
+    return true;
+}
+
+bool System::capture(const std::string& what,
+                     const std::string& command,
+                     const std::string& absPath,
+                     const PersonaAttr* persona,
+                     std::vector<std::string>& lines,
+                     std::string& errorMsg) {
+    ecf::os::ChildPlan plan;
+    plan.command = command;
+    std::string as;
+    std::string reason;
+    std::string ran = what + " of " + absPath;
+    // The command itself is not quoted: as for popen() today, it is given by the caller, which reports it
+    if (configuration_.personas_enabled && !plan_identity(persona, plan, as, reason)) {
+        errorMsg = "Could not run " + ran + as + ": " + reason;
+        ecf::log(Log::ERR, errorMsg);
+        return false;
+    }
+    if (!configuration_.personas_enabled) {
+        for (char** entry = environ; entry && *entry; ++entry) {
+            plan.environment.emplace_back(*entry);
+        }
+    }
+    ran += as;
+
+    ecf::os::Captured captured;
+    try {
+        captured = seams_.capturer ? seams_.capturer(plan) : ecf::os::run_capture(plan);
+    }
+    catch (const std::exception& e) {
+        errorMsg = "Could not run " + ran + ": " + e.what();
+        ecf::log(Log::ERR, errorMsg);
+        return false;
+    }
+    if (captured.error) {
+        errorMsg = "Could not run " + ran + ": " + captured.error->message();
+        ecf::log(Log::ERR, errorMsg);
+        return false;
+    }
+    if (captured.unreadable != 0) {
+        // As for the other commands: the outcome follows from the wait status (D26)
+        LOG(Log::WAR,
+            "The set-up of " << ran << " could not be confirmed (" << std::strerror(captured.unreadable)
+                             << "): the command may run, and its outcome follows from its exit status");
+    }
+    if (captured.read_error != 0) {
+        errorMsg = "Could not read the output of " + ran + ": " + std::strerror(captured.read_error);
+        ecf::log(Log::ERR, errorMsg);
+        return false;
+    }
+    if (WIFEXITED(captured.status) && WEXITSTATUS(captured.status) == 0) {
+        // As popen() and fgets() read it while Personas are disabled (R-EXE-1210)
+        lines = ecf::os::lines_as_read_by_fgets(captured.output, LINE_MAX);
+        return true;
+    }
+    // A command that ran and failed is reported to the caller, as popen() reports it, without an error in the log
+    if (WIFEXITED(captured.status)) {
+        errorMsg = ran + " exited with status " + std::to_string(WEXITSTATUS(captured.status));
+    }
+    else if (WIFSIGNALED(captured.status)) {
+        errorMsg = ran + " was ended by signal " + std::to_string(WTERMSIG(captured.status));
+    }
+    else {
+        errorMsg = ran + " ended with the wait status " + std::to_string(captured.status);
+    }
+    return false;
 }
 
 DescriptorClosing close_descriptors_from(int first, [[maybe_unused]] bool allow_close_range) {
@@ -254,6 +481,26 @@ DescriptorClosing close_descriptors_from(int first, [[maybe_unused]] bool allow_
         close(i);
     }
     return DescriptorClosing::Loop;
+}
+
+// Records the termination of a collected child in its entry; called by the handler of SIGCHLD, so that it neither
+// allocates nor frees memory. Only an entry still waiting for its status matches: an entry whose status is recorded
+// but not yet processed belongs to an earlier child, and a later child may have been given the same process id
+static void record_termination(pid_t child_pid, int status) {
+    for (auto& process : processVec_) {
+        if (process.pid_ == child_pid && process.have_status_ == 0) {
+            // Indicate that the status field has data to look at. We do this only after storing it.
+            process.status_      = status;
+            process.have_status_ = 1;
+            // The program checks this flag from time to time, to see if there is any news in processVec_
+            process_status_change_++;
+            break;
+        }
+    }
+}
+
+void System::deliver_termination(pid_t pid, int status) {
+    record_termination(pid, status);
 }
 
 static void catch_child(int sig)
@@ -279,27 +526,7 @@ static void catch_child(int sig)
     //    *** hence we MUST check for 0, other wise we will end up in an infinite loop **
     //  - returns -1 on error
     while ((child_pid = waitpid(-1, &status, WNOHANG)) != -1 && child_pid != 0) {
-
-        auto theEnd = processVec_.end();
-        for (auto i = processVec_.begin(); i != theEnd; ++i) {
-            if ((*i).pid_ == child_pid) {
-
-#ifdef DEBUG_CATCH_CHILD
-                std::cout << "   catch_child Found pid " << child_pid << endl;
-#endif
-                // Indicate that the status field
-                // has data to look at.  We do this only after storing it.
-                (*i).have_status_ = 1;
-
-                // store the status
-                (*i).status_ = status;
-
-                // The program should check this flag from time to time
-                // to see if there is any news in processVec_.
-                process_status_change_++;
-                break;
-            }
-        }
+        record_termination(child_pid, status);
     }
 
     // restore error number
@@ -319,10 +546,20 @@ void System::processTerminatedChildren() {
     // Must be the first thing we do.
     process_status_change_ = 0;
 
-    std::vector<Process>::iterator i;
-    for (i = processVec_.begin(); i != processVec_.end(); ++i) {
+    // Each entry is either removed, the loop continuing from the entry that follows it, or kept and passed
+    for (auto i = processVec_.begin(); i != processVec_.end();) {
 
-        if ((*i).have_status_) {
+        if ((*i).have_status_ && (*i).discarded_) {
+            // A child whose set-up failed, reported when it was spawned: its termination is never reported (D26)
+            if (WIFEXITED((*i).status_) || WIFSIGNALED((*i).status_)) {
+                i = processVec_.erase(i);
+                continue;
+            }
+            else {
+                (*i).have_status_ = 0;
+            }
+        }
+        else if ((*i).have_status_) {
 
 #ifdef DEBUG_TERMINATED_CHILD
             std::cout << "System::processTerminatedChildren(): " << System::cmd_type((*i).cmd_type_) << " path("
@@ -358,7 +595,8 @@ void System::processTerminatedChildren() {
                 }
 
                 // remove the process since it has terminated
-                processVec_.erase(i--);
+                i = processVec_.erase(i);
+                continue;
             }
             else if (WIFSIGNALED((*i).status_)) {
 
@@ -377,13 +615,15 @@ void System::processTerminatedChildren() {
                              << WTERMSIG((*i).status_) << " [ " << mask_credentials((*i).logged_cmd_) << " ]"));
 
                 // remove the process since it has terminated
-                processVec_.erase(i--);
+                i = processVec_.erase(i);
+                continue;
             }
             else if (WIFSTOPPED((*i).status_)) {
 
                 LOG(Log::WAR,
                     System::cmd_type((*i).cmd_type_) << " PID(" << (*i).pid_ << ") STOPPED? [ " << (*i).absNodePath_
                                                      << " ] [ " << mask_credentials((*i).logged_cmd_) << " ]");
+                (*i).have_status_ = 0; // its next status is recorded in turn
             }
             else {
 
@@ -391,6 +631,7 @@ void System::processTerminatedChildren() {
                 LOG(Log::WAR,
                     System::cmd_type((*i).cmd_type_) << " PID(" << (*i).pid_ << ") CONTINUED? [ " << (*i).absNodePath_
                                                      << " ] [ " << mask_credentials((*i).logged_cmd_) << " ]");
+                (*i).have_status_ = 0; // its next status is recorded in turn
             }
         }
         else {
@@ -400,6 +641,7 @@ void System::processTerminatedChildren() {
                     << " stray PID(" << (*i).pid_ << ") (ignored) [ " << (*i).cmd_ << " ]");
 #endif
         }
+        ++i;
     }
 
 #ifdef DEBUG_TERMINATED_CHILD

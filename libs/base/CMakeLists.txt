@@ -24,6 +24,8 @@ set(test_srcs
   test/TestLogCmd.cpp
   test/TestMeterCmd.cpp
   test/TestPermissions.cpp
+  test/TestPersonaAlter.cpp
+  test/TestPersonaCmd.cpp
   test/TestProgramOptions.cpp
   test/TestQueryCmd.cpp
   test/TestQueueCmd.cpp
@@ -34,6 +36,7 @@ set(test_srcs
   test/TestSNewsCmd.cpp
   test/TestSSyncCmd.cpp
   test/TestSSyncCmdOrder.cpp
+  test/TestSSyncCmdPersona.cpp
   test/TestSSyncCmd_CH1.cpp
   test/TestStatsCmd.cpp
 )

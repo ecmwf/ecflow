@@ -7,6 +7,8 @@
 #include <boost/test/unit_test.hpp>
 
 #include "PersistHelper.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
+#include "ecflow/core/Serialization.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Memento.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
@@ -509,6 +511,61 @@ BOOST_AUTO_TEST_CASE(test_memento_persist_and_reload) {
         PersistHelper helper;
         BOOST_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
                             "NodeZombieMemento failed: " << helper.errorMsg());
+    }
+    {
+        Defs defs;
+        suite_ptr suite = defs.add_suite("s1");
+        node_ptr t      = suite->add_task("t1");
+
+        NodePersonaMemento memento(ecf::PersonaAttr::create("alice"));
+        t->set_memento(&memento, aspects, aspect_only); // add the Persona
+        BOOST_REQUIRE(t->get_persona() != nullptr);
+        BOOST_CHECK_EQUAL(t->get_persona()->user(), "alice");
+
+        PersistHelper helper;
+        BOOST_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
+                            "NodePersonaMemento failed: " << helper.errorMsg());
+
+        NodePersonaMemento memento1(ecf::PersonaAttr::create("bob")); // change the Persona
+        t->set_memento(&memento1, aspects, aspect_only);
+        BOOST_REQUIRE(t->get_persona() != nullptr);
+        BOOST_CHECK_EQUAL(t->get_persona()->user(), "bob");
+        BOOST_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
+                            "NodePersonaMemento failed: " << helper.errorMsg());
+
+        // The memento itself survives a round trip through its serialised form, and announces its aspect
+        std::string archive;
+        {
+            std::shared_ptr<Memento> saved = std::make_shared<NodePersonaMemento>(ecf::PersonaAttr::create("charlie"));
+            ecf::save_as_string(archive, saved);
+        }
+        std::shared_ptr<Memento> restored;
+        ecf::restore_from_string(archive, restored);
+        BOOST_REQUIRE(dynamic_cast<NodePersonaMemento*>(restored.get()));
+        std::vector<ecf::Aspect::Type> restored_aspects;
+        t->set_memento(dynamic_cast<NodePersonaMemento*>(restored.get()), restored_aspects, true);
+        BOOST_CHECK(restored_aspects == std::vector<ecf::Aspect::Type>{ecf::Aspect::PERSONA});
+        t->set_memento(dynamic_cast<NodePersonaMemento*>(restored.get()), restored_aspects, false);
+        BOOST_REQUIRE(t->get_persona() != nullptr);
+        BOOST_CHECK_EQUAL(t->get_persona()->user(), "charlie");
+
+        // A memento without a Persona (a removed Persona) survives the round trip, and removes the Persona
+        {
+            std::shared_ptr<Memento> saved = std::make_shared<NodePersonaMemento>();
+            ecf::save_as_string(archive, saved);
+        }
+        restored.reset();
+        ecf::restore_from_string(archive, restored);
+        BOOST_REQUIRE(dynamic_cast<NodePersonaMemento*>(restored.get()));
+        t->set_memento(dynamic_cast<NodePersonaMemento*>(restored.get()), restored_aspects, false);
+        BOOST_CHECK(t->get_persona() == nullptr);
+
+        // An archive marking the Persona present without holding it is refused, rather than installing an empty one
+        const std::string absent = "\"present_\": false";
+        BOOST_REQUIRE(archive.find(absent) != std::string::npos);
+        archive.replace(archive.find(absent), absent.size(), "\"present_\": true");
+        restored.reset();
+        BOOST_CHECK_THROW(ecf::restore_from_string(archive, restored), std::exception);
     }
 }
 

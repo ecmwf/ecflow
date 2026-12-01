@@ -15,6 +15,7 @@
 #include "ecflow/base/cts/user/BeginCmd.hpp"
 #include "ecflow/base/cts/user/GroupCTSCmd.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
+#include "ecflow/base/cts/user/PersonaCmd.hpp"
 #include "ecflow/base/cts/user/QueryCmd.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -1789,6 +1790,110 @@ BOOST_AUTO_TEST_CASE(test_evaluate_within_group) {
         ClientOptions options;
         BOOST_CHECK_THROW(options.parse(cl, &environment), std::exception);
     }
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE(T_Persona) // --persona (PersonaCmd)
+
+namespace {
+
+/// Checks that the client rejects the command line, without contacting any server
+void check_persona_rejected(const std::vector<std::string>& args, const std::string& expected_in_reason) {
+    std::vector<std::string> tokens{"ecflow_client"};
+    tokens.insert(tokens.end(), args.begin(), args.end());
+    CommandLine cl(tokens);
+    std::cout << "Testing command line: " << cl.original() << std::endl;
+    ClientOptions options;
+    ClientEnvironment environment(false);
+    BOOST_CHECK_EXCEPTION(options.parse(cl, &environment), std::runtime_error, [&](const std::runtime_error& e) {
+        bool found = std::string(e.what()).find(expected_in_reason) != std::string::npos;
+        BOOST_CHECK_MESSAGE(found, "Unexpected reason for " << cl.original() << ": " << e.what());
+        return found;
+    });
+}
+
+} // namespace
+
+BOOST_AUTO_TEST_CASE(test_is_able_to_handle_persona) {
+    ECF_NAME_THIS_TEST();
+
+    using Command = PersonaCmd;
+    struct Expected
+    {
+        std::vector<std::string> args;
+        PersonaCmd::Op op;
+        std::string path;
+        std::string user;
+    };
+    for (const auto& expected :
+         {Expected{{"--persona", "create", "/s/f", "alice"}, PersonaCmd::Op::CREATE, "/s/f", "alice"},
+          Expected{{"--persona=create", "/s/f", "alice"}, PersonaCmd::Op::CREATE, "/s/f", "alice"},
+          Expected{{"--persona", "read", "/s/f/t"}, PersonaCmd::Op::READ, "/s/f/t", ""},
+          Expected{{"--persona", "update", "/s", "bob"}, PersonaCmd::Op::UPDATE, "/s", "bob"},
+          Expected{{"--persona", "remove", "/s"}, PersonaCmd::Op::REMOVE, "/s", ""}}) {
+        std::vector<std::string> tokens{"ecflow_client"};
+        tokens.insert(tokens.end(), expected.args.begin(), expected.args.end());
+        test_user_command<Command>(CommandLine(tokens), [&](const auto& command, const ClientEnvironment&) {
+            BOOST_CHECK(command.op() == expected.op);
+            BOOST_CHECK_EQUAL(command.path(), expected.path);
+            BOOST_CHECK_EQUAL(command.user(), expected.user);
+            BOOST_CHECK_EQUAL(command.isWrite(), expected.op != PersonaCmd::Op::READ);
+        });
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_rejects_invalid_arguments) {
+    ECF_NAME_THIS_TEST();
+
+    // An unknown operation (R-CMD-0190), the names of the other commands included
+    check_persona_rejected({"--persona", "delete", "/s"}, "expected an operation");
+    check_persona_rejected({"--persona", "change", "/s", "alice"}, "expected an operation");
+    check_persona_rejected({"--persona", "READ", "/s"}, "expected an operation");
+    // A missing path (R-CMD-0200)
+    check_persona_rejected({"--persona", "read"}, "expects a path");
+    check_persona_rejected({"--persona", "create"}, "expects a path and a user");
+    // A relative path (R-CMD-0210), even one that the server would resolve
+    check_persona_rejected({"--persona", "read", "s/f"}, "absolute");
+    check_persona_rejected({"--persona", "create", "s", "alice"}, "absolute");
+    // A missing user (R-CMD-0170)
+    check_persona_rejected({"--persona", "create", "/s"}, "expects a path and a user");
+    check_persona_rejected({"--persona", "update", "/s"}, "expects a path and a user");
+    // A superfluous user (R-CMD-0180)
+    check_persona_rejected({"--persona", "read", "/s", "alice"}, "expects a path only");
+    check_persona_rejected({"--persona", "remove", "/s", "alice"}, "expects a path only");
+    // Surplus arguments: a second user (R-CMD-0220)
+    check_persona_rejected({"--persona", "create", "/s", "alice", "bob"}, "expects a path and a user");
+    check_persona_rejected({"--persona", "update", "/s", "alice", "bob"}, "expects a path and a user");
+    check_persona_rejected({"--persona", "read", "/s", "alice", "bob"}, "expects a path only");
+    // An invalid user name (R-CMD-0240, checked by the client too)
+    check_persona_rejected({"--persona", "create", "/s", "1000"}, "Invalid Persona");
+    check_persona_rejected({"--persona", "update", "/s", "a/b"}, "Invalid Persona");
+    check_persona_rejected({"--persona", "create", "/s", "alice:ops"}, "Invalid Persona");
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_within_group) {
+    ECF_NAME_THIS_TEST();
+
+    // R-CMD-0350: --persona is a command of --group
+    auto cl = CommandLine::make_command_line("ecflow_client", "--group=persona create /s alice; persona read /s; ping");
+    test_user_command<GroupCTSCmd>(cl, [&](const auto& command, const ClientEnvironment&) {
+        BOOST_REQUIRE_EQUAL(command.cmdVec().size(), 3U);
+        auto create = dynamic_cast<PersonaCmd*>(command.cmdVec().at(0).get());
+        auto read   = dynamic_cast<PersonaCmd*>(command.cmdVec().at(1).get());
+        BOOST_REQUIRE(create && read);
+        BOOST_CHECK(create->op() == PersonaCmd::Op::CREATE);
+        BOOST_CHECK_EQUAL(create->user(), "alice");
+        BOOST_CHECK(read->op() == PersonaCmd::Op::READ);
+        BOOST_CHECK_EQUAL(read->path(), "/s");
+    });
+
+    // The checks of the client apply within a group too
+    ClientOptions options;
+    ClientEnvironment environment(false);
+    BOOST_CHECK_THROW(
+        options.parse(CommandLine::make_command_line("ecflow_client", "--group=persona read s; ping"), &environment),
+        std::runtime_error);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

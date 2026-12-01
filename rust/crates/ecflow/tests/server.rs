@@ -4,21 +4,27 @@
 //! Round trip against a real server.
 //!
 //! Runs when `ECFLOW_SERVER` names an `ecflow_server` executable; the server
-//! is started on a free port with a temporary `ECF_HOME` and stopped at the
-//! end.
+//! is started on a reserved port with a temporary `ECF_HOME` and stopped at
+//! the end. When `ECFLOW_SERVER_REQUIRED` is set (e.g. on CI), a missing
+//! `ECFLOW_SERVER` fails the tests instead of skipping them.
 
+use std::fs::{File, OpenOptions};
 use std::net::TcpListener;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use ecflow::{CheckPtMode, Client, DefsStyle, Failure, NodeOrder, NodeState, Zombie};
+use ecflow::{
+    CheckPtMode, Client, DefsStyle, Failure, NodeOrder, NodePersona, NodeState, PersonaRequest,
+    Zombie,
+};
 
 struct Server {
-    _port_guard: MutexGuard<'static, ()>,
     process: Child,
     port: u16,
     home: tempfile::TempDir,
+    _port_lock: PortLock,
     http: bool,
 }
 
@@ -28,13 +34,16 @@ impl Server {
     }
 
     fn start_with_http(http: bool) -> Option<Self> {
-        // Both real-server tests select from the same port range. Keep the
-        // chosen port reserved until this server has exited.
-        static PORT_GUARD: Mutex<()> = Mutex::new(());
-        let executable = std::env::var_os("ECFLOW_SERVER")?;
-        let port_guard = PORT_GUARD.lock().expect("server port lock");
+        let Some(executable) = std::env::var_os("ECFLOW_SERVER") else {
+            assert!(
+                std::env::var_os("ECFLOW_SERVER_REQUIRED").is_none(),
+                "ECFLOW_SERVER_REQUIRED is set, but ECFLOW_SERVER does not name an ecflow_server executable"
+            );
+            return None;
+        };
         let home = tempfile::tempdir().expect("temporary ECF_HOME");
-        let port = free_port();
+        let port_lock = PortLock::reserve();
+        let port = port_lock.port;
         let mut command = Command::new(executable);
         command.arg(format!("--port={port}"));
         if http {
@@ -49,10 +58,10 @@ impl Server {
             .spawn()
             .expect("start ecflow_server");
         Some(Self {
-            _port_guard: port_guard,
             process,
             port,
             home,
+            _port_lock: port_lock,
             http,
         })
     }
@@ -78,12 +87,110 @@ impl Server {
     }
 }
 
-/// A free port in the range the server accepts (1024 to 49151), which
-/// excludes the ephemeral ports the system would hand out.
-fn free_port() -> u16 {
-    (3141..49151)
-        .find(|port| TcpListener::bind(("127.0.0.1", *port)).is_ok())
-        .expect("a free port")
+/// The ports of the live servers of the tests of the crate.
+const SERVER_PORTS: Range<u16> = 14000..14900;
+/// The ports of the test of the reservation itself, apart from those of the live servers.
+const RESERVATION_TEST_PORTS: Range<u16> = 14900..15000;
+
+/// A port reserved for a test server, as the C++ and Python tests reserve
+/// theirs: a `<port>.lock` file, created exclusively in the directory they
+/// share (`ECF_PORT_LOCK_DIR`, by default the root of the ecFlow sources), and
+/// a bind probe. Without the lock, two servers started at once, by the tests
+/// run in parallel, may probe the same port: one then fails to bind, and its
+/// client talks to the other. The tests of the crate use the ports 14000 to
+/// 14999, which no other test uses, below the ephemeral range (from 32768) the
+/// system hands out to outgoing connections: the live servers 14000 to 14899,
+/// the test of the reservation itself the others. The lock is removed when
+/// dropped.
+struct PortLock {
+    port: u16,
+    path: PathBuf,
+    _file: File,
+}
+
+impl PortLock {
+    fn reserve() -> Self {
+        let directory = std::env::var_os("ECF_PORT_LOCK_DIR").map_or_else(
+            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."),
+            PathBuf::from,
+        );
+        Self::reserve_in(&directory, SERVER_PORTS)
+    }
+
+    /// Reserves a port of `ports` with its lock in `directory`; any error other
+    /// than an existing lock (a missing or read-only directory) fails at once.
+    fn reserve_in(directory: &Path, ports: Range<u16>) -> Self {
+        let range = format!("{}-{}", ports.start, ports.end - 1);
+        for port in ports {
+            let path = directory.join(format!("{port}.lock"));
+            let file = match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(file) => file,
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    continue; // reserved by another test
+                }
+                Err(error) => panic!("cannot create the port lock {}: {error}", path.display()),
+            };
+            if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+                return Self {
+                    port,
+                    path,
+                    _file: file,
+                };
+            }
+            let _ = std::fs::remove_file(&path);
+        }
+        panic!("no free port in {range}");
+    }
+}
+
+impl Drop for PortLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+#[test]
+fn port_locks_are_exclusive_and_released() {
+    // Ports of their own, which no live server takes
+    let directory = tempfile::tempdir().expect("lock directory");
+    let first = PortLock::reserve_in(directory.path(), RESERVATION_TEST_PORTS);
+    let second = PortLock::reserve_in(directory.path(), RESERVATION_TEST_PORTS);
+    assert_ne!(
+        first.port, second.port,
+        "two reservations hold the same port"
+    );
+    assert!(first.path.exists() && second.path.exists());
+
+    // Released when dropped, and reserved again
+    let (port, path) = (first.port, first.path.clone());
+    drop(first);
+    assert!(!path.exists(), "the lock outlives its reservation");
+    let third = PortLock::reserve_in(directory.path(), port..RESERVATION_TEST_PORTS.end);
+    assert_eq!(third.port, port, "the released port is not reserved again");
+    drop((second, third));
+
+    // A busy port is skipped, its lock removed; reserved once free
+    let busy = TcpListener::bind(("127.0.0.1", port)).expect("listen on the released port");
+    let skipping = PortLock::reserve_in(directory.path(), port..RESERVATION_TEST_PORTS.end);
+    assert_ne!(skipping.port, port, "a busy port is reserved");
+    assert!(!path.exists(), "the lock of a busy port is left behind");
+    drop((skipping, busy));
+    let freed = PortLock::reserve_in(directory.path(), port..RESERVATION_TEST_PORTS.end);
+    assert_eq!(freed.port, port, "the freed port is not reserved again");
+    drop(freed);
+
+    // A lock directory that cannot hold a lock fails, rather than reporting no free port
+    let missing = directory.path().join("missing");
+    let Err(failure) =
+        std::panic::catch_unwind(|| PortLock::reserve_in(&missing, RESERVATION_TEST_PORTS))
+    else {
+        panic!("a missing lock directory gave a reservation");
+    };
+    let message = failure
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .unwrap_or_default();
+    assert!(message.contains("cannot create the port lock"), "{message}");
 }
 
 impl Drop for Server {
@@ -453,4 +560,116 @@ fn connection_refused_is_diagnosed() {
     assert_eq!(error.failure(), Failure::ConnectionRefused, "{error}");
     assert_eq!(error.code(), None);
     assert!(error.group_errors().is_none());
+
+    // A Persona request refused before it is sent reports no transport failure,
+    // not that of the previous request
+    let error = client
+        .persona("/s", ecflow::PersonaRequest::Create("not a user"))
+        .expect_err("an invalid name");
+    assert!(error.message().contains("Invalid Persona"), "{error}");
+    assert_eq!(error.failure(), Failure::None, "{error}");
+}
+
+#[test]
+fn persona() {
+    let Some(server) = Server::start() else {
+        eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
+        return;
+    };
+    let mut client = server.client();
+    client.load_defs_text(DEFS, true).expect("load defs");
+    let read = |client: &mut Client, path: &str| {
+        client
+            .persona(path, PersonaRequest::Read)
+            .expect("read")
+            .expect("a read returns the Persona of the node")
+    };
+    let persona = |own: Option<&str>, effective: Option<&str>, origin: Option<&str>| NodePersona {
+        persona: own.map(str::to_owned),
+        effective: effective.map(str::to_owned),
+        origin: origin.map(str::to_owned),
+    };
+
+    // No Persona on the path: the commands run as the server account
+    assert_eq!(read(&mut client, "/rust_test/t1"), NodePersona::default());
+
+    // The operations other than a read return nothing
+    let created = client
+        .persona("/rust_test", PersonaRequest::Create("alice"))
+        .expect("create");
+    assert_eq!(created, None);
+    assert_eq!(
+        read(&mut client, "/rust_test/t1"),
+        persona(None, Some("alice"), Some("/rust_test"))
+    );
+    client
+        .persona("/rust_test/t1", PersonaRequest::Create("bob"))
+        .expect("create");
+    assert_eq!(
+        read(&mut client, "/rust_test/t1"),
+        persona(Some("bob"), Some("bob"), Some("/rust_test/t1"))
+    );
+    let updated = client
+        .persona("/rust_test/t1", PersonaRequest::Update("carol"))
+        .expect("update");
+    assert_eq!(updated, None);
+    assert_eq!(
+        read(&mut client, "/rust_test/t1"),
+        persona(Some("carol"), Some("carol"), Some("/rust_test/t1"))
+    );
+    let removed = client
+        .persona("/rust_test/t1", PersonaRequest::Remove)
+        .expect("remove");
+    assert_eq!(removed, None);
+    assert_eq!(
+        read(&mut client, "/rust_test/t1"),
+        persona(None, Some("alice"), Some("/rust_test"))
+    );
+
+    // Refusals, which change nothing
+    let error = client
+        .persona("/rust_test", PersonaRequest::Create("bob"))
+        .expect_err("a node with a Persona");
+    assert!(error.message().contains("already has a Persona"), "{error}");
+    for request in [PersonaRequest::Update("bob"), PersonaRequest::Remove] {
+        let error = client
+            .persona("/rust_test/t1", request)
+            .expect_err("a node without a Persona");
+        assert!(error.message().contains("has no Persona"), "{error}");
+    }
+    let error = client
+        .persona("/rust_test/t1", PersonaRequest::Create("not a user"))
+        .expect_err("an invalid name");
+    assert!(error.message().contains("Invalid Persona"), "{error}");
+    let error = client
+        .persona("/no/such/node", PersonaRequest::Read)
+        .expect_err("an unknown node");
+    assert!(!error.message().is_empty());
+    assert_eq!(
+        read(&mut client, "/rust_test/t1"),
+        persona(None, Some("alice"), Some("/rust_test"))
+    );
+
+    client
+        .persona("/rust_test", PersonaRequest::Remove)
+        .expect("remove");
+    assert_eq!(read(&mut client, "/rust_test"), NodePersona::default());
+}
+
+#[test]
+fn missing_required_server_fails() {
+    // The round trip, run alone with ECFLOW_SERVER_REQUIRED and without
+    // ECFLOW_SERVER, must fail rather than skip
+    let status = Command::new(std::env::current_exe().expect("test executable"))
+        .args(["--exact", "round_trip", "--test-threads=1"])
+        .env_remove("ECFLOW_SERVER")
+        .env("ECFLOW_SERVER_REQUIRED", "1")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .expect("run the round trip");
+    assert!(
+        !status.success(),
+        "the round trip skipped without the required server"
+    );
 }

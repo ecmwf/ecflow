@@ -83,8 +83,9 @@ NodeViewDelegate::NodeViewDelegate(QWidget* parent)
         errPix_    = QPixmap(QPixmap::fromImage(img));
     }
 
-    avisoPixId_  = IconProvider::add(":/viewer/aviso.svg", "aviso");
-    mirrorPixId_ = IconProvider::add(":/viewer/remote.svg", "mirror");
+    avisoPixId_   = IconProvider::add(":/viewer/aviso.svg", "aviso");
+    mirrorPixId_  = IconProvider::add(":/viewer/remote.svg", "mirror");
+    personaPixId_ = IconProvider::add(":/viewer/persona.svg", "persona");
 
     grad_.setCoordinateMode(QGradient::ObjectBoundingMode);
     grad_.setStart(0, 0);
@@ -138,6 +139,7 @@ NodeViewDelegate::NodeViewDelegate(QWidget* parent)
     attrRenderers_["autocancel"]  = &NodeViewDelegate::renderAutoCancel;
     attrRenderers_["autorestore"] = &NodeViewDelegate::renderAutoRestore;
     attrRenderers_["queue"]       = &NodeViewDelegate::renderQueue;
+    attrRenderers_.insert("persona", &NodeViewDelegate::renderPersona);
 }
 
 NodeViewDelegate::~NodeViewDelegate() {
@@ -2011,6 +2013,84 @@ void NodeViewDelegate::renderAutoArchive(QPainter* painter,
     painter->setPen(Qt::black);
     painter->setFont(nameFont);
     painter->drawText(attrBox_->adjustTextRect(nameRect), Qt::AlignLeft | Qt::AlignVCenter, name);
+
+    if (selected && drawAttrSelectionRect_) {
+        QRect sr = option.rect;
+        sr.setWidth(rightPos - sr.x());
+        renderSelectionRect(painter, attrBox_->adjustSelectionRect(sr));
+    }
+
+    if (setClipRect) {
+        painter->restore();
+    }
+
+    size.setWidth(totalWidth);
+}
+
+void NodeViewDelegate::renderPersona(QPainter* painter,
+                                     QStringList data,
+                                     const QStyleOptionViewItem& option,
+                                     QSize& size,
+                                     const QColor& fg) const {
+    int totalWidth = 0;
+
+    size = QSize(totalWidth, attrBox_->fullHeight);
+
+    if (data.count() < 2) {
+        return;
+    }
+
+    // Shown as: the icon of the Persona, then "persona" in bold, then the user
+    const QString name = "persona";
+    const QString val  = data.at(1);
+
+    bool selected = option.state & QStyle::State_Selected;
+
+    // The border rectangle, whose width is adjusted below
+    QRect contRect = option.rect.adjusted(attrBox_->leftMargin,
+                                          attrBox_->topMargin + attrBox_->topPadding,
+                                          0,
+                                          -attrBox_->bottomMargin - attrBox_->bottomPadding);
+
+    // The icon
+    auto personaPix   = IconProvider::pixmapToHeight(personaPixId_, contRect.height());
+    QRect personaRect = contRect.adjusted(attrBox_->leftPadding, 0, 0, 0);
+    personaRect.setWidth(personaPix.width());
+
+    // The name
+    QFont nameFont = attrFont_;
+    nameFont.setBold(true);
+    QFontMetrics fm(nameFont);
+    QRect nameRect = contRect;
+    nameRect.setX(personaRect.x() + personaRect.width() + attrBox_->spacing);
+    nameRect.setWidth(ViewerUtil::textWidth(fm, name));
+
+    // The value
+    QFont valFont = attrFont_;
+    fm            = QFontMetrics(valFont);
+    QRect valRect = nameRect;
+    valRect.setX(nameRect.x() + nameRect.width() + attrBox_->spacing);
+    valRect.setWidth(ViewerUtil::textWidth(fm, val));
+
+    // Define clipping
+    int rightPos           = valRect.x() + valRect.width() + attrBox_->rightPadding + attrBox_->rightMargin;
+    totalWidth             = rightPos - option.rect.x();
+    const bool setClipRect = rightPos > option.rect.right();
+    if (setClipRect) {
+        painter->save();
+        painter->setClipRect(option.rect);
+    }
+
+    // Draw the icon, the name and the value
+    painter->drawPixmap(personaRect, personaPix);
+
+    QPen fontPen(fg);
+    painter->setPen(fontPen);
+    painter->setFont(nameFont);
+    painter->drawText(attrBox_->adjustTextRect(nameRect), Qt::AlignLeft | Qt::AlignVCenter, name);
+
+    painter->setFont(valFont);
+    painter->drawText(attrBox_->adjustTextRect(valRect), Qt::AlignLeft | Qt::AlignVCenter, val);
 
     if (selected && drawAttrSelectionRect_) {
         QRect sr = option.rect;

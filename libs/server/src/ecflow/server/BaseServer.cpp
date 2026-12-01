@@ -4,7 +4,10 @@
 #include "ecflow/server/BaseServer.hpp" // Must come before boost/serialization headers.
 
 #include <iostream>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Chrono.hpp"
@@ -12,6 +15,9 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Version.hpp"
+#include "ecflow/core/os/AccountDatabase.hpp"
+#include "ecflow/core/os/PersonaEligibility.hpp"
+#include "ecflow/core/os/Privileges.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprDuplicate.hpp"
 #include "ecflow/node/Operations.hpp"
@@ -22,6 +28,22 @@
 using boost::asio::ip::tcp;
 
 using namespace ecf;
+
+namespace {
+
+// The privileges checked at start-up, replaced by unit tests only; those of the process when null
+std::shared_ptr<ecf::os::Privileges> startup_privileges_;
+std::shared_ptr<const ecf::os::AccountDatabase> startup_accounts_;
+
+} // namespace
+
+void BaseServer::set_startup_accounts_for_test(std::shared_ptr<const ecf::os::AccountDatabase> accounts) {
+    startup_accounts_ = std::move(accounts);
+}
+
+void BaseServer::set_startup_privileges_for_test(std::shared_ptr<ecf::os::Privileges> privileges) {
+    startup_privileges_ = std::move(privileges);
+}
 
 /// Constructor opens the acceptor and starts waiting for the first incoming connection.
 BaseServer::BaseServer(boost::asio::io_context& io, ServerEnvironment& serverEnv)
@@ -39,9 +61,50 @@ BaseServer::BaseServer(boost::asio::io_context& io, ServerEnvironment& serverEnv
     // Must be set before checkpt file is loaded.
     defs_->ecf_prune_node_log(serverEnv.ecf_prune_node_log());
 
+    // With Personas enabled, the privileges are checked first: before listening, and before any thread is created
+    // (A-CFG-0020)
+    if (serverEnv.personas_enabled()) {
+        ecf::os::SystemPrivileges system_privileges;
+        ecf::os::Privileges& privileges = startup_privileges_ ? *startup_privileges_ : system_privileges;
+        // The checks run once: they raise and clear capabilities. Their report is carried by the exception that stops
+        // the start-up, and which the caller writes, once, to the standard error (R-CFG-0480)
+        std::ostringstream report;
+        if (!ecf::os::run_startup_checks(privileges, report)) {
+            std::string reason = report.str();
+            if (!reason.empty() && reason.back() == '\n') {
+                reason.pop_back();
+            }
+            throw std::runtime_error("The server refuses to start. " + reason);
+        }
+        // The default Persona, checked once the privileges are known to be safe (R-CFG-1140, R-CFG-1150); each
+        // command run as it looks it up again (D34)
+        if (const auto& user = serverEnv.default_persona(); user) {
+            static const ecf::os::SystemAccountDatabase system_accounts;
+            const ecf::os::AccountDatabase& accounts = startup_accounts_ ? *startup_accounts_ : system_accounts;
+            std::optional<std::string> refusal;
+            try {
+                refusal = ecf::os::check_default_persona(*user, accounts, privileges);
+            }
+            catch (const std::exception& e) {
+                refusal = "The default Persona '" + *user + "' cannot be checked: " + e.what();
+            }
+            if (refusal) {
+                throw std::runtime_error("The server refuses to start. " + *refusal);
+            }
+        }
+        ecf::log(Log::MSG,
+                 "Personas are enabled: commands run as their Personas" +
+                     (serverEnv.default_persona() ? ", those of the nodes without a Persona as the default Persona " +
+                                                        *serverEnv.default_persona()
+                                                  : std::string()));
+    }
+
     // System is configured once, before any command can be spawned
     System::Configuration system_configuration;
-    system_configuration.log_commands = serverEnv.log_commands();
+    system_configuration.log_commands     = serverEnv.log_commands();
+    system_configuration.personas_enabled = serverEnv.personas_enabled();
+    system_configuration.default_persona  = serverEnv.default_persona();
+    system_configuration.accounts         = startup_accounts_;
     System::instance()->set_configuration(system_configuration);
 
     LogFlusher logFlusher;
@@ -67,6 +130,8 @@ BaseServer::BaseServer(boost::asio::io_context& io, ServerEnvironment& serverEnv
     stats().ECF_HOME_                = serverEnv.ecf_home();
     stats().ECF_CHECK_               = serverEnv.checkPtFilename();
     stats().ECF_LOG_                 = Log::instance()->path();
+    stats().personas_                = serverEnv.personas_enabled();
+    stats().default_persona_         = serverEnv.default_persona().value_or("");
 
     // Update log file:
     ecf::log(Log::MSG, "Server initial state is HALTED");

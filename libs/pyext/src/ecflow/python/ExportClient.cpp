@@ -1405,6 +1405,18 @@ void export_Client(py::module& m) {
 
         .def("plug", &ClientInvoker::plug, ClientDoc::plug())
 
+        .def(
+            "persona",
+            [](ClientInvoker* self, const std::string& op, const std::string& path, const std::string& user)
+                -> std::string {
+                self->persona(op, path, user);
+                return op == "read" ? self->get_string() : std::string{};
+            },
+            py::arg("op"),
+            py::arg("path"),
+            py::arg("user") = std::string{},
+            ClientDoc::persona())
+
         .def("query",
              &ClientInvoker_query,
              py::arg("query_type"),

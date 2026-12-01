@@ -7,6 +7,7 @@
 
 #include <QAction>
 #include <QClipboard>
+#include <QInputDialog>
 #include <QMenu>
 #include <QMessageBox>
 #include <QtGlobal>
@@ -31,7 +32,9 @@
 #include "VNode.hpp"
 #include "VNodeMover.hpp"
 #include "VNodeStateDiag.hpp"
+#include "VPersonaAttr.hpp"
 #include "VReportMaker.hpp"
+#include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Str.hpp"
 
 #define UI_ACTIONHANDLER_DEBUG
@@ -155,6 +158,31 @@ void ActionHandler::handleCommand(MenuItem* item, const std::vector<VInfo_ptr>& 
                 if (filteredNodes[0] && filteredNodes[0]->node()) {
                     AddLabelDialog labelDialog(filteredNodes[0], "");
                     labelDialog.exec();
+                }
+            }
+        }
+
+        else if (item->command() == "add_persona") {
+            if (const VInfo_ptr target = filteredNodes.size() == 1 ? filteredNodes.front() : VInfo_ptr{};
+                target && target->node()) {
+                bool ok = false;
+                const QString val =
+                    QInputDialog::getText(menuParent_,
+                                          "Add Persona",
+                                          "Persona of " + QString::fromStdString(target->path()) +
+                                              ": the account under which its job, kill and status commands run",
+                                          QLineEdit::Normal,
+                                          QString(),
+                                          &ok);
+                // The node is checked again: a synchronisation may have removed it while the dialog was open
+                std::string error;
+                const auto command =
+                    VPersonaAttr::creation(target->hasData() ? target->node() : nullptr, ok, val, error);
+                if (!command.empty()) {
+                    CommandHandler::run(target, command);
+                }
+                else if (!error.empty()) {
+                    UserMessage::message(UserMessage::ERROR, true, error);
                 }
             }
         }

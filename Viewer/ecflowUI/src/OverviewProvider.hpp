@@ -22,4 +22,13 @@ public:
 protected:
     void serverInfo(VInfoServer*, std::stringstream& f);
     void nodeInfo(VInfoNode*, std::stringstream& f);
+
+public:
+    ///
+    /// @brief Writes the overview of a node, as the panel shows it, from the node alone.
+    ///
+    /// @param[in] node The node.
+    /// @param[out] f The stream the overview is written to.
+    ///
+    static void nodeText(VNode* node, std::stringstream& f);
 };

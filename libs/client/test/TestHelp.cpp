@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <fstream>
 #include <sstream>
 #include <string>
 
@@ -10,6 +11,8 @@
 #include "ecflow/base/HelpCatalog.hpp"
 #include "ecflow/base/cts/CtsCmdRegistry.hpp"
 #include "ecflow/client/Help.hpp"
+#include "ecflow/core/File.hpp"
+#include "ecflow/core/Filesystem.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
 ///
@@ -172,6 +175,37 @@ BOOST_AUTO_TEST_CASE(test_alter_help_explains_the_change_of_a_repeat) {
     BOOST_CHECK(contains(out, "--alter=change repeat \"--step 7\" /path/to/node"));
 }
 
+BOOST_AUTO_TEST_CASE(test_persona_help_describes_the_operations) {
+    ECF_NAME_THIS_TEST();
+
+    // R-CLI-0830
+    std::string out = render("persona");
+    BOOST_CHECK(contains(out, "Create, read, update or remove the Persona of a node"));
+    BOOST_CHECK(contains(out, "operation: [ create | read | update | remove ]"));
+    BOOST_CHECK(contains(out, "--persona create /suite alice"));
+    BOOST_CHECK(contains(out, "persona=<the Persona of the node>"));
+    BOOST_CHECK(contains(out, "5.20.0"));
+    BOOST_CHECK(contains(out, client_env_banner));
+    BOOST_CHECK(!contains(out, task_env_banner));
+
+    // listed with the other user commands, and distinct from the definition keyword
+    BOOST_CHECK(contains(render("user"), "persona"));
+    BOOST_CHECK(contains(render("defs/persona"), "persona user"));
+}
+
+BOOST_AUTO_TEST_CASE(test_persona_reference_page_is_generated) {
+    ECF_NAME_THIS_TEST();
+
+    // The reference page generated from the help manifest by the ecflow_client_docs target
+    const std::string page = ecf::File::test_data("docs/client_api/api/persona.rst", "docs");
+    BOOST_REQUIRE_MESSAGE(fs::exists(page), "Missing the generated reference page " << page);
+    std::ifstream in(page);
+    std::stringstream content;
+    content << in.rdbuf();
+    BOOST_CHECK(contains(content.str(), "Create, read, update or remove the Persona of a node"));
+    BOOST_CHECK(contains(content.str(), "PersonaCmd"));
+}
+
 BOOST_AUTO_TEST_CASE(test_command_help_for_option_omits_env_banner) {
     ECF_NAME_THIS_TEST();
 
@@ -225,6 +259,15 @@ BOOST_AUTO_TEST_CASE(test_help_defs_item_renders_detail_without_env_banner) {
     // A definition item is not a CLI command, so it gets no environment-variable footer.
     BOOST_CHECK(!contains(out, client_env_banner));
     BOOST_CHECK(!contains(out, task_env_banner));
+}
+
+BOOST_AUTO_TEST_CASE(test_help_defs_persona_describes_the_keyword) {
+    ECF_NAME_THIS_TEST();
+
+    std::string out = render("defs/persona");
+    BOOST_CHECK(contains(out, "persona"));
+    BOOST_CHECK(contains(out, "The OS account under which the server runs the job, kill and status commands"));
+    BOOST_CHECK(!contains(out, "No matching definition item found"));
 }
 
 BOOST_AUTO_TEST_CASE(test_help_defs_unknown_falls_back_to_definition_item_list) {

@@ -1,0 +1,7 @@
+defs_state MIGRATE
+suite s
+  task t
+    alias alias0
+      persona alice
+    endalias
+endsuite
