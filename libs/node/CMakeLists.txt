@@ -136,6 +136,7 @@ ecflow_add_test(
 
 set(test_srcs
   # Sources
+  test/expressions/TestExpressionsConformance.cpp
   test/expressions/TestExpressionsGoldenCorpus.cpp
   test/expressions/TestExpressions_main.cpp # test entry point
 )
