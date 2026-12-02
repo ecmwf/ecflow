@@ -207,8 +207,10 @@ Operators
    * - Boolean NOT
      - ``not``   ``!``   ``~``
      - Unary, applies to the following comparison or parenthesised group.
-       While the word form ``not`` must be followed by whitespace (``not (a == complete)``),
-       the symbolic forms ``!`` and ``~`` do not require a separating space.
+       All three forms may be directly followed by a parenthesised group (``not(a == complete)``,
+       ``!(a == complete)``). Before a comparison, the word form ``not`` must be followed by whitespace
+       (``not a == complete``), since ``nota`` is a single :token:`name`; the symbolic forms ``!`` and ``~``
+       do not require a separating space (``!a == complete``).
    * - Equality
      - ``==``   ``eq``   ``!=``   ``ne``
      - The **only** operators allowed against a *node state* or *event state*; also usable numerically.
@@ -285,6 +287,14 @@ token, delimited by whitespace, a bracket, an operator symbol or the end of the 
 ``completeand`` and ``515and`` are each a single :token:`name` — **not** ``complete``/``515`` followed by ``and`` — so
 a keyword adjacent to an operand must be separated by whitespace (``complete and``, ``515 and``).
 
+The same rule applies to ``/``, which is both the division operator and the separator inside a :token:`node_path`. At
+any position, a ``/`` directly followed by a :token:`name` starts an absolute :token:`node_path` (and, with a following
+``:`` or ``<flag>``, an :token:`attribute` or a :token:`flag_ref`); ``/`` is the division operator only where no path
+starts, that is when it is followed by whitespace, ``:``, ``(``, ``.``, or a :token:`name` made of digits only. Since
+the whitespace before a ``/`` does not change this, ``:A /s/b:x > 1`` and ``:A/s/b:x > 1`` are both an operand followed
+by another operand, and are rejected; a division by an attribute is written with a space after the operator
+(``a:x / b:y``). A :token:`name` made of digits only stays an :token:`integer`, so ``:YMD/100`` divides by ``100``.
+
 This separation requirement applies **only to the word-form keywords** (the states, and the word-form operators
 ``and``, ``or``, ``not``, ``eq``, ``ne``, ``lt`` …), because those are :token:`name`-shaped. The **symbolic** operators
 (``==``, ``!=``, ``<``, ``<=``, ``+``, ``&&`` …) are not made of name characters and always self-delimit, so they never
@@ -295,8 +305,8 @@ Lexical elements
 ----------------
 
 Whitespace (spaces and tabs) separates tokens and is otherwise insignificant, **except** that a :token:`node_path`,
-:token:`attribute`, :token:`flag_ref` and :token:`datetime` are single lexemes and may not contain interior
-whitespace.
+:token:`attribute`, :token:`parent_attribute`, :token:`flag_ref` and :token:`datetime` are single lexemes and may not
+contain interior whitespace (``: X`` is not a :token:`parent_attribute`).
 
 .. productionlist:: expr-lexical
    name      : (letter | digit | "_") { letter | digit | "_" | "." }
@@ -308,6 +318,28 @@ whitespace.
 A :token:`name` therefore matches the pattern ``\w(\w|\.)*`` (a leading letter, digit or underscore, then letters,
 digits, underscores or dots) — the same rule as node and attribute names elsewhere in the definition file. A run of
 digits followed immediately by letters (e.g. ``4dvar``) is a :token:`name`, not an :token:`integer`.
+
+Two rules restrict the value of an operand, beyond its form:
+
+- An :token:`integer` operand does not exceed 2147483647, the largest signed 32-bit integer. A larger integer is
+  rejected (``2147483648 == 1``).
+- A :token:`datetime` operand is a valid calendar instant: the month, the day of that month, the hours, the minutes and
+  the seconds are each within their range. Any other value is rejected (``:X > 20241301T000000``,
+  ``:X > 20240230T000000``, ``:X > 20240101T250000``).
+
+Neither rule applies to the same word used as a node name (``4294967296 == complete``,
+``20241301T000000 == complete``).
+
+A word that matches :token:`datetime` (e.g. ``20240101T000000``) also matches :token:`name`, with the same length; the
+grammar decides by position. It is a node name inside a :token:`node_path` or an :token:`attribute`
+(``20240101T000000 == complete``, ``20240101T000000:ev == set``, ``/s/20240101T000000 == complete``), and a
+:token:`datetime` as an arithmetic operand (``:X > 20240101T000000``, ``20240101T000000 > 1``).
+
+The same holds for a path whose first name is a run of digits. Where the grammar admits a node path, the longest match
+applies: ``10/2 == complete`` compares the node ``10/2``, ``10/a:v > 1`` compares the attribute ``v`` of the node
+``10/a``, and ``10/a<flag>late`` is a flag of the node ``10/a``. A plain integer-led path is not an arithmetic operand,
+so in arithmetic a run of digits followed by ``/`` without a ``:`` or ``<flag>`` is an :token:`integer` and a
+division: ``10/2 == 5`` compares ``10 / 2`` with ``5``.
 
 Keywords
 --------
@@ -342,8 +374,8 @@ Syntactic grammar
 .. productionlist:: expr
    expression       : subexpression
    subexpression    : head [ (and | or) subexpression ]
-   head             : [ not ] ( "(" subexpression ")" | and_expr )
-   and_expr         : comparison { and [ not ] comparison }
+   head             : [ not ] "(" subexpression ")" | and_expr
+   and_expr         : [ not ] comparison { and [ not ] comparison }
    comparison       : node_path eq_op node_state
                     : | attribute eq_op event_state
                     : | calc_expr [ cmp_op [ not ] calc_expr ]
@@ -361,7 +393,7 @@ Syntactic grammar
    cal_function     : ("cal::date_to_julian" | "cal::julian_to_date") "(" ( attribute | integer ) ")"
    node_path        : absolute_path | dot_path | dotdot_path
    absolute_path    : [ "/" ] name { "/"+ name }
-   dot_path         : "." "/" name { "/" name }
+   dot_path         : "." "/"+ name { "/"+ name }
    dotdot_path      : ".." { "/"+ ".." } { "/"+ name }
    node_state       : "complete" | "aborted" | "queued" | "submitted" | "active" | "unknown"
    event_state      : "set" | "clear"
@@ -383,12 +415,6 @@ Notes on the productions:
   :token:`datetime` or :token:`flag_ref` *is* a valid, standalone expression.
 - There is **no unary sign**: ``-5`` and ``+x`` are not accepted; a leading ``+``/``-`` is only ever a binary
   arithmetic operator.
-
-  .. implementation::
-
-     The parser accepts a leading operator syntactically (a prefix :token:`calc_factor`), but the resulting binary
-     node has no second operand, so the expression is rejected when the definition is checked — ``-5`` is therefore
-     never valid in practice.
 - The single argument of a ``cal::`` function must be a :token:`attribute` (``path:name``) or an
   :token:`integer` — a :token:`parent_attribute` (``:name``) is not accepted there.
 
@@ -404,11 +430,14 @@ Precedence and associativity
 The following list presents the order of precedence, from highest to lowest binding:
 
 #. Parentheses and function calls.
-#. Unary ``not`` / ``!`` / ``~``.
 #. Arithmetic ``+ - * / %`` — **all equal precedence, left-associative**. There is *no* multiplicative-over-additive
    precedence, so ``1 + 2 * 3`` parses as ``((1 + 2) * 3)``, evaluating to ``9``. Use parentheses to force the intended
    grouping, e.g. ``1 + (2 * 3)``.
 #. Comparison (equality and relational) — a comparison joins two arithmetic expressions and does not chain.
+#. Unary ``not`` / ``!`` / ``~`` — negates the whole comparison or parenthesised group that follows it, in every
+   position: ``not a==complete and b==complete`` parses as ``((not (a==complete)) and (b==complete))``, and
+   ``not :X + 1 > 2`` as ``not ((:X + 1) > 2)``. After a comparison operator, it negates the whole right-hand arithmetic
+   expression: ``:X == not :Y + 1`` parses as ``(:X == (not (:Y + 1)))``.
 #. Boolean ``and``.
 #. Boolean ``or``.
 
