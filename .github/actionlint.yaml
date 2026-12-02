@@ -13,5 +13,3 @@ self-hosted-runner:
     - arc-runner-very-large
     - hpc-submit
     - hpc
-    # Legacy: extra.yml's docker builder. Goes once that workflow retires.
-    - platform-builder-docker-xl
