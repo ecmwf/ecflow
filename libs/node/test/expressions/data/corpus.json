@@ -5438,7 +5438,7 @@
     },
     {
       "expression": "(/suite:attrib1gt /suite/family:attrib2 and /suite:attrib3 ge 1600 and ../task ne complete)",
-      "expected": "(../task != complete)"
+      "expected": "(((/suite:attrib1gt / suite/family:attrib2) and (/suite:attrib3 >= 1600)) and (../task != complete))"
     },
     {
       "expression": "((/suite/family:attrib1gt /suite/task:attrib1) or (/suite/family:attrib1 eq /suite/task:attrib1 ))",
@@ -5466,7 +5466,7 @@
     },
     {
       "expression": "(/suite/family:attrib1gt /suite/task:attrib1 and ./12==complete and ./node4==complete and ./00==complete and ./node5==complete)",
-      "expected": "(./node5 == complete)"
+      "expected": "(((((/suite/family:attrib1gt / suite/task:attrib1) and (./12 == complete)) and (./node4 == complete)) and (./00 == complete)) and (./node5 == complete))"
     },
     {
       "expression": "((/suite/family:attrib1lt /task/family:attrib1) or (/suite/family:attrib1==/task/family:attrib1 and /task/family/12==complete))",
