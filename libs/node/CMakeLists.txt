@@ -159,7 +159,85 @@ ecflow_add_test(
 )
 
 
+set(test_srcs
+  # Sources
+  test/expressions/TestExpressionsParser.cpp
+  test/expressions/TestExpressionsParser_main.cpp # test entry point
+)
+ecflow_add_test(
+  TARGET
+    u_expressions_parser
+  LABELS
+    unit nightly fast
+  SOURCES
+    ${test_srcs}
+  LIBS
+    ecflow_all
+    test_scaffold
+    nlohmann::json
+    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
+  TEST_DEPENDS
+    u_node
+  CONDITION
+    ENABLE_TESTS
+  FORMAT
+)
+
+
+set(test_srcs
+  # Headers
+  test/expressions/ExpressionsDifferential.hpp
+  test/expressions/ExpressionsQuirks.hpp
+  # Sources
+  test/expressions/ExpressionsDifferential.cpp
+  test/expressions/ExpressionsQuirks.cpp
+  test/expressions/TestExpressionsDifferential.cpp
+  test/expressions/TestExpressionsQuirks.cpp
+  test/expressions/TestExpressionsDifferential_main.cpp # test entry point
+)
+ecflow_add_test(
+  TARGET
+    u_expressions_differential
+  LABELS
+    unit nightly fast
+  SOURCES
+    ${test_srcs}
+  LIBS
+    ecflow_all
+    test_scaffold
+    nlohmann::json
+    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
+  TEST_DEPENDS
+    u_node
+  CONDITION
+    ENABLE_TESTS
+  FORMAT
+)
+
+
 if (ENABLE_ALL_TESTS)
+  ecflow_add_test(
+    TARGET
+      p_expressions_differential
+    LABELS
+      performance
+    ARGS
+      --corpus ${CMAKE_CURRENT_SOURCE_DIR}/test/expressions/data/corpus.json
+    SOURCES
+      test/expressions/ExpressionsDifferential.hpp
+      test/expressions/ExpressionsQuirks.hpp
+      test/expressions/ExpressionsDifferential.cpp
+      test/expressions/ExpressionsDifferentialRunner.cpp
+      test/expressions/ExpressionsQuirks.cpp
+    LIBS
+      ecflow_all
+      nlohmann::json
+    CONDITION
+      ENABLE_TESTS
+    FORMAT
+  )
+
+
   set(test_srcs
     test/TestSingleExprParse.cpp
     test/TestSingleExprParse_main.cpp # test entry point
@@ -178,6 +256,41 @@ if (ENABLE_ALL_TESTS)
       Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     TEST_DEPENDS
       u_anattr
+    CONDITION
+      ENABLE_TESTS
+    FORMAT
+  )
+
+
+  ecflow_add_test(
+    TARGET
+      p_expressions_parser_benchmark
+    LABELS
+      performance
+    ARGS
+      --data-dir ${CMAKE_CURRENT_SOURCE_DIR}/test/expressions/data/scratch/checkpoints
+    SOURCES
+      test/expressions/ExpressionsParserBenchmark.cpp
+    LIBS
+      ecflow_all
+      nlohmann::json
+    CONDITION
+      ENABLE_TESTS
+    FORMAT
+  )
+
+  ecflow_add_test(
+    TARGET
+      p_defs_check_benchmark
+    LABELS
+      performance
+    ARGS
+      --data-dir ${CMAKE_CURRENT_SOURCE_DIR}/test/expressions/data/scratch/checkpoints
+    SOURCES
+      test/expressions/DefsCheckBenchmark.cpp
+    LIBS
+      ecflow_all
+      nlohmann::json
     CONDITION
       ENABLE_TESTS
     FORMAT
