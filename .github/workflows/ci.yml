@@ -180,8 +180,8 @@ jobs:
     container:
       image: ${{ matrix.container || '' }}
       credentials:
-        username: ${{ secrets.ECCR_PULL_ROBOT_NAME }}
-        password: ${{ secrets.ECCR_PULL_ROBOT_TOKEN }}
+        username: ${{ secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
+        password: ${{ secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.resolve.outputs.matrices).build-hpc }}
