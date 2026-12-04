@@ -879,11 +879,26 @@ The attribute is available from ecFlow 5.20.0:
    * - Server 5.20.0 or later, without Permissions attributes
      - Works with clients of any supported version; its checkpoints can be loaded by older servers.
    * - Server 5.20.0 or later, with Permissions attributes
-     - Requires clients of version 5.20.0 or later, which the server does not enforce; its checkpoints carry the
-       attributes, which older servers cannot load.
+     - Use clients of version 5.20.0 or later. The server does not enforce the minimum version.
    * - Downgrade of a server that uses Permissions attributes
-     - Requires removing, by hand, the server attribute from ``<host>.<port>.ecf.cfg``, and every Permissions
-       attribute from the primary and backup checkpoints, before starting the older server.
+     - Older servers can silently ignore Permissions attributes in checkpoints and archives. They do not enforce
+       those permissions, and subsequent saves can omit the attributes.
+
+.. warning::
+
+   Older clients can silently omit Permissions attributes when retrieving definitions. Writing those definitions
+   back, for example with ``--replace``, can remove the attributes from the replaced nodes. Use 5.20.0 or later for
+   all tools that retrieve and write back definitions, including ecFlowUI and scripts using the Python module.
+
+Before downgrading:
+
+- Keep separate copies of the configuration, primary and backup checkpoints, and any needed node archives for
+  recovery with ecFlow 5.20.0 or later.
+- In the copies used for the downgrade, remove the server Permissions attribute from ``<host>.<port>.ecf.cfg``
+  and all Permissions attributes from both checkpoints. Check which access controls the older server will enforce
+  before restarting. See :ref:`permissions_attribute_unrestricted` for the effect of returning to whitelist or
+  unrestricted mode.
+- If the server also uses Personas, see :ref:`persona_downgrade`.
 
 .. _permissions_attribute_unrestricted:
 

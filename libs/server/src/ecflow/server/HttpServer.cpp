@@ -3,6 +3,7 @@
 
 #include "ecflow/server/HttpServer.hpp"
 
+#include <exception>
 #include <optional>
 
 #include "ecflow/base/ClientToServerRequest.hpp"
@@ -11,7 +12,7 @@
 #include "ecflow/base/stc/PreAllocatedReply.hpp"
 #include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/Log.hpp"
-#include "ecflow/core/ecflow_version.h"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/server/ListeningSocket.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
 
@@ -33,6 +34,13 @@ inline void log_error(char const* where, boost::beast::error_code ec) {
 
 static const std::string CONTENT_TYPE = "application/json";
 
+/// @brief Decodes an HTTP request and prepares the response or a safe error reply.
+/// @tparam Body The request body type.
+/// @tparam Allocator The request fields allocator.
+/// @param[in] request The incoming HTTP request.
+/// @param[out] response The response to send.
+/// @param[out] is_terminate Whether the accepted command terminates the server.
+/// @param[in] server The server executing the command.
 template <class Body, class Allocator>
 void handle_request(const boost::beast::http::request<Body, boost::beast::http::basic_fields<Allocator>>& request,
                     boost::beast::http::response<boost::beast::http::string_body>& response,
@@ -44,8 +52,8 @@ void handle_request(const boost::beast::http::request<Body, boost::beast::http::
 
     auto const bad_request = [&request](boost::beast::string_view why) {
         response_t res{boost::beast::http::status::bad_request, request.version()};
-        res.set(boost::beast::http::field::server, ECFLOW_VERSION);
-        res.set(boost::beast::http::field::content_type, CONTENT_TYPE);
+        res.set(boost::beast::http::field::server, ecf::Version::full());
+        res.set(boost::beast::http::field::content_type, "text/plain");
         res.keep_alive(request.keep_alive());
         res.body() = std::string(why);
         res.prepare_payload();
@@ -61,7 +69,15 @@ void handle_request(const boost::beast::http::request<Body, boost::beast::http::
     ServerToClientResponse outbound_response;
 
     // 1) Retrieve inbound_request from request body
-    ecf::restore_from_string(request.body(), inbound_request);
+    try {
+        ecf::restore_from_string(request.body(), inbound_request);
+    }
+    catch (const std::exception&) {
+        // Both the body and decoder text can contain credentials.
+        LOG(ecf::Log::ERR, "HttpServer::handle_request: Unable to decode data (" << request.body().size() << " bytes)");
+        response = bad_request("Invalid argument");
+        return;
+    }
 
     {
         ecf::Identity identity = ecf::Identity::make_none();

@@ -190,29 +190,26 @@ void ClientSuiteMgr::suites(unsigned int client_handle, std::vector<std::string>
 }
 
 defs_ptr ClientSuiteMgr::create_defs(unsigned int client_handle, const defs_ptr& server_defs) const {
-    size_t client_suites_size = clientSuites_.size();
-    for (size_t i = 0; i < client_suites_size; i++) {
-        if (clientSuites_[i].handle() == client_handle) {
-            return clientSuites_[i].create_defs(server_defs);
-        }
-    }
-    return defs_ptr();
+    return require_sync_handle(client_handle, "create_defs").create_defs(server_defs);
 }
 
 void ClientSuiteMgr::max_change_no(unsigned int client_handle,
                                    unsigned int& max_state_change_no,
                                    unsigned int& max_modify_change_no) const {
-    size_t client_suites_size = clientSuites_.size();
-    for (size_t i = 0; i < client_suites_size; i++) {
-        if (clientSuites_[i].handle() == client_handle) {
-            clientSuites_[i].max_change_no(max_state_change_no, max_modify_change_no);
-            return;
-        }
+    require_sync_handle(client_handle, "max_change_no").max_change_no(max_state_change_no, max_modify_change_no);
+}
+
+const ecf::ClientSuites& ClientSuiteMgr::require_sync_handle(unsigned int client_handle, const char* operation) const {
+    const auto found = std::find_if(clientSuites_.begin(), clientSuites_.end(), [client_handle](const auto& suites) {
+        return suites.handle() == client_handle;
+    });
+    if (found == clientSuites_.end()) {
+        throw std::runtime_error(
+            MESSAGE("ClientSuiteMgr::" << operation << ": handle(" << client_handle
+                                       << ") does not exist in server. Handle dropped or Server may have died? Please "
+                                          "refresh GUI/re-register suites"));
     }
-    throw std::runtime_error(MESSAGE("ClientSuiteMgr::max_change_no: handle("
-                                     << client_handle
-                                     << ") does not exist in server. Handle dropped or Server may have died? Please "
-                                        "refresh GUI/re-register suites"));
+    return *found;
 }
 
 void ClientSuiteMgr::suite_added_in_defs(const suite_ptr& suite) {

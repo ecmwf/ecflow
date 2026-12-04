@@ -71,16 +71,11 @@ with option ``--no_ssl``.
 
 .. note::
 
-    SSL is a requirement for any state-altering commands.
+    Use HTTPS when changing workflow state or sending credentials to the REST service.
+    See :ref:`rest_api_shutdown` for the service shutdown route.
 
 When running in SSL mode, the server searches for **server.crt** and
 **server.key** in **$HOME/.ecflowrc/ssl**. For more details see :ref:`this page <open_ssl>`.
-
-.. note::
-
-    Even though the REST API requires SSL for any communication
-    including passwords, the ecFlow server has no such requirement ie.
-    ecFlow server can be run without SSL.
 
 Default interval to check any changes from ecFlow server is 10 seconds.
 This can be changed with option ``--polling_interval``.
@@ -97,6 +92,18 @@ The HTTP server is started as so:
 By default the HTTP server expects ecFlow server to be found from
 location localhost:3141. This can be changed by setting environment
 variables ``ECF_HOST`` and ``ECF_PORT`` before starting the HTTP server.
+
+.. _rest_api_shutdown:
+
+Stopping the standalone REST service
+====================================
+
+``GET /v1/shutdown`` stops the standalone ``ecflow_http`` process. It does
+not stop the backend ``ecflow_server`` or halt its scheduling.
+
+The route is available over HTTP or HTTPS and does not require
+credentials or an administrative role. It is subject to the same
+:ref:`Permissions refusal <rest_api_permissions>` as other routes.
 
 Command Line Options and Environment Variables
 ==============================================
@@ -205,17 +212,21 @@ Authentication
 ==============
 
 For HTTP methods POST, PUT and DELETE, authentication is always required
-for user commands. Authentication requires that REST API is being run
-with SSL (the connection between API and ecFlow server isn't required to
-be encrypted).
+for user commands. Use HTTPS when sending credentials. The connection
+between the REST service and the backend ecFlow server is configured
+separately.
 
-If ecFlow server and REST API are being run on the same server, GET
-operations can be run without authentication (and without SSL).
+The standalone REST service does not require credentials for GET
+requests, regardless of whether the backend runs on the same host. The
+service listens on all IPv4 interfaces. Restrict access to the listener
+to trusted clients if anonymous reads or :ref:`shutdown <rest_api_shutdown>`
+are not appropriate for the deployment.
+
 Similarly, child commands can be run without authentication and SSL, as
 they are not authentication (in the traditional sense).
 
 +-----------------+------------------+---------------------------------+
-| Command type    | HTTP method      | Authentication (SSL) required   |
+| Command type    | HTTP method      | Authentication required         |
 +=================+==================+=================================+
 | user            | POST,PUT,DELETE  | yes                             |
 +-----------------+------------------+---------------------------------+

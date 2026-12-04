@@ -65,15 +65,14 @@ public:
     /// what is changed.
     void collateChanges(unsigned int client_handle, DefsDelta&) const;
 
-    // Only return the defs state and suites that the client has registered in the client handle
-    // *HOWEVER* if the client has registered all the suites, just return the server defs
-    //           *with* the updated change numbers
-    // *OTHERWISE*
-    /// This will also compute the **maximum** state and modify change numbers over
-    /// the suites managed by the client handle.
-    /// and then set it on the newly created defs.
-    /// It also takes special precaution *NOT* to change Ecf::state_change_no() and Ecf::modify_change_no()
-    /// This will clear the handle_changed flag
+    ///
+    /// @brief Builds the definitions for a registered sync handle and clears its change flag.
+    ///
+    /// @param[in] client_handle The registered, nonzero handle.
+    /// @param[in] server_defs The current server definitions.
+    /// @return The server definitions if all suites are registered, or a filtered set with its own change numbers.
+    /// @throws std::runtime_error If the handle is not registered.
+    ///
     defs_ptr create_defs(unsigned int client_handle, const defs_ptr& server_defs) const;
 
     /// Used to determine the change, will throw if handle not found
@@ -120,6 +119,16 @@ public:
     std::string dump() const;
 
 private:
+    ///
+    /// @brief Resolves a registered sync handle.
+    ///
+    /// @param[in] client_handle The registered, nonzero handle.
+    /// @param[in] operation The caller name for the missing-handle diagnostic.
+    /// @return The registered suite selection.
+    /// @throws std::runtime_error If the handle is not registered.
+    ///
+    const ecf::ClientSuites& require_sync_handle(unsigned int client_handle, const char* operation) const;
+
     std::vector<ecf::ClientSuites> clientSuites_;
     Defs* defs_;
 };

@@ -62,9 +62,8 @@ public:
         try {
             ecf::save_as_string(outbound_data_, t);
         }
-        catch (const std::exception& ae) {
-            // Unable to decode data. Something went wrong, inform the caller.
-            log_archive_error("Connection::async_write, exception ", ae, outbound_data_);
+        catch (const std::exception&) {
+            log_error("Connection::async_write: Unable to encode data");
             boost::asio::post(socket_.get_executor(), [handler]() { handler(boost::asio::error::invalid_argument); });
             return;
         }
@@ -86,9 +85,7 @@ public:
 #ifdef DEBUG_CONNECTION
         std::cout << "   Write the HEADER and serialised DATA to the socket\n"
                   << "   outbound_header_.size(" << outbound_header_.size() << ")\n"
-                  << "   outbound_header_:'" << outbound_header_ << "' # this is the size in hex\n"
-                  << "   outbound_data_.size(" << outbound_data_.size() << ")\n"
-                  << "   hdr+data:'" << outbound_header_ << outbound_data_ << "'\n";
+                  << "   outbound_data_.size(" << outbound_data_.size() << ")\n";
 #endif
         // Write the serialized data to the socket. We use "gather-write" to send
         // both the header and the data in a single write operation.
@@ -130,9 +127,7 @@ private:
     void handle_read_header(const boost::system::error_code& e, T& t, Handler handler) {
 #ifdef DEBUG_CONNECTION
         auto location = Ecf::server() ? "SERVER" : "CLIENT";
-        std::cout << location << ": Connection::handle_read_header\n"
-                  << "   header:'" << std::string(inbound_header_, header_length)
-                  << "'  # this size of payload in hex\n";
+        std::cout << location << ": Connection::handle_read_header\n";
 #endif
         if (e) {
             handler(e);
@@ -144,9 +139,7 @@ private:
             if (!(is >> std::hex >> inbound_data_size)) {
 
                 // Header does not seem to be valid. Inform the caller.
-                std::string err = "Connection::handle_read_header: invalid header : " +
-                                  std::string(inbound_header_.data(), inbound_header_.size());
-                log_error(err.c_str());
+                log_error("Connection::handle_read_header: invalid header");
                 handler(boost::asio::error::invalid_argument);
                 return;
             }
@@ -185,16 +178,14 @@ private:
         }
         else {
             // Extract the data structure from the data just received.
-            std::string archive_data(&inbound_data_[0], inbound_data_.size());
             try {
 #ifdef DEBUG_CONNECTION
-                std::cout << "   inbound_data_.size(" << inbound_data_.size() << ") typeid=" << typeid(t).name() << "\n"
-                          << "   '" << archive_data << "'\n";
+                std::cout << "   inbound_data_.size(" << inbound_data_.size() << ")\n";
 #endif
-                ecf::restore_from_string(archive_data, t);
+                ecf::restore_from_string(std::string(inbound_data_.begin(), inbound_data_.end()), t);
             }
-            catch (std::exception& e) {
-                log_archive_error("Connection::handle_read_data, Unable to decode data :", e, archive_data);
+            catch (const std::exception&) {
+                log_decode_error(inbound_data_.size());
                 handler(boost::asio::error::invalid_argument);
                 return;
             }
@@ -206,7 +197,10 @@ private:
 
 private:
     static void log_error(const char* msg);
-    static void log_archive_error(const char* msg, const std::exception& ae, const std::string& data);
+
+    /// @brief Logs a decode failure without archive data or decoder text, which can contain credentials.
+    /// @param[in] size Number of bytes in the archive.
+    static void log_decode_error(std::size_t size);
 
 private:
     boost::asio::ip::tcp::socket socket_;            /// The underlying socket.
