@@ -1635,8 +1635,8 @@ carried by ``flag_type_``, and ``flag_`` selects set (``true``) versus clear (``
                    For set_flag or clear_flag:
                    [ force_aborted | user_edit | task_aborted | edit_failed | ecfcmd_failed |
                      statuscmd_failed | killcmd_failed | no_script | killed | status | late |
-                     message complete | queue_limit | task_waiting | locked | zombie | archived |
-                     restored | threshold | log_error | checkpt_error ]
+                     message | by_rule | queue_limit | task_waiting | locked | zombie | no_reque |
+                     archived | restored | threshold | sigterm | log_error | checkpt_error | remote_error ]
 
                    For sort:
                    [ event | meter | label | variable| limit | all ]

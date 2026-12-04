@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <regex>
+#include <sstream>
 #include <string>
+#include <vector>
 
+#include <boost/algorithm/string/trim.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/base/HelpCatalog.hpp"
+#include "ecflow/node/Flag.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
 ///
@@ -120,6 +125,29 @@ BOOST_AUTO_TEST_CASE(test_description_for_command_and_option) {
     BOOST_CHECK(!option_description->empty());
 
     BOOST_CHECK(!ecf::HelpCatalog::description_for("no-such-name").has_value());
+}
+
+BOOST_AUTO_TEST_CASE(test_alter_help_lists_the_valid_flags) {
+    ECF_NAME_THIS_TEST();
+
+    const auto description = ecf::HelpCatalog::description_for("alter");
+    BOOST_REQUIRE(description.has_value());
+    const std::regex flag_section{R"(For set_flag or clear_flag:\s*\[([^\]]+)\])"};
+    std::smatch match;
+    BOOST_REQUIRE(std::regex_search(*description, match, flag_section));
+
+    std::vector<std::string> documented;
+    std::istringstream flags(match[1].str());
+    for (std::string flag; std::getline(flags, flag, '|');) {
+        boost::algorithm::trim(flag);
+        documented.push_back(flag);
+    }
+
+    std::vector<std::string> valid;
+    ecf::Flag::valid_flag_type(valid);
+    std::sort(documented.begin(), documented.end());
+    std::sort(valid.begin(), valid.end());
+    BOOST_CHECK_EQUAL_COLLECTIONS(documented.begin(), documented.end(), valid.begin(), valid.end());
 }
 
 BOOST_AUTO_TEST_CASE(test_find_definition_item_by_exact_name) {
