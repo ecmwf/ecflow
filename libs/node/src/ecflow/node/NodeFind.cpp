@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/Environment.hpp"
 #include "ecflow/core/NodePath.hpp"
 #include "ecflow/core/Stl.hpp"
 #include "ecflow/core/Str.hpp"
@@ -11,6 +12,7 @@
 #include "ecflow/node/MirrorAttr.hpp"
 #include "ecflow/node/MiscAttrs.hpp"
 #include "ecflow/node/Node.hpp"
+#include "ecflow/node/Submittable.hpp"
 
 using namespace ecf;
 
@@ -22,6 +24,13 @@ std::ostream& operator<<(std::ostream& os, const std::vector<T>& v) {
 }
 
 bool Node::findParentVariableValue(const std::string& name, std::string& theValue) const {
+    // A definition variable must not misidentify the Persona selected to run this command.
+    if (const auto* task = name == ecf::environment::ECF_PERSONA ? isSubmittable() : nullptr; task) {
+        if (const auto& account = task->generated_persona(); !account.empty()) {
+            theValue = account.value();
+            return true;
+        }
+    }
     if (!vars_.empty() && findVariableValue(name, theValue)) {
         return true;
     }

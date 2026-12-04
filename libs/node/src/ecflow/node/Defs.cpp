@@ -6,7 +6,9 @@
 #include <cassert>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
+#include "ecflow/core/Base64.hpp"
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -79,6 +81,7 @@ void Defs::copy_defs_state_only(const defs_ptr& server_defs) {
     server_state().set_state(server_defs->server_state().get_state());
     server_state().set_user_variables(server_defs->server_state().user_variables());
     server_state().set_server_variables(server_defs->server_state().server_variables());
+    server_state().set_persona_default(server_defs->server_state().persona_default());
     if (const auto* permissions = server_defs->server_state().permissions(); permissions) {
         server_state().set_permissions(*permissions);
     }
@@ -716,6 +719,9 @@ std::string Defs::dump_edit_history() const {
 
 void Defs::read_state(const std::string& line, const std::vector<std::string>& lineTokens) {
     //   cout << "line = " << line << "\n";
+    if (lineTokens.size() > 1 && lineTokens[1] == PrintStyle::to_string(PrintStyle::NET)) {
+        server_state().set_persona_default(std::nullopt);
+    }
     std::string token;
     size_t line_tokens_size = lineTokens.size();
     for (size_t i = 2; i < line_tokens_size; i++) {
@@ -768,6 +774,10 @@ void Defs::read_state(const std::string& line, const std::vector<std::string>& l
             }
             updateCalendarCount_ = Extract::value<Defs::calendar_count_t>(
                 token, "Defs::read_state: invalid cal_count specified : " + line);
+        }
+        else if (constexpr std::string_view prefix = "persona_default:"; line_token_i.rfind(prefix, 0) == 0) {
+            server_state().set_persona_default(
+                ecf::decode_base64(std::string_view(line_token_i).substr(prefix.size())));
         }
     }
 }

@@ -27,6 +27,27 @@
 
 #define UI_VARIABLEITEMWIDGET_DEBUG
 
+namespace {
+
+///
+/// @brief Rejects an attempt to override the generated Persona in the selected node.
+///
+/// @param[in] name The name entered in the dialog.
+/// @param[in] target The variable block for the selected node.
+/// @return True if the change was refused.
+///
+bool reject_generated_persona(const QString& name, const VariableModelData& target) {
+    if (target.isGeneratedPersona(name.toStdString())) {
+        QMessageBox::warning(nullptr,
+                             QObject::tr("Read-only variable"),
+                             QObject::tr("The generated ECF_PERSONA variable cannot be overridden."));
+        return true;
+    }
+    return false;
+}
+
+} // namespace
+
 //======================================
 //
 // VariablePropDialog
@@ -133,6 +154,10 @@ void VariablePropDialog::accept() {
     Q_ASSERT(data_);
     Q_ASSERT(data_->count() > 0);
     Q_ASSERT(data_->count() > defineIndex_);
+
+    if (reject_generated_persona(name, *data_->data(0))) {
+        return;
+    }
 
     // var does not exists in SELECTED node
     if (!data_->data(0)->hasName(name.toStdString())) {
@@ -394,6 +419,10 @@ void VariableAddDialog::accept() {
 
     Q_ASSERT(data_);
     Q_ASSERT(data_->count() > 0);
+
+    if (reject_generated_persona(name, *data_->data(0))) {
+        return;
+    }
 
     if (data_->data(0)->hasName(name.toStdString())) {
         QString q;
@@ -788,23 +817,10 @@ void VariableItemWidget::checkActionState() {
     else {
         // Variables
         if (model_->isVariable(index)) {
-            if (frozen_) {
-                actionDelete->setEnabled(false);
-            }
-            else {
-                int block = -1;
-                if (model_->indexToData(index, block)) {
-                    if (block == 0) {
-                        actionDelete->setEnabled(true);
-                    }
-                    else {
-                        actionDelete->setEnabled(false);
-                    }
-                }
-                else {
-                    actionDelete->setEnabled(false);
-                }
-            }
+            int block            = -1;
+            const auto* selected = model_->indexToData(index, block);
+            const auto name      = model_->data(index.sibling(index.row(), 0)).toString().toStdString();
+            actionDelete->setEnabled(!frozen_ && selected && block == 0 && !selected->isGeneratedPersona(name));
             actionProp->setEnabled(true);
             actionCopy->setEnabled(true);
             actionCopyFull->setEnabled(true);
@@ -927,6 +943,9 @@ void VariableItemWidget::removeItem(const QModelIndex& index) {
 
     // Get the data from the model
     if (data && model_->variable(vIndex, name, value, genVar)) {
+        if (data->isGeneratedPersona(name.toStdString())) {
+            return;
+        }
         std::string nodePath = data->fullPath();
         std::string nodeName = data->name();
 

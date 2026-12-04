@@ -9,6 +9,7 @@
 #include <memory>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 
 #include <sys/stat.h>
 #include <sys/wait.h> // for waitpid
@@ -926,7 +927,12 @@ void EcfFile::get_used_variables(std::string& used_variables) const {
         // The used variables are typically *user* variable *in* the scripts, that user may need
         // to modify. Hence, we have also excluded generated variables SUITE, FAMILY, TASK
         // ****************************************************************************************
-        for (std::pair<std::string, std::string> item : used_variables_map) {
+        for (const auto& item : used_variables_map) {
+            const auto name = std::string_view(item.first).substr(0, item.first.find(':'));
+            if (name == ecf::environment::ECF_PERSONA &&
+                !node_->findGenVariable(ecf::environment::ECF_PERSONA).empty()) {
+                continue;
+            }
             if (item.first.find(ecf::environment::ECF_TRYNO) != std::string::npos) {
                 continue;
             }

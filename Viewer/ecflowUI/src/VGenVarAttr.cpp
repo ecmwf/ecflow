@@ -6,6 +6,7 @@
 #include "VAttributeType.hpp"
 #include "VNode.hpp"
 #include "ecflow/attribute/NodeAttr.hpp"
+#include "ecflow/core/Environment.hpp"
 
 //================================
 // VGenVarAttrType
@@ -44,9 +45,9 @@ void VGenVarAttrType::encode(const Variable& v, QStringList& data) const {
 //
 //=====================================================
 
-VGenVarAttr::VGenVarAttr(VNode* parent, const Variable& /*v*/, int index)
-    : VAttribute(parent, index) {
-    // name_=v.name();
+VGenVarAttr::VGenVarAttr(VNode* parent, const Variable& v, int index)
+    : VAttribute(parent, index),
+      persona_(v.name() == ecf::environment::ECF_PERSONA) {
 }
 
 VAttributeType* VGenVarAttr::type() const {
@@ -58,18 +59,30 @@ QStringList VGenVarAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VGenVarAttrType*>(type());
     QStringList s;
     if (parent_) {
+        if (persona_) {
+            const auto name = ecf::environment::ECF_PERSONA;
+            atype->encode(Variable(name, parent_->genVariable(name)), s);
+            return s;
+        }
         std::vector<Variable> v;
         parent_->genVariables(v);
-        atype->encode(v[index_], s);
+        if (static_cast<std::size_t>(index_) < v.size()) {
+            atype->encode(v[index_], s);
+        }
     }
     return s;
 }
 
 std::string VGenVarAttr::strName() const {
+    if (persona_) {
+        return ecf::environment::ECF_PERSONA;
+    }
     if (parent_) {
         std::vector<Variable> v;
         parent_->genVariables(v);
-        return v[index_].name();
+        if (static_cast<std::size_t>(index_) < v.size()) {
+            return v[index_].name();
+        }
     }
     return {};
 }
@@ -85,7 +98,10 @@ void VGenVarAttr::scan(VNode* vnode, std::vector<VAttribute*>& vec) {
     }
 }
 
-bool VGenVarAttr::isReadOnly(const std::string& varName) {
+bool VGenVarAttr::isReadOnly(const std::string& varName, bool generated_persona) {
+    if (varName == ecf::environment::ECF_PERSONA) {
+        return generated_persona;
+    }
     static QStringList readOnlyVars = QStringList() << "ECF_HOST"
                                                     << "ECF_PORT"
                                                     << "ECF_PID"

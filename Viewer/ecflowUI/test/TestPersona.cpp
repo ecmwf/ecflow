@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -38,6 +39,7 @@
 #include "VPersonaAttr.hpp"
 #include "VReply.hpp"
 #include "VTaskNode.hpp"
+#include "VariableModelData.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -80,6 +82,19 @@ public:
     std::string name() override { return node_ ? node_->strName() : std::string{}; }
     std::string nodePath() override { return path(); }
     VItem* item() const override { return attr_ ? static_cast<VItem*>(attr_) : node_; }
+};
+
+/// @brief Supplies the table's node blocks without opening a connection to a real server.
+class VariableTable : public VariableModelDataHandler {
+public:
+    /// @brief Creates the blocks in the order used by the Variables table.
+    /// @param[in] nodes The selected node followed by its ancestors.
+    explicit VariableTable(std::initializer_list<VNode*> nodes) {
+        for (auto* node : nodes) {
+            data_.push_back(new VariableModelData(std::make_shared<Selection>(node)));
+        }
+        updateShadowed();
+    }
 };
 
 ///
@@ -448,6 +463,125 @@ private Q_SLOTS:
         QCOMPARE(attribute.front().start, 0);
         QCOMPARE(attribute.front().length, attributePrefix.size());
         QCOMPARE(attribute.front().format.foreground().color(), QColor(136, 0, 136));
+    }
+
+    /// @brief Checks that the Variables table uses the effective account supplied by the connected server.
+    void the_variables_panel_shows_the_generated_persona() {
+        auto defs = Defs::create();
+        defs->restore_from_string("defs_state NET persona_default:ZGVmYXVsdA==\n"
+                                  "suite s\n"
+                                  "  family f\n"
+                                  "    persona alice\n"
+                                  "    task t\n"
+                                  "      edit ECF_PERSONA stale\n"
+                                  "    task collision\n"
+                                  "      repeat integer ECF_PERSONA 1 2\n"
+                                  "      edit ECF_PERSONA stale_repeat\n"
+                                  "  endfamily\n"
+                                  "  task default_task\n"
+                                  "endsuite\n");
+        VSuiteNode suite(server_.get(), defs->findAbsNode("/s"));
+        VFamilyNode family(&suite, defs->findAbsNode("/s/f"));
+        VTaskNode inherited(&family, defs->findAbsNode("/s/f/t"));
+        VTaskNode collision(&family, defs->findAbsNode("/s/f/collision"));
+        VTaskNode fallback(&suite, defs->findAbsNode("/s/default_task"));
+        auto alias_node = std::static_pointer_cast<Task>(inherited.node())->add_alias("a");
+        VAliasNode inherited_alias(&inherited, alias_node);
+        const auto name = "ECF_PERSONA";
+
+        VariableTable table{&inherited_alias, &inherited, &family, &suite};
+        auto* inherited_data = table.data(1);
+        QVERIFY(inherited_data->isGenVar(name));
+        QCOMPARE(inherited_data->indexOf(name, false), -1);
+        bool found = false;
+        QCOMPARE(inherited_data->value(name, found), std::string("alice"));
+        QVERIFY(found);
+        QVERIFY(inherited_data->isReadOnly(name));
+        QCOMPARE(table.data(0)->value(name, found), std::string("alice"));
+        QVERIFY(found);
+
+        VariableModelData repeating(std::make_shared<Selection>(&collision));
+        QCOMPARE(repeating.value(name, found), std::string("alice"));
+        QVERIFY(found);
+        int account_rows = 0;
+        for (int row = 0; row < repeating.varNum(); ++row) {
+            account_rows += repeating.name(row) == name;
+        }
+        QCOMPARE(account_rows, 1);
+
+        VariableModelData fallback_data(std::make_shared<Selection>(&fallback));
+        QVERIFY(fallback_data.isGenVar(name));
+        QCOMPARE(fallback_data.value(name, found), std::string("default"));
+        QVERIFY(found);
+
+        VariableModelData family_data(std::make_shared<Selection>(&family));
+        QVERIFY(!family_data.hasName(name));
+
+        std::string full_sync;
+        defs->write_to_string(full_sync, PrintStyle::NET);
+        auto client_defs = Defs::create();
+        client_defs->restore_from_string(full_sync);
+        QVERIFY(client_defs->server_state().persona_default() == std::optional<std::string>("default"));
+
+        auto filtered_defs = Defs::create();
+        filtered_defs->copy_defs_state_only(defs);
+        QVERIFY(filtered_defs->server_state().persona_default() == client_defs->server_state().persona_default());
+
+        // Checkpoints should not restore an earlier instance's execution configuration.
+        std::string checkpoint;
+        defs->write_to_string(checkpoint, PrintStyle::MIGRATE);
+        auto restored = Defs::create();
+        restored->restore_from_string(checkpoint);
+        QVERIFY(!restored->server_state().persona_default());
+
+        defs->server_state().set_persona_default(std::string{});
+        defs->write_to_string(full_sync, PrintStyle::NET);
+        client_defs->restore_from_string(full_sync);
+        QVERIFY(client_defs->server_state().persona_default() == std::optional<std::string>(""));
+        VariableModelData no_fallback(std::make_shared<Selection>(&fallback));
+        QVERIFY(!no_fallback.hasName(name));
+        QCOMPARE(inherited_data->value(name, found), std::string("alice"));
+        QVERIFY(found);
+
+        family.node()->deletePersona();
+        QVERIFY(inherited.refreshGeneratedPersonaAttribute());
+        QVERIFY(!inherited.findAttribute("genvar", name));
+        QVERIFY(table.nodeChanged(&family, {ecf::Aspect::PERSONA, ecf::Aspect::ADD_REMOVE_ATTR}));
+        QVERIFY(!table.data(0)->hasName(name));
+        QVERIFY(!inherited_data->isGenVar(name));
+        QCOMPARE(inherited_data->value(name, found), std::string("stale"));
+        QVERIFY(found);
+
+        family.node()->addPersona(ecf::PersonaAttr::create("bob"));
+        QVERIFY(inherited.refreshGeneratedPersonaAttribute());
+        QVERIFY(inherited.findAttribute("genvar", name));
+        QVERIFY(table.nodeChanged(&family, {ecf::Aspect::PERSONA, ecf::Aspect::ADD_REMOVE_ATTR}));
+        QCOMPARE(table.data(0)->value(name, found), std::string("bob"));
+        QVERIFY(found);
+
+        defs->server_state().set_persona_default(std::nullopt);
+        VariableModelData disabled(std::make_shared<Selection>(&inherited));
+        QVERIFY(!disabled.isGenVar(name));
+        QCOMPARE(disabled.value(name, found), std::string("stale"));
+        QVERIFY(found);
+        QVERIFY(!disabled.isReadOnly(name));
+        VariableModelData ordinary_user(std::make_shared<Selection>(&collision));
+        QCOMPARE(ordinary_user.value(name, found), std::string("stale_repeat"));
+        QVERIFY(found);
+        std::string queried;
+        QVERIFY(collision.node()->findParentVariableValue(name, queried));
+        QCOMPARE(queried, std::string("stale_repeat"));
+        std::string substituted = "%ECF_PERSONA%";
+        QVERIFY(collision.node()->variableSubstitution(substituted));
+        QCOMPARE(substituted, std::string("stale_repeat"));
+        collision.node()->deleteVariable(name);
+        VariableModelData ordinary_repeat(std::make_shared<Selection>(&collision));
+        QVERIFY(ordinary_repeat.isGenVar(name));
+        QVERIFY(!ordinary_repeat.isGeneratedPersona(name));
+        QVERIFY(!ordinary_repeat.isReadOnly(name));
+        defs->write_to_string(full_sync, PrintStyle::NET);
+        client_defs->restore_from_string(full_sync);
+        QVERIFY(!client_defs->server_state().persona_default());
     }
 
     void an_open_panel_reloads_on_the_changes_that_affect_it() {

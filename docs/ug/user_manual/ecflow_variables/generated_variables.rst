@@ -188,6 +188,12 @@ The table below shows a list of generated variables.
      - ECF_NAME
      - Full name of the task
      - /backarc/get/getobs/getobs
+   * - task or alias
+     - ECF_PERSONA
+     - Account selected for the node's commands on a server with Personas enabled: its effective Persona or the
+       server's default Persona. The server resolves this variable at substitution time, without publishing it in
+       the definitions sent to clients. When generated, it takes precedence over user and script-edit variables.
+     - alice
    * - task
      - ECF_PASS
      - Password for the task to enable login to ECF
@@ -218,4 +224,4 @@ The table below shows a list of generated variables.
 
   - **suite**: There are many variables derived from the **clock** of the suite.
   - **family**: For the variable **FAMILY** the value is generated from each family name by adding a slash, '/', in between.
-  - **task**: The password exists only at submission time. During job execution, only the encrypted password is available in ECF. If a task does not have a variable **ECF_PASS**, ecFlow generates one. This is the only variable that is **not** searched in the normal way.
+  - **task**: The password exists only at submission time. During job execution, only the encrypted password is available in ECF. If a task does not have a variable **ECF_PASS**, ecFlow generates one. Job-file generation prefers its generated value.

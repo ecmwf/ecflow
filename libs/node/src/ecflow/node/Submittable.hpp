@@ -5,6 +5,7 @@
 
 #include <array>
 #include <map>
+#include <memory>
 
 #include "ecflow/node/Node.hpp"
 
@@ -72,6 +73,13 @@ public:
     void update_generated_variables() const override;
     const Variable& findGenVariable(const std::string& name) const override;
     void gen_variables(std::vector<Variable>& vec) const override;
+
+    ///
+    /// @brief Returns the generated variable holding the selected Persona account.
+    ///
+    /// @return The generated account variable, or the empty variable when no Persona applies.
+    ///
+    const Variable& generated_persona() const;
 
     static const std::string& DUMMY_JOBS_PASSWORD();
     static const std::string& FREE_JOBS_PASSWORD();
@@ -251,6 +259,13 @@ public:
     void set_genvar_ecfrid(const std::string& value) { genvar_ecfrid_.set_value(value); }
 
 private:
+    ///
+    /// @brief Resolves the generated Persona variable at lookup time so changes to the task or its ancestors apply.
+    ///
+    /// @return The selected Persona variable, or the empty variable when no Persona applies.
+    ///
+    const Variable& persona_variable() const;
+
     const Submittable* submittable_;
     mutable Variable genvar_ecfjob_;
     mutable Variable genvar_ecfjobout_;
@@ -262,4 +277,5 @@ private:
     mutable Variable genvar_ecfscript_;
     mutable Variable genvar_ecfname_;
     mutable Variable genvar_ecfrid_;
+    mutable std::unique_ptr<Variable> genvar_ecfpersona_;
 };

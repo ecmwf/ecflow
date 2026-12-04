@@ -3,6 +3,8 @@
 
 #include "ecflow/node/Submittable.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
@@ -1235,9 +1237,29 @@ void Submittable::gen_variables(std::vector<Variable>& vec) const {
         update_generated_variables();
     }
 
-    vec.reserve(vec.size() + 9);
+    const auto existing_count = vec.size();
+    vec.reserve(existing_count + 10);
     sub_gen_variables_->gen_variables(vec);
     Node::gen_variables(vec);
+    if (const auto& persona = generated_persona(); !persona.empty()) {
+        const auto named_persona = [&persona](const Variable& variable) { return variable.name() == persona.name(); };
+        const auto conflict      = std::find_if(vec.begin() + existing_count, vec.end(), named_persona);
+        if (conflict == vec.end()) {
+            vec.push_back(persona);
+        }
+        else {
+            // Keep the position of a same-name repeat while giving the selected account priority.
+            *conflict = persona;
+            vec.erase(std::remove_if(std::next(conflict), vec.end(), named_persona), vec.end());
+        }
+    }
+}
+
+const Variable& Submittable::generated_persona() const {
+    if (!sub_gen_variables_) {
+        update_generated_variables();
+    }
+    return sub_gen_variables_->findGenVariable(ecf::environment::ECF_PERSONA);
 }
 
 const Variable& Submittable::get_genvar_ecfrid() const {
@@ -1361,6 +1383,9 @@ void SubGenVariables::update_dynamic_generated_variables(const std::string& ecf_
 }
 
 const Variable& SubGenVariables::findGenVariable(const std::string& name) const {
+    if (name == ecf::environment::ECF_PERSONA) {
+        return persona_variable();
+    }
     if (genvar_ecfjob_.name() == name) {
         return genvar_ecfjob_;
     }
@@ -1405,6 +1430,33 @@ void SubGenVariables::gen_variables(std::vector<Variable>& vec) const {
     vec.push_back(genvar_ecfrid_);
     vec.push_back(genvar_ecfname_);
     vec.push_back(genvar_ecfpass_);
+}
+
+const Variable& SubGenVariables::persona_variable() const {
+    const auto* defs = Ecf::server() ? nullptr : submittable_->defs();
+    const auto* client_default =
+        defs && defs->server_state().persona_default() ? &*defs->server_state().persona_default() : nullptr;
+    const bool enabled_on_server = System::personas_enabled();
+    if (!enabled_on_server && !client_default) {
+        return Variable::EMPTY();
+    }
+
+    const auto resolved = ecf::persona::resolve(*submittable_);
+    const auto* persona = resolved ? &resolved->persona : nullptr;
+    const auto* user    = persona ? &persona->user() : client_default;
+    if (enabled_on_server) {
+        user = System::selected_persona_user(persona);
+    }
+    if (!user || user->empty()) {
+        return Variable::EMPTY();
+    }
+    if (!genvar_ecfpersona_) {
+        genvar_ecfpersona_ = std::make_unique<Variable>(ecf::environment::ECF_PERSONA, *user);
+    }
+    else {
+        genvar_ecfpersona_->set_value(*user);
+    }
+    return *genvar_ecfpersona_;
 }
 
 template <class Archive>

@@ -884,6 +884,24 @@ void ServerHandler::slotNodeChanged(const Node* nc, std::vector<ecf::Aspect::Typ
         // Notify the observers
         broadcast(&NodeObserver::notifyEndNodeChange, vn, aspect, change);
 
+        const auto* defs = nc->defs();
+        if (defs && defs->server_state().persona_default() && defs->server_state().persona_default()->empty() &&
+            std::find(aspect.begin(), aspect.end(), ecf::Aspect::PERSONA) != aspect.end() &&
+            std::find(aspect.begin(), aspect.end(), ecf::Aspect::ADD_REMOVE_ATTR) != aspect.end()) {
+            // With no default, descendants may gain or lose the generated attribute when inheritance changes.
+            std::vector<VNode*> descendants;
+            vn->collect(descendants);
+            const std::vector<ecf::Aspect::Type> structural_change{ecf::Aspect::ADD_REMOVE_ATTR};
+            for (auto* descendant : descendants) {
+                if (descendant->refreshGeneratedPersonaAttribute()) {
+                    // As with beginUpdate, publish the updated attributes; the tree model still holds its old count.
+                    VNodeChange generated_change;
+                    broadcast(&NodeObserver::notifyBeginNodeChange, descendant, structural_change, generated_change);
+                    broadcast(&NodeObserver::notifyEndNodeChange, descendant, structural_change, generated_change);
+                }
+            }
+        }
+
         UiLogS(this).dbg() << " update applied";
     }
 }

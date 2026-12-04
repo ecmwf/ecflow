@@ -1198,6 +1198,8 @@ BOOST_AUTO_TEST_CASE(test_commands_resolve_the_effective_persona) {
     own_task->set_state(NState::ACTIVE);
     own_task->deletePersona();
     own_task->addPersona(PersonaAttr::create("bob"));
+    own_task->add_variable("ECF_KILL_CMD", "test %ECF_PERSONA% = bob");
+    own_task->add_variable("ECF_STATUS_CMD", "test %ECF_PERSONA:missing% = bob");
     own_task->kill();
     own_task->status();
     {
@@ -1205,6 +1207,8 @@ BOOST_AUTO_TEST_CASE(test_commands_resolve_the_effective_persona) {
         BOOST_CHECK_EQUAL_COLLECTIONS(users->begin(), users->end(), expected.begin(), expected.end());
     }
     wait_for_children();
+    BOOST_CHECK(!own_task->get_flag().is_set(Flag::KILLCMD_FAILED));
+    BOOST_CHECK(!own_task->get_flag().is_set(Flag::STATUSCMD_FAILED));
 }
 
 ///
@@ -1378,6 +1382,115 @@ BOOST_AUTO_TEST_CASE(test_late_persona_command_exits_do_not_label_a_newer_attemp
     System::instance()->processTerminatedChildren();
     BOOST_CHECK(task->state() == NState::ACTIVE);
     BOOST_CHECK_EQUAL(task->command_failure(Flag::JOBCMD_FAILED), "ECF_JOB_CMD as Persona alice exited with status 7");
+}
+
+///
+/// @brief Resolves the generated variable at lookup time, using the same Persona choice as a command.
+///
+BOOST_AUTO_TEST_CASE(test_ecf_persona_follows_the_command_identity) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    const auto task = personas.add_task("task");
+    std::vector<std::string> alias_script;
+    const auto alias =
+        task->add_alias(alias_script, {{"ECF_PERSONA", "stale"}, {"ECF_PERSONA:fallback", "stale"}}, false);
+    auto listed_persona = [](const Node& node) -> std::optional<std::string> {
+        std::vector<Variable> variables;
+        node.gen_variables(variables);
+        const auto generated = std::find_if(variables.begin(), variables.end(), [](const Variable& variable) {
+            return variable.name() == "ECF_PERSONA";
+        });
+        if (generated == variables.end()) {
+            return std::nullopt;
+        }
+        return generated->value();
+    };
+    auto check = [&](const Node& node, const std::string& user) {
+        BOOST_CHECK_EQUAL(node.findGenVariable("ECF_PERSONA").value(), user);
+        std::string path = "/tokens/%ECF_PERSONA%/%ECF_PERSONA:fallback%/ecflowapirc";
+        BOOST_CHECK(node.variableSubstitution(path));
+        BOOST_CHECK_EQUAL(path, "/tokens/" + user + "/" + user + "/ecflowapirc");
+        const auto listed = listed_persona(node);
+        BOOST_REQUIRE(listed);
+        BOOST_CHECK_EQUAL(*listed, user);
+        std::string queried;
+        BOOST_CHECK(node.findParentVariableValue("ECF_PERSONA", queried));
+        BOOST_CHECK_EQUAL(queried, user);
+    };
+    auto check_absent = [&](const Node& node) {
+        BOOST_CHECK(node.findGenVariable("ECF_PERSONA").empty());
+        BOOST_CHECK(!listed_persona(node));
+        std::string path = "/tokens/%ECF_PERSONA:fallback%/ecflowapirc";
+        BOOST_CHECK(node.variableSubstitution(path));
+        BOOST_CHECK_EQUAL(path, "/tokens/fallback/ecflowapirc");
+        std::string optional_user = "user=%ECF_PERSONA:%";
+        BOOST_CHECK(node.variableSubstitution(optional_user));
+        BOOST_CHECK_EQUAL(optional_user, "user=");
+    };
+
+    check_absent(*task);
+    personas.set_default("bob");
+    check(*task, "bob");
+    check(*alias, "bob");
+
+    task->suite()->addPersona(PersonaAttr::create("alice"));
+    check(*task, "alice");
+    check(*alias, "alice");
+    task->addPersona(PersonaAttr::create("bob"));
+    check(*task, "bob");
+    check(*alias, "bob");
+    task->deletePersona();
+    task->suite()->deletePersona();
+    personas.set_default(std::nullopt);
+    check_absent(*task);
+
+    task->addPersona(PersonaAttr::create("alice"));
+    auto configuration             = System::instance()->configuration();
+    configuration.personas_enabled = false;
+    System::instance()->set_configuration(configuration);
+    check_absent(*task);
+    task->add_variable("ECF_PERSONA", "local");
+    std::string path = "/tokens/%ECF_PERSONA%/ecflowapirc";
+    BOOST_CHECK(task->variableSubstitution(path));
+    BOOST_CHECK_EQUAL(path, "/tokens/local/ecflowapirc");
+}
+
+///
+/// @brief An edited script always uses the current launch account despite conflicting saved variables.
+///
+BOOST_AUTO_TEST_CASE(test_ecf_persona_is_substituted_in_the_job_file) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true);
+    personas.set_default("bob");
+    const auto task = personas.add_task("token_file");
+    const auto home = personas.directory() / "home";
+    fs::create_directories(home / "s");
+    std::ofstream(home / "s" / "token_file.ecf") << "export ECF_AUTHTOKENS=/tokens/%ECF_PERSONA%/ecflowapirc\n"
+                                                 << "test %ECF_PERSONA:legacy% = %ECF_PERSONA%\n";
+    task->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+    task->addVariable(Variable::new_variable("ECF_JOB_CMD", "test %ECF_PERSONA% = alice"));
+    task->addVariable(Variable::new_variable("ECF_PERSONA", "old_setting"));
+
+    std::string editable_script;
+    task->locatedEcfFile().edit_used_variables(editable_script);
+    BOOST_CHECK_MESSAGE(editable_script.find("ECF_PERSONA = ") == std::string::npos, editable_script);
+    BOOST_CHECK_MESSAGE(editable_script.find("ECF_PERSONA:legacy = ") == std::string::npos, editable_script);
+    personas.set_default("alice");
+
+    JobsParam jobs(60, true, true);
+    jobs.set_user_edit_variables({{"ECF_PERSONA", "bob"}, {"ECF_PERSONA:legacy", "bob"}});
+    BOOST_REQUIRE_MESSAGE(task->submitJob(jobs), jobs.errorMsg());
+    wait_for_children();
+    BOOST_REQUIRE_EQUAL(personas.identities().size(), 1U);
+    BOOST_CHECK_EQUAL(personas.identities().front().substr(0, 6), "alice ");
+    BOOST_CHECK(!task->get_flag().is_set(Flag::JOBCMD_FAILED));
+    std::string job_file;
+    BOOST_REQUIRE(File::open((home / "s" / "token_file.job1").string(), job_file));
+    BOOST_CHECK_MESSAGE(job_file.find("export ECF_AUTHTOKENS=/tokens/alice/ecflowapirc") != std::string::npos,
+                        job_file);
+    BOOST_CHECK_MESSAGE(job_file.find("test alice = alice") != std::string::npos, job_file);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

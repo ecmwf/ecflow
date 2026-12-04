@@ -11,6 +11,7 @@
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
+#include "ecflow/core/Base64.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Version.hpp"
@@ -2339,6 +2340,12 @@ private:
         // This only works when the full defs is requested, otherwise zero as defs is fabricated for handles
         output << " cal_count:";
         output << ecf::convert_to<std::string>(item.updateCalendarCount());
+        if (ctx.style.is_one_of<PrintStyle::NET>()) {
+            if (const auto& default_user = item.server_state().persona_default(); default_user) {
+                output << " persona_default:";
+                output << ecf::encode_base64(*default_user);
+            }
+        }
         output << "\n";
 
         // Write Server level variables, defined by the User

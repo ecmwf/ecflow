@@ -5,6 +5,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <utility>
 
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/attribute/Variable.hpp"
@@ -103,6 +105,22 @@ public:
     ///
     void clear_permissions();
 
+    ///
+    /// @brief Records the server's runtime Persona configuration for clients of this definition.
+    ///
+    /// @param[in] default_user Absent when Personas are disabled, empty when enabled without a default,
+    ///                         or the name of the default account.
+    ///
+    void set_persona_default(std::optional<std::string> default_user) { persona_default_ = std::move(default_user); }
+
+    ///
+    /// @brief Returns the server's runtime Persona configuration.
+    ///
+    /// @return No value when Personas are disabled or unknown, an empty string when enabled without a default,
+    ///         or the name of the default account.
+    ///
+    const std::optional<std::string>& persona_default() const { return persona_default_; }
+
     void set_state(SState::State s);
     SState::State get_state() const { return server_state_; }
     static SState::State default_state() { return SState::RUNNING; }
@@ -136,6 +154,7 @@ private:
     std::pair<std::string, std::string> hostPort_; // NOT persisted, set by server hence no need to persist
     bool jobGeneration_{true};                     // NOT persisted, since set in the server
     std::optional<ecf::Permissions> permissions_;  // persisted last, in the state styles and with cereal
+    std::optional<std::string> persona_default_;   // sent in a full sync; set from runtime configuration on the server
 
 private:
     friend class cereal::access;

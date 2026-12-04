@@ -377,23 +377,28 @@ bool System::spawn_with_personas(CmdType cmd_type,
     return true;
 }
 
+const std::string* System::selected_persona_user(const PersonaAttr* persona) {
+    if (!personas_enabled()) {
+        return nullptr;
+    }
+    if (persona) {
+        return &persona->user();
+    }
+    const auto& default_persona = instance_->configuration_.default_persona;
+    return default_persona ? &*default_persona : nullptr;
+}
+
 bool System::plan_identity(const PersonaAttr* persona,
                            ecf::os::ChildPlan& plan,
                            std::string& as,
                            std::string& reason) const {
     // The effective Persona, otherwise the default one; a refused effective Persona is never replaced by the default
     // (R-EXE-1190)
-    std::optional<std::string> user;
-    if (persona) {
-        user = persona->user();
-        as   = " as Persona " + *user;
-    }
-    else if (configuration_.default_persona) {
-        user = *configuration_.default_persona;
-        as   = " as the default Persona " + *user;
-    }
-    else {
-        as = " without a Persona";
+    const auto* user = selected_persona_user(persona);
+    as               = " without a Persona";
+    if (user) {
+        as = persona ? " as Persona " : " as the default Persona ";
+        as += *user;
     }
     try {
         if (user) {

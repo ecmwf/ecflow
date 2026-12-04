@@ -264,6 +264,15 @@ public:
     ///
     static bool personas_enabled() { return instance_ != nullptr && instance_->configuration_.personas_enabled; }
 
+    ///
+    /// @brief Selects the Persona account for a command without consulting the account database.
+    ///
+    /// @param[in] persona The effective Persona of the node, or nullptr to use the configured default.
+    /// @return A borrowed pointer to the selected name, or nullptr when no Persona applies. The pointer is valid
+    ///         while the supplied Persona or the server configuration providing the name is unchanged.
+    ///
+    static const std::string* selected_persona_user(const PersonaAttr* persona);
+
     // Handle children that have stopped,aborted or terminated, etc.
     // The signal handler is kept as light as possible, since it is re-entrant.
     // So Signal handles stores the termination state which handled later
