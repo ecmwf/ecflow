@@ -1047,7 +1047,8 @@ Ast* doCreateAst(const tree_iter_t& i, const std::map<parser_id, std::string>& r
         std::stack<Ast*> parents;
         Ast* not_ast = nullptr;
         for (auto t = i->children.begin(); t != i->children.end(); ++t) {
-            if (is_root_node(t) && !is_not(t)) {
+            // A root with children belongs to an operand subtree, not this operator sequence.
+            if (t->children.empty() && is_root_node(t) && !is_not(t)) {
                 Ast* and_ast = createRootNode(t, rule_names);
                 assert(and_ast);
                 assert(parents.empty());

@@ -377,7 +377,35 @@ if(ENABLE_UI)
     endif()
   endif()
 
-  add_definitions(-DQT_NO_KEYWORDS) # We need to disable keywords because there is a problem in using Qt and boost together.
+  # Some Qt libraries built with GCC use a different calling convention from NVHPC
+  # for small values returned by QWidget methods. Linking alone cannot detect this.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC" AND NOT CMAKE_CROSSCOMPILING)
+    if(Qt6_FOUND)
+      set(_qt_widgets Qt6::Widgets)
+    else()
+      set(_qt_widgets Qt5::Widgets)
+    endif()
+
+    try_run(_qt_abi_result _qt_abi_compiled
+      "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/qt-widgets-abi"
+      "${CMAKE_CURRENT_LIST_DIR}/CheckQtWidgetsAbi.cpp"
+      LINK_LIBRARIES ${_qt_widgets}
+      ARGS -platform offscreen
+    )
+
+    if(NOT _qt_abi_compiled OR NOT "${_qt_abi_result}" STREQUAL "0")
+      set(_qt_abi_message "Qt Widgets ABI check failed for ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} and ${_qt_widgets}. Select a compatible Qt installation.")
+      if(NOT ENABLE_SERVER)
+        ecbuild_critical("${_qt_abi_message}")
+      endif()
+      ecbuild_warn("${_qt_abi_message} Disabling ecFlowUI for this build.")
+      set(ENABLE_UI OFF)
+    endif()
+  endif()
+
+  if(ENABLE_UI)
+    add_definitions(-DQT_NO_KEYWORDS) # Qt keywords conflict with Boost.
+  endif()
 
 endif()
 

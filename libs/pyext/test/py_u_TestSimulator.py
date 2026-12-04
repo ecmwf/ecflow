@@ -3,16 +3,18 @@
 
 # This test ensures that the simulator performs as expected.
 
-import os
 import pathlib
 
 import ecflow
+import pytest
+
 import ecflow_test_util as Test
 
 
-def _remove_logs(prefix):
-    for log in pathlib.Path(".").glob(prefix + "*.log"):
-        log.unlink()
+@pytest.fixture(autouse=True)
+def simulator_working_directory(tmp_path, monkeypatch):
+    """Keep the simulator's logs and diagnostic files private to each test."""
+    monkeypatch.chdir(tmp_path)
 
 
 def test_simulate_defs_with_time():
@@ -37,8 +39,6 @@ def test_simulate_defs_with_time():
         "Expected simulation to return without any errors, but found:\n" + result
     )
 
-    _remove_logs("test_time_series")
-
 
 def test_simulate_deadlock():
     defs = ecflow.Defs()
@@ -49,13 +49,6 @@ def test_simulate_deadlock():
 
     result = defs.simulate()
     assert len(result) != 0, "Expected simulation to return errors, but found none"
-
-    _remove_logs("dead_lock")
-    for name in ("defs.depth", "defs.flat"):
-        try:
-            os.remove(name)
-        except OSError:
-            pass
 
 
 def test_simulate_time_series():
@@ -80,8 +73,6 @@ def test_simulate_time_series():
         "Expected simulation to return without any errors, but found:\n" + result
     )
 
-    _remove_logs("test_time_series")
-
 
 def test_simulate_all_good_defs():
     """Iterate over all good .def files from the simulator test data directory."""
@@ -105,6 +96,3 @@ def test_simulate_all_good_defs():
         assert (
             len(result) == 0
         ), f"Expected simulation of {path} to return without errors, but found:\n{result}"
-
-    for path in pathlib.Path(".").glob("*.log"):
-        path.unlink()

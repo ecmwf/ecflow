@@ -232,6 +232,10 @@ include(CompilerOptions)
 include(Dependencies)
 include(BuildUtilities)
 
+if( HAVE_TESTS )
+  configure_file(cmake/CTestPortLocks.cmake CTestPortLocks.cmake COPYONLY)
+  set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES "${CMAKE_CURRENT_BINARY_DIR}/CTestPortLocks.cmake")
+endif()
 
 # =========================================================================================
 # Project source code subdirectories

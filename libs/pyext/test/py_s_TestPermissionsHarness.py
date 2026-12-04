@@ -5,6 +5,7 @@
 # of Permissions attributes.
 
 import os
+import signal
 import socket
 
 import pytest
@@ -14,6 +15,15 @@ import ecflow_test_util as Test
 
 admin = ("admin", "admin-secret")
 alice = ("alice", "alice-secret")
+
+
+def owns_port_lock(port):
+    """Return whether this test process still owns the reservation."""
+    try:
+        with open(Test.EcfPortLock()._lock_file(port)) as lock:
+            return f"pid: {os.getpid()}" in lock.read().splitlines()
+    except FileNotFoundError:
+        return False
 
 
 def test_permissions_harness_identities():
@@ -41,9 +51,8 @@ def test_permissions_harness_identities():
         with open(os.path.join(server.home(), "server.log")) as log:
             assert "  Users = 2" in log.read()
 
-        port = server.the_port
         assert server.stop()
-        assert Test.EcfPortLock.is_port_free(port)
+        assert not owns_port_lock(server.the_port)
 
 
 def test_permissions_harness_restores_environment(monkeypatch):
@@ -66,20 +75,22 @@ def test_permissions_harness_start_failure_cleans_up(monkeypatch):
     harness = Test.PermissionsServer(admin, permissions="not a list")
     with pytest.raises(RuntimeError):
         harness.__enter__()
-    assert Test.EcfPortLock.is_port_free(harness.the_port)
-    assert not os.path.exists(Test.EcfPortLock()._lock_file(harness.the_port))
+    assert not owns_port_lock(harness.the_port)
     assert os.environ["ECF_PORT"] == "1234"
     assert os.environ.get("ECF_CUSTOM_PASSWD") == original_passwords
 
 
 def test_permissions_harness_kills_when_termination_is_refused():
-    """A server refusing to terminate is killed, and its port released"""
+    """A server refusing to terminate is killed, and its reservation released"""
     with Test.PermissionsServer(admin) as server:
         port = server.the_port
+        process = server._process
+        assert owns_port_lock(port)
         # Termination is requested as a user the server does not know
         server.administrator = ("mallory", "mallory-secret")
-    assert Test.EcfPortLock.is_port_free(port)
-    assert not os.path.exists(Test.EcfPortLock()._lock_file(port))
+    assert process.returncode == -signal.SIGKILL
+    # Another test may already have reserved this port.
+    assert not owns_port_lock(port)
 
 
 def test_permissions_harness_ownership_mismatch_spares_foreign_server():
