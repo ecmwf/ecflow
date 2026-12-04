@@ -3,10 +3,17 @@
 
 #pragma once
 
+#include <array>
+#include <map>
+
 #include "ecflow/node/Node.hpp"
 
 class EcfFile;
 class SubGenVariables;
+
+namespace ecf {
+class System;
+}
 
 class Submittable : public Node {
 protected:
@@ -18,6 +25,7 @@ protected:
           paswd_(rhs.paswd_),
           rid_(rhs.rid_),
           abr_(rhs.abr_),
+          command_failures_(rhs.command_failures_),
           tryNo_(rhs.tryNo_),
           state_change_no_(0) {}
 
@@ -117,6 +125,22 @@ public:
     void aborted(const std::string& reason);
     const std::string& abortedReason() const override { return abr_; }
 
+    ///
+    /// @brief Records a failed command without changing the task state.
+    ///
+    /// @param[in] flag The failure flag of the job, kill or status command.
+    /// @param[in] reason A summary of the failure, or empty when no additional detail is available.
+    ///
+    void set_command_failure(ecf::Flag::Type flag, const std::string& reason);
+
+    ///
+    /// @brief Returns the detail associated with a command failure flag, or empty if there is none.
+    ///
+    /// @param[in] flag The command failure flag.
+    /// @return The failure detail while the flag is set, or an empty string.
+    ///
+    const std::string& command_failure(ecf::Flag::Type flag) const;
+
     // Memento functions:
     void incremental_changes(DefsDelta&, compound_memento_ptr& comp) const;
     void set_memento(const SubmittableMemento*, std::vector<ecf::Aspect::Type>& aspects, bool f);
@@ -139,12 +163,25 @@ protected:
 private:
     friend class ZombieCtrl;
     friend class AlterCmd;
+    friend class ecf::System;
 
     void set_jobs_password(const std::string& p);
     void set_process_or_remote_id(const std::string&);
 
     // Use when we _only_ want to set the state,
     void set_aborted_only(const std::string& reason);
+
+    ///
+    /// @brief Clears the flag and detail of a command failure before another attempt.
+    ///
+    /// @param[in] flag The command failure flag.
+    ///
+    void clear_command_failure(ecf::Flag::Type flag);
+
+    ///
+    /// @brief Starts a new task run, invalidating outstanding commands from the previous run.
+    ///
+    void reset_command_failures();
     ///
     /// @brief Spawns the job command of the task.
     ///
@@ -169,6 +206,8 @@ private:
     std::string paswd_;
     std::string rid_;
     std::string abr_;
+    std::map<ecf::Flag::Type, std::string> command_failures_;
+    std::array<unsigned int, 3> command_attempts_{}; ///< Per-kind generations, indexed by System::CmdType; not saved.
     int tryNo_{0};
     unsigned int state_change_no_{0};                     // *not* persisted, only used on server side
     mutable SubGenVariables* sub_gen_variables_{nullptr}; // *not* persisted since they can be generated

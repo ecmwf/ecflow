@@ -29,6 +29,8 @@
 /// Hence, we need to ensure we use the minimum number of serializable types.
 ///
 
+#include <map>
+
 #include "ecflow/attribute/GenericAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
@@ -990,18 +992,20 @@ private:
 /**
  * Represents an update to a submittable node (i.e. Task or Alias).
  *
- * The memento captures the job password, rid, try no, and reason for early termination to update the recipient node.
+ * The memento captures the job password, rid, try no, abort reason and command failures to update the recipient node.
  */
 class SubmittableMemento : public Memento {
 public:
     SubmittableMemento(const std::string& jobsPassword,
                        const std::string& process_or_remote_id,
                        const std::string& abortedReason,
-                       int tryNo)
+                       int tryNo,
+                       const std::map<ecf::Flag::Type, std::string>& command_failures)
         : paswd_(jobsPassword),
           rid_(process_or_remote_id),
           abr_(abortedReason),
-          tryNo_(tryNo) {}
+          tryNo_(tryNo),
+          command_failures_(command_failures) {}
     SubmittableMemento() = default;
 
 private:
@@ -1016,6 +1020,7 @@ private:
     std::string rid_;
     std::string abr_;
     int tryNo_{0};
+    std::map<ecf::Flag::Type, std::string> command_failures_;
     friend class Submittable;
 
     friend class cereal::access;

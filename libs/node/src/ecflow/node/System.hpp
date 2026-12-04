@@ -38,6 +38,7 @@
 namespace ecf {
 
 class PersonaAttr;
+struct Process;
 
 ///
 /// @brief Identifies how close_descriptors_from() closed the descriptors.
@@ -207,6 +208,8 @@ public:
     /// @param[out] errorMsg Receives the reason of a failure to fork, or, with Personas enabled, the reason the command
     /// could not be run as its Persona, also logged as an error
     /// @param[in] persona The effective Persona of the node of the command, or nullptr when it has none
+    /// @param[out] refusal Receives the reason for a Persona-enabled launch refusal without the rendered command,
+    ///                     when provided; empty otherwise.
     /// @return True when the command was spawned.
     ///
     /// With Personas enabled (Configuration::personas_enabled), the account of the Persona is looked up and checked
@@ -221,7 +224,8 @@ public:
                const Context& context,
                const std::string& absPath,
                std::string& errorMsg,
-               const PersonaAttr* persona = nullptr);
+               const PersonaAttr* persona = nullptr,
+               std::string* refusal       = nullptr);
 
     ///
     /// @brief Runs a command of a node, reads its standard output, and waits for it; for ECF_FETCH and ECF_SCRIPT_CMD.
@@ -274,10 +278,13 @@ private:
     /// Install signals that can catch signal from child process termination
     static void catchChildProcessTermination();
 
-    // When a process terminates abnormally. This function is used to find the
-    // associated task, and set it to the abort state.
-    // Relies on the stored Defs ptr. which was set in the server
-    void died(const std::string& absNodePath, CmdType, const std::string& reason);
+    ///
+    /// @brief Reports an unsuccessful command and updates its task or alias, when present.
+    ///
+    /// @param[in] process The command, including the Persona selected when it was spawned.
+    /// @param[in] outcome The nonzero exit status or terminating signal as text.
+    ///
+    void died(const Process& process, const std::string& outcome);
 
     /// Does the real work of spawning children; returns 0 and the pid of the child on success
     int sys(CmdType,
@@ -312,7 +319,7 @@ private:
     /// @param[in] absPath The path of the node of the command.
     /// @param[in] persona The effective Persona, or nullptr.
     /// @param[out] child_pid Receives the process id of the command, when it runs.
-    /// @param[out] errorMsg Receives the reason the command does not run.
+    /// @param[out] errorMsg Receives the reason the command does not run, without the rendered command.
     /// @return True when the command runs, or its outcome is unknown and follows from its wait status.
     ///
     bool spawn_with_personas(CmdType cmd_type,

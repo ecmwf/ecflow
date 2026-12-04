@@ -374,6 +374,26 @@ private Q_SLOTS:
         QVERIFY(text(node.get()).contains("persona : <n/a>\n"));
     }
 
+    /// @brief Shows a failed command and its Persona even when the task is still active.
+    void the_panel_shows_command_failures_without_an_abort() {
+        auto defs  = Defs::create();
+        auto suite = defs->add_suite("running");
+        auto task  = suite->add_task("job");
+        task->set_state(NState::ACTIVE);
+        task->set_command_failure(ecf::Flag::KILLCMD_FAILED, "ECF_KILL_CMD as Persona alice exited with status 3");
+        task->set_command_failure(ecf::Flag::STATUSCMD_FAILED,
+                                  "ECF_STATUS_CMD as the default Persona bob\r\nexited\nwith status 4");
+        VServer server(nullptr);
+        VSuiteNode suiteView(&server, suite);
+        VTaskNode taskView(&suiteView, task);
+        std::stringstream text;
+        OverviewProvider::nodeText(&taskView, std::nullopt, text);
+        const auto overview = QString::fromStdString(text.str());
+        QVERIFY(overview.contains("command failed : ECF_KILL_CMD as Persona alice exited with status 3\n"));
+        QVERIFY(overview.contains("command failed : ECF_STATUS_CMD as the default Persona bob exited with status 4\n"));
+        QVERIFY(!overview.contains("aborted reason :"));
+    }
+
     /// @brief Provides both layouts of the Info panel header.
     void the_persona_header_aligns_and_highlights_like_the_other_headers_data() {
         QTest::addColumn<bool>("withPermissions");

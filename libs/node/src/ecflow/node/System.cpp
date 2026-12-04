@@ -80,16 +80,20 @@ public:
         discarded_ = discarded;
     }
 
-    std::string absNodePath_;     // Path of the node of the command
-    std::string cmd_;             // the command that was spawned
-    std::string logged_cmd_;      // the command as rendered for the log, with its credentials masked
-    System::CmdType cmd_type_;    // Type of command
-    sig_atomic_t have_status_{0}; // Nonzero if this process has stopped or terminated.  */
-    pid_t pid_;                   // The process ID of this child.
-    int status_{0};               // The status of this child; 0 if running,
-                                  // otherwise a status value from waitpid
-    bool discarded_{false};       ///< Whether the set-up of the child failed: its termination is collected, never
-                                  ///< reported, on any task (D26)
+    std::string absNodePath_;       // Path of the node of the command
+    std::string cmd_;               // the command that was spawned
+    std::string logged_cmd_;        // the command as rendered for the log, with its credentials masked
+    System::CmdType cmd_type_;      // Type of command
+    sig_atomic_t have_status_{0};   // Nonzero if this process has stopped or terminated.  */
+    pid_t pid_;                     // The process ID of this child.
+    int status_{0};                 // The status of this child; 0 if running,
+                                    // otherwise a status value from waitpid
+    bool discarded_{false};         ///< Whether the set-up of the child failed: its termination is collected, never
+                                    ///< reported, on any task (D26)
+    std::string persona_;           ///< Diagnostic wording for the Persona selected before spawning, if any.
+    bool setup_unconfirmed_{false}; ///< Whether reading the result of the child set-up failed.
+    weak_node_ptr target_;          ///< The node instance of a Persona-enabled command at launch.
+    std::optional<unsigned int> attempt_; ///< Its generation at launch, when it had a task or alias.
 };
 std::vector<Process> processVec_;
 
@@ -172,7 +176,8 @@ bool System::spawn(System::CmdType cmd_type,
                    const Context& context,
                    const std::string& absPath,
                    std::string& errorMsg,
-                   const PersonaAttr* persona) {
+                   const PersonaAttr* persona,
+                   std::string* refusal) {
 #ifdef DEBUG_FORK
     LogToCout logToCoutAsWell;
     LOG(Log::DBG, "  System::spawn path(" << absPath << ") cmd(" << cmdToSpawn << ") cmd_type(" << cmd_type << ")\n");
@@ -180,9 +185,16 @@ bool System::spawn(System::CmdType cmd_type,
 
     std::string msg;
     pid_t child_pid = 0;
+    if (refusal) {
+        refusal->clear();
+    }
     if (configuration_.personas_enabled) {
         // Never falls back to the spawn below: a command that cannot be run as configured is not run (R-EXE-0680)
         if (!spawn_with_personas(cmd_type, cmdToSpawn, cmdToLog, absPath, persona, child_pid, errorMsg)) {
+            if (refusal) {
+                *refusal = errorMsg;
+            }
+            errorMsg += " [ " + mask_credentials(cmdToLog) + " ]";
             ecf::log(Log::ERR, errorMsg);
             return false;
         }
@@ -305,15 +317,22 @@ bool System::spawn_with_personas(CmdType cmd_type,
                                  const PersonaAttr* persona,
                                  pid_t& child_pid,
                                  std::string& errorMsg) {
-    // Every failure names the command, the node and the Persona; the command only as rendered for the log
-    const std::string command = " [ " + mask_credentials(cmdToLog) + " ]";
+    static_assert(ECF_JOB_CMD == 0 && ECF_KILL_CMD == 1 && ECF_STATUS_CMD == 2);
+    node_ptr target;
+    std::optional<unsigned int> attempt;
+    if (const auto defs = defs_.lock(); defs && !absPath.empty()) {
+        target = defs->findAbsNode(absPath);
+        if (auto* task = target ? target->isSubmittable() : nullptr) {
+            attempt = ++task->command_attempts_[cmd_type];
+        }
+    }
 
     ecf::os::ChildPlan plan;
     plan.command = cmdToSpawn;
     std::string as;
     std::string reason;
     if (!plan_identity(persona, plan, as, reason)) {
-        errorMsg = "Could not run " + System::cmd_type(cmd_type) + " of " + absPath + as + ": " + reason + command;
+        errorMsg = "Could not run " + System::cmd_type(cmd_type) + " of " + absPath + as + ": " + reason;
         return false;
     }
     const std::string what = System::cmd_type(cmd_type) + " of " + absPath + as;
@@ -324,25 +343,29 @@ bool System::spawn_with_personas(CmdType cmd_type,
         processVec_.reserve(std::max<std::size_t>(16, 2 * processVec_.capacity())); // geometrically, as push_back does
     }
     Process entry(absPath, cmdToSpawn, cmdToLog, cmd_type, -1, false);
+    entry.persona_ = as;
+    entry.target_  = target;
+    entry.attempt_ = attempt;
 
     ecf::os::Spawned spawned;
     try {
         spawned = seams_.spawner ? seams_.spawner(plan) : ecf::os::spawn(plan);
     }
     catch (const std::exception& e) {
-        errorMsg = "Could not run " + what + ": " + e.what() + command; // nothing was created
+        errorMsg = "Could not run " + what + ": " + e.what(); // nothing was created
         return false;
     }
 
     // Every child is registered, so that it is collected; one whose set-up failed is discarded on collection (D26)
-    entry.pid_       = spawned.pid;
-    entry.discarded_ = spawned.error.has_value();
+    entry.pid_               = spawned.pid;
+    entry.discarded_         = spawned.error.has_value();
+    entry.setup_unconfirmed_ = spawned.unreadable != 0;
     if (seams_.before_registration) {
         seams_.before_registration(spawned.pid);
     }
     processVec_.push_back(std::move(entry)); // within the capacity reserved: no allocation
     if (spawned.error) {
-        errorMsg = "Could not run " + what + ": " + spawned.error->message() + command;
+        errorMsg = "Could not run " + what + ": " + spawned.error->message();
         return false;
     }
     if (spawned.unreadable != 0) {
@@ -579,11 +602,7 @@ void System::processTerminatedChildren() {
                 // holds the command as rendered for the log, so that no credential is written
                 if (WEXITSTATUS((*i).status_)) {
                     // exit is non zero.
-                    died((*i).absNodePath_,
-                         (*i).cmd_type_,
-                         MESSAGE(System::cmd_type((*i).cmd_type_)
-                                 << " PID(" << (*i).pid_ << ") path(" << (*i).absNodePath_ << ") exited with status "
-                                 << WEXITSTATUS((*i).status_) << " [ " << mask_credentials((*i).logged_cmd_) << " ]"));
+                    died(*i, "exited with status " + std::to_string(WEXITSTATUS((*i).status_)));
                 }
                 else {
                     // exit(0) child terminated normally
@@ -608,11 +627,7 @@ void System::processTerminatedChildren() {
                 }
 
                 // *abnormal* child process terminated by a signal
-                died((*i).absNodePath_,
-                     (*i).cmd_type_,
-                     MESSAGE(System::cmd_type((*i).cmd_type_)
-                             << " PID(" << (*i).pid_ << ") path(" << (*i).absNodePath_ << ") died of signal "
-                             << WTERMSIG((*i).status_) << " [ " << mask_credentials((*i).logged_cmd_) << " ]"));
+                died(*i, "died of signal " + std::to_string(WTERMSIG((*i).status_)));
 
                 // remove the process since it has terminated
                 i = processVec_.erase(i);
@@ -691,12 +706,18 @@ void System::catchChildProcessTermination() {
     signal_(SIGCHLD, catch_child);
 }
 
-void System::died(const std::string& absNodePath, CmdType cmd_type, const std::string& reason)
-/**************************************************************************
- ?  Process the death of the process. This is most unwanted and implies
- |  that the shell died abnormally.
- ************************************o*************************************/
-{
+void System::died(const Process& process, const std::string& outcome) {
+    const auto& absNodePath = process.absNodePath_;
+    const auto command      = cmd_type(process.cmd_type_);
+    std::string subject     = command + process.persona_;
+    // A signal or the launcher's exit code can arrive before the child switches to its selected identity.
+    const bool may_not_have_run =
+        process.setup_unconfirmed_ || WIFSIGNALED(process.status_) || WEXITSTATUS(process.status_) == 127;
+    if (may_not_have_run && !process.persona_.empty()) {
+        subject = command + " (intended to run" + process.persona_ + ")";
+    }
+    const std::string reason = MESSAGE(subject << " PID(" << process.pid_ << ") path(" << absNodePath << ") " << outcome
+                                               << " [ " << mask_credentials(process.logged_cmd_) << " ]");
 #ifdef DEBUG_CHILD_ABORT
     std::cout << "System::died path = '" << absNodePath << "'" << endl;
 #endif
@@ -732,6 +753,12 @@ void System::died(const std::string& absNodePath, CmdType cmd_type, const std::s
         return;
     }
 
+    // Keep historical exits in the log without attaching them to a replacement node, a new run or a later command.
+    if (!process.persona_.empty() &&
+        (process.target_.lock() != node || process.attempt_ != submittable->command_attempts_[process.cmd_type_])) {
+        return;
+    }
+
     // This function can get called at any time.
     // AND out of context of any command, hence we must handle case where Suite handles are used.
     // Otherwise the view will not know about aborted states.
@@ -740,11 +767,11 @@ void System::died(const std::string& absNodePath, CmdType cmd_type, const std::s
 
     // Only failure of the JOB command should cause SUBMITTABLE to abort.
     // i.e Badly formed status and kill commands should not abort a running job
-    switch (cmd_type) {
+    const std::string detail = process.persona_.empty() ? std::string{} : subject + " " + outcome;
+    switch (process.cmd_type_) {
         case System::ECF_JOB_CMD: {
-            submittable->get_flag().set(ecf::Flag::JOBCMD_FAILED);
-
             if (submittable->state() == NState::COMPLETE || submittable->state() == NState::ACTIVE) {
+                submittable->set_command_failure(ecf::Flag::JOBCMD_FAILED, detail);
                 // ABNORMAL flow
                 // Occasionally TRIMURTI can time out and fail, even when the job is active or complete.(i.e for super
                 // fast jobs) queued->submitted->active->complete  See: ECFLOW-1589 In this case we should *AVOID*
@@ -768,14 +795,15 @@ void System::died(const std::string& absNodePath, CmdType cmd_type, const std::s
             // NORMAL flow   :  queued->submitted->abort  : for failing ECF_JOB_CMD
             //
             // Set state aborted since the job terminated abnormally, and provide a reason
+            submittable->set_command_failure(ecf::Flag::JOBCMD_FAILED, {});
             submittable->aborted(reason);
             break;
         }
         case System::ECF_KILL_CMD:
-            submittable->get_flag().set(ecf::Flag::KILLCMD_FAILED);
+            submittable->set_command_failure(ecf::Flag::KILLCMD_FAILED, detail);
             break;
         case System::ECF_STATUS_CMD:
-            submittable->get_flag().set(ecf::Flag::STATUSCMD_FAILED);
+            submittable->set_command_failure(ecf::Flag::STATUSCMD_FAILED, detail);
             break;
     };
 }

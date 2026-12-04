@@ -21,13 +21,16 @@
 #include <sys/wait.h>
 
 #include "ecflow/attribute/PersonaAttr.hpp"
+#include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Log.hpp"
+#include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
 #include "ecflow/core/os/Spawn.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
+#include "ecflow/node/DefsDelta.hpp"
 #include "ecflow/node/EcfFile.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Flag.hpp"
@@ -35,6 +38,7 @@
 #include "ecflow/node/Signal.hpp"
 #include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
+#include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/test/scaffold/FakeAccountDatabase.hpp"
@@ -533,11 +537,14 @@ BOOST_AUTO_TEST_CASE(test_silent_death_reported_from_the_wait_status) {
     };
     System::instance()->set_test_seams(seams);
 
+    const auto task        = personas.add_task("t");
     const auto [ok, error] = spawn_at("/s/t", "true", "alice");
     BOOST_REQUIRE_MESSAGE(ok, error);
     wait_for_children();
     BOOST_CHECK_EQUAL(personas.count("EXT", "path(/s/t) status(127)"), 1U);
     BOOST_CHECK_EQUAL(personas.count("ERR", "path(/s/t) exited with status 127"), 1U);
+    BOOST_CHECK_MESSAGE(task->abortedReason().find("intended to run as Persona alice") != std::string::npos,
+                        task->abortedReason());
 }
 
 ///
@@ -687,6 +694,8 @@ BOOST_AUTO_TEST_CASE(test_unreadable_error_pipe_is_left_to_the_wait_status) {
     BOOST_CHECK(runs->state() != NState::ABORTED);
     BOOST_CHECK(fails->state() == NState::ABORTED);
     BOOST_CHECK(fails->get_flag().is_set(Flag::JOBCMD_FAILED));
+    BOOST_CHECK_MESSAGE(fails->abortedReason().find("intended to run as Persona alice") != std::string::npos,
+                        fails->abortedReason());
     BOOST_CHECK_EQUAL(personas.existing_spawns(), 0);
 }
 
@@ -1102,6 +1111,12 @@ BOOST_AUTO_TEST_CASE(test_refused_kill_and_status_keep_the_task) {
             wait_for_children(); // a failed child, collected
             BOOST_CHECK(task->get_flag().is_set(Flag::KILLCMD_FAILED));
             BOOST_CHECK(task->get_flag().is_set(Flag::STATUSCMD_FAILED));
+            const auto& kill_failure   = task->command_failure(Flag::KILLCMD_FAILED);
+            const auto& status_failure = task->command_failure(Flag::STATUSCMD_FAILED);
+            BOOST_CHECK_MESSAGE(kill_failure.find("Could not run ECF_KILL_CMD " + what) == 0, kill_failure);
+            BOOST_CHECK_MESSAGE(status_failure.find("Could not run ECF_STATUS_CMD " + what) == 0, status_failure);
+            BOOST_CHECK(kill_failure.find(" [ ") == std::string::npos);
+            BOOST_CHECK(status_failure.find(" [ ") == std::string::npos);
             BOOST_CHECK(!task->get_flag().is_set(Flag::KILLED));
             BOOST_CHECK(!task->get_flag().is_set(Flag::STATUS));
             BOOST_CHECK(task->state() == NState::ACTIVE);
@@ -1190,6 +1205,179 @@ BOOST_AUTO_TEST_CASE(test_commands_resolve_the_effective_persona) {
         BOOST_CHECK_EQUAL_COLLECTIONS(users->begin(), users->end(), expected.begin(), expected.end());
     }
     wait_for_children();
+}
+
+///
+/// @brief Reports the Persona selected at spawn time and synchronises failure details without aborting an active task.
+///
+BOOST_AUTO_TEST_CASE(test_failed_commands_report_the_persona_that_ran_them) {
+    ECF_NAME_THIS_TEST();
+
+    struct ServerScope
+    {
+        const bool previous = Ecf::server();
+        ServerScope() { Ecf::set_server(true); }
+        ~ServerScope() { Ecf::set_server(previous); }
+    } server;
+    WithPersonas personas(true, false);
+    personas.set_default("bob");
+    const auto task = personas.add_task("running");
+    task->addVariable(Variable::new_variable("ECF_KILL_CMD", "exit 3"));
+    task->addVariable(Variable::new_variable("ECF_STATUS_CMD", "exit 4"));
+    task->init("4242");
+    const auto job = personas.add_task("submission");
+    job->set_state(NState::SUBMITTED);
+    const auto client_before_failures = Defs::create();
+    std::string full;
+    personas.defs()->write_to_string(full, PrintStyle::NET);
+    client_before_failures->restore_from_string(full);
+    const auto before_failures = Ecf::state_change_no();
+
+    auto pid = fake_pid;
+    System::instance()->set_test_seams(personas.seams_with([&](const ecf::os::ChildPlan&) {
+        ecf::os::Spawned result;
+        result.pid = pid--;
+        return result;
+    }));
+
+    task->kill(); // the default Persona, bob
+    task->addPersona(PersonaAttr::create("alice"));
+    task->status(); // the task Persona, alice
+    const auto [spawned, error] = spawn_at("/s/submission", "exit 5", "alice");
+    BOOST_REQUIRE_MESSAGE(spawned, error);
+
+    task->changePersona(PersonaAttr::create("bob"));
+    personas.set_default("alice");
+    System::deliver_termination(fake_pid, exited_with(3));
+    System::deliver_termination(fake_pid - 1, SIGTERM);
+    System::deliver_termination(fake_pid - 2, exited_with(5));
+    System::instance()->processTerminatedChildren();
+
+    const std::string kill_failure = "ECF_KILL_CMD as the default Persona bob exited with status 3";
+    const std::string status_failure =
+        "ECF_STATUS_CMD (intended to run as Persona alice) died of signal " + std::to_string(SIGTERM);
+    BOOST_CHECK(task->state() == NState::ACTIVE);
+    BOOST_CHECK(task->abortedReason().empty());
+    BOOST_CHECK_EQUAL(task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
+    BOOST_CHECK_EQUAL(task->command_failure(Flag::STATUSCMD_FAILED), status_failure);
+    BOOST_CHECK(job->state() == NState::ABORTED);
+    BOOST_CHECK_MESSAGE(job->abortedReason().find("ECF_JOB_CMD as Persona alice ") != std::string::npos,
+                        job->abortedReason());
+    BOOST_CHECK_MESSAGE(job->abortedReason().find("exited with status 5") != std::string::npos, job->abortedReason());
+
+    const auto client_after_failures = Defs::create();
+    personas.defs()->write_to_string(full, PrintStyle::NET);
+    client_after_failures->restore_from_string(full);
+    const auto full_node = client_after_failures->findAbsNode("/s/running");
+    BOOST_REQUIRE(full_node);
+    const auto* full_task = full_node->isSubmittable();
+    BOOST_REQUIRE(full_task);
+    BOOST_CHECK_EQUAL(full_task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
+    BOOST_CHECK_EQUAL(full_task->command_failure(Flag::STATUSCMD_FAILED), status_failure);
+
+    auto sync = [&](unsigned int since) {
+        DefsDelta changes(since);
+        personas.defs()->collateChanges(0, changes);
+        std::string archived;
+        ecf::save_as_string(archived, changes);
+        DefsDelta received(0);
+        ecf::restore_from_string(archived, received);
+        std::vector<std::string> changed;
+        BOOST_REQUIRE(received.incremental_sync(client_before_failures, changed, 0));
+    };
+    sync(before_failures);
+    const auto synced_node = client_before_failures->findAbsNode("/s/running");
+    BOOST_REQUIRE(synced_node);
+    const auto* synced_task = synced_node->isSubmittable();
+    BOOST_REQUIRE(synced_task);
+    BOOST_CHECK_EQUAL(synced_task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
+    BOOST_CHECK_EQUAL(synced_task->command_failure(Flag::STATUSCMD_FAILED), status_failure);
+
+    const auto before_retry = Ecf::state_change_no();
+    {
+        SuiteChangedPtr changed(task.get());
+        task->status();
+    }
+    System::deliver_termination(fake_pid - 3, exited_with(0));
+    System::instance()->processTerminatedChildren();
+    sync(before_retry);
+    BOOST_CHECK_EQUAL(synced_task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
+    BOOST_CHECK(synced_task->command_failure(Flag::STATUSCMD_FAILED).empty());
+
+    const auto before_complete = Ecf::state_change_no();
+    {
+        SuiteChangedPtr changed(task.get());
+        task->complete();
+    }
+    sync(before_complete);
+    BOOST_CHECK(synced_task->state() == NState::COMPLETE);
+    BOOST_CHECK_EQUAL(synced_task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
+}
+
+///
+/// @brief Keeps superseded exits in the log without marking the newer command or task run as failed.
+///
+BOOST_AUTO_TEST_CASE(test_late_persona_command_exits_do_not_label_a_newer_attempt) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(true, false);
+    const auto task = personas.add_task("running");
+    task->addVariable(Variable::new_variable("ECF_STATUS_CMD", "true"));
+    task->addPersona(PersonaAttr::create("alice"));
+    task->init("4242");
+
+    auto pid = fake_pid;
+    System::instance()->set_test_seams(personas.seams_with([&](const ecf::os::ChildPlan&) {
+        ecf::os::Spawned result;
+        result.pid = pid--;
+        return result;
+    }));
+
+    task->status();
+    task->changePersona(PersonaAttr::create("bob"));
+    task->status();
+    System::deliver_termination(fake_pid - 1, exited_with(0));
+    System::instance()->processTerminatedChildren();
+    System::deliver_termination(fake_pid, exited_with(3));
+    System::instance()->processTerminatedChildren();
+    BOOST_CHECK(!task->get_flag().is_set(Flag::STATUSCMD_FAILED));
+    BOOST_CHECK(task->command_failure(Flag::STATUSCMD_FAILED).empty());
+    BOOST_CHECK_EQUAL(personas.count("ERR", "ECF_STATUS_CMD as Persona alice"), 1U);
+
+    task->status();
+    Node::Requeue_args args;
+    task->requeue(args);
+    task->init("4243");
+    System::deliver_termination(fake_pid - 2, exited_with(3));
+    System::instance()->processTerminatedChildren();
+    BOOST_CHECK(!task->get_flag().is_set(Flag::STATUSCMD_FAILED));
+    BOOST_CHECK(task->command_failure(Flag::STATUSCMD_FAILED).empty());
+    BOOST_CHECK_EQUAL(personas.count("ERR", "ECF_STATUS_CMD as Persona bob"), 1U);
+    BOOST_CHECK(task->state() == NState::ACTIVE);
+
+    task->deletePersona();
+    task->status();
+    System::deliver_termination(fake_pid - 3, exited_with(6));
+    System::instance()->processTerminatedChildren();
+    BOOST_CHECK_EQUAL(task->command_failure(Flag::STATUSCMD_FAILED),
+                      "ECF_STATUS_CMD without a Persona exited with status 6");
+
+    task->addPersona(PersonaAttr::create("alice"));
+    task->status();
+    task->changeVariable("ECF_STATUS_CMD", "");
+    BOOST_CHECK_THROW(task->status(), std::runtime_error);
+    System::deliver_termination(fake_pid - 4, exited_with(3));
+    System::instance()->processTerminatedChildren();
+    BOOST_CHECK(task->get_flag().is_set(Flag::STATUSCMD_FAILED));
+    BOOST_CHECK(task->command_failure(Flag::STATUSCMD_FAILED).empty());
+    BOOST_CHECK_EQUAL(personas.count("ERR", "ECF_STATUS_CMD as Persona alice"), 2U);
+
+    const auto [spawned, error] = spawn_at("/s/running", "exit 7", "alice");
+    BOOST_REQUIRE_MESSAGE(spawned, error);
+    System::deliver_termination(fake_pid - 5, exited_with(7));
+    System::instance()->processTerminatedChildren();
+    BOOST_CHECK(task->state() == NState::ACTIVE);
+    BOOST_CHECK_EQUAL(task->command_failure(Flag::JOBCMD_FAILED), "ECF_JOB_CMD as Persona alice exited with status 7");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

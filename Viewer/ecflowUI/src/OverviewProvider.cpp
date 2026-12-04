@@ -18,6 +18,7 @@
 #include "ecflow/base/ServerProtocol.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/EffectivePermissions.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 
@@ -319,12 +320,22 @@ void OverviewProvider::nodeText(VNode* node, const std::optional<std::string>& p
 
     f << "----------\n";
 
-    if (node->isAborted()) {
-        const std::string& abTxt = node->abortedReason();
-        if (!abTxt.empty()) {
-            f << "aborted reason : " + abTxt + "\n";
-            f << "----------\n";
+    bool withDiagnostics = false;
+    if (node->isAborted() && !node->abortedReason().empty()) {
+        f << "aborted reason : " << node->abortedReason() << "\n";
+        withDiagnostics = true;
+    }
+    if (const auto* task = nn->isSubmittable()) {
+        for (auto flag : {ecf::Flag::JOBCMD_FAILED, ecf::Flag::KILLCMD_FAILED, ecf::Flag::STATUSCMD_FAILED}) {
+            const auto& reason = task->command_failure(flag);
+            if (!reason.empty()) {
+                f << "command failed : " << reason << "\n";
+                withDiagnostics = true;
+            }
         }
+    }
+    if (withDiagnostics) {
+        f << "----------\n";
     }
 
     // Start block: Type, name

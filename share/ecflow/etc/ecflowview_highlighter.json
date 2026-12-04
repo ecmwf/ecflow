@@ -19,8 +19,8 @@
                     "bold"    : "true"
                 },
 
-                "aborted_reason" : {
-                    "pattern" : "aborted reason : ([^\n]*)",
+                "failure_reason" : {
+                    "pattern" : "(aborted reason|command failed) : ([^\n]*)",
                     "colour"  : "rgb(172,0,0)"
                 },
 

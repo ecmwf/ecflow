@@ -176,6 +176,8 @@ Notes:
   option.
 - The ``ERR`` line and the abort reason of the task hold the same masked command. They are written, and masked,
   also when the records are disabled.
+- When Personas are enabled, the ``ERR`` line and the abort reason also identify the selected Persona.
+  The format of the ``EXT`` records is unchanged.
 
 Command killed by a signal
 --------------------------

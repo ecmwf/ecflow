@@ -632,6 +632,9 @@ STC_Cmd_ptr AlterCmd::doHandleRequest(AbstractServer* as) const {
             if (flag_) {
                 node->get_flag().set(flag_type_);
             }
+            else if (auto* submittable = node->isSubmittable()) {
+                submittable->clear_command_failure(flag_type_);
+            }
             else {
                 node->get_flag().clear(flag_type_);
             }
