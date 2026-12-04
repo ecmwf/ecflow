@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -14,6 +15,10 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextLayout>
 #include <QtTest>
 
 #include "Highlighter.hpp"
@@ -88,7 +93,7 @@ public:
     void visitSelection(Selection* s) override {
         reply_->reset();
         std::stringstream ss;
-        nodeText(s->node(), ss);
+        nodeText(s->node(), std::nullopt, ss);
         reply_->text(ss.str());
         owner_->infoReady(reply_);
     }
@@ -341,23 +346,20 @@ private Q_SLOTS:
     }
 
     void the_panel_shows_the_effective_persona_and_its_origin() {
-        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*family_node_)),
-                 QString("persona : alice (from /s)\n"));
-        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*task_node_)),
-                 QString("persona : bob (from /s/f/t)\n"));
-        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*alias_node_)),
-                 QString("persona : bob (from /s/f/t)\n"));
+        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*family_node_)), QString("alice (from /s)"));
+        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*task_node_)), QString("bob (from /s/f/t)"));
+        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*alias_node_)), QString("bob (from /s/f/t)"));
 
         // Without any Persona on the path, none: the commands run as the server account
         auto other = Defs::create();
         auto lone  = other->add_suite("lone");
-        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*lone)), QString("persona : <n/a>\n"));
+        QCOMPARE(QString::fromStdString(VPersonaAttr::effective_persona(*lone)), QString("<n/a>"));
     }
 
     void the_panel_text_holds_the_effective_persona() {
         auto text = [](VNode* node) {
             std::stringstream f;
-            OverviewProvider::nodeText(node, f);
+            OverviewProvider::nodeText(node, std::nullopt, f);
             return QString::fromStdString(f.str());
         };
         QVERIFY(text(suite_.get()).contains("persona : alice (from /s)\n"));
@@ -370,6 +372,62 @@ private Q_SLOTS:
         VServer server(nullptr);
         auto node = std::make_unique<VSuiteNode>(&server, lone);
         QVERIFY(text(node.get()).contains("persona : <n/a>\n"));
+    }
+
+    /// @brief Provides both layouts of the Info panel header.
+    void the_persona_header_aligns_and_highlights_like_the_other_headers_data() {
+        QTest::addColumn<bool>("withPermissions");
+        QTest::newRow("without Permissions") << false;
+        QTest::newRow("with Permissions") << true;
+    }
+
+    /// @brief Checks the column and highlighting of the rendered Persona row and the styling of the attribute.
+    void the_persona_header_aligns_and_highlights_like_the_other_headers() {
+        QFETCH(bool, withPermissions);
+        std::optional<std::string> permissions;
+        if (withPermissions) {
+            permissions = "alice:r";
+        }
+        std::stringstream text;
+        OverviewProvider::nodeText(suite_.get(), permissions, text);
+
+        QTextDocument document;
+        Highlighter highlighter(&document, "info");
+        document.setPlainText(QString::fromStdString(text.str()));
+        highlighter.rehighlight();
+
+        const QTextBlock nameBlock    = document.firstBlock();
+        const QTextBlock personaBlock = document.find("persona ").block();
+        QVERIFY(personaBlock.isValid());
+        QCOMPARE(personaBlock.text().indexOf(':'), nameBlock.text().indexOf(':'));
+        if (withPermissions) {
+            const QTextBlock permissionsBlock = document.find("permissions ").block();
+            QVERIFY(permissionsBlock.isValid());
+            QCOMPARE(personaBlock.text().indexOf(':'), permissionsBlock.text().indexOf(':'));
+        }
+
+        auto formats = [](const QTextBlock& block) {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
+            return block.layout()->formats();
+#else
+            return block.layout()->additionalFormats();
+#endif
+        };
+        const QString attributePrefix   = "  persona ";
+        const QTextBlock attributeBlock = document.find(attributePrefix + "alice").block();
+        QVERIFY(attributeBlock.isValid());
+        const auto name      = formats(nameBlock);
+        const auto header    = formats(personaBlock);
+        const auto attribute = formats(attributeBlock);
+        QCOMPARE(name.size(), 1);
+        QCOMPARE(header.size(), 1);
+        QCOMPARE(header.front().start, name.front().start);
+        QCOMPARE(header.front().length, name.front().length);
+        QCOMPARE(header.front().format, name.front().format);
+        QCOMPARE(attribute.size(), 1);
+        QCOMPARE(attribute.front().start, 0);
+        QCOMPARE(attribute.front().length, attributePrefix.size());
+        QCOMPARE(attribute.front().format.foreground().color(), QColor(136, 0, 136));
     }
 
     void an_open_panel_reloads_on_the_changes_that_affect_it() {

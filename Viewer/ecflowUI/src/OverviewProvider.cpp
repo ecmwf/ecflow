@@ -280,14 +280,12 @@ void OverviewProvider::nodeInfo(VInfoNode* info, std::stringstream& f) {
     if (!server) {
         return;
     }
-    // if(!ServerDefsAccess(server).defs()) return;
-
     if (VNode* node = info->node(); node) {
-        nodeText(node, f);
+        nodeText(node, effectivePermissions(server, node->absNodePath()), f);
     }
 }
 
-void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
+void OverviewProvider::nodeText(VNode* node, const std::optional<std::string>& permissions, std::stringstream& f) {
     static const std::string inc = "  ";
 
     std::string typeName = node->nodeType();
@@ -297,9 +295,6 @@ void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
 
     node_ptr nn = node->node();
 
-    // The effective roles need the server holding the node; a node without one (e.g. in the tests) shows none
-    ServerHandler* server      = node->server();
-    const auto permissions     = server ? effectivePermissions(server, nn->absNodePath()) : std::nullopt;
     const bool withPermissions = permissions.has_value();
 
     // Header
@@ -320,7 +315,7 @@ void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
         f << headerKey("permissions", withPermissions) << *permissions << "\n";
     }
 
-    f << VPersonaAttr::effective_persona(*nn);
+    f << headerKey("persona", withPermissions) << VPersonaAttr::effective_persona(*nn) << "\n";
 
     f << "----------\n";
 

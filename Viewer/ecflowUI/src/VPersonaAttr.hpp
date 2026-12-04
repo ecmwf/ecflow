@@ -129,10 +129,10 @@ public:
     creation(const VNode* target, bool accepted, const QString& answer, std::string& error);
 
     ///
-    /// @brief Returns the line of the information panel giving the effective Persona of a node and its origin.
+    /// @brief Returns the value of the Persona row in the information panel.
     ///
     /// @param[in] node The node; for an alias, the Persona of its task applies.
-    /// @return "persona : <user> (from <path>)", or "persona : <n/a>" without a Persona on the path, and a newline.
+    /// @return "<user> (from <path>)", or "<n/a>" without a Persona on the path.
     ///
     static std::string effective_persona(const Node& node);
 
