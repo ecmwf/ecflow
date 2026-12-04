@@ -123,7 +123,7 @@ the Python module.
 .. _persona_downgrade:
 
 Downgrading a server that uses Personas
---------------------------------------
+---------------------------------------
 
 An older server can silently ignore Persona attributes in checkpoints and node archives. It does not use the
 effective or default Persona: it launches commands under the server account.
