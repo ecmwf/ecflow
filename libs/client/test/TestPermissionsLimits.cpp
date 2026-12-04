@@ -20,6 +20,7 @@
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -397,6 +398,41 @@ BOOST_AUTO_TEST_CASE(test_request_size_http_status) {
     BOOST_CHECK_MESSAGE(read.rfind("HTTP/1.1 200", 0) == 0, read);
 
     BOOST_CHECK_EQUAL(server->administrator()->pingServer(), 0);
+}
+
+/// @brief Verifies that undecodable TCP and HTTP requests are refused without logging their contents.
+BOOST_AUTO_TEST_CASE(test_undecodable_requests_are_not_logged) {
+    ECF_NAME_THIS_TEST();
+
+    const std::string marker = "test-only-archive-content";
+    const std::string body   = R"({"unexpected":")" + marker + R"("})";
+    const auto version       = ecf::Version::full();
+
+    for (bool http : {false, true}) {
+        BOOST_TEST_CONTEXT("HTTP: " << http) {
+            auto server = start(R"("request_size": 4096)", http);
+            std::string reply;
+            if (http) {
+                reply = send_raw(server->port(),
+                                 "POST /v1/ecflow HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"
+                                 "Content-Length: " +
+                                     std::to_string(body.size()) + "\r\n\r\n" + body);
+                BOOST_CHECK_EQUAL(reply.find("HTTP/1.1 400"), 0U);
+                BOOST_CHECK(reply.find("Server: " + version + "\r\n") != std::string::npos);
+            }
+            else {
+                reply = send_raw(server->port(), header(body.size()) + body);
+                BOOST_CHECK(reply.find("(" + version + ") replied with: ") != std::string::npos);
+            }
+            BOOST_CHECK(reply.find("Invalid argument") != std::string::npos);
+            BOOST_CHECK(reply.find(marker) == std::string::npos);
+            BOOST_CHECK_EQUAL(server->administrator()->pingServer(), 0);
+            BOOST_REQUIRE(server->stop());
+            BOOST_CHECK_EQUAL(log_count(*server, "Unable to decode data (" + std::to_string(body.size()) + " bytes)"),
+                              1U);
+            BOOST_CHECK_EQUAL(log_count(*server, marker), 0U);
+        }
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

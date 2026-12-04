@@ -31,11 +31,7 @@ void connection::log_error(const char* msg) {
     LOG(ecf::Log::ERR, msg << in_context);
 }
 
-void connection::log_archive_error(const char* msg, const std::exception& ae, const std::string& data) {
-    const char* in_context = ", in client";
-    if (Ecf::server()) {
-        in_context = ", in server";
-    }
-    ecf::LogToCout logToCout;
-    LOG(ecf::Log::ERR, msg << ae.what() << in_context << " data:\n" << data);
+void connection::log_decode_error(std::size_t size) {
+    const auto message = "Connection::handle_read_data: Unable to decode data (" + std::to_string(size) + " bytes)";
+    log_error(message.c_str());
 }
