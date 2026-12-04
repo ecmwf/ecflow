@@ -6,7 +6,10 @@
 #include <boost/test/unit_test.hpp>
 
 #include "MyDefsFixture.hpp"
+#include "ecflow/attribute/AutoArchiveAttr.hpp"
+#include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/core/Ecf.hpp"
+#include "ecflow/node/AutoRestoreAttr.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
 using namespace ecf;
@@ -22,6 +25,26 @@ BOOST_AUTO_TEST_CASE(test_copy_constructors) {
     DebugEquality debug_equality; // only as affect in DEBUG build
     Defs copy = Defs(theDefsFixture.defsfile_);
     BOOST_CHECK_MESSAGE(copy == theDefsFixture.defsfile_, "copy constructor failed");
+}
+
+BOOST_AUTO_TEST_CASE(test_node_equality_continues_after_equal_autorestore) {
+    ECF_NAME_THIS_TEST();
+
+    Task original("task");
+    original.add_autorestore(AutoRestoreAttr({"/suite/family"}));
+
+    Task with_autocancel(original);
+    Task with_autoarchive(original);
+    BOOST_CHECK(original == with_autocancel);
+    BOOST_CHECK(original == with_autoarchive);
+
+    with_autocancel.addAutoCancel(AutoCancelAttr(1));
+    BOOST_CHECK(!(original == with_autocancel));
+    BOOST_CHECK(!(with_autocancel == original));
+
+    with_autoarchive.add_autoarchive(AutoArchiveAttr(1));
+    BOOST_CHECK(!(original == with_autoarchive));
+    BOOST_CHECK(!(with_autoarchive == original));
 }
 
 BOOST_AUTO_TEST_CASE(test_default_constructors) {

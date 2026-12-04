@@ -2261,7 +2261,6 @@ bool Node::operator==(const Node& rhs) const {
         return false;
     }
 
-    // Compared before auto_restore_, whose equality ends the comparison
     if (static_cast<bool>(permissions_) != static_cast<bool>(rhs.permissions_) ||
         (permissions_ && !(*permissions_ == *rhs.permissions_))) {
 #ifdef DEBUG
@@ -2272,29 +2271,11 @@ bool Node::operator==(const Node& rhs) const {
         return false;
     }
 
-    if (auto_restore_ && rhs.auto_restore_) {
-        if (*auto_restore_ == *rhs.auto_restore_) {
-            return true;
-        }
+    if (static_cast<bool>(auto_restore_) != static_cast<bool>(rhs.auto_restore_) ||
+        (auto_restore_ && !(*auto_restore_ == *rhs.auto_restore_))) {
 #ifdef DEBUG
         if (Ecf::debug_equality()) {
-            std::cout << "Node::operator== auto_restore_ && rhs.auto_restore_   " << debugNodePath() << "\n";
-        }
-#endif
-        return false;
-    }
-    else if (!auto_restore_ && rhs.auto_restore_) {
-#ifdef DEBUG
-        if (Ecf::debug_equality()) {
-            std::cout << "Node::operator==  !auto_restore_ && rhs.auto_restore_ " << debugNodePath() << "\n";
-        }
-#endif
-        return false;
-    }
-    else if (auto_restore_ && !rhs.auto_restore_) {
-#ifdef DEBUG
-        if (Ecf::debug_equality()) {
-            std::cout << "Node::operator==  auto_restore_ && !rhs.auto_restore_  " << debugNodePath() << "\n";
+            std::cout << "Node::operator==  auto_restore_ differ " << debugNodePath() << "\n";
         }
 #endif
         return false;
