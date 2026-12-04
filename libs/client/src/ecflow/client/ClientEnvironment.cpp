@@ -3,11 +3,15 @@
 
 #include "ecflow/client/ClientEnvironment.hpp"
 
-#include <fstream>
+#include <cerrno>
+#include <cstdio>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <regex>
 #include <stdexcept>
+#include <streambuf>
+#include <system_error>
 
 #include <nlohmann/json.hpp>
 
@@ -366,22 +370,80 @@ const std::string& ClientEnvironment::get_password(const char* env, const std::s
     return ecf::string_constants::empty;
 }
 
+namespace {
+
+///
+/// @brief Supplies a token file to the JSON parser and retains the first read error at its source.
+///
+class TokenFileBuffer : public std::streambuf {
+public:
+    ///
+    /// @brief Reads from the supplied, open stream without taking ownership.
+    ///
+    /// @param[in] file The file to read.
+    ///
+    explicit TokenFileBuffer(std::FILE* file)
+        : file_(file) {}
+
+    ///
+    /// @brief Returns the saved file-read failure.
+    ///
+    /// @return The operating system error, or zero after a read without an error.
+    ///
+    int read_error() const { return read_error_; }
+
+protected:
+    ///
+    /// @brief Reads a character, letting stdio buffer the file and capturing any read error before returning.
+    ///
+    /// @return The next character, or the end-of-input marker.
+    ///
+    int_type underflow() override {
+        if (gptr() != egptr()) {
+            return traits_type::to_int_type(*gptr());
+        }
+        if (read_error_) {
+            return traits_type::eof();
+        }
+
+        errno           = 0;
+        const int value = std::fgetc(file_);
+        const int error = errno;
+        if (value == EOF) {
+            if (std::ferror(file_)) {
+                read_error_ = error ? error : EIO;
+            }
+            return traits_type::eof();
+        }
+
+        character_ = static_cast<char>(value);
+        setg(&character_, &character_, &character_ + 1);
+        return traits_type::to_int_type(character_);
+    }
+
+private:
+    std::FILE* file_;
+    char character_{};
+    int read_error_{0};
+};
+
+} // namespace
+
 struct TokenFile
 {
 public:
-    static TokenFile load(const fs::path& path) {
-        using nlohmann::json;
+    ///
+    /// @brief Loads the tokens from a versioned JSON configuration file.
+    ///
+    /// @param[in] path The token file path.
+    /// @param[in] explicitly_selected Whether the path came from ECF_AUTHTOKENS.
+    /// @return The loaded bearer and basic tokens.
+    /// @throws UnavailableToken If the file cannot be read or its token data is invalid.
+    ///
+    static TokenFile load(const fs::path& path, bool explicitly_selected) {
         using namespace std::string_literals;
-
-        std::ifstream f(path.c_str());
-
-        if (!f.good()) {
-            throw UnavailableToken("Unable to open : "s + path.c_str() + ", to load tokens.");
-        }
-
         try {
-            json data = json::parse(f);
-
+            auto data = read_json(path, explicitly_selected);
             // Check version
             if (auto meta_version = data["version"]; meta_version.is_number_integer()) {
                 if (auto version = int(meta_version); version != 1) {
@@ -413,30 +475,75 @@ public:
             }
             return file;
         }
-        catch (const nlohmann::detail::exception& e) {
-            using namespace std::string_literals;
-            throw UnavailableToken("Unable to load tokens, from: "s + path.c_str() + ". Due to: " + e.what());
+        catch (const UnavailableToken&) {
+            throw;
         }
-        catch (const std::exception& e) {
-            using namespace std::string_literals;
-            throw UnavailableToken("Unable to load tokens, from: "s + path.c_str() + ". Due to: " + e.what());
+        catch (const nlohmann::json::parse_error& e) {
+            throw UnavailableToken("Unable to load tokens from '" + path.string() + "': invalid JSON at byte " +
+                                   std::to_string(e.byte));
+        }
+        catch (const std::exception&) {
+            throw UnavailableToken("Unable to load tokens from '" + path.string() + "': invalid token configuration");
         }
     }
 
     std::vector<Token> tokens;
+
+private:
+    ///
+    /// @brief Parses the token file incrementally, distinguishing I/O failures from invalid JSON.
+    ///
+    /// @param[in] path The token file path.
+    /// @param[in] explicitly_selected Whether the path came from ECF_AUTHTOKENS.
+    /// @return The decoded token document.
+    /// @throws UnavailableToken If the file cannot be read.
+    /// @throws nlohmann::json::parse_error If the file contents are not valid JSON.
+    ///
+    static nlohmann::json read_json(const fs::path& path, bool explicitly_selected) {
+        const auto filename = path.string();
+        auto unreadable     = [&](int error) {
+            const auto reason =
+                error ? std::error_code(error, std::generic_category()) : std::make_error_code(std::errc::io_error);
+            const char* source = explicitly_selected ? " specified by ECF_AUTHTOKENS" : "";
+            return UnavailableToken("Unable to read tokens file '" + filename + "'" + source + ": " + reason.message(),
+                                    explicitly_selected);
+        };
+
+        const auto close_file = [](std::FILE* stream) { std::fclose(stream); };
+        errno                 = 0;
+        std::unique_ptr<std::FILE, decltype(close_file)> file(std::fopen(filename.c_str(), "rb"), close_file);
+        if (!file) {
+            throw unreadable(errno);
+        }
+
+        TokenFileBuffer buffer(file.get());
+        std::istream input(&buffer);
+        nlohmann::json data;
+        try {
+            data = nlohmann::json::parse(input);
+        }
+        catch (...) {
+            if (const int error = buffer.read_error()) {
+                throw unreadable(error);
+            }
+            throw;
+        }
+        if (const int error = buffer.read_error()) {
+            throw unreadable(error);
+        }
+        return data;
+    }
 };
 
-fs::path get_ecflow_api_tokens_path() {
+///
+/// @brief Finds the token file when no path is explicitly configured.
+///
+/// @return The absolute path in the home directory if present, otherwise in the current directory.
+///
+static fs::path get_default_ecflow_api_tokens_path() {
     const char* const ECFLOWAPIRC = ".ecflowapirc";
 
-    // Use the value of ${ECF_AUTHTOKENS} environment variable, if specified
-    const char* const ECF_AUTHTOKENS = "ECF_AUTHTOKENS";
-    if (auto selected_path = ecf::environment::fetch(ECF_AUTHTOKENS); selected_path) {
-        std::string tokens_path = selected_path.value();
-        return fs::absolute(tokens_path);
-    }
-
-    // Otherwise, search for ${HOME}/.ecflowapirc
+    // Search for ${HOME}/.ecflowapirc
     const char* const HOME = "HOME";
     if (auto base_path = ecf::environment::fetch(HOME); base_path) {
         std::string tokens_path = base_path.value() + "/" + ECFLOWAPIRC;
@@ -446,27 +553,32 @@ fs::path get_ecflow_api_tokens_path() {
     }
 
     // As an ultimate fallback, use the current directory (i.e. ${PWD}/.ecflowapirc)
-    std::string tokens_path = ECFLOWAPIRC;
-    return fs::absolute(tokens_path);
+    return fs::absolute(ECFLOWAPIRC);
 }
 
 Token ClientEnvironment::get_token(const std::string& url) const {
     using namespace std::string_literals;
 
-    auto tokens_path = get_ecflow_api_tokens_path();
-
-    try {
-        auto data = TokenFile::load(tokens_path);
-        for (auto token : data.tokens) {
-            std::regex pattern(token.server);
-            if (std::regex_match(url, pattern)) {
-                token.source = tokens_path.string();
-                return token;
-            }
-        }
+    const auto selected_path = ecf::environment::fetch("ECF_AUTHTOKENS");
+    if (selected_path && selected_path->empty()) {
+        throw UnavailableToken("ECF_AUTHTOKENS is set to an empty path; no tokens file can be read.", true);
     }
-    catch (const UnavailableToken& e) {
-        throw;
+
+    std::error_code resolution_error;
+    auto tokens_path =
+        selected_path ? fs::absolute(*selected_path, resolution_error) : get_default_ecflow_api_tokens_path();
+    // If an absolute name cannot be formed, attempt to open the supplied path and report any resulting I/O error.
+    if (resolution_error) {
+        tokens_path = *selected_path;
+    }
+
+    auto data = TokenFile::load(tokens_path, selected_path.has_value());
+    for (auto token : data.tokens) {
+        std::regex pattern(token.server);
+        if (std::regex_match(url, pattern)) {
+            token.source = tokens_path.string();
+            return token;
+        }
     }
 
     throw UnavailableToken("Unable to find token for URL: "s + url + ", in tokens file: " + tokens_path.string());

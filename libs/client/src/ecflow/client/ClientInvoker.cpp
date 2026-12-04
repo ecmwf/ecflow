@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <utility>
 
 #include "ecflow/base/Client.hpp"
 #include "ecflow/base/PermissionDenied.hpp"
@@ -84,7 +85,14 @@ using namespace ecf;
 
 namespace ecf {
 
-void cfg(const ClientEnvironment& env, HttpClient& client) {
+///
+/// @brief Configures the HTTP client's token and reports an explicit file error once per request.
+///
+/// @param[in] env The client environment.
+/// @param[in,out] client The HTTP client to configure.
+/// @param[in,out] token_file_error_reported The report state shared by retry attempts; nullptr for a version probe.
+///
+void cfg(const ClientEnvironment& env, HttpClient& client, bool* token_file_error_reported = nullptr) {
 
     try {
         auto token = env.get_token(client.url());
@@ -107,7 +115,11 @@ void cfg(const ClientEnvironment& env, HttpClient& client) {
         }
     }
     catch (const UnavailableToken& e) {
-        if (env.debug()) {
+        bool report = env.debug();
+        if (e.report_without_debug()) {
+            report = token_file_error_reported && !std::exchange(*token_file_error_reported, true);
+        }
+        if (report) {
             std::cerr << e.what() << std::endl;
         }
     }
@@ -577,6 +589,7 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
         bool report_block_client_on_home_server  = false;
         bool report_block_client_server_halted   = false;
         bool report_block_client_zombie_detected = false;
+        bool token_file_error_reported           = false;
         // We do not want to loop over the sms host list indefinitely hence we use a timer.
         // The timeout period is supplied via ClientEnvironment
         bool never_polled = true; // do not wait for the first host only subsequent ones
@@ -677,7 +690,7 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
                                                  clientEnv_.connect_timeout(),
                                                  &diagnosis_);
                             try {
-                                cfg(clientEnv_, theClient);
+                                cfg(clientEnv_, theClient, &token_file_error_reported);
                             }
                             catch (UnavailableToken& e) {
                                 server_reply_.set_error_msg(e.what());

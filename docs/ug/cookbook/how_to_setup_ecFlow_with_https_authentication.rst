@@ -206,6 +206,9 @@ The client uses the ``.ecflowapirc`` configuration file to define the server con
 2. The user's home directory (e.g., ``~/.ecflowapirc``)
 3. The current working directory (e.g., ``./.ecflowapirc``)
 
+If the client cannot read the file specified by ``ECF_AUTHTOKENS``, it reports the path and the reason on standard
+error, even without debug mode. It attempts the request without a token.
+
 The ``.ecflowapirc`` file should contain the following entries:
 
 .. code-block:: json

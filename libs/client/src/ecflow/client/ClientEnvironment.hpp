@@ -50,8 +50,25 @@ private:
 
 struct UnavailableToken : public std::runtime_error
 {
-    explicit UnavailableToken(const std::string& what)
-        : std::runtime_error(what) {}
+    ///
+    /// @brief Describes why no token is available.
+    ///
+    /// @param[in] what The diagnostic message.
+    /// @param[in] report_without_debug Whether the diagnostic should be shown even without debug mode.
+    ///
+    explicit UnavailableToken(const std::string& what, bool report_without_debug = false)
+        : std::runtime_error(what),
+          report_without_debug_(report_without_debug) {}
+
+    ///
+    /// @brief Returns whether to show this diagnostic even without debug mode.
+    ///
+    /// @return True for an explicitly configured token file that could not be read.
+    ///
+    bool report_without_debug() const { return report_without_debug_; }
+
+private:
+    bool report_without_debug_;
 };
 
 /**
