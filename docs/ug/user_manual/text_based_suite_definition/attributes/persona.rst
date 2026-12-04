@@ -117,6 +117,25 @@ Moreover:
 - definitions loaded with ``--load``, a node replaced with ``--replace`` or moved with ``--plug``, on a server of an
   earlier version, lose their Personas, silently.
 
+Use 5.20.0 or later for all tools that retrieve and write back definitions, including ecFlowUI and scripts using
+the Python module.
+
+.. _persona_downgrade:
+
+Downgrading a server that uses Personas
+--------------------------------------
+
+An older server can silently ignore Persona attributes in checkpoints and node archives. It does not use the
+effective or default Persona: it launches commands under the server account.
+
+- Stop new submissions and let running jobs finish before switching versions if their kill or status commands
+  depend on Personas.
+- Keep separate copies of the configuration, primary and backup checkpoints, and any needed node archives for
+  recovery with ecFlow 5.20.0 or later.
+- Start the older server with a compatible configuration that omits ``/ecflow/server/persona``. Before resuming
+  scheduling, check that the workflow commands can run safely under the server account.
+- If the server also uses Permissions attributes, see :ref:`permissions_attribute_compatibility`.
+
 See also:
 
 - :ref:`attr-persona`, in the definition file format;
