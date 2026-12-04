@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include <boost/test/unit_test.hpp>
@@ -124,6 +125,31 @@ BOOST_AUTO_TEST_CASE(test_mock_server_observes_subset_handle_sync) {
     BOOST_REQUIRE_EQUAL(server.sync_replies().size(), 1U);
     BOOST_CHECK(server.sync_replies()[0].full);
     BOOST_CHECK_EQUAL(server.sync_replies()[0].full, client_side.full_sync());
+}
+
+///
+/// @brief Verifies that a dropped handle fails full sync cleanly and a subsequent no-handle request succeeds.
+///
+BOOST_AUTO_TEST_CASE(test_mock_server_full_sync_recovers_after_dropped_handle) {
+    ECF_NAME_THIS_TEST();
+
+    auto defs = Defs::create();
+    defs->add_suite("s");
+    MockServer server(defs);
+    auto& mgr         = defs->client_suite_mgr();
+    const auto handle = mgr.create_client_suite(false, {"s"}, "alice");
+    mgr.remove_client_suite(handle);
+
+    // Verify the checked lookup before passing its result through the request handler.
+    BOOST_REQUIRE_THROW(mgr.create_defs(handle, defs), std::runtime_error);
+    BOOST_CHECK_THROW(TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(handle), "alice"),
+                      std::runtime_error);
+
+    const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(0), "alice");
+    BOOST_REQUIRE(reply);
+    BOOST_CHECK_MESSAGE(reply->error().empty(), reply->error());
+    BOOST_REQUIRE_EQUAL(server.sync_replies().size(), 1U);
+    BOOST_CHECK(server.sync_replies().front().full);
 }
 
 ///

@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 #include <boost/test/unit_test.hpp>
 
@@ -140,6 +141,32 @@ BOOST_AUTO_TEST_CASE(test_client_suite_mgr_remove_handle) {
     BOOST_CHECK_MESSAGE(mgr.clientSuites().size() == 0,
                         "Expected client suite of size 0 but found " << mgr.clientSuites().size());
     BOOST_CHECK_THROW(mgr.remove_client_suite(handle3), std::runtime_error);
+}
+
+///
+/// @brief Verifies that building definitions for a dropped handle reports a recoverable error.
+///
+BOOST_AUTO_TEST_CASE(test_create_defs_rejects_dropped_handle) {
+    ECF_NAME_THIS_TEST();
+
+    auto defs = Defs::create();
+    defs->add_suite("s1");
+    auto& mgr         = defs->client_suite_mgr();
+    const auto handle = mgr.create_client_suite(false, {"s1"}, "reader");
+    BOOST_REQUIRE(mgr.create_defs(handle, defs));
+
+    mgr.remove_client_suite(handle);
+    const auto reports_missing_handle = [handle](const std::runtime_error& error) {
+        const std::string message = error.what();
+        return message.find("handle(" + std::to_string(handle) + ") does not exist in server") != std::string::npos &&
+               message.find("re-register suites") != std::string::npos;
+    };
+    BOOST_CHECK_EXCEPTION(mgr.create_defs(handle, defs), std::runtime_error, reports_missing_handle);
+
+    unsigned int state_change_no  = 0;
+    unsigned int modify_change_no = 0;
+    BOOST_CHECK_EXCEPTION(
+        mgr.max_change_no(handle, state_change_no, modify_change_no), std::runtime_error, reports_missing_handle);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
