@@ -510,6 +510,169 @@ BOOST_AUTO_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
+    ECF_NAME_THIS_TEST();
+
+    // The series is reset on Friday at 10:00, after its last slot, and first runs on Saturday at 00:00
+    Calendar calendar;
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10)),
+                  Calendar::REAL);
+
+    TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), false /* relative */);
+    TimeSlot the_min, the_max;
+    timeSeries.min_max_time_slots(the_min, the_max);
+    timeSeries.reset(calendar);
+    BOOST_REQUIRE(!timeSeries.is_valid());
+
+    for (int minute = 0; minute < 14 * 60; ++minute) { // 10:00 to midnight
+        calendar.update(boost::posix_time::minutes(1));
+        timeSeries.calendarChanged(calendar);
+    }
+    BOOST_REQUIRE_EQUAL(calendar.suiteTime(),
+                        boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::hours(0)));
+    BOOST_REQUIRE(calendar.dayChanged());
+    BOOST_REQUIRE(timeSeries.isFree(calendar));
+
+    // Without the change of day applied, the time of day recorded on Friday holds the requeue
+    BOOST_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue to be held while the reset time of Friday is remembered");
+
+    // A node in any other state, e.g. aborted, keeps the time of day recorded on Friday
+    {
+        TimeSeries series = timeSeries;
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Other);
+        BOOST_CHECK(!series.held_across_midnight());
+        BOOST_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to be held by the time of day recorded on Friday");
+    }
+
+    // A node that waited across midnight forgets the recorded time; the next slot is unchanged
+    timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
+    BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue to proceed after waiting across midnight");
+    BOOST_CHECK_EQUAL(timeSeries.get_next_time_slot(), TimeSlot(0, 0));
+    BOOST_CHECK(timeSeries.is_valid());
+}
+
+BOOST_AUTO_TEST_CASE(test_time_series_midnight_passed_while_running) {
+    ECF_NAME_THIS_TEST();
+
+    // The series is reset on Saturday at 00:00; at 00:30 the time recorded at the reset no longer holds the requeue
+    Calendar calendar;
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::hours(0)),
+                  Calendar::REAL);
+
+    TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), false /* relative */);
+    TimeSlot the_min, the_max;
+    timeSeries.min_max_time_slots(the_min, the_max);
+    timeSeries.reset(calendar);
+    calendar.update(boost::posix_time::minutes(30));
+    BOOST_REQUIRE(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max));
+
+    // A node with a job in flight at a change of day holds the requeue, whatever the time of day
+    {
+        TimeSeries series = timeSeries;
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Running);
+        BOOST_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to be held when a job was in flight at midnight");
+        BOOST_CHECK(series.held_across_midnight());
+
+        // A requeue releases the guard
+        series.requeue(calendar);
+        BOOST_CHECK_EQUAL(series.get_next_time_slot(), TimeSlot(1, 0));
+        BOOST_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to release the guard");
+    }
+
+    // A queued node whose run started since the reset holds the requeue too
+    {
+        TimeSeries series = timeSeries;
+        series.run_started(calendar);
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
+        BOOST_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to be held when a run started before midnight");
+
+        // A reset releases the guard, and the record of the run
+        series.reset(calendar);
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
+        BOOST_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the reset to release the guard");
+    }
+
+    // A node in any other state, e.g. aborted, leaves the guard unchanged: here, the time recorded at the reset
+    {
+        TimeSeries series = timeSeries;
+        series.run_started(calendar);
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Other);
+        BOOST_CHECK(!series.held_across_midnight());
+        BOOST_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to proceed, as before the change of day");
+    }
+
+    // A relative series, or a single slot, is not affected
+    TimeSeries relative(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), true /* relative */);
+    relative.run_started(calendar);
+    relative.midnight_passed(TimeSeries::NodeAtMidnight::Running);
+    BOOST_CHECK(!relative.held_across_midnight());
+    TimeSeries single(TimeSlot(0, 0), false /* relative */);
+    single.midnight_passed(TimeSeries::NodeAtMidnight::Running);
+    BOOST_CHECK(!single.held_across_midnight());
+}
+
+BOOST_AUTO_TEST_CASE(test_time_series_run_started_and_ended) {
+    ECF_NAME_THIS_TEST();
+
+    // The series waits across midnight (the time recorded at the reset is forgotten), then runs at 23:00
+    Calendar calendar;
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10)),
+                  Calendar::REAL);
+    TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30), false /* relative */);
+    TimeSlot the_min, the_max;
+    timeSeries.min_max_time_slots(the_min, the_max);
+    timeSeries.reset(calendar);
+    timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
+
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(23)),
+                  Calendar::REAL);
+    timeSeries.run_started(calendar);
+
+    // With no time recorded, the start of the run is recorded: a completion at 00:10 is held, with no hold set
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(10)),
+                  Calendar::REAL);
+    BOOST_CHECK(!timeSeries.held_across_midnight());
+    BOOST_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue to be held by the time of day of the start of the run");
+
+    // A later start does not replace the recorded time
+    {
+        TimeSeries series = timeSeries;
+        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16),
+                                               boost::posix_time::hours(23) + boost::posix_time::minutes(50)),
+                      Calendar::REAL);
+        series.run_started(calendar);
+        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
+                                               boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
+                      Calendar::REAL);
+        BOOST_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue at 23:10, later than the recorded 23:00");
+    }
+
+    // A hold set at midnight is released when the job aborts; the recorded time still applies
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(10)),
+                  Calendar::REAL);
+    timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Running);
+    BOOST_REQUIRE(timeSeries.held_across_midnight());
+    timeSeries.run_ended();
+    BOOST_CHECK(!timeSeries.held_across_midnight());
+    BOOST_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue to be held at 00:10 by the recorded 23:00");
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
+                                           boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
+                  Calendar::REAL);
+    BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue at 23:10, later than the recorded 23:00");
+}
+
 BOOST_AUTO_TEST_CASE(test_time_series_miss_time_slot) {
     ECF_NAME_THIS_TEST();
 

@@ -6,9 +6,12 @@
 today
 /////
 
-Like :ref:`time`, but " **today"** does not wrap to tomorrow. If suites'
-begin time is past the time given for the "today" command the node is
-free to run (as far as the time dependency is concern.)
+Like :ref:`time`, but " **today"** does not wrap to tomorrow. For a
+single time, if the suite's begin time is past the time given for the
+"today" command, the node is free to run (as far as the time dependency
+is concerned). A series of times behaves like the corresponding
+:ref:`time` series: each time is matched on the day, and the times
+already past are skipped.
 
 .. code-block:: shell
 

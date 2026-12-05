@@ -15,6 +15,8 @@
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 using namespace ecf;
 
@@ -335,6 +337,125 @@ BOOST_AUTO_TEST_CASE(test_multiple_times_and_days) {
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_days.def") + ".log";
     fs::remove(logFileName);
+}
+
+BOOST_AUTO_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
+    ECF_NAME_THIS_TEST();
+
+    // The simulation writes its log next to the definition, in a directory of its own removed at the end
+    const ecf::test::scaffold::MakeDirectory make;
+    const auto directory = make.create();
+
+    // GitHub issue #21: a time series guarded by a day only ran in its first time slot, when the suite
+    // was begun at a time of day later than that slot.
+    //
+    // suite suite
+    //   clock real 16.10.2009 10:00   # Friday, 10:00
+    //   family family
+    //     task t
+    //       time 00:00 02:00 00:30
+    //       day saturday
+    //       verify complete:5
+    //   endfamily
+    // endsuite
+    Defs theDefs;
+    {
+        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        suite_ptr suite  = theDefs.add_suite("test_time_series_and_day_begun_later_in_the_day");
+        suite->addClock(ClockAttr(clock_start, false /* real clock */));
+
+        family_ptr fam = suite->add_family("family");
+        task_ptr task  = fam->add_task("t");
+        task->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
+        task->addDay(DayAttr(DayAttr::SATURDAY));
+        task->addVerify(VerifyAttr(NState::COMPLETE, 5)); // 00:00, 00:30, 01:00, 01:30, 02:00 on Saturday
+    }
+
+    Simulator simulator;
+    std::string errorMsg;
+    BOOST_CHECK_MESSAGE(
+        simulator.run(
+            theDefs, (directory.path() / "test_time_series_and_day_begun_later_in_the_day.def").string(), errorMsg),
+        errorMsg << "\n"
+                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+}
+
+BOOST_AUTO_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
+    ECF_NAME_THIS_TEST();
+
+    // The simulation writes its log next to the definition, in a directory of its own removed at the end
+    const ecf::test::scaffold::MakeDirectory make;
+    const auto directory = make.create();
+
+    // GitHub issue #21, with a date instead of a day.
+    //
+    // suite suite
+    //   clock real 16.10.2009 10:00   # Friday, 10:00
+    //   family family
+    //     task t
+    //       time 00:00 02:00 00:30
+    //       date 17.10.2009
+    //       verify complete:5
+    //   endfamily
+    // endsuite
+    Defs theDefs;
+    {
+        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        suite_ptr suite  = theDefs.add_suite("test_time_series_and_date_begun_later_in_the_day");
+        suite->addClock(ClockAttr(clock_start, false /* real clock */));
+
+        family_ptr fam = suite->add_family("family");
+        task_ptr task  = fam->add_task("t");
+        task->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
+        task->addDate(DateAttr(17, 10, 2009));
+        task->addVerify(VerifyAttr(NState::COMPLETE, 5)); // 00:00, 00:30, 01:00, 01:30, 02:00 on 17.10.2009
+    }
+
+    Simulator simulator;
+    std::string errorMsg;
+    BOOST_CHECK_MESSAGE(
+        simulator.run(
+            theDefs, (directory.path() / "test_time_series_and_date_begun_later_in_the_day.def").string(), errorMsg),
+        errorMsg << "\n"
+                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+}
+
+BOOST_AUTO_TEST_CASE(test_time_series_begun_after_last_slot) {
+    ECF_NAME_THIS_TEST();
+
+    // The simulation writes its log next to the definition, in a directory of its own removed at the end
+    const ecf::test::scaffold::MakeDirectory make;
+    const auto directory = make.create();
+
+    // GitHub issue #21, without a day: the series is begun after its last time slot, and therefore first
+    // runs on the next day.
+    //
+    // suite suite
+    //   clock real 16.10.2009 10:00
+    //   family family
+    //     task t
+    //       time 00:00 02:00 00:30
+    //       verify complete:5
+    //   endfamily
+    // endsuite
+    Defs theDefs;
+    {
+        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        suite_ptr suite  = theDefs.add_suite("test_time_series_begun_after_last_slot");
+        suite->addClock(ClockAttr(clock_start, false /* real clock */));
+
+        family_ptr fam = suite->add_family("family");
+        task_ptr task  = fam->add_task("t");
+        task->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
+        task->addVerify(VerifyAttr(NState::COMPLETE, 5)); // 00:00, 00:30, 01:00, 01:30, 02:00 on the next day
+    }
+
+    Simulator simulator;
+    std::string errorMsg;
+    BOOST_CHECK_MESSAGE(
+        simulator.run(theDefs, (directory.path() / "test_time_series_begun_after_last_slot.def").string(), errorMsg),
+        errorMsg << "\n"
+                 << ecf::as_string(theDefs, PrintStyle::DEFS));
 }
 
 BOOST_AUTO_TEST_CASE(test_multiple_times_and_days_hybrid) {

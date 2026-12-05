@@ -420,8 +420,9 @@ const char* NodeAttrDoc::time_doc() {
 
 const char* NodeAttrDoc::today_doc() {
     return ":term:`today` is a time dependency that does not wrap to tomorrow.\n\n"
-           "If the :term:`suite`\\ s begin time is past the time given for the Today,\n"
-           "then the node is free to run.\n"
+           "For a single time, if the :term:`suite`\\ s begin time is past the time given\n"
+           "for the Today, then the node is free to run. A series of times behaves like\n"
+           "the corresponding :term:`time` series.\n"
            "\nConstructor::\n\n"
            "   Today(hour,minute,relative<optional> = false)\n"
            "      int hour               : hour in 24 clock\n"

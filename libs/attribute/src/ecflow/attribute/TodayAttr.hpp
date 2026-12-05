@@ -121,6 +121,32 @@ public:
     } // updates state_change_no_
 
     void miss_next_time_slot(); // updates state_change_no_
+
+    ///
+    /// @brief Records that a job was submitted for the node, or a task below it; see TimeSeries::run_started().
+    ///
+    /// The record is neither persisted nor synchronised, hence the state_change_no_ is not updated. Never throws.
+    ///
+    /// @param[in] c The calendar of the suite, at the start of the run.
+    ///
+    void run_started(const ecf::Calendar& c) { ts_.run_started(c); }
+
+    ///
+    /// @brief Releases the hold across midnight when the job of the node aborts; see TimeSeries::run_ended().
+    ///
+    /// The hold is neither persisted nor synchronised, hence the state_change_no_ is not updated. Never throws.
+    ///
+    void run_ended() { ts_.run_ended(); }
+
+    ///
+    /// @brief Applies a change of day to the guard against runs across midnight; see TimeSeries::midnight_passed().
+    ///
+    /// The guard is neither persisted nor synchronised, hence the state_change_no_ is not updated. Never throws.
+    ///
+    /// @param[in] node State of the node owning the attribute.
+    ///
+    void midnight_passed(TimeSeries::NodeAtMidnight node) { ts_.midnight_passed(node); }
+
     ///
     /// @brief Marks the attribute free, so that isFree() returns true whatever the time, until the free flag is cleared
     ///        (on reset or requeue).

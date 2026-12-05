@@ -377,7 +377,10 @@ public:
     void set_state(NState::State s, bool force = false, const std::string& additional_info_to_log = "");
     virtual void set_state_hierarchically(NState::State s, bool force) { set_state(s, force); }
 
-    /// Set state only, has no side effects
+    /// Set state only, has no side effects on other nodes' states, limits or requeue. It records, however, the start
+    /// of a run of a task on the time and today series of the task and of its ancestors, and the end of an aborted
+    /// run on those of the task and of its ancestors with no other job in flight (see ecf::TimeSeries::run_started()
+    /// and ecf::TimeSeries::run_ended())
     void setStateOnly(NState::State s,
                       bool force                                = false,
                       const std::string& additional_info_to_log = "",
@@ -1120,6 +1123,27 @@ private:
     void markHybridTimeDependentsAsComplete();
     bool testTimeDependenciesForRequeue();
     bool calendar_changed_timeattrs(const ecf::Calendar& c, Node::Calendar_args&);
+
+    ///
+    /// @brief Tells the time and today series of the node that the day changed, with the state of the node.
+    ///
+    /// Called at each change of day, unless a parent day or date holds the node; a parent day or date stays free
+    /// at midnight while a task below it is submitted or active. See ecf::TimeSeries::midnight_passed(). Never
+    /// throws.
+    ///
+    /// @param[in] c The calendar of the suite, at the change of day.
+    ///
+    void time_series_midnight_passed(const ecf::Calendar& c);
+
+    ///
+    /// @brief Returns true when a local task below the node has a job submitted or active.
+    ///
+    /// An aborted task outranks them in the state of a family, which can therefore be aborted while a job of another
+    /// task is still in flight; a mirrored task reports a remote run, and is not considered. Never throws.
+    ///
+    /// @return True when a task below the node, not mirrored, is submitted or active.
+    ///
+    bool has_local_job_in_flight_below() const;
     bool holding_day_or_date(const ecf::Calendar& c) const;
     void do_requeue_time_attrs(bool reset_next_time_slot, bool reset_relative_duration, Requeue_args::Requeue_t);
     bool has_time_dependencies() const;

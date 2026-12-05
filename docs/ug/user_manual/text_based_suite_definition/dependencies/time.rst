@@ -16,6 +16,10 @@ unexpected results.
   Long running Tasks might overrun the next execution slot, and when this happens the execution automatically skips
   to the following slot.
 
+  For a series of absolute times, a run that starts before midnight and completes after it is not requeued by the
+  series into the slots of the new day. A node that merely waits across midnight, for instance for a :code:`day` or
+  :code:`date`, runs the whole series of the new day. Relative times (see below) are not affected by midnight.
+
   To avoid overruning execution slots, instead of a :code:`time` dependency consider specifyting a time-based trigger.
   See :ref:`tutorial-time-triggers` for details.
 

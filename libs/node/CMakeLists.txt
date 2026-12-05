@@ -62,6 +62,7 @@ set(test_srcs
   test/TestSystemLogCommands.cpp
   test/TestTaskScriptGenerator.cpp
   test/TestTimeDependencies.cpp
+  test/TestTimeSeriesAcrossMidnight.cpp
   test/TestVariableGeneration.cpp
   test/TestVariableInheritance.cpp
   test/TestVariableSubstitution.cpp
