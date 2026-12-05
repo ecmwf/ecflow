@@ -241,6 +241,27 @@ BaseNodeCondition* NodeExpressionParser::parseWholeExpression(const std::string&
     return parseExpression(caseSensitiveStringMatch);
 }
 
+namespace {
+
+///
+/// @brief Deletes the conditions of the parser stacks, except the one returned.
+///
+/// Every condition allocated by a parse is held by one of the stacks, or by a condition of the stacks as an operand.
+///
+/// @param[in,out] stack The stack, emptied.
+/// @param[in] kept The condition returned by the parse, not deleted; may be null.
+///
+void discard(std::vector<BaseNodeCondition*>& stack, const BaseNodeCondition* kept) {
+    for (auto* condition : stack) {
+        if (condition != kept) {
+            delete condition;
+        }
+    }
+    stack.clear();
+}
+
+} // namespace
+
 BaseNodeCondition* NodeExpressionParser::parseExpression(bool caseSensitiveStringMatch) {
     bool returnEarly          = false;
     BaseNodeCondition* result = nullptr;
@@ -420,6 +441,12 @@ BaseNodeCondition* NodeExpressionParser::parseExpression(bool caseSensitiveStrin
                 else if (*i_ == "(") {
                     ++i_;
                     result = parseExpression(caseSensitiveStringMatch);
+                    if (!result) {
+                        // The sub-expression is incomplete, hence so is the whole expression
+                        discard(funcStack, nullptr);
+                        discard(operandStack, nullptr);
+                        return nullptr;
+                    }
                     operandStack.push_back(result);
                 }
                 else if (*i_ == ")") {
@@ -455,6 +482,8 @@ BaseNodeCondition* NodeExpressionParser::parseExpression(bool caseSensitiveStrin
         }
         else {
             UiLog().err() << "Error parsing expression " << *i_;
+            discard(funcStack, nullptr);
+            discard(operandStack, nullptr);
             result = new FalseNodeCondition();
             return result;
         }
@@ -480,14 +509,16 @@ BaseNodeCondition* NodeExpressionParser::parseExpression(bool caseSensitiveStrin
         else {
             iterCnt++;
             if (iterCnt > 10) {
-                if (result) {
-                    delete result;
-                    result = nullptr;
-                }
+                // The result, when any, is in one of the stacks
+                result = nullptr;
                 break;
             }
         }
     }
+
+    // Only the result is returned; the conditions left over are released
+    discard(funcStack, result);
+    discard(operandStack, result);
 
     if (result) {
         UiLog().dbg() << "    " << result->print();
@@ -512,6 +543,22 @@ bool BaseNodeCondition::execute(VInfo_ptr nodeInfo) {
     }
 
     return false;
+}
+
+std::atomic<long> BaseNodeCondition::alive_{0};
+
+void BaseNodeCondition::setOperands(std::vector<BaseNodeCondition*> ops) {
+    std::swap(operands_, ops);
+    for (auto* operand : ops) {
+        delete operand;
+    }
+}
+
+BaseNodeCondition::~BaseNodeCondition() {
+    for (auto* operand : operands_) {
+        delete operand;
+    }
+    --alive_;
 }
 
 // -----------------------------------------------------------------

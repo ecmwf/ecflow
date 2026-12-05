@@ -112,6 +112,36 @@ private Q_SLOTS:
         QVERIFY(!holds("label_value = 'done'", attribute));
     }
 
+    void parsed_expressions_release_every_condition_data() {
+        QTest::addColumn<QString>("expression");
+        QTest::addColumn<bool>("parsed");
+        QTest::newRow("empty") << "" << true;
+        QTest::newRow("operand") << "task" << true;
+        QTest::newRow("operator") << "task or family" << true;
+        QTest::newRow("nested") << "(task or family) and not aborted" << true;
+        QTest::newRow("string match") << "label_name = 'info'" << true;
+        QTest::newRow("operands without operator") << "task family" << true;
+        QTest::newRow("unknown token") << "task or nosuchtoken" << true;
+        QTest::newRow("unknown token nested") << "(task or nosuchtoken) and family" << true;
+        QTest::newRow("unbalanced") << "( task or family" << true;
+        QTest::newRow("missing operands") << "task and" << false;
+        QTest::newRow("missing operands after unwinding") << "task and family or" << false;
+        QTest::newRow("missing operands nested") << "task and (family or)" << false;
+        QTest::newRow("empty nested") << "not ( )" << false;
+    }
+
+    void parsed_expressions_release_every_condition() {
+        QFETCH(QString, expression);
+        QFETCH(bool, parsed);
+        const long before = BaseNodeCondition::alive();
+        {
+            std::unique_ptr<BaseNodeCondition> condition(
+                NodeExpressionParser::instance()->parseWholeExpression(expression.toStdString()));
+            QCOMPARE(condition != nullptr, parsed);
+        }
+        QCOMPARE(BaseNodeCondition::alive(), before);
+    }
+
     void cleanupTestCase() {
         // Children first, then the server, then the definitions they refer to
         task_.reset();

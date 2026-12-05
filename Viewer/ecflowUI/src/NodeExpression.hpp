@@ -3,6 +3,11 @@
 
 #pragma once
 
+#include <atomic>
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "StringMatchMode.hpp"
 #include "VAttribute.hpp"
 #include "VInfo.hpp"
@@ -101,8 +106,23 @@ protected:
 
 class BaseNodeCondition {
 public:
-    BaseNodeCondition() { delayUnwinding_ = false; }
-    virtual ~BaseNodeCondition() = default;
+    BaseNodeCondition() {
+        delayUnwinding_ = false;
+        ++alive_;
+    }
+    BaseNodeCondition(const BaseNodeCondition&)            = delete;
+    BaseNodeCondition& operator=(const BaseNodeCondition&) = delete;
+    ///
+    /// @brief Destroys the condition, and the operands it owns.
+    ///
+    virtual ~BaseNodeCondition();
+
+    ///
+    /// @brief Returns the number of conditions alive, to verify that a parsed expression releases all of them.
+    ///
+    /// @return The number of conditions constructed and not yet destroyed.
+    ///
+    static long alive() { return alive_; }
 
     bool execute(VInfo_ptr nodeInfo);
     virtual bool execute(VItem* item) = 0;
@@ -111,7 +131,12 @@ public:
     virtual std::string print() = 0;
     virtual bool operand2IsArbitraryString() { return false; }
 
-    void setOperands(std::vector<BaseNodeCondition*> ops) { operands_ = ops; }
+    ///
+    /// @brief Sets the operands of the condition, which takes their ownership and releases those it held.
+    ///
+    /// @param[in] ops The operands, allocated with new.
+    ///
+    void setOperands(std::vector<BaseNodeCondition*> ops);
     bool containsAttributeSearch();
     bool delayUnwinding() const { return delayUnwinding_; }
 
@@ -120,6 +145,9 @@ protected:
 
     std::vector<BaseNodeCondition*> operands_;
     bool delayUnwinding_;
+
+private:
+    static std::atomic<long> alive_;
 };
 
 // -----------------------------------------------------------------
