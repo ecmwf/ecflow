@@ -186,6 +186,9 @@ public:
     ///
     /// @brief Marks the attribute free, as after a release (used when restoring the state, e.g. from a check point).
     ///
+    /// The flag is cleared when the attribute is reset, or starts watching again (see start(), e.g. when its node is
+    /// queued again or the attribute is reloaded); the state change number is not updated.
+    ///
     inline void setFree() { free_ = true; }
 
     ///
@@ -250,6 +253,18 @@ public:
     ///
     void reload();
 
+    ///
+    /// @brief Tells whether the attribute releases its node.
+    ///
+    /// The attribute is free when it was marked free (see setFree()), or already holds a notification to release the
+    /// node. Otherwise, the responses received by the backend are drained: errors and restarted watches update the
+    /// reason, and new notifications are queued. The oldest queued notification (or, with collapse, the latest, the
+    /// others being dropped) is then held to release the node, until it is committed (see commit()) or the attribute
+    /// starts watching again: it is then queued again or, after a reload, dropped, the new watch subscribing (with the
+    /// listener resolved again) to the notifications after the revision last committed.
+    ///
+    /// @return true when a notification releases the node, or the attribute was marked free.
+    ///
     [[nodiscard]] bool isFree() const;
 
     void start() const;

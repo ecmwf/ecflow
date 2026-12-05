@@ -110,10 +110,28 @@ public:
     void createAST(Node* parent_node, const std::string& exprType, std::string& errorMsg) const;
     AstTop* get_ast() const { return theCombinedAst_.get(); } // can return NULL
 
-    /// Placed here rather than the expression tree. Since the expression
-    /// tree is created on demand, and is not persisted
-    void setFree();   // hence must be used before evaluate
-    void clearFree(); // resets the free flag
+    ///
+    /// @brief Marks the expression free, so that it is satisfied whatever its evaluation gives.
+    ///
+    /// The flag is kept here, rather than in the expression tree, as the tree is created on demand and not persisted.
+    /// It is set through Node::freeTrigger() (by the FreeDep command, and when restoring the state) and
+    /// Node::freeComplete() (when restoring the state), and is to be tested before the expression is evaluated. The
+    /// state change number is updated on a change only.
+    ///
+    void setFree();
+
+    ///
+    /// @brief Clears the free flag, so that the expression is evaluated again (on begin, requeue and reset).
+    ///
+    /// The state change number is updated on a change only.
+    ///
+    void clearFree();
+
+    ///
+    /// @brief Tells whether the expression was marked free (see setFree()); the expression itself is not evaluated.
+    ///
+    /// @return true when the expression was marked free.
+    ///
     bool isFree() const { return free_; }
     bool empty() const { return vec_.empty(); }
     const std::vector<PartExpression>& expr() const { return vec_; }

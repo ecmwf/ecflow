@@ -86,9 +86,30 @@ public:
     } // updates state_change_no_
 
     void miss_next_time_slot(); // updates state_change_no_
-    void setFree();             // ensures that isFree() always returns true, updates state_change_no_
+    ///
+    /// @brief Marks the attribute free, so that isFree() returns true whatever the time, until the free flag is cleared
+    ///        (on reset or requeue).
+    ///
+    /// Set when the dependency is freed, when restoring the state, and by calendarChanged() once the time is reached,
+    /// as the time series relies on the requeue to clear it; updates the state change number.
+    ///
+    void setFree();
+
+    ///
+    /// @brief Tells whether the attribute was marked free (see setFree()); the calendar is not consulted.
+    ///
+    /// @return true when the free flag is set.
+    ///
     bool isSetFree() const { return free_; }
-    bool isFree(const ecf::Calendar&) const;
+
+    ///
+    /// @brief Tells whether the attribute holds its node no longer.
+    ///
+    /// @param[in] calendar The calendar of the suite.
+    /// @return true when the attribute was marked free, or its time series is free for the calendar (a slot of the
+    ///         series matches, and the series has not expired).
+    ///
+    bool isFree(const ecf::Calendar& calendar) const;
     bool checkForRequeue(const ecf::Calendar& c,
                          const TimeSlot& the_min,
                          const TimeSlot& the_max,
@@ -118,7 +139,10 @@ public:
     const TimeSeries& time_series() const { return ts_; }
 
 private:
-    void clearFree();                         // resets the free flag, updates state_change_no_
+    ///
+    /// @brief Clears the free flag (see setFree()); updates the state change number.
+    ///
+    void clearFree();
     bool is_free(const ecf::Calendar&) const; // ignores free_
 
 private:

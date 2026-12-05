@@ -49,9 +49,30 @@ public:
     void requeue(const ecf::Calendar& c, bool reset_next_time_slot = true);
 
     void miss_next_time_slot();
-    void setFree(); // ensures that isFree() always returns true
+    ///
+    /// @brief Marks the attribute free, so that isFree() returns true whatever the time and day, until the free flag is
+    ///        cleared (on reset or requeue).
+    ///
+    /// Set when the dependency is freed, when restoring the state, and by calendarChanged() once the cron is free, as
+    /// a free cron stays free until requeued; updates the state change number.
+    ///
+    void setFree();
+
+    ///
+    /// @brief Tells whether the attribute was marked free (see setFree()); the calendar is not consulted.
+    ///
+    /// @return true when the free flag is set.
+    ///
     bool isSetFree() const { return free_; }
-    bool isFree(const ecf::Calendar&) const;
+
+    ///
+    /// @brief Tells whether the attribute holds its node no longer.
+    ///
+    /// @param[in] calendar The calendar of the suite.
+    /// @return true when the attribute was marked free, or the time series is free and the calendar matches each of the
+    ///         restrictions given (week days, days of the month, months), any of the values of a restriction matching.
+    ///
+    bool isFree(const ecf::Calendar& calendar) const;
     bool checkForRequeue(const ecf::Calendar&) const;
     bool validForHybrid(const ecf::Calendar&) const;
     bool why(const ecf::Calendar&, std::string& theReasonWhy) const;
@@ -100,7 +121,10 @@ public:
     void write(std::string&) const;
 
 private:
-    void clearFree(); // resets the free flag
+    ///
+    /// @brief Clears the free flag (see setFree()); updates the state change number.
+    ///
+    void clearFree();
     bool is_day_of_week_day_of_month_and_month_free(const ecf::Calendar&) const;
 
     bool week_day_matches(int) const;
