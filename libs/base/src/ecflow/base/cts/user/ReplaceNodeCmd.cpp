@@ -168,14 +168,19 @@ STC_Cmd_ptr ReplaceNodeCmd::doHandleRequest(AbstractServer* as) const {
         }
     }
 
-    // The attributes brought are validated where the subtree goes, before anything changes
+    // The subject and the attributes brought are validated where the subtree goes, before anything changes
     ecf::PermissionsChange permissions(*defs);
-    if (const auto client_node = client_defs->findAbsNode(pathToNode_); client_node) {
-        const auto where = target(*defs, client_node, createNodesAsNeeded_);
-        if (where.existing || createNodesAsNeeded_) {
-            ecf::check_permissions_entries(*where.imported, as->limits().permissions_entries);
-            permissions.validate_transfer(*where.imported, where.parent.get());
-        }
+    const auto client_node = client_defs->findAbsNode(pathToNode_);
+    if (!client_node) {
+        throw std::runtime_error(
+            MESSAGE("Cannot replace node since path " << pathToNode_ << " does not exist on the client definition"));
+    }
+    if (std::string reason; !defs->is_replaceable(pathToNode_, *client_node, reason)) {
+        throw std::runtime_error(reason);
+    }
+    if (const auto where = target(*defs, client_node, createNodesAsNeeded_); where.existing || createNodesAsNeeded_) {
+        ecf::check_permissions_entries(*where.imported, as->limits().permissions_entries);
+        permissions.validate_transfer(*where.imported, where.parent.get());
     }
 
     // Zombies only once the replace is accepted
