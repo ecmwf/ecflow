@@ -15,6 +15,7 @@ VAutoCancelAttrType::VAutoCancelAttrType()
     : VAttributeType("autocancel") {
     dataCount_                           = 2;
     searchKeyToData_["autocancel_value"] = ValueIndex;
+    searchKeyToData_["name"]             = TypeIndex;
     scanProc_                            = VAutoCancelAttr::scan;
 }
 
@@ -55,6 +56,14 @@ void VAutoCancelAttrType::encode(ecf::AutoCancelAttr* a, QStringList& data) cons
 
 VAutoCancelAttr::VAutoCancelAttr(VNode* parent)
     : VAttribute(parent, 0) {
+}
+
+std::string VAutoCancelAttr::strName() const {
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->get_autocancel()) {
+        return {"autocancel"};
+    }
+    return {};
 }
 
 VAttributeType* VAutoCancelAttr::type() const {

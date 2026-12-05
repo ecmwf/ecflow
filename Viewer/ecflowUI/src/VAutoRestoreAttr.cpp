@@ -15,6 +15,7 @@ VAutoRestoreAttrType::VAutoRestoreAttrType()
     : VAttributeType("autorestore") {
     dataCount_                            = 2;
     searchKeyToData_["autorestore_value"] = ValueIndex;
+    searchKeyToData_["name"]              = TypeIndex;
     scanProc_                             = VAutoRestoreAttr::scan;
 }
 
@@ -55,6 +56,14 @@ void VAutoRestoreAttrType::encode(ecf::AutoRestoreAttr* a, QStringList& data) co
 
 VAutoRestoreAttr::VAutoRestoreAttr(VNode* parent)
     : VAttribute(parent, 0) {
+}
+
+std::string VAutoRestoreAttr::strName() const {
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->get_autorestore()) {
+        return {"autorestore"};
+    }
+    return {};
 }
 
 VAttributeType* VAutoRestoreAttr::type() const {

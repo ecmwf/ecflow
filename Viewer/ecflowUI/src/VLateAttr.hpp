@@ -36,5 +36,12 @@ public:
     VAttributeType* type() const override;
     QStringList data(bool firstLine) const override;
 
+    ///
+    /// @brief Returns the name of the attribute: its type name, as a node holds at most one late attribute.
+    ///
+    /// @return "late"; empty when the attribute is gone, before the node is scanned again.
+    ///
+    std::string strName() const override;
+
     static void scan(VNode* vnode, std::vector<VAttribute*>& vec);
 };

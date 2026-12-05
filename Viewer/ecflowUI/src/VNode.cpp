@@ -359,6 +359,21 @@ VAttribute* VNode::findAttribute(const std::string& typeName, const std::string&
     return (t) ? findAttribute(t, name) : nullptr;
 }
 
+namespace {
+
+///
+/// @brief Tells whether the attributes of the type were saved, in the paths of earlier versions, with an empty name.
+///
+/// @param[in] type The attribute type.
+/// @return true for the auto-archive, auto-cancel, auto-restore and late attributes.
+///
+bool is_saved_unnamed(const VAttributeType& type) {
+    const std::string& name = type.strName();
+    return name == "autoarchive" || name == "autocancel" || name == "autorestore" || name == "late";
+}
+
+} // namespace
+
 VAttribute* VNode::findAttribute(VAttributeType* t, const std::string& name) {
     Q_ASSERT(t);
 
@@ -366,7 +381,11 @@ VAttribute* VNode::findAttribute(VAttributeType* t, const std::string& name) {
     bool hasType = false;
     for (int i = 0; i < cnt; i++) {
         if (attr_[i]->type() == t) {
-            if (attr_[i]->strName() == name) {
+            // The auto-archive, auto-cancel, auto-restore and late attributes were saved with an empty name, before
+            // being named after their type: such paths still find them
+            // An attribute gone, before the node is scanned again, has no name and is never found
+            if (const std::string own = attr_.at(i)->strName();
+                !own.empty() && (own == name || (name.empty() && is_saved_unnamed(*t)))) {
                 return attr_[i];
             }
             hasType = true;

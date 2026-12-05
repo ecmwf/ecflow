@@ -46,5 +46,14 @@ public:
     QStringList data(bool firstLine) const override;
     std::string strName() const override;
 
+    ///
+    /// @brief Tells whether the data describe this attribute, the inlimits of a node being told apart by the path of
+    ///        their limit as well as by its name.
+    ///
+    /// @param[in] d The data: the type name, then the data of the type.
+    /// @return true when the type, the name and the path match.
+    ///
+    bool sameAs(QStringList d) const override;
+
     static void scan(VNode* vnode, std::vector<VAttribute*>& vec);
 };

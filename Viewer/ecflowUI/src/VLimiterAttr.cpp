@@ -78,15 +78,31 @@ QStringList VLimiterAttr::data(bool /*firstLine*/) const {
     QStringList s;
     if (parent_->node_) {
         const std::vector<InLimit>& v = parent_->node_->inlimits();
-        atype->encode(v[index_], s);
+        // The inlimit may have been deleted already, before the node is scanned again
+        if (index_ < static_cast<int>(v.size())) {
+            atype->encode(v.at(index_), s);
+        }
     }
     return s;
+}
+
+bool VLimiterAttr::sameAs(QStringList d) const {
+    // Inlimits of the same name may refer to limits of different nodes: the path tells them apart
+    const int path = type()->searchKeyToDataIndex("limiter_path");
+    if (!VAttribute::sameAs(d) || path == -1 || path >= d.count()) {
+        return false;
+    }
+    const QStringList own = data(true);
+    return path < own.count() && d.at(path) == own.at(path);
 }
 
 std::string VLimiterAttr::strName() const {
     if (parent_->node_) {
         const std::vector<InLimit>& v = parent_->node_->inlimits();
-        return v[index_].name();
+        // The inlimit may have been deleted already, before the node is scanned again
+        if (index_ < static_cast<int>(v.size())) {
+            return v.at(index_).name();
+        }
     }
     return {};
 }

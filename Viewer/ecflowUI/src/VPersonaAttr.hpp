@@ -91,7 +91,7 @@ public:
     ///
     /// @brief Returns the name of the attribute: its type name, as a node holds at most one Persona.
     ///
-    /// @return "persona".
+    /// @return "persona"; empty when the Persona is gone, before the node is scanned again.
     ///
     std::string strName() const override;
 

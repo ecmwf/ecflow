@@ -16,7 +16,7 @@ VLateAttrType::VLateAttrType()
     dataCount_                    = 2;
     searchKeyToData_["late_name"] = NameIndex;
     searchKeyToData_["late_type"] = TypeIndex;
-    searchKeyToData_["name"]      = NameIndex;
+    searchKeyToData_["name"]      = TypeIndex;
     scanProc_                     = VLateAttr::scan;
 }
 
@@ -50,6 +50,14 @@ void VLateAttrType::encode(ecf::LateAttr* late, QStringList& data) const {
 
 VLateAttr::VLateAttr(VNode* parent, const std::string& /*name*/)
     : VAttribute(parent, 0) {
+}
+
+std::string VLateAttr::strName() const {
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->get_late()) {
+        return {"late"};
+    }
+    return {};
 }
 
 VAttributeType* VLateAttr::type() const {

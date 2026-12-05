@@ -33,7 +33,13 @@ public:
     std::string fullPath() const override;
     virtual QStringList data(bool firstLine = false) const = 0;
     QString definition() const;
-    bool sameAs(QStringList d) const;
+    ///
+    /// @brief Tells whether the data, as a search result keeps it, describe this attribute.
+    ///
+    /// @param[in] d The data: the type name, then the data of the type.
+    /// @return true when the type and the name match.
+    ///
+    virtual bool sameAs(QStringList d) const;
     bool sameContents(VItem*) const override;
     bool value(const std::string& key, std::string& val) const;
 

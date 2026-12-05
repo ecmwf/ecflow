@@ -66,7 +66,11 @@ QStringList VPersonaAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VPersonaAttr::strName() const {
-    return {"persona"};
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->get_persona()) {
+        return {"persona"};
+    }
+    return {};
 }
 
 void VPersonaAttr::scan(VNode* vnode, std::vector<VAttribute*>& vec) {

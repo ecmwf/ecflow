@@ -17,6 +17,7 @@ VPermissionsAttrType::VPermissionsAttrType()
     dataCount_                            = 4;
     searchKeyToData_["permissions_value"] = ValueIndex;
     searchKeyToData_["permissions_users"] = UsersIndex;
+    searchKeyToData_["name"]              = TypeIndex;
     scanProc_                             = VPermissionsAttr::scan;
 }
 
@@ -81,7 +82,11 @@ QStringList VPermissionsAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VPermissionsAttr::strName() const {
-    return "permissions";
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->permissions()) {
+        return {"permissions"};
+    }
+    return {};
 }
 
 void VPermissionsAttr::scan(VNode* vnode, std::vector<VAttribute*>& vec) {
