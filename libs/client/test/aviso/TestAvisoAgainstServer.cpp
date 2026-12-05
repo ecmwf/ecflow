@@ -104,6 +104,24 @@ bool is_released(const Task& task) {
     return task.state() != NState::QUEUED;
 }
 
+///
+/// @brief Waits for ecFlow to report the error sent by the local Aviso server at the end of the stream.
+///
+/// @param[in,out] client The client used to read the ecFlow server log.
+/// @param[in] timeout The maximum time to wait for the error.
+/// @return True if the error was logged before the timeout.
+///
+bool wait_for_stream_error(ClientInvoker& client, std::chrono::milliseconds timeout) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (client.getLog() == 0 && client.get_string().find("stream failed (test server)") != std::string::npos) {
+            return true;
+        }
+        std::this_thread::sleep_for(100ms);
+    }
+    return false;
+}
+
 std::string genvar_of(ClientInvoker& client, const std::string& name) {
     client.sync_local();
     return client.defs()->findAbsNode("/s/t")->findGenVariable(name).value();
@@ -239,12 +257,16 @@ BOOST_AUTO_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     start(client, make_defs(server.url(), auth.path(), 0, true));
     BOOST_REQUIRE(server.wait_for_requests(1, 10s));
 
-    // The task is suspended while the burst is streamed, so that it is evaluated once all three are received
+    // Keep the task suspended until its Aviso backend has queued the entire burst.
     BOOST_REQUIRE_MESSAGE(client.suspend("/s/t") == 0, "suspend failed: " << client.errorMsg());
     for (int i = 0; i < 3; ++i) {
         server.publish("test_event", R"({ "date": "20261006", "time": "1800" })");
     }
     BOOST_REQUIRE(server.wait_for_streamed(3, 10s));
+    // A stream write can finish before the backend queues the notifications. The terminal error is
+    // reported by that backend only after the preceding notification callbacks have finished.
+    server.fail_streams_after(0ms);
+    BOOST_REQUIRE_MESSAGE(wait_for_stream_error(client, 10s), "Expected ecFlow to report the end of the Aviso stream");
     BOOST_REQUIRE_MESSAGE(client.resume("/s/t") == 0, "resume failed: " << client.errorMsg());
 
     BOOST_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by the burst");
