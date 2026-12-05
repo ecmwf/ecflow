@@ -612,9 +612,9 @@ Captured run_capture(const ChildPlan& plan) {
     // a child still writing ends (EPIPE or SIGPIPE) rather than blocking
     struct Collector
     {
-        Collector(Pipe& output_pipe, pid_t child)
+        Collector(Pipe& output_pipe, pid_t child_pid)
             : pipe(output_pipe),
-              pid(child) {}
+              pid(child_pid) {}
 
         Pipe& pipe;
         pid_t pid;
