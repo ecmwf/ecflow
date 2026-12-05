@@ -348,6 +348,9 @@ void BaseServer::update_defs_server_state() {
     std::vector<std::pair<std::string, std::string>> envVec;
     serverEnv_.variables(envVec);
     defs_->server_state().add_or_update_server_variables(envVec);
+    defs_->server_state().set_persona_default(
+        serverEnv_.personas_enabled() ? std::optional<std::string>(serverEnv_.default_persona().value_or(""))
+                                      : std::nullopt);
 
     defs_->server_state().hostPort(serverEnv_.hostPort());
     defs_->server_state().set_state(serverState_);

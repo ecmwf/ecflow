@@ -34,5 +34,15 @@ public:
     QStringList data(bool firstLine) const override;
     std::string strName() const override;
     static void scan(VNode* vnode, std::vector<VAttribute*>& vec);
-    static bool isReadOnly(const std::string&);
+    ///
+    /// @brief Tests whether the variables editor may modify the named variable.
+    ///
+    /// @param[in] name The variable name.
+    /// @param[in] generated_persona Whether the variable contains the generated Persona account.
+    /// @return True when the variable is read-only.
+    ///
+    static bool isReadOnly(const std::string& name, bool generated_persona);
+
+private:
+    bool persona_;
 };

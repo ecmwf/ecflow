@@ -121,6 +121,19 @@ public:
     VAttribute* findAttribute(const std::string& typeName, const std::string& name);
     VAttribute* findAttribute(VAttributeType* type, const std::string& name);
 
+    ///
+    /// @brief Updates the cached generated Persona attribute after an inherited Persona is added or removed.
+    ///
+    /// @return True if the node gained or lost that attribute.
+    ///
+    bool refreshGeneratedPersonaAttribute();
+
+    ///
+    /// @brief Tests whether a Persona supplies the generated account variable for this node.
+    /// @return True when a Persona supplies the value, even if a repeat or user variable has the same name.
+    ///
+    bool hasGeneratedPersona() const;
+
     int numOfChildren() const { return static_cast<int>(children_.size()); }
     VNode* childAt(int index) const;
     int indexOfChild(const VNode* vn) const;

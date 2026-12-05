@@ -108,9 +108,9 @@ VPersonaAttr::creation(const VNode* target, bool accepted, const QString& answer
 
 std::string VPersonaAttr::effective_persona(const Node& node) {
     if (auto resolved = ecf::persona::resolve(node); resolved) {
-        return "persona : " + resolved->persona.user() + " (from " + resolved->origin_path() + ")\n";
+        return resolved->persona.user() + " (from " + resolved->origin_path() + ")";
     }
-    return "persona : " + std::string(PersonaCmd::absent) + "\n";
+    return std::string(PersonaCmd::absent);
 }
 
 bool VPersonaAttr::affects_effective_persona(const Node& shown, const Node& changed) {

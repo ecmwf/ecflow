@@ -3,6 +3,8 @@
 
 #include "VariableModelData.hpp"
 
+#include <algorithm>
+
 #include <QString>
 
 #include "CommandHandler.hpp"
@@ -15,6 +17,7 @@
 #include "VNState.hpp"
 #include "VNode.hpp"
 #include "VariableModelDataObserver.hpp"
+#include "ecflow/core/Environment.hpp"
 
 static std::string defaultStr("");
 
@@ -58,24 +61,17 @@ void VariableModelData::reset(const std::vector<Variable>& vars, const std::vect
     }
 }
 
-// Remove the generated variables that have the same name as a user variable. User
-// variables take precedence over generated variables.
-void VariableModelData::removeDuplicates(const std::vector<Variable>& vars, std::vector<Variable>& genVars) {
-    std::vector<Variable> gvOri = genVars;
-    genVars.clear();
-
-    for (auto& it : gvOri) {
-        bool hasIt = false;
-        for (const auto& var : vars) {
-            if (it.name() == var.name()) {
-                hasIt = true;
-                break;
-            }
-        }
-        if (!hasIt) {
-            genVars.push_back(it);
-        }
+void VariableModelData::removeDuplicates(std::vector<Variable>& vars, std::vector<Variable>& genVars) {
+    // Substitution gives the generated ECF_PERSONA priority; other variables retain user-first lookup.
+    const auto is_persona = [](const Variable& var) { return var.name() == ecf::environment::ECF_PERSONA; };
+    if (isGeneratedPersona(ecf::environment::ECF_PERSONA)) {
+        vars.erase(std::remove_if(vars.begin(), vars.end(), is_persona), vars.end());
     }
+    const auto is_user_variable = [&vars](const Variable& generated) {
+        return std::any_of(
+            vars.begin(), vars.end(), [&generated](const Variable& var) { return var.name() == generated.name(); });
+    };
+    genVars.erase(std::remove_if(genVars.begin(), genVars.end(), is_user_variable), genVars.end());
 }
 
 std::string VariableModelData::fullPath() {
@@ -247,6 +243,9 @@ void VariableModelData::setValue(int index, const std::string& val) {
 }
 
 void VariableModelData::alter(const std::string& name, const std::string& val) {
+    if (isGeneratedPersona(name)) {
+        return;
+    }
     std::string mode = "add";
 
     // Existing name
@@ -273,6 +272,9 @@ void VariableModelData::add(const std::string& name, const std::string& val) {
 }
 
 void VariableModelData::remove(const std::string& varName) {
+    if (isGeneratedPersona(varName)) {
+        return;
+    }
     std::vector<std::string> cmd;
     VAttribute::buildAlterCommand(cmd, "delete", "variable", varName, "");
     CommandHandler::run(info_, cmd);
@@ -311,7 +313,11 @@ bool VariableModelData::isReadOnly(int index) const {
 }
 
 bool VariableModelData::isReadOnly(const std::string& varName) const {
-    return VGenVarAttr::isReadOnly(varName);
+    return VGenVarAttr::isReadOnly(varName, isGeneratedPersona(varName));
+}
+
+bool VariableModelData::isGeneratedPersona(const std::string& name) const {
+    return name == ecf::environment::ECF_PERSONA && info_ && info_->node() && info_->node()->hasGeneratedPersona();
 }
 
 bool VariableModelData::isShadowed(int index) const {
@@ -612,7 +618,7 @@ VariableModelData* VariableModelDataHandler::data(int index) const {
 }
 
 // It is called when a node changed.
-bool VariableModelDataHandler::nodeChanged(const VNode* node, const std::vector<ecf::Aspect::Type>& /*aspect*/) {
+bool VariableModelDataHandler::nodeChanged(const VNode* node, const std::vector<ecf::Aspect::Type>& aspect) {
 #ifdef UI_VARIABLEMODELDATA_DEBUG
     UI_FUNCTION_LOG
 #endif
@@ -631,6 +637,13 @@ bool VariableModelDataHandler::nodeChanged(const VNode* node, const std::vector<
 
     // Update the given block
     bool retVal = updateVariables(dataIndex);
+
+    // The preceding blocks belong to the selected node and its ancestors below the changed Persona.
+    if (std::find(aspect.begin(), aspect.end(), ecf::Aspect::PERSONA) != aspect.end()) {
+        for (int i = 0; i < dataIndex; ++i) {
+            retVal = updateVariables(i) || retVal;
+        }
+    }
 
     Q_ASSERT(data_[dataIndex]->node());
 

@@ -18,6 +18,7 @@
 #include "ecflow/base/ServerProtocol.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/EffectivePermissions.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 
@@ -280,14 +281,12 @@ void OverviewProvider::nodeInfo(VInfoNode* info, std::stringstream& f) {
     if (!server) {
         return;
     }
-    // if(!ServerDefsAccess(server).defs()) return;
-
     if (VNode* node = info->node(); node) {
-        nodeText(node, f);
+        nodeText(node, effectivePermissions(server, node->absNodePath()), f);
     }
 }
 
-void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
+void OverviewProvider::nodeText(VNode* node, const std::optional<std::string>& permissions, std::stringstream& f) {
     static const std::string inc = "  ";
 
     std::string typeName = node->nodeType();
@@ -297,9 +296,6 @@ void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
 
     node_ptr nn = node->node();
 
-    // The effective roles need the server holding the node; a node without one (e.g. in the tests) shows none
-    ServerHandler* server      = node->server();
-    const auto permissions     = server ? effectivePermissions(server, nn->absNodePath()) : std::nullopt;
     const bool withPermissions = permissions.has_value();
 
     // Header
@@ -320,16 +316,26 @@ void OverviewProvider::nodeText(VNode* node, std::stringstream& f) {
         f << headerKey("permissions", withPermissions) << *permissions << "\n";
     }
 
-    f << VPersonaAttr::effective_persona(*nn);
+    f << headerKey("persona", withPermissions) << VPersonaAttr::effective_persona(*nn) << "\n";
 
     f << "----------\n";
 
-    if (node->isAborted()) {
-        const std::string& abTxt = node->abortedReason();
-        if (!abTxt.empty()) {
-            f << "aborted reason : " + abTxt + "\n";
-            f << "----------\n";
+    bool withDiagnostics = false;
+    if (node->isAborted() && !node->abortedReason().empty()) {
+        f << "aborted reason : " << node->abortedReason() << "\n";
+        withDiagnostics = true;
+    }
+    if (const auto* task = nn->isSubmittable()) {
+        for (auto flag : {ecf::Flag::JOBCMD_FAILED, ecf::Flag::KILLCMD_FAILED, ecf::Flag::STATUSCMD_FAILED}) {
+            const auto& reason = task->command_failure(flag);
+            if (!reason.empty()) {
+                f << "command failed : " << reason << "\n";
+                withDiagnostics = true;
+            }
         }
+    }
+    if (withDiagnostics) {
+        f << "----------\n";
     }
 
     // Start block: Type, name

@@ -17,6 +17,7 @@ constexpr const char* ECF_RID             = "ECF_RID";
 constexpr const char* ECF_TRYNO           = "ECF_TRYNO";
 constexpr const char* ECF_TRIES           = "ECF_TRIES";
 constexpr const char* ECF_NAME            = "ECF_NAME";
+constexpr const char* ECF_PERSONA         = "ECF_PERSONA";
 constexpr const char* ECF_HOST            = "ECF_HOST";
 constexpr const char* ECF_HOST_PROTOCOL   = "ECF_HOST_PROTOCOL";
 constexpr const char* ECF_HOSTFILE        = "ECF_HOSTFILE";

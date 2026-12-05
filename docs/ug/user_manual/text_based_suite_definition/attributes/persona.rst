@@ -40,6 +40,20 @@ is:
 
 An alias uses the Persona of its task.
 
+When the server enables Personas, the generated variable ``ECF_PERSONA`` names the effective or default Persona
+selected for a task or alias. When generated, it takes precedence over a user or script-edit variable of the same
+name. During script generation, use it to construct paths for that account:
+
+.. code-block:: shell
+
+    persona_user="%ECF_PERSONA:%"
+    if [ -n "$persona_user" ]; then
+        export ECF_AUTHTOKENS="/tokens/$persona_user/ecflowapirc"
+    fi
+
+The empty fallback in ``%ECF_PERSONA:%`` allows preprocessing to continue when the variable is absent, for example
+when neither Persona applies or when checking job generation locally on a client.
+
 In the following suite, the tasks of **acquisition** run as **alice**, and the task **plots** runs as **bob**:
 
 .. code-block:: shell

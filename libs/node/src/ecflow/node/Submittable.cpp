@@ -3,9 +3,13 @@
 
 #include "ecflow/node/Submittable.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 
+#include "ecflow/core/Base64.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -28,6 +32,24 @@
 
 using namespace ecf;
 
+namespace {
+constexpr std::string_view command_failure_prefix = "cmd_failure:";
+
+///
+/// @brief Masks credentials and keeps a command failure summary on one line.
+///
+/// @param[in] reason The summary to display.
+/// @return The sanitised summary.
+///
+std::string command_failure_summary(const std::string& reason) {
+    auto summary = ecf::mask_credentials(reason);
+    ecf::algorithm::replace_all(summary, "\r\n", " ");
+    ecf::algorithm::replace_all(summary, "\r", " ");
+    ecf::algorithm::replace_all(summary, "\n", " ");
+    return summary;
+}
+} // namespace
+
 // #define DEBUG_TASK_LOCATION 1
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -48,10 +70,12 @@ const std::string& Submittable::DUMMY_PROCESS_OR_REMOTE_ID() {
 Submittable& Submittable::operator=(const Submittable& rhs) {
     if (this != &rhs) {
         Node::operator=(rhs);
-        paswd_ = rhs.paswd_;
-        rid_   = rhs.rid_;
-        abr_   = rhs.abr_;
-        tryNo_ = rhs.tryNo_;
+        reset_command_failures();
+        paswd_            = rhs.paswd_;
+        rid_              = rhs.rid_;
+        abr_              = rhs.abr_;
+        command_failures_ = rhs.command_failures_;
+        tryNo_            = rhs.tryNo_;
 
         delete sub_gen_variables_;
         sub_gen_variables_ = nullptr;
@@ -143,6 +167,7 @@ void Submittable::set_process_or_remote_id(const std::string& id) {
 void Submittable::reset() {
     tryNo_ = 0; // reset try number
     clear();    // jobs password, process_id, aborted_reason
+    reset_command_failures();
     Node::reset();
 }
 
@@ -150,6 +175,7 @@ void Submittable::begin() {
     /// It is *very* important that we reset the passwords. This allows us to detect zombies.
     tryNo_ = 0; // reset try number
     clear();    // jobs password, process_id, aborted_reason
+    reset_command_failures();
 
     Node::begin(); // see  Notes in: Node::begin() about update_generated_variables()
 
@@ -162,6 +188,7 @@ void Submittable::requeue(Requeue_args& args) {
     /// It is *very* important that we reset the passwords. This allows us to detect zombies.
     tryNo_ = 0; // reset try number
     clear();    // jobs password, process_id, aborted_reason
+    reset_command_failures();
 
     Node::requeue(args);
     update_generated_variables();
@@ -196,6 +223,14 @@ void Submittable::write_state(std::string& ret, bool& added_comment_char) const 
         ret += " rid:";
         ret += rid_;
     }
+    if (!command_failures_.empty()) {
+        std::string encoded;
+        ecf::save_as_string(encoded, command_failures_);
+        add_comment_char(ret, added_comment_char);
+        ret += ' ';
+        ret += command_failure_prefix;
+        ret += ecf::encode_base64(encoded);
+    }
 
     // The abr_, can contain user generated messages, including \n and ;, hence remove these
     // as they can mess up the parsing on reload.
@@ -219,11 +254,28 @@ void Submittable::write_state(std::string& ret, bool& added_comment_char) const 
 void Submittable::read_state(const std::string& line, const std::vector<std::string>& lineTokens) {
     //  0    1   2
     // task name #
-    size_t line_tokens_size = lineTokens.size();
+    reset_command_failures();
+    bool before_abort_reason = true;
+    size_t line_tokens_size  = lineTokens.size();
     for (size_t i = 3; i < line_tokens_size; i++) {
         const std::string& line_token_i = lineTokens[i];
+        if (line_token_i.compare(0, 7, "abort<:") == 0) {
+            before_abort_reason = false;
+        }
 
-        if (line_token_i.find("passwd:") != std::string::npos) {
+        if (before_abort_reason &&
+            line_token_i.compare(0, command_failure_prefix.size(), command_failure_prefix) == 0) {
+            ecf::restore_from_string(
+                ecf::decode_base64(std::string_view(line_token_i).substr(command_failure_prefix.size())),
+                command_failures_);
+            for (auto& [flag, reason] : command_failures_) {
+                if (flag != Flag::JOBCMD_FAILED && flag != Flag::KILLCMD_FAILED && flag != Flag::STATUSCMD_FAILED) {
+                    throw std::runtime_error("Invalid command failure flag for task " + name());
+                }
+                reason = command_failure_summary(reason);
+            }
+        }
+        else if (line_token_i.find("passwd:") != std::string::npos) {
             if (!Extract::split_get_second(line_token_i, paswd_)) {
                 throw std::runtime_error("Submittable::read_state failed for jobs password : " + name());
             }
@@ -305,7 +357,7 @@ bool Submittable::operator==(const Submittable& rhs) const {
         return false;
     }
 
-    return Node::operator==(rhs);
+    return command_failures_ == rhs.command_failures_ && Node::operator==(rhs);
 }
 
 std::string Submittable::tryNo() const {
@@ -566,6 +618,7 @@ void Submittable::increment_try_no() {
     tryNo_++;
     rid_.clear();
     abr_.clear();
+    reset_command_failures();
     paswd_           = Passwd::generate();
     state_change_no_ = Ecf::incr_state_change_no();
     update_generated_variables();
@@ -610,9 +663,9 @@ bool Submittable::submit_job_only(JobsParam& jobsParam) {
     // state change
     get_flag().clear(ecf::Flag::NO_SCRIPT);
     get_flag().clear(ecf::Flag::EDIT_FAILED);
-    get_flag().clear(ecf::Flag::JOBCMD_FAILED);
-    get_flag().clear(ecf::Flag::KILLCMD_FAILED);
-    get_flag().clear(ecf::Flag::STATUSCMD_FAILED);
+    clear_command_failure(ecf::Flag::JOBCMD_FAILED);
+    clear_command_failure(ecf::Flag::KILLCMD_FAILED);
+    clear_command_failure(ecf::Flag::STATUSCMD_FAILED);
     get_flag().clear(ecf::Flag::KILLED);
     get_flag().clear(ecf::Flag::STATUS);
     requeue_labels(); // ECFLOW-195, requeue no longer resets labels on tasks, hence we do it at task run time.
@@ -818,7 +871,9 @@ bool Submittable::run(JobsParam& jobsParam, bool force) {
 }
 
 void Submittable::kill(const std::string& zombie_pid) {
-    get_flag().clear(ecf::Flag::KILLCMD_FAILED);
+    // Supersede the previous command even if validation prevents this request from reaching the launcher.
+    ++command_attempts_[System::ECF_KILL_CMD];
+    clear_command_failure(ecf::Flag::KILLCMD_FAILED);
     get_flag().clear(ecf::Flag::KILLED);
 
     std::string ecf_kill_cmd;
@@ -889,14 +944,16 @@ void Submittable::kill(const std::string& zombie_pid) {
     // Run as the effective Persona at this time: of this task or alias, which, for a zombie, is the node held at its
     // path when the kill is spawned (D12, D27)
     const auto persona = ecf::persona::resolve(*this);
+    std::string refusal;
     if (!System::instance()->spawn(System::ECF_KILL_CMD,
                                    ecf_kill_cmd,
                                    record.masked_command,
                                    record.variables,
                                    absNodePath(),
                                    errorMsg,
-                                   persona ? &persona->persona : nullptr)) {
-        get_flag().set(ecf::Flag::KILLCMD_FAILED);
+                                   persona ? &persona->persona : nullptr,
+                                   &refusal)) {
+        set_command_failure(ecf::Flag::KILLCMD_FAILED, refusal);
         throw std::runtime_error(errorMsg);
     }
     get_flag().set(ecf::Flag::KILLED);
@@ -906,7 +963,8 @@ void Submittable::status() {
     // Jobs::generate will un-block SIGCHLD (by using Signal class)
     // This will allow child process termination to handled by the signal handler in System
     // Note:: Jobs::generate is called every minute *AND* when there is a state change.
-    get_flag().clear(ecf::Flag::STATUSCMD_FAILED);
+    ++command_attempts_[System::ECF_STATUS_CMD];
+    clear_command_failure(ecf::Flag::STATUSCMD_FAILED);
     get_flag().clear(ecf::Flag::STATUS);
 
     // Note: Only is active state do we have a ECF_RID
@@ -958,14 +1016,16 @@ void Submittable::status() {
     std::string errorMsg;
     // Run as the effective Persona at this time (D12, D27)
     const auto persona = ecf::persona::resolve(*this);
+    std::string refusal;
     if (!System::instance()->spawn(System::ECF_STATUS_CMD,
                                    ecf_status_cmd,
                                    record.masked_command,
                                    record.variables,
                                    absNodePath(),
                                    errorMsg,
-                                   persona ? &persona->persona : nullptr)) {
-        get_flag().set(ecf::Flag::STATUSCMD_FAILED);
+                                   persona ? &persona->persona : nullptr,
+                                   &refusal)) {
+        set_command_failure(ecf::Flag::STATUSCMD_FAILED, refusal);
         throw std::runtime_error(errorMsg);
     }
 
@@ -1043,6 +1103,39 @@ void Submittable::set_aborted_only(const std::string& reason) {
     set_state(NState::ABORTED);
 }
 
+void Submittable::set_command_failure(ecf::Flag::Type flag, const std::string& reason) {
+    get_flag().set(flag);
+    if (reason.empty()) {
+        if (command_failures_.erase(flag)) {
+            state_change_no_ = Ecf::incr_state_change_no();
+        }
+    }
+    else {
+        command_failures_[flag] = command_failure_summary(reason);
+        state_change_no_        = Ecf::incr_state_change_no();
+    }
+}
+
+const std::string& Submittable::command_failure(ecf::Flag::Type flag) const {
+    static const std::string no_failure;
+    const auto found = command_failures_.find(flag);
+    return get_flag().is_set(flag) && found != command_failures_.end() ? found->second : no_failure;
+}
+
+void Submittable::clear_command_failure(ecf::Flag::Type flag) {
+    get_flag().clear(flag);
+    if (command_failures_.erase(flag)) {
+        state_change_no_ = Ecf::incr_state_change_no();
+    }
+}
+
+void Submittable::reset_command_failures() {
+    command_failures_.clear();
+    for (auto& attempt : command_attempts_) {
+        ++attempt;
+    }
+}
+
 void Submittable::update_limits() {
     NState::State task_state = state();
     std::set<Limit*> limitSet; // ensure local limit have preference over parent
@@ -1080,7 +1173,7 @@ void Submittable::incremental_changes(DefsDelta& changes, compound_memento_ptr& 
         if (!comp.get()) {
             comp = std::make_shared<CompoundMemento>(absNodePath());
         }
-        comp->add(std::make_shared<SubmittableMemento>(paswd_, rid_, abr_, tryNo_));
+        comp->add(std::make_shared<SubmittableMemento>(paswd_, rid_, abr_, tryNo_, command_failures_));
     }
 
     // ** if compound memento has children base class, will add it to DefsDelta
@@ -1099,10 +1192,11 @@ void Submittable::set_memento(const SubmittableMemento* memento,
         return;
     }
 
-    paswd_ = memento->paswd_;
-    rid_   = memento->rid_;
-    abr_   = memento->abr_;
-    tryNo_ = memento->tryNo_;
+    paswd_            = memento->paswd_;
+    rid_              = memento->rid_;
+    abr_              = memento->abr_;
+    tryNo_            = memento->tryNo_;
+    command_failures_ = memento->command_failures_;
 }
 
 // Generated variables ---------------------------------------------------------------------------------
@@ -1143,9 +1237,29 @@ void Submittable::gen_variables(std::vector<Variable>& vec) const {
         update_generated_variables();
     }
 
-    vec.reserve(vec.size() + 9);
+    const auto existing_count = vec.size();
+    vec.reserve(existing_count + 10);
     sub_gen_variables_->gen_variables(vec);
     Node::gen_variables(vec);
+    if (const auto& persona = generated_persona(); !persona.empty()) {
+        const auto named_persona = [&persona](const Variable& variable) { return variable.name() == persona.name(); };
+        const auto conflict      = std::find_if(vec.begin() + existing_count, vec.end(), named_persona);
+        if (conflict == vec.end()) {
+            vec.push_back(persona);
+        }
+        else {
+            // Keep the position of a same-name repeat while giving the selected account priority.
+            *conflict = persona;
+            vec.erase(std::remove_if(std::next(conflict), vec.end(), named_persona), vec.end());
+        }
+    }
+}
+
+const Variable& Submittable::generated_persona() const {
+    if (!sub_gen_variables_) {
+        update_generated_variables();
+    }
+    return sub_gen_variables_->findGenVariable(ecf::environment::ECF_PERSONA);
 }
 
 const Variable& Submittable::get_genvar_ecfrid() const {
@@ -1269,6 +1383,9 @@ void SubGenVariables::update_dynamic_generated_variables(const std::string& ecf_
 }
 
 const Variable& SubGenVariables::findGenVariable(const std::string& name) const {
+    if (name == ecf::environment::ECF_PERSONA) {
+        return persona_variable();
+    }
     if (genvar_ecfjob_.name() == name) {
         return genvar_ecfjob_;
     }
@@ -1315,6 +1432,33 @@ void SubGenVariables::gen_variables(std::vector<Variable>& vec) const {
     vec.push_back(genvar_ecfpass_);
 }
 
+const Variable& SubGenVariables::persona_variable() const {
+    const auto* defs = Ecf::server() ? nullptr : submittable_->defs();
+    const auto* client_default =
+        defs && defs->server_state().persona_default() ? &*defs->server_state().persona_default() : nullptr;
+    const bool enabled_on_server = System::personas_enabled();
+    if (!enabled_on_server && !client_default) {
+        return Variable::EMPTY();
+    }
+
+    const auto resolved = ecf::persona::resolve(*submittable_);
+    const auto* persona = resolved ? &resolved->persona : nullptr;
+    const auto* user    = persona ? &persona->user() : client_default;
+    if (enabled_on_server) {
+        user = System::selected_persona_user(persona);
+    }
+    if (!user || user->empty()) {
+        return Variable::EMPTY();
+    }
+    if (!genvar_ecfpersona_) {
+        genvar_ecfpersona_ = std::make_unique<Variable>(ecf::environment::ECF_PERSONA, *user);
+    }
+    else {
+        genvar_ecfpersona_->set_value(*user);
+    }
+    return *genvar_ecfpersona_;
+}
+
 template <class Archive>
 void Submittable::serialize(Archive& ar, std::uint32_t const version) {
     ar(cereal::base_class<Node>(this));
@@ -1323,5 +1467,6 @@ void Submittable::serialize(Archive& ar, std::uint32_t const version) {
     CEREAL_OPTIONAL_NVP(ar, rid_, [this]() { return !rid_.empty(); });     // conditionally save
     CEREAL_OPTIONAL_NVP(ar, abr_, [this]() { return !abr_.empty(); });     // conditionally save
     CEREAL_OPTIONAL_NVP(ar, tryNo_, [this]() { return tryNo_ != 0; });     // conditionally save
+    CEREAL_OPTIONAL_NVP(ar, command_failures_, [this]() { return !command_failures_.empty(); });
 }
 CEREAL_TEMPLATE_SPECIALIZE_V(Submittable);

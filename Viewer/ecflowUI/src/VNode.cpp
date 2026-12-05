@@ -33,9 +33,11 @@
 #include "ecflow/base/ConnectionDiagnosis.hpp"
 #include "ecflow/base/ServerProtocol.hpp"
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Expression.hpp"
 #include "ecflow/node/Limit.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 
 // For a given node this class stores all the nodes that this node itself triggers.
@@ -384,6 +386,38 @@ VAttribute* VNode::findAttribute(QStringList aData) {
         }
     }
     return nullptr;
+}
+
+bool VNode::hasGeneratedPersona() const {
+    const auto* submittable = node_ ? node_->isSubmittable() : nullptr;
+    return submittable && !submittable->generated_persona().empty();
+}
+
+bool VNode::refreshGeneratedPersonaAttribute() {
+    if (!node_ || !node_->isSubmittable()) {
+        return false;
+    }
+
+    const auto name       = ecf::environment::ECF_PERSONA;
+    auto* type            = VAttributeType::find("genvar");
+    const auto cached     = std::find_if(attr_.begin(), attr_.end(), [type, name](VAttribute* attr) {
+        return attr->type() == type && attr->strName() == name;
+    });
+    const auto& generated = node_->findGenVariable(name);
+    if (generated.empty() && cached != attr_.end()) {
+        delete *cached;
+        attr_.erase(cached);
+        return true;
+    }
+    if (!generated.empty() && cached == attr_.end()) {
+        const auto last =
+            std::find_if(attr_.rbegin(), attr_.rend(), [type](VAttribute* attr) { return attr->type() == type; });
+        auto new_attr = std::make_unique<VGenVarAttr>(this, generated, genVariablesNum() - 1);
+        attr_.insert(last.base(), new_attr.get());
+        new_attr.release();
+        return true;
+    }
+    return false;
 }
 
 void VNode::findAttributes(VAttributeType* t, std::vector<VAttribute*>& v) {

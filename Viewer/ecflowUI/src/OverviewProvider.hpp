@@ -41,10 +41,11 @@ protected:
 
 public:
     ///
-    /// @brief Writes the overview of a node, as the panel shows it, from the node alone.
+    /// @brief Writes the overview of a node as shown in the panel.
     ///
     /// @param[in] node The node.
+    /// @param[in] permissions The formatted effective roles, if Permissions are shown.
     /// @param[out] f The stream the overview is written to.
     ///
-    static void nodeText(VNode* node, std::stringstream& f);
+    static void nodeText(VNode* node, const std::optional<std::string>& permissions, std::stringstream& f);
 };

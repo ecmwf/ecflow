@@ -33,6 +33,7 @@
 #include "ecflow/node/MiscAttrs.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/NodeStats.hpp"
+#include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
@@ -1441,7 +1442,15 @@ bool Node::substitute_variables(std::string& cmd,
         // If we fail to find the variable we return false.
         // Note: When a variable is found, it can have an empty value  which is still valid
         std::string varValue;
-        if (!user_edit_variables.empty() && search_user_edit_variables(percentVar, varValue, user_edit_variables)) {
+        const auto name     = std::string_view(percentVar).substr(0, firstColon);
+        const auto* task    = name == ecf::environment::ECF_PERSONA ? isSubmittable() : nullptr;
+        const auto& account = task ? task->generated_persona() : Variable::EMPTY();
+        if (!account.empty()) {
+            // An edited script may hold a Persona from when the script was fetched.
+            replace_reference(ecf::environment::ECF_PERSONA, account.value());
+        }
+        else if (!user_edit_variables.empty() &&
+                 search_user_edit_variables(percentVar, varValue, user_edit_variables)) {
             replace_reference(percentVar, varValue);
         }
         else if (generated_variable && firstColon == std::string::npos &&

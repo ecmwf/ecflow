@@ -11,6 +11,24 @@
 #include "VAttribute.hpp"
 #include "VAttributeType.hpp"
 #include "VGenVarAttr.hpp"
+#include "VNode.hpp"
+
+namespace {
+
+///
+/// @brief Tests whether the current attribute may be edited, including Persona changes while a dialog is open.
+///
+/// @param[in] info The selection from which the editor was opened.
+/// @param[in] name The variable name.
+/// @return True when the attribute no longer exists or is read-only.
+///
+bool variable_read_only(VInfo& info, const std::string& name) {
+    const auto* attribute = info.attribute();
+    return !attribute ||
+           VGenVarAttr::isReadOnly(name, attribute->type()->name() == "genvar" && info.node()->hasGeneratedPersona());
+}
+
+} // namespace
 
 VariableEditorWidget::VariableEditorWidget(QWidget* parent)
     : QWidget(parent) {
@@ -51,7 +69,7 @@ VariableEditor::VariableEditor(VInfo_ptr info, QWidget* parent)
     w_->valueTe_->setFocus();
 
     QString typeLabel = (a->type()->name() == "var") ? "User variable" : "Generated variable";
-    readOnly_         = VGenVarAttr::isReadOnly(name.toStdString());
+    readOnly_         = variable_read_only(*info_, name.toStdString());
     if (readOnly_) {
         w_->valueTe_->setReadOnly(true);
         typeLabel += " (read only)";
@@ -76,7 +94,7 @@ void VariableEditor::apply() {
         std::string val  = w_->valueTe_->toPlainText().toStdString();
         std::string name = w_->nameLabel_->text().toStdString();
 
-        if (val != oriVal_.toStdString()) {
+        if (val != oriVal_.toStdString() && !variable_read_only(*info_, name)) {
             std::vector<std::string> cmd;
             VAttribute::buildAlterCommand(cmd, "change", "variable", name, val);
             CommandHandler::run(info_, cmd);

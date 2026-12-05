@@ -38,6 +38,13 @@ public:
     bool isMirrorVar(int index) const;
     bool isReadOnly(int index) const;
     bool isReadOnly(const std::string& varName) const;
+    ///
+    /// @brief Identifies the generated account variable, independently of any same-name user variable or repeat.
+    ///
+    /// @param[in] name The name to test.
+    /// @return True if the node has a generated Persona and the name is ECF_PERSONA.
+    ///
+    bool isGeneratedPersona(const std::string& name) const;
     bool isShadowed(int index) const;
     int varNum() const;
     bool hasName(const std::string& n) const;
@@ -59,7 +66,13 @@ public:
 
 protected:
     void reload();
-    void removeDuplicates(const std::vector<Variable>& vars, std::vector<Variable>& genVars);
+    ///
+    /// @brief Keeps the winning variable when a name occurs in both lists.
+    ///
+    /// @param[in,out] vars The user variables.
+    /// @param[in,out] genVars The generated variables.
+    ///
+    void removeDuplicates(std::vector<Variable>& vars, std::vector<Variable>& genVars);
     void latestVars(std::vector<Variable>& v, std::vector<Variable>& gv);
     int checkUpdateDiff(std::vector<Variable>& v, std::vector<Variable>& gv);
     bool checkUpdateNames(const std::vector<Variable>& v, const std::vector<Variable>& vg);
