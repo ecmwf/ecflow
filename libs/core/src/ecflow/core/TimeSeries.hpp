@@ -48,6 +48,7 @@ namespace ecf {
 ///           TimeSeries.run_ended();        // called when the job of the node aborts
 ///           TimeSeries.midnight_passed();  // called at each change of day, *before* calendarChanged(), with the
 ///                                          // state of the node; decides the guard of ECFLOW-130 below
+///           TimeSeries.reset_midnight_guard(...); // called on --run and --force complete/queued of the node
 /// ECFLOW-130 jobs that start before midnight and finish after midnight should not requeue
 
 // Use compiler, destructor, copy constructor and assignment operator
@@ -117,7 +118,8 @@ public:
     /// @brief Records that a run of the node owning the series has started.
     ///
     /// To be called when a job is submitted for the node, or for a task below it. The record is cleared by the next
-    /// reset or requeue of the series, and is used by midnight_passed(). When no time of day is recorded for the
+    /// reset or requeue of the series, or command of the user (reset_midnight_guard()), and is used by
+    /// midnight_passed(). When no time of day is recorded for the
     /// guard of checkForRequeue() (it was forgotten at a change of day, or the series expired), the time of day of
     /// the start is recorded, so that a run ending after midnight is held as if the series had been requeued then.
     /// Neither is persisted nor synchronised. Never throws.
@@ -127,11 +129,25 @@ public:
     void run_started(const ecf::Calendar& c);
 
     ///
+    /// @brief Resets the guard of checkForRequeue() against runs across midnight, on a command of the user.
+    ///
+    /// To be called when the user runs the node (--run), forces it complete or queued (--force), as requeue()
+    /// does for --requeue: the explicit command starts a new run of the node at the current time. Any hold set by
+    /// midnight_passed() and the record of a run started are cleared, and the current time of day is recorded, so
+    /// that a run started by the command and ending after the next midnight is still held. The next time slot and
+    /// the validity of the series are unchanged. Only a series with an increment and not relative to the suite
+    /// start records the time of day. Never throws.
+    ///
+    /// @param[in] c The calendar of the suite, at the time of the command.
+    ///
+    void reset_midnight_guard(const ecf::Calendar& c);
+
+    ///
     /// @brief Releases the hold set by midnight_passed() when the job of the node, or the last job in flight below
     /// it, aborts.
     ///
     /// An aborted job no longer runs across midnight; the guard of checkForRequeue() reverts to the time of day
-    /// recorded at the last reset, requeue or start of a run. Never throws.
+    /// recorded at the last reset, requeue, command of the user or start of a run. Never throws.
     ///
     void run_ended() { heldAcrossMidnight_ = false; }
 
@@ -142,8 +158,9 @@ public:
     /// day (ECFLOW-130). At each change of day:
     ///
     /// - a node with a job in flight, or a queued node whose run started since the last reset or requeue (see
-    ///   run_started()), holds the requeue until the next reset or requeue of the series, or until the job of the
-    ///   node, or the last job in flight below it, aborts (run_ended());
+    ///   run_started()), holds the requeue until the next reset or requeue of the series, until a command of the
+    ///   user (reset_midnight_guard()), or until the job of the node, or the last job in flight below it, aborts
+    ///   (run_ended());
     /// - any other queued node merely waited across midnight: the time of day recorded at the last reset or
     ///   requeue is forgotten, so that the whole series of the new day runs;
     /// - in any other state, the guard is left unchanged.
@@ -158,8 +175,8 @@ public:
     ///
     /// @brief Returns true when the requeue is held because a run was outstanding at a change of day.
     ///
-    /// @return True after midnight_passed() found a run outstanding, until the next reset or requeue, or until
-    ///         run_ended().
+    /// @return True after midnight_passed() found a run outstanding, until the next reset or requeue, until
+    ///         reset_midnight_guard(), or until run_ended().
     ///
     bool held_across_midnight() const { return heldAcrossMidnight_; }
 
@@ -240,13 +257,14 @@ private:
     TimeSlot start_;
     TimeSlot finish_;
     TimeSlot incr_;
-    TimeSlot nextTimeSlot_;               // nextTimeSlot_ >= start && is incremented by incr
-    mutable TimeSlot suiteTimeAtRequeue_; // NOT persisted, check of day change, between requeue -> checkForRequeue,
-                                          // when we have series; recorded at reset/requeue (or at the start of a
-                                          // run, when none is recorded), forgotten by midnight_passed() for a node
-                                          // that waited across midnight; see also heldAcrossMidnight_
-    bool runStarted_{false};         // NOT persisted, a run started since the last reset/requeue, see run_started()
-    bool heldAcrossMidnight_{false}; // NOT persisted, a run was outstanding at a change of day, see midnight_passed()
+    TimeSlot nextTimeSlot_; // nextTimeSlot_ >= start && is incremented by incr
+    /// Suite time of day of the last reset, requeue or command of the user (or of the start of a run, when none is
+    /// recorded), for a series with an increment: a completion earlier in the day holds the requeue (ECFLOW-130).
+    /// Forgotten by midnight_passed() for a node that waited across midnight, and by checkForRequeue() once passed.
+    /// Not persisted. See also heldAcrossMidnight_.
+    mutable TimeSlot suiteTimeAtRequeue_;
+    bool runStarted_{false}; ///< A run started since the last reset/requeue/command (run_started()); not persisted.
+    bool heldAcrossMidnight_{false}; ///< A run was outstanding at a change of day (midnight_passed()); not persisted.
     boost::posix_time::time_duration relativeDuration_;
     boost::posix_time::time_duration lastTimeSlot_; // Only used when we have a series, can be generated
     bool relativeToSuiteStart_{false};

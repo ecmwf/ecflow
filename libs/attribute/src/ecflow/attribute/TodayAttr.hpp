@@ -148,6 +148,16 @@ public:
     void midnight_passed(TimeSeries::NodeAtMidnight node) { ts_.midnight_passed(node); }
 
     ///
+    /// @brief Resets the guard against runs across midnight on a command of the user; see
+    /// TimeSeries::reset_midnight_guard().
+    ///
+    /// The guard is neither persisted nor synchronised, hence the state_change_no_ is not updated. Never throws.
+    ///
+    /// @param[in] c The calendar of the suite, at the time of the command.
+    ///
+    void reset_midnight_guard(const ecf::Calendar& c) { ts_.reset_midnight_guard(c); }
+
+    ///
     /// @brief Marks the attribute free, so that isFree() returns true whatever the time, until the free flag is cleared
     ///        (on reset or requeue).
     ///

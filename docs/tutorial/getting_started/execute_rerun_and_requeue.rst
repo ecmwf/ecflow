@@ -36,10 +36,12 @@ The difference between the three options goes well beyond the handling of the ou
 and is a frequent source of confusion.
 
 *Execute* issues :code:`ecflow_client --run <path>`, and submits the job immediately, without
-placing the node back into the :term:`queued` state and without resetting any attribute.
+placing the node back into the :term:`queued` state and without resetting any attribute (other than
+the guard of a :term:`time` or :term:`today` series against a run across midnight, see below).
 *Rerun* issues :code:`ecflow_client --force queued <path>`, and is deliberately minimal: it
 changes the state of a single task, and resets only the attributes that other nodes may be
-observing in a :term:`trigger` expression. *Re-queue* issues
+observing in a :term:`trigger` expression (and the guard of a :term:`time` or :term:`today` series against a run
+across midnight, see below). *Re-queue* issues
 :code:`ecflow_client --requeue=force <path>`, and is a comprehensive reset, applied recursively
 to the node and all of its children.
 
@@ -83,6 +85,10 @@ to the node and all of its children.
      - the next time slot is missed, and thus advanced
      - the next time slot is neither reset nor re-evaluated
      - the next time slot is re-evaluated, relative durations are reset
+   * - Run of a :term:`time` or :term:`today` series held across midnight
+     - starts anew, unless the task is already submitted or active
+     - starts anew
+     - starts anew
    * - :term:`repeat` attributes
      - preserved
      - preserved
@@ -115,6 +121,9 @@ From the table above, it is worth noting the following:
  - *Execute* and *Rerun* preserve the previous output because they leave the output counter alone,
    whereas *Re-queue* sets it back to zero, so that the next run writes to *task.1* again.
  - All three options require the enclosing :term:`suite` to have been begun.
+ - For a :term:`time` or :term:`today` series held by a run in progress at midnight, each option starts a new run,
+   and the series resumes with the slots of the new day; *Execute* does so only for a task that is not already
+   submitted or active. See :ref:`time_series_across_midnight`.
 
 
 In practice, use *Execute* to run a task now regardless of its dependencies, use *Rerun* to let a

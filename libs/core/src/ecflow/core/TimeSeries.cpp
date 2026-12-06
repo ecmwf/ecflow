@@ -379,6 +379,14 @@ void TimeSeries::run_started(const ecf::Calendar& c) {
     }
 }
 
+void TimeSeries::reset_midnight_guard(const ecf::Calendar& c) {
+    runStarted_         = false;
+    heldAcrossMidnight_ = false;
+    if (hasIncrement() && !relativeToSuiteStart_) {
+        suiteTimeAtRequeue_ = TimeSlot(c.suiteTime().time_of_day());
+    }
+}
+
 void TimeSeries::midnight_passed(NodeAtMidnight node) {
     if (!hasIncrement() || relativeToSuiteStart_) {
         return;
@@ -453,7 +461,8 @@ bool TimeSeries::checkForRequeue(const ecf::Calendar& calendar,
         // This should ONLY apply to non-relative time series, since a relative time series does not care about
         // midnight. Two guards apply:
         //  - heldAcrossMidnight_: a run was outstanding at a change of day, as told by the node (midnight_passed())
-        //  - suiteTimeAtRequeue_: the time of day at the last reset/requeue (or start of a run) is later than now
+        //  - suiteTimeAtRequeue_: the time of day at the last reset/requeue/command of the user (or start of a run)
+        //    is later than now
         if (!relativeToSuiteStart_ && heldAcrossMidnight_) {
 #ifdef DEBUG_TIME_SERIES
             log(Log::DBG, "TimeSeries::checkForRequeue HOLDING run outstanding across midnight  " + dump());

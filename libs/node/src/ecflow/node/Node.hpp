@@ -226,6 +226,20 @@ public:
     /// Requires we set a flag, to avoid the requeue resetting the time slots
     void miss_next_time_slot();
 
+    ///
+    /// @brief Resets the guard against runs across midnight of the time and today series, on a command of the user.
+    ///
+    /// Called by --run and --force (complete or queued) before they change the state of the node, as --requeue
+    /// does through requeue(): the explicit command starts a new run of the node at the current time. See
+    /// ecf::TimeSeries::reset_midnight_guard(). The nodes above are left unchanged. Never throws.
+    ///
+    /// @param[in] include_below       True to reset also the series of every node below, on which the command acts.
+    /// @param[in] keep_runs_in_flight True to leave unchanged a node with a local job in flight (a task submitted or
+    ///                                active, or a family or suite with such a task below), which the command does
+    ///                                not run again (--run without force).
+    ///
+    void reset_midnight_guards(bool include_below, bool keep_runs_in_flight = false);
+
     /// Recursively run the tasks under this node, ignore suspend,limits,triggers, and time dependencies
     /// if force is set, run even if task is submitted or active. (will create zombies)
     virtual bool run(JobsParam& jobsParam, bool force) = 0;
@@ -377,10 +391,22 @@ public:
     void set_state(NState::State s, bool force = false, const std::string& additional_info_to_log = "");
     virtual void set_state_hierarchically(NState::State s, bool force) { set_state(s, force); }
 
-    /// Set state only, has no side effects on other nodes' states, limits or requeue. It records, however, the start
-    /// of a run of a task on the time and today series of the task and of its ancestors, and the end of an aborted
-    /// run on those of the task and of its ancestors with no other job in flight (see ecf::TimeSeries::run_started()
-    /// and ecf::TimeSeries::run_ended())
+    ///
+    /// @brief Sets the state of the node only, without the effects of set_state() on other nodes, limits or requeue.
+    ///
+    /// The state change time is recorded, and the change is logged when requested. For a task (not mirrored), the
+    /// time and today series are informed of the run:
+    ///
+    /// - on submitted or active, the start of a run is recorded on the series of the task and of every node above
+    ///   it (see ecf::TimeSeries::run_started());
+    /// - on aborted, from submitted or active, the end of the run is recorded on the series of the task and of the
+    ///   nodes above it that have no other job in flight (see ecf::TimeSeries::run_ended()).
+    ///
+    /// @param[in] s                      The new state; nothing is done when it equals the current state.
+    /// @param[in] force                  True when set by the user (--force); marks an aborted state as forced.
+    /// @param[in] additional_info_to_log Text appended to the logged state change.
+    /// @param[in] log_state_changes      True to log the state change.
+    ///
     void setStateOnly(NState::State s,
                       bool force                                = false,
                       const std::string& additional_info_to_log = "",

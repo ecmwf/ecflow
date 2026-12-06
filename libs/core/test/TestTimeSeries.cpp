@@ -673,6 +673,57 @@ BOOST_AUTO_TEST_CASE(test_time_series_run_started_and_ended) {
                         "Expected the requeue at 23:10, later than the recorded 23:00");
 }
 
+BOOST_AUTO_TEST_CASE(test_time_series_reset_midnight_guard) {
+    ECF_NAME_THIS_TEST();
+
+    // A run starts on Friday at 23:30 and is still in progress at midnight: the requeue is held
+    Calendar calendar;
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(23)),
+                  Calendar::REAL);
+    TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30), false /* relative */);
+    TimeSlot the_min, the_max;
+    timeSeries.min_max_time_slots(the_min, the_max);
+    timeSeries.reset(calendar);
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16),
+                                           boost::posix_time::hours(23) + boost::posix_time::minutes(30)),
+                  Calendar::REAL);
+    timeSeries.run_started(calendar);
+    timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Running);
+    BOOST_REQUIRE(timeSeries.held_across_midnight());
+
+    // A command of the user at 00:20 on Saturday clears the hold and records 00:20
+    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(20)),
+                  Calendar::REAL);
+    timeSeries.reset_midnight_guard(calendar);
+    BOOST_CHECK(!timeSeries.held_across_midnight());
+    BOOST_CHECK_MESSAGE(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+                        "Expected the requeue to proceed at the time of the command");
+
+    // A run started by the command and still in progress at the next midnight is held again; it would also be held,
+    // without notice of the midnight, by a completion earlier in the day than the command
+    {
+        TimeSeries series = timeSeries;
+        series.run_started(calendar);
+        series.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
+        BOOST_CHECK(series.held_across_midnight());
+    }
+    {
+        TimeSeries series = timeSeries;
+        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 18), boost::posix_time::minutes(10)),
+                      Calendar::REAL);
+        BOOST_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
+                            "Expected the requeue to be held at 00:10, earlier than the command at 00:20");
+    }
+
+    // A relative series, or a single slot, keeps no hold
+    TimeSeries relative(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), true /* relative */);
+    relative.reset_midnight_guard(calendar);
+    BOOST_CHECK(!relative.held_across_midnight());
+    TimeSeries single(TimeSlot(0, 0), false /* relative */);
+    single.reset_midnight_guard(calendar);
+    BOOST_CHECK(!single.held_across_midnight());
+}
+
 BOOST_AUTO_TEST_CASE(test_time_series_miss_time_slot) {
     ECF_NAME_THIS_TEST();
 

@@ -48,6 +48,7 @@ set(test_srcs
   test/TestSSyncCmdPersona.cpp
   test/TestSSyncCmd_CH1.cpp
   test/TestStatsCmd.cpp
+  test/TestTimeSeriesUserCommands.cpp
   test/TestUserNameAuthentication.cpp
 )
 

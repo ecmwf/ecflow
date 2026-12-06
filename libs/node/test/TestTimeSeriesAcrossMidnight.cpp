@@ -575,39 +575,49 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun
     //   clock real 16.10.2009 09:00   # Friday
     //   edit ECF_TRIES 1
     //   task t
-    //     time 10:00 20:00 01:00
-    Defs defs;
-    suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(9))));
-    suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
-    task_ptr t = suite->add_task("t");
-    t->addTime(TimeAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
-    defs.beginAll();
+    //     time 10:00 20:00 01:00      (also run with: today 10:00 20:00 01:00)
+    for (bool today : {false, true}) {
+        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+            Defs defs;
+            suite_ptr suite = defs.add_suite("s");
+            suite->addClock(ClockAttr(ptime(friday, hours(9))));
+            suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
+            task_ptr t = suite->add_task("t");
+            if (today) {
+                t->addToday(TodayAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
+            }
+            else {
+                t->addTime(TimeAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
+            }
+            defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(saturday, minutes(1))) {
-            t->set_state(NState::ABORTED);
-        }
-        else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                  "Expected the task to be aborted, found " << NState::toString(t->state()));
-            // as done by the run command
-            t->miss_next_time_slot();
-            t->set_state(NState::SUBMITTED);
-            t->set_state(NState::ACTIVE);
-            t->set_state(NState::COMPLETE);
-        }
-    };
-    auto completes = [](const Submittable&, const ptime&, const ptime& submitted) {
-        return submitted != ptime(friday, hours(12));
-    };
-    auto submissions = run_minute_by_minute(defs, hours(36), completes, on_tick);
+            auto on_tick = [&t](const ptime& now) {
+                if (now == ptime(saturday, minutes(1))) {
+                    t->set_state(NState::ABORTED);
+                }
+                else if (now == ptime(saturday, hours(13) + minutes(10))) {
+                    BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
+                                          "Expected the task to be aborted, found " << NState::toString(t->state()));
+                    // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as
+                    // it is (the commands are tested in U_Base/T_TimeSeriesUserCommands)
+                    t->miss_next_time_slot();
+                    t->set_state(NState::SUBMITTED);
+                    t->set_state(NState::ACTIVE);
+                    t->set_state(NState::COMPLETE);
+                }
+            };
+            auto completes = [](const Submittable&, const ptime&, const ptime& submitted) {
+                return submitted != ptime(friday, hours(12));
+            };
+            auto submissions = run_minute_by_minute(defs, hours(36), completes, on_tick);
 
-    auto expected      = slots(friday, 10, 3, 60);
-    auto saturday_runs = slots(saturday, 14, 7, 60);
-    expected.insert(expected.end(), saturday_runs.begin(), saturday_runs.end());
-    check_submissions(submissions, "/s/t", expected);
-    check_complete(*t);
+            auto expected      = slots(friday, 10, 3, 60);
+            auto saturday_runs = slots(saturday, 14, 7, 60);
+            expected.insert(expected.end(), saturday_runs.begin(), saturday_runs.end());
+            check_submissions(submissions, "/s/t", expected);
+            check_complete(*t);
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
@@ -637,7 +647,8 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rer
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
             BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
                                   "Expected the task to be aborted, found " << NState::toString(t->state()));
-            // as done by the run command
+            // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
+            // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
             t->set_state(NState::SUBMITTED);
             t->set_state(NState::ACTIVE);
@@ -682,11 +693,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_r
     auto on_tick             = [&](const ptime& now) {
         if (now == ptime(saturday, hours(12) + minutes(30))) {
             BOOST_REQUIRE(series.held_across_midnight());
-            b->set_state(NState::ABORTED); // as done by the force command
+            b->set_state(NState::ABORTED); // as --force aborted does
             BOOST_CHECK_MESSAGE(series.held_across_midnight(), "Expected the hold to survive the abort of b");
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            b->set_state(NState::COMPLETE); // as done by the force command
+            b->set_state(NState::COMPLETE); // as --force complete does; b has no series of its own to reset
         }
     };
     auto completes = [](const Submittable&, const ptime& now, const ptime&) {
@@ -724,7 +735,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
 
     auto on_tick = [&t](const ptime& now) {
         if (now == ptime(friday, hours(11))) {
-            // as done by the run command
+            // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
+            // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
             t->set_state(NState::SUBMITTED);
             t->set_state(NState::ACTIVE);
@@ -743,39 +755,49 @@ BOOST_AUTO_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
 BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_requeue) {
     ECF_NAME_THIS_TEST();
 
-    // The task waits across one midnight; its first run starts at 23:00 on Friday, aborts at 23:35, and is completed
-    // by hand at 00:05 on Saturday. No requeue recorded a time of day since the wait, so the start of the run does.
+    // The task waits across one midnight; its first run starts at 23:00 on Friday, aborts at 23:35, and completes at
+    // 00:05 on Saturday without a command of the user (e.g. a late --complete of its job; --force complete would
+    // start a new run instead). No requeue recorded a time of day since the wait, so the start of the run does.
     //
     // suite s
     //   clock real 15.10.2009 10:00   # Thursday
     //   edit ECF_TRIES 1
     //   task t                        # suspended until 23:00 on Friday
-    //     time 00:00 23:30 00:30
-    Defs defs;
-    suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(thursday, hours(10))));
-    suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
-    task_ptr t = suite->add_task("t");
-    t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
-    t->addDefStatus(DState::SUSPENDED);
-    defs.beginAll();
+    //     time 00:00 23:30 00:30      (also run with: today 00:00 23:30 00:30)
+    for (bool today : {false, true}) {
+        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+            Defs defs;
+            suite_ptr suite = defs.add_suite("s");
+            suite->addClock(ClockAttr(ptime(thursday, hours(10))));
+            suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
+            task_ptr t = suite->add_task("t");
+            if (today) {
+                t->addToday(TodayAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
+            }
+            else {
+                t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
+            }
+            t->addDefStatus(DState::SUSPENDED);
+            defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(friday, hours(23))) {
-            t->resume();
-        }
-        else if (now == ptime(friday, hours(23) + minutes(35))) {
-            t->set_state(NState::ABORTED);
-        }
-        else if (now == ptime(saturday, minutes(5))) {
-            t->set_state(NState::COMPLETE); // as done by the force command
-        }
-    };
-    auto completes   = [](const Submittable&, const ptime&, const ptime&) { return false; };
-    auto submissions = run_minute_by_minute(defs, hours(39), completes, on_tick);
+            auto on_tick = [&t](const ptime& now) {
+                if (now == ptime(friday, hours(23))) {
+                    t->resume();
+                }
+                else if (now == ptime(friday, hours(23) + minutes(35))) {
+                    t->set_state(NState::ABORTED);
+                }
+                else if (now == ptime(saturday, minutes(5))) {
+                    t->set_state(NState::COMPLETE); // not a command of the user
+                }
+            };
+            auto completes   = [](const Submittable&, const ptime&, const ptime&) { return false; };
+            auto submissions = run_minute_by_minute(defs, hours(39), completes, on_tick);
 
-    check_submissions(submissions, "/s/t", {ptime(friday, hours(23))});
-    check_complete(*t);
+            check_submissions(submissions, "/s/t", {ptime(friday, hours(23))});
+            check_complete(*t);
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
@@ -997,7 +1019,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_reru
     ECF_NAME_THIS_TEST();
 
     // The 12:00 job aborts, and the task stays aborted across midnight; run again by hand on Saturday at 13:10,
-    // it resumes the series of Saturday. The requeue proceeds because 13:10 is later in the day than the time of
+    // it resumes the series of Saturday. The run is simulated without the command (whose reset would make the time
+    // of day irrelevant): the requeue proceeds because 13:10 is later in the day than the time of
     // the last requeue (11:00 on Friday), which still guards the series of an aborted task.
     //
     // suite s
@@ -1020,7 +1043,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_reru
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
             BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
                                   "Expected the task to be aborted, found " << NState::toString(t->state()));
-            // as done by the run command
+            // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
+            // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
             t->set_state(NState::SUBMITTED);
             t->set_state(NState::ACTIVE);

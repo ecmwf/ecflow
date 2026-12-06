@@ -4009,7 +4009,8 @@ holds the requested state or event, and ``recursive_`` / ``setRepeatToLastValue_
                     (and, when the recursive option is used, of all its children)
                   * any limit token held by the node, which is released when the state actually changes
 
-                Everything else is preserved. In particular, the following are *NOT* reset:
+                Everything else is preserved, except the guard of a time series against a run across
+                midnight (see below). In particular, the following are *NOT* reset:
 
                   * the job output counter (i.e. ECF_TRYNO)
                     - this implies that the next run does not overwrite the output of the previous runs
@@ -4026,6 +4027,14 @@ holds the requested state or event, and ``recursive_`` / ``setRepeatToLastValue_
                 the command is issued.
 
                 Use `--requeue` instead, when all the attributes of a node are expected to be reset.
+
+            Effect on a time series across midnight:
+
+                Forcing a node to complete or queued starts a new run of the node (and of its
+                children, with the recursive option): a time or today series that holds the requeue
+                of a run which was in progress at midnight is released. Forcing a node to complete
+                acts as a run that completes at once; forcing it to queued lets it run again.
+                See the user manual, section 'Time series across midnight'.
 
     .. tab:: Request
 
@@ -6296,7 +6305,8 @@ ignored.
                 job output counter (i.e. ECF_TRYNO) is incremented. The output of the previous runs
                 is therefore preserved, in <task>.1, <task>.2, <task>.3, and so on.
 
-                No attribute of the node is reset, with the exception of the labels and of a subset of
+                No attribute of the node is reset, with the exception of the guard of a time series
+                against a run across midnight (see below), of the labels and of a subset of
                 the node flags, which are always reset when a job is submitted. In particular, the
                 events, the meters, the repeat attributes, and the queue attributes retain their
                 current value.
@@ -6305,6 +6315,14 @@ ignored.
                 its dependencies on the next run, while still preserving the output of the previous
                 runs. Use `--requeue` to reset the output counter, in which case the next run
                 *overwrites* <task>.1.
+
+            Effect on a time series across midnight:
+
+                A run starts anew: a time or today series that holds the requeue of a run which was
+                in progress at midnight resumes with the time slots of the new day, once the run
+                completes. Without the force option, a task already submitted or active is not run
+                again, and keeps its run (as does a family with such a task below it).
+                See the user manual, section 'Time series across midnight'.
 
     .. tab:: Request
 

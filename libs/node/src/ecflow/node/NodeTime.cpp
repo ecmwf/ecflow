@@ -98,6 +98,36 @@ bool Node::has_local_job_in_flight_below() const {
     });
 }
 
+void Node::reset_midnight_guards(bool include_below, bool keep_runs_in_flight) {
+    const Calendar& calendar = suite()->calendar();
+    auto reset               = [&calendar, keep_runs_in_flight](Node& node) {
+        if (node.times_.empty() && node.todays_.empty()) {
+            return; // no series to reset
+        }
+        if (keep_runs_in_flight) {
+            const bool in_flight = node.isTask() ? (node.state() == NState::SUBMITTED || node.state() == NState::ACTIVE)
+                                                               : node.has_local_job_in_flight_below();
+            if (in_flight) {
+                return; // not run again by the command: its run across midnight goes on
+            }
+        }
+        for (auto& time : node.times_) {
+            time.reset_midnight_guard(calendar);
+        }
+        for (auto& today : node.todays_) {
+            today.reset_midnight_guard(calendar);
+        }
+    };
+    reset(*this);
+    if (include_below) {
+        std::vector<node_ptr> descendants;
+        allChildren(descendants);
+        for (const auto& node : descendants) {
+            reset(*node);
+        }
+    }
+}
+
 void Node::time_series_midnight_passed(const ecf::Calendar& c) {
     // A time series must not requeue a node whose run started before midnight and ends after it (ECFLOW-130),
     // while a node that merely waited across midnight runs the whole series of the new day.

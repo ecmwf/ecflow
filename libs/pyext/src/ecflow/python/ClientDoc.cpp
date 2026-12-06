@@ -593,7 +593,8 @@ const char* ClientDoc::run() {
            "The job is submitted immediately, without passing through the :term:`queued` state, and the job\n"
            "output counter (i.e. :term:`ECF_TRYNO`) is incremented. The output of the previous runs is\n"
            "therefore preserved, in ``<task>.1``, ``<task>.2``, ``<task>.3``, and so on.\n\n"
-           "No attribute of the node is reset, with the exception of the :term:`labels <label>` and of a subset of\n"
+           "No attribute of the node is reset, with the exception of the guard of a time series against a run\n"
+           "across midnight (see below), of the :term:`labels <label>` and of a subset of\n"
            "the node flags, which are always reset when a job is submitted. In particular, the\n"
            ":term:`events <event>`, the :term:`meters <meter>`, the :term:`repeat` attributes, and the queue "
            "attributes\n"
@@ -601,7 +602,13 @@ const char* ClientDoc::run() {
            "Use force_state(path,State.queued) to place a task back into the queued state, so that it\n"
            "honours its dependencies on the next run, while still preserving the output of the previous\n"
            "runs. Use requeue() to reset the output counter, in which case the next run **overwrites**\n"
-           "``<task>.1``.";
+           "``<task>.1``.\n"
+           "\nEffect on a time series across midnight:\n\n"
+           "A run starts anew: a :term:`time` or :term:`today` series that holds the requeue of a run which was\n"
+           "in progress at midnight resumes with the time slots of the new day, once the run completes.\n"
+           "Without the force option, a task already submitted or active is not run again, and keeps its run\n"
+           "(as does a family with such a task below it). See the user manual, section *Time series across\n"
+           "midnight*.";
 }
 
 const char* ClientDoc::requeue() {
@@ -1524,7 +1531,8 @@ const char* ClientDoc::force_state() {
            "- the late flag, the :term:`events <event>`, and the :term:`meters <meter>` of the node (and, when\n"
            "  force_state_recursive() is used, of all its children)\n"
            "- any :term:`limit` token held by the node, which is released when the state actually changes\n\n"
-           "Everything else is preserved. In particular, the following are **not** reset:\n\n"
+           "Everything else is preserved, except the guard of a time series against a run across midnight\n"
+           "(see below). In particular, the following are **not** reset:\n\n"
            "- the job output counter (i.e. :term:`ECF_TRYNO`), so that the next run does not overwrite the\n"
            "  output of the previous runs\n"
            "- the aborted reason, the job password, and the process identifier\n"
@@ -1537,7 +1545,14 @@ const char* ClientDoc::force_state() {
            "- the default status (i.e. :term:`defstatus`), which is not re-applied\n\n"
            "Note that user :term:`zombies <zombie>` are created for any task that is :term:`active` or\n"
            ":term:`submitted` at the time the command is issued.\n\n"
-           "Use requeue() instead, when all the attributes of a node are expected to be reset.";
+           "Use requeue() instead, when all the attributes of a node are expected to be reset.\n"
+           "\nEffect on a time series across midnight:\n\n"
+           "Forcing a node to complete or queued starts a new run of the node: a :term:`time` or\n"
+           ":term:`today` series that holds the requeue of a run which was in progress at midnight is\n"
+           "released (with force_state_recursive(), also for its children). Forcing a node to complete acts as a run "
+           "that completes at\n"
+           "once; forcing it to queued lets it run again. See the user manual, section *Time series across\n"
+           "midnight*.";
 }
 
 const char* ClientDoc::force_state_recursive() {
@@ -1561,7 +1576,11 @@ const char* ClientDoc::force_state_recursive() {
            "      paths = [ '/s1', '/s2', '/s1/f1/t1' ]\n"
            "      ci.force_state_recursive(paths,State.complete)\n"
            "  except RuntimeError, e:\n"
-           "      print(str(e))\n";
+           "      print(str(e))\n"
+           "\nEffect on a time series across midnight:\n\n"
+           "Forcing a node to complete or queued starts a new run of the node and of all its children: a\n"
+           ":term:`time` or :term:`today` series that holds the requeue of a run which was in progress at\n"
+           "midnight is released, as for force_state().\n";
 }
 
 const char* ClientDoc::force_event() {
