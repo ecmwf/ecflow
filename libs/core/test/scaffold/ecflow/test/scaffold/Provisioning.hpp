@@ -1170,7 +1170,12 @@ private:
         BOOST_REQUIRE_MESSAGE(!client_path.empty(), "The ecflow client path is non-empty");
         BOOST_REQUIRE_MESSAGE(fs::exists(client_path), "The ecflow client executable exist at " << client_path);
 
-        auto options = std::vector<std::string>{};
+        // Reserved up front, and the command options inserted at once: growing the vector one element at a time
+        // made GCC 15 (-O2) report a false -Wfree-nonheap-object in its inlined destructor
+        const auto command_options = command.options();
+        auto options               = std::vector<std::string>{};
+        options.reserve((host != nullptr ? 2 : 0) + (port != nullptr ? 2 : 0) + (user != nullptr ? 4 : 0) +
+                        command_options.size());
         if (host != nullptr) {
             options.push_back("--host");
             options.push_back(host->value());
@@ -1185,9 +1190,7 @@ private:
             options.push_back("--password");
             options.push_back(user->password);
         }
-        for (auto option : command.options()) {
-            options.push_back(option);
-        }
+        options.insert(options.end(), command_options.begin(), command_options.end());
 
         auto wd = cwd != nullptr ? cwd->path() : fs::current_path();
 

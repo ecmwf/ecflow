@@ -110,7 +110,18 @@ QStringList VTriggerAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VTriggerAttr::strName() const {
-    return {"trigger"};
+    // The expression can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && (index_ == 0 ? node->get_trigger() : node->get_complete())) {
+        return {"trigger"};
+    }
+    return {};
+}
+
+bool VTriggerAttr::sameAs(QStringList d) const {
+    // Both expressions of a node share the type name: the kind of expression ("0" trigger, "1" complete, as encoded
+    // by VTriggerAttrType) tells them apart
+    const int kind = type()->searchKeyToDataIndex("trigger_type");
+    return VAttribute::sameAs(d) && kind != -1 && kind < d.count() && d.at(kind) == (index_ == 0 ? "0" : "1");
 }
 
 void VTriggerAttr::scan(VNode* vnode, std::vector<VAttribute*>& vec) {

@@ -88,7 +88,7 @@ public:
     ///
     /// @brief Returns the name of the attribute, "permissions": a node carries at most one.
     ///
-    /// @return The name.
+    /// @return The name; empty when the attribute is gone, before the node is scanned again.
     ///
     std::string strName() const override;
 

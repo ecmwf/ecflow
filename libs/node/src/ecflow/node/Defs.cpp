@@ -1108,6 +1108,16 @@ void Defs::invalidate_trigger_references() const {
     }
 }
 
+bool Defs::is_replaceable(const std::string& path, const Node& clientNode, std::string& errorMsg) const {
+    const node_ptr serverNode = findAbsNode(path);
+    if (clientNode.isAlias() || (serverNode && serverNode->isAlias())) {
+        errorMsg = MESSAGE("Cannot replace node since path "
+                           << path << " is an alias, which is not supported. Please replace its parent task instead");
+        return false;
+    }
+    return true;
+}
+
 node_ptr Defs::replaceChild(const std::string& path,
                             const defs_ptr& clientDefs,
                             bool createNodesAsNeeded,
@@ -1118,6 +1128,11 @@ node_ptr Defs::replaceChild(const std::string& path,
         errorMsg = "Cannot replace node since path ";
         errorMsg += path;
         errorMsg += " does not exist on the client definition";
+        return node_ptr();
+    }
+
+    // Reject an unsupported subject before anything is deleted
+    if (!is_replaceable(path, *clientNode, errorMsg)) {
         return node_ptr();
     }
 
@@ -1205,8 +1220,6 @@ node_ptr Defs::replaceChild(const std::string& path,
         return client_node_to_add;
     }
 
-    invalidate_trigger_references();
-
     // ADD ======================================================================
     // Create/Add nodes as needed for a *PARTIAL* match
     // If the path is /a/b/c/d/e/f it may be that path /a/b already exists
@@ -1223,6 +1236,18 @@ node_ptr Defs::replaceChild(const std::string& path,
         last_client_child = client_parent;
         client_parent     = client_parent->parent();
     }
+    // Reject a parent that cannot hold the node before anything changes, the trigger references included
+    if (server_parent && (server_parent->isTask() || server_parent->isAlias())) {
+        errorMsg = "Cannot replace child '";
+        errorMsg += path;
+        errorMsg += "' since path (";
+        errorMsg += server_parent->absNodePath();
+        errorMsg += server_parent->isTask() ? ") in the server is a task." : ") in the server is an alias.";
+        return node_ptr();
+    }
+
+    invalidate_trigger_references();
+
     if (server_parent.get() == nullptr) {
         // NOT EVEN A PARTIAL path match, hence move over WHOLE suite, detach from client and add to server
         node_ptr client_suite_to_add = clientNode->suite()->remove();
@@ -1232,15 +1257,6 @@ node_ptr Defs::replaceChild(const std::string& path,
         client_suite_to_add->set_most_significant_state_up_node_tree();
         return client_suite_to_add;
     }
-    if (server_parent->isTask()) {
-        errorMsg = "Cannot replace child '";
-        errorMsg += path;
-        errorMsg += "' since path (";
-        errorMsg += server_parent->absNodePath();
-        errorMsg += ") in the server is a task.";
-        return node_ptr();
-    }
-
     // PARTIAL PATH MATCH,
     LOG_ASSERT(last_client_child, "");
     LOG_ASSERT(client_parent, "");

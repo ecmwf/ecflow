@@ -271,6 +271,19 @@ public:
     /// These get generated on the fly, when referenced.
     void invalidate_trigger_references() const;
 
+    ///
+    /// @brief Checks that the given path can be the subject of a replace by the node of the client definition.
+    ///
+    /// An alias can neither be replaced nor replace another node, since an alias cannot be added to a task on its
+    /// own; its parent task is to be replaced instead.
+    ///
+    /// @param[in] path The path of the replace.
+    /// @param[in] clientNode The node of the client definition at that path.
+    /// @param[out] errorMsg The reason, when the path cannot be the subject of a replace.
+    /// @return true when the path can be the subject of a replace.
+    ///
+    bool is_replaceable(const std::string& path, const Node& clientNode, std::string& errorMsg) const;
+
     /// Adopt the child specified by 'path' from the clientDef.
     /// If node at path already exists in this instance, it is replaced.
     /// if  createNodesAsNeeded = false,  then the path must exist on this defs

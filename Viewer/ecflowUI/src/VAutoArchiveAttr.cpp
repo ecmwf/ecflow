@@ -15,6 +15,7 @@ VAutoArchiveAttrType::VAutoArchiveAttrType()
     : VAttributeType("autoarchive") {
     dataCount_                            = 2;
     searchKeyToData_["autoarchive_value"] = ValueIndex;
+    searchKeyToData_["name"]              = TypeIndex;
     scanProc_                             = VAutoArchiveAttr::scan;
 }
 
@@ -55,6 +56,14 @@ void VAutoArchiveAttrType::encode(ecf::AutoArchiveAttr* a, QStringList& data) co
 
 VAutoArchiveAttr::VAutoArchiveAttr(VNode* parent)
     : VAttribute(parent, 0) {
+}
+
+std::string VAutoArchiveAttr::strName() const {
+    // The attribute can be gone, before the attributes of the node are scanned again: no name
+    if (node_ptr node = parent_->node(); node && node->get_autoarchive()) {
+        return {"autoarchive"};
+    }
+    return {};
 }
 
 VAttributeType* VAutoArchiveAttr::type() const {

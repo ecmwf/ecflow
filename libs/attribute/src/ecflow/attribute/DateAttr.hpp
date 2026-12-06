@@ -39,11 +39,34 @@ public:
     void reset();
     void requeue();
 
-    void setFree();   // ensures that isFree() always returns true
-    void clearFree(); // resets the free flag
+    ///
+    /// @brief Marks the attribute free, so that isFree() returns true whatever the date, until the free flag is
+    ///        cleared.
+    ///
+    /// Set when the dependency is freed, when restoring the state, and by calendarChanged() on the matching date;
+    /// updates the state change number.
+    ///
+    void setFree();
+
+    ///
+    /// @brief Clears the free flag (see setFree()), e.g. at midnight; updates the state change number.
+    ///
+    void clearFree();
+
+    ///
+    /// @brief Tells whether the attribute was marked free (see setFree()); the calendar is not consulted.
+    ///
+    /// @return true when the free flag is set.
+    ///
     bool isSetFree() const { return free_; }
     void calendarChanged(const ecf::Calendar& c, bool clear_at_midnight = true); // can set attribute free
-    bool isFree(const ecf::Calendar&) const;
+    ///
+    /// @brief Tells whether the attribute holds its node no longer.
+    ///
+    /// @param[in] calendar The calendar of the suite.
+    /// @return true when the attribute was marked free, or the date of the calendar matches the attribute.
+    ///
+    bool isFree(const ecf::Calendar& calendar) const;
     bool checkForRequeue(const ecf::Calendar&) const;
     bool validForHybrid(const ecf::Calendar&) const;
     bool why(const ecf::Calendar&, std::string& theReasonWhy) const;

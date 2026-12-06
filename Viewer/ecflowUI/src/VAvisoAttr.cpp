@@ -23,6 +23,7 @@ VAvisoAttrType::VAvisoAttrType()
     searchKeyToData_["aviso_active"]   = ActiveIndex;
     searchKeyToData_["aviso_collapse"] = CollapseIndex;
     searchKeyToData_["aviso_repeat"]   = RepeatIndex;
+    searchKeyToData_["name"]           = NameIndex;
     scanProc_                          = VAvisoAttr::scan;
 }
 
@@ -135,7 +136,10 @@ QStringList VAvisoAttr::data(bool firstLine) const {
 std::string VAvisoAttr::strName() const {
     if (parent_->node_) {
         const std::vector<ecf::AvisoAttr>& v = parent_->node_->avisos();
-        return v[index_].name();
+        // The attribute may have been deleted already, before the node is scanned again (see data())
+        if (index_ < static_cast<int>(v.size())) {
+            return v.at(index_).name();
+        }
     }
     return {};
 }

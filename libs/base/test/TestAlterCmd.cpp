@@ -10,10 +10,12 @@
 #include "ecflow/base/cts/user/AlterCmd.hpp"
 #include "ecflow/base/cts/user/EditScriptCmd.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
+#include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
 #include "ecflow/base/cts/user/RequeueNodeCmd.hpp"
 #include "ecflow/base/cts/user/RunNodeCmd.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
+#include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -171,6 +173,60 @@ BOOST_AUTO_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates
 
     TestHelper::invokeFailureRequest(server, Cmd_ptr(new RunNodeCmd(alias->absNodePath(), true, true)));
     BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+    BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
+}
+
+BOOST_AUTO_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombies) {
+    ECF_NAME_THIS_TEST();
+
+    Defs defs;
+    auto task  = defs.add_suite("s")->add_task("t");
+    auto alias = task->add_alias_only();
+    defs.beginAll();
+    alias->init("local-pid");
+    MockServer server(&defs);
+
+    // The incoming node at the path is an alias, or a task under a family of the name of the server task
+    auto incoming_alias = Defs::create();
+    incoming_alias->add_suite("s")->add_task("t")->add_alias_only();
+    auto incoming_task = Defs::create();
+    incoming_task->add_suite("s")->add_family("t")->add_task("alias0");
+
+    for (const auto& replacement : {incoming_alias, incoming_task}) {
+        TestHelper::invokeFailureRequest(server,
+                                         Cmd_ptr(new ReplaceNodeCmd(alias->absNodePath(), false, replacement, true)));
+        BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+        BOOST_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
+        BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_forced_replace_missing_from_client_definitions_is_refused_without_zombies) {
+    ECF_NAME_THIS_TEST();
+
+    Defs defs;
+    auto task  = defs.add_suite("s")->add_task("t");
+    auto alias = task->add_alias_only();
+    defs.beginAll();
+    alias->init("local-pid");
+    MockServer server(&defs);
+
+    // The definitions received do not hold the path of the replace: such a request is built as a client would never
+    // build it, by changing the path of a valid one
+    auto replacement = Defs::create();
+    replacement->add_suite("other")->add_task("t");
+    std::string json;
+    ecf::save_as_string(json, ReplaceNodeCmd("/other/t", false, replacement, true));
+    const std::string path = R"("pathToNode_": "/other/t")";
+    BOOST_REQUIRE(json.find(path) != std::string::npos);
+    json.replace(json.find(path), path.size(), R"("pathToNode_": "/s/t/alias0")");
+    auto cmd = std::make_shared<ReplaceNodeCmd>();
+    ecf::restore_from_string(json, *cmd);
+    BOOST_REQUIRE_EQUAL(cmd->pathToNode(), alias->absNodePath());
+
+    TestHelper::invokeFailureRequest(server, cmd);
+    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+    BOOST_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
     BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
 }
 

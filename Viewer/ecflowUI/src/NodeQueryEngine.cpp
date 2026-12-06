@@ -38,6 +38,7 @@ NodeQueryEngine::~NodeQueryEngine() {
     if (parser_) {
         delete parser_;
     }
+    qDeleteAll(attrParser_);
 }
 
 bool NodeQueryEngine::runQuery(NodeQuery* query, QStringList allServers) {

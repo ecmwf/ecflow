@@ -121,13 +121,31 @@ public:
     } // updates state_change_no_
 
     void miss_next_time_slot(); // updates state_change_no_
-    void setFree();             // ensures that isFree() always returns true, updates state_change_no_
+    ///
+    /// @brief Marks the attribute free, so that isFree() returns true whatever the time, until the free flag is cleared
+    ///        (on reset or requeue).
+    ///
+    /// Set when the dependency is freed, when restoring the state, and by calendarChanged() once the time is reached,
+    /// as the time series relies on the requeue to clear it; updates the state change number.
+    ///
+    void setFree();
+
+    ///
+    /// @brief Tells whether the attribute was marked free (see setFree()); the calendar is not consulted.
+    ///
+    /// @return true when the free flag is set.
+    ///
     bool isSetFree() const { return free_; }
 
-    // This is used when we have a *single* today attribute
-    //  single-slot   is free, if calendar time >= today_time
-    //  (range)       is free, if calendar time == (one of the time ranges)
-    bool isFree(const ecf::Calendar&) const;
+    ///
+    /// @brief Tells whether the attribute holds its node no longer, when the node has a single today attribute.
+    ///
+    /// @param[in] calendar The calendar of the suite.
+    /// @return true when the attribute was marked free; for a single time, when the time of the calendar has passed it;
+    ///         otherwise (at that time, or for a range or series), when its time series is free for the calendar (a
+    ///         slot matches, and the series has not expired).
+    ///
+    bool isFree(const ecf::Calendar& calendar) const;
 
     // This is used when we have a *multiple* today attribute
     // (single | range) is free, if calendar time == (one of the time ranges)
@@ -167,7 +185,10 @@ public:
     const TimeSeries& time_series() const { return ts_; }
 
 private:
-    void clearFree();                         // resets the free flag, updates state_change_no_
+    ///
+    /// @brief Clears the free flag (see setFree()); updates the state change number.
+    ///
+    void clearFree();
     bool is_free(const ecf::Calendar&) const; // ignores free_
 
 private:

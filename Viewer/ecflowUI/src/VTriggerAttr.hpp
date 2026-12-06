@@ -36,7 +36,21 @@ public:
 
     VAttributeType* type() const override;
     QStringList data(bool firstLine) const override;
+
+    ///
+    /// @brief Returns the name of the attribute, its type name, shared by the trigger and the complete of a node.
+    ///
+    /// @return "trigger"; empty when the expression is gone, before the node is scanned again.
+    ///
     std::string strName() const override;
+
+    ///
+    /// @brief Tells whether the data describe this attribute, a trigger and a complete of a node being told apart.
+    ///
+    /// @param[in] d The data: the type name, then the data of the type.
+    /// @return true when the type and the kind of expression match.
+    ///
+    bool sameAs(QStringList d) const override;
 
     ///
     /// @brief Renders the evaluation tree of the trigger (or complete) expression.

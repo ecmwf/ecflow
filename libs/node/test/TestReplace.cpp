@@ -110,6 +110,95 @@ BOOST_AUTO_TEST_CASE(test_replace_direct_mirrors_without_force) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path) {
+    ECF_NAME_THIS_TEST();
+
+    for (bool create_nodes_as_needed : {false, true}) {
+        for (bool force : {false, true}) {
+            Defs server;
+            auto task  = server.add_suite("s")->add_family("f")->add_task("t");
+            auto alias = task->add_alias_only();
+
+            auto incoming  = Defs::create();
+            auto new_alias = incoming->add_suite("s")->add_family("f")->add_task("t")->add_alias_only();
+
+            std::string error;
+            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+
+            // Nothing is changed: the alias is kept on the server, and the incoming alias stays on the client
+            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
+            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
+    ECF_NAME_THIS_TEST();
+
+    for (bool create_nodes_as_needed : {false, true}) {
+        for (bool force : {false, true}) {
+            Defs server;
+            auto task  = server.add_suite("s")->add_family("f")->add_task("t");
+            auto alias = task->add_alias_only();
+
+            // On the client, the same path is a task, under a family of the name of the server task
+            auto incoming = Defs::create();
+            auto new_task = incoming->add_suite("s")->add_family("f")->add_family("t")->add_task("alias0");
+
+            std::string error;
+            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+
+            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
+            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_task.get());
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
+    ECF_NAME_THIS_TEST();
+
+    for (bool create_nodes_as_needed : {false, true}) {
+        for (bool force : {false, true}) {
+            // On the server, the path is a task, under a family of the name of the client task
+            Defs server;
+            auto task = server.add_suite("s")->add_family("f")->add_family("t")->add_task("alias0");
+
+            auto incoming  = Defs::create();
+            auto new_alias = incoming->add_suite("s")->add_family("f")->add_task("t")->add_alias_only();
+
+            std::string error;
+            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+
+            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), task.get());
+            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
+    ECF_NAME_THIS_TEST();
+
+    for (bool force : {false, true}) {
+        Defs server;
+        auto alias = server.add_suite("s")->add_task("t")->add_alias_only();
+
+        // On the client, /s/t/alias0 is a family holding the node to add
+        auto incoming = Defs::create();
+        auto new_task = incoming->add_suite("s")->add_family("t")->add_family("alias0")->add_task("x");
+
+        std::string error;
+        BOOST_CHECK(!server.replaceChild("/s/t/alias0/x", incoming, true, force, error));
+        BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+
+        BOOST_CHECK_EQUAL(server.findAbsNode("/s/t/alias0").get(), alias.get());
+        BOOST_CHECK(!server.findAbsNode("/s/t/alias0/x"));
+        BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/t/alias0/x").get(), new_task.get());
+    }
+}
+
 BOOST_AUTO_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     ECF_NAME_THIS_TEST();
 

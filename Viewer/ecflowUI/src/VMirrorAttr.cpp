@@ -19,6 +19,7 @@ VMirrorAttrType::VMirrorAttrType()
     searchKeyToData_["mirror_remote_host"] = RemoteHostIndex;
     searchKeyToData_["mirror_remote_port"] = RemotePortIndex;
     searchKeyToData_["mirror_polling"]     = PollingIndex;
+    searchKeyToData_["name"]               = NameIndex;
     scanProc_                              = VMirrorAttr::scan;
 }
 
@@ -115,7 +116,10 @@ QStringList VMirrorAttr::data(bool firstLine) const {
 std::string VMirrorAttr::strName() const {
     if (parent_->node_) {
         const std::vector<ecf::MirrorAttr>& v = parent_->node_->mirrors();
-        return v[index_].name();
+        // The attribute may have been deleted already, before the node is scanned again (see data())
+        if (index_ < static_cast<int>(v.size())) {
+            return v.at(index_).name();
+        }
     }
     return {};
 }
