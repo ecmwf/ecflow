@@ -424,6 +424,35 @@ BOOST_AUTO_TEST_CASE(test_delete_container_mirror_clears_remote_error) {
     BOOST_CHECK_EQUAL(local->state(), NState::ACTIVE);
 }
 
+BOOST_AUTO_TEST_CASE(test_delete_container_mirror_keeps_container_state) {
+    ECF_NAME_THIS_TEST();
+
+    // Removing the mirror of a suite or family keeps the state last synchronised, unlike that of a task or alias;
+    // a later change of a child computes the state of the container again
+    for (bool on_suite : {false, true}) {
+        Defs defs;
+        auto suite         = defs.add_suite("s");
+        auto family        = suite->add_family("f");
+        auto local         = family->add_task("local");
+        node_ptr container = on_suite ? node_ptr(suite) : node_ptr(family);
+        container->addMirror(MirrorAttr{container.get(), "m", "/remote/c", "host", "3141", "60", false, "", "", false});
+        local->set_state(NState::QUEUED);
+        container->setStateOnly(NState::ABORTED); // as synchronised by the mirror
+        container->get_flag().set(ecf::Flag::REMOTE_ERROR);
+        MockServer server(&defs);
+        server.shutdown();
+
+        TestHelper::invokeRequest(&server, Cmd_ptr(new AlterCmd(container->absNodePath(), AlterCmd::DEL_MIRROR, "m")));
+        BOOST_CHECK(!container->isMirror());
+        BOOST_CHECK(!container->get_flag().is_set(ecf::Flag::REMOTE_ERROR));
+        BOOST_CHECK_EQUAL(container->state(), NState::ABORTED);
+        BOOST_CHECK_EQUAL(local->state(), NState::QUEUED);
+
+        local->set_state(NState::COMPLETE);
+        BOOST_CHECK_EQUAL(container->state(), NState::COMPLETE);
+    }
+}
+
 class TestStateChanged {
 public:
     explicit TestStateChanged(suite_ptr s)

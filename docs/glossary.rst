@@ -1856,7 +1856,7 @@ Glossary
         - Node status
         - Variables (User, Generated and Inherited)
         - Meters
-        - Lavels
+        - Labels
         - Events
 
       Notice that all synchronized Variables, including generated and inherited, become user variables on the local
@@ -1879,10 +1879,12 @@ Glossary
       with a tracked zombie, also prevents adding a mirror to its parent task.
       Reconfiguring an existing mirror is
       permitted. Removing its mirror clears the node's remote-error flag. Removing a
-      mirror from a task or alias resets its status to unknown,
-      but synchronized remote variables and attributes remain. Requeue alone is not
-      sufficient for local scheduling: replace the node from a clean local definition
-      before running it. Replacing a mirrored node with an unmirrored definition makes
+      mirror from a task or alias resets its status to unknown. Removing a mirror from a
+      suite or family keeps its current status and leaves its children unchanged; its status
+      is computed from its children again at the next status change of a child that
+      propagates up the node tree. In both cases, the synchronized remote variables and
+      attributes remain, so requeue alone is not sufficient for local scheduling:
+      replace the node from a clean local definition before running it. Replacing a mirrored node with an unmirrored definition makes
       the replacement an ordinary local node.
       Explicit local job submission (including run and edited-script submission) is
       rejected while the task or alias directly carries a mirror, and for an alias
