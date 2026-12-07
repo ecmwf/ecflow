@@ -57,6 +57,7 @@ ecflow_add_test(
     ${test_srcs}
   LIBS
     libsimulator
+    test_scaffold
     Threads::Threads
   TEST_DEPENDS
     u_base

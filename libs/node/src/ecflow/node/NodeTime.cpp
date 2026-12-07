@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
+#include <vector>
+
 #include "ecflow/node/AvisoAttr.hpp"
 #include "ecflow/node/CmdContext.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -87,6 +90,72 @@ void Node::do_requeue_time_attrs(bool reset_next_time_slot, bool reset_relative_
     }
 }
 
+bool Node::has_local_job_in_flight_below() const {
+    std::vector<node_ptr> descendants;
+    allChildren(descendants);
+    return std::any_of(descendants.begin(), descendants.end(), [](const node_ptr& n) {
+        return n->isTask() && !n->isMirror() && (n->state() == NState::SUBMITTED || n->state() == NState::ACTIVE);
+    });
+}
+
+void Node::reset_midnight_guards(bool include_below, bool keep_runs_in_flight) {
+    const Calendar& calendar = suite()->calendar();
+    auto reset               = [&calendar, keep_runs_in_flight](Node& node) {
+        if (node.times_.empty() && node.todays_.empty()) {
+            return; // no series to reset
+        }
+        if (keep_runs_in_flight) {
+            const bool in_flight = node.isTask() ? (node.state() == NState::SUBMITTED || node.state() == NState::ACTIVE)
+                                                               : node.has_local_job_in_flight_below();
+            if (in_flight) {
+                return; // not run again by the command: its run across midnight goes on
+            }
+        }
+        for (auto& time : node.times_) {
+            time.reset_midnight_guard(calendar);
+        }
+        for (auto& today : node.todays_) {
+            today.reset_midnight_guard(calendar);
+        }
+    };
+    reset(*this);
+    if (include_below) {
+        std::vector<node_ptr> descendants;
+        allChildren(descendants);
+        for (const auto& node : descendants) {
+            reset(*node);
+        }
+    }
+}
+
+void Node::time_series_midnight_passed(const ecf::Calendar& c) {
+    // A time series must not requeue a node whose run started before midnight and ends after it (ECFLOW-130),
+    // while a node that merely waited across midnight runs the whole series of the new day.
+    if (!c.dayChanged() || (times_.empty() && todays_.empty())) {
+        return;
+    }
+
+    // A local job in flight: of the task itself, or of a task below the family or suite (whose own state can be
+    // aborted by another task, or active by a mirrored one). Otherwise, a node queued, or submitted or active only
+    // through mirrored tasks, merely waits.
+    const bool in_flight = (state() == NState::SUBMITTED || state() == NState::ACTIVE);
+    const bool running   = isTask() ? (in_flight && !isMirror()) : has_local_job_in_flight_below();
+
+    auto at_midnight = TimeSeries::NodeAtMidnight::Other;
+    if (running) {
+        at_midnight = TimeSeries::NodeAtMidnight::Running;
+    }
+    else if (state() == NState::QUEUED || in_flight) {
+        at_midnight = TimeSeries::NodeAtMidnight::Waiting;
+    }
+    for (auto& time : times_) {
+        time.midnight_passed(at_midnight);
+    }
+    for (auto& today : todays_) {
+        today.midnight_passed(at_midnight);
+    }
+}
+
 bool Node::calendar_changed_timeattrs(const ecf::Calendar& c, Node::Calendar_args& cal_args) {
 #ifdef DEBUG_DAY
     cout << "Node::calendar_changed_timeattrs " << debugNodePath() << " " << c.suite_time_str() << "\n";
@@ -127,6 +196,8 @@ bool Node::calendar_changed_timeattrs(const ecf::Calendar& c, Node::Calendar_arg
     //      ast->print(cout);
     //      cout << "\n";
     //   }
+
+    time_series_midnight_passed(c);
 
     if (days_.empty() && dates_.empty()) {
 

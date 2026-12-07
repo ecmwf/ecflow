@@ -138,6 +138,13 @@ STC_Cmd_ptr ForceCmd::doHandleRequest(AbstractServer* as) const {
             /// **** we need to mark the time dependency as *expired*, otherwise, it will be automatically reset to
             /// QUEUED state
             NState::State new_state = NState::toState(stateOrEvent_);
+
+            // Forcing complete (as a run that completes at once) or queued (to run again) starts a new run of the
+            // node, and of the nodes below when recursive: forget any run across midnight
+            if (new_state == NState::COMPLETE || new_state == NState::QUEUED) {
+                node->reset_midnight_guards(recursive_);
+            }
+
             if (new_state == NState::COMPLETE) {
                 node->miss_next_time_slot();
             }

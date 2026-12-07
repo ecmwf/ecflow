@@ -1305,7 +1305,8 @@ requeue(). The following are reset:
   force_state_recursive() is used, of all its children)
 - any :term:`limit` token held by the node, which is released when the state actually changes
 
-Everything else is preserved. In particular, the following are **not** reset:
+Everything else is preserved, except the guard of a time series against a run across midnight
+(see below). In particular, the following are **not** reset:
 
 - the job output counter (i.e. :term:`ECF_TRYNO`), so that the next run does not overwrite the
   output of the previous runs
@@ -1322,6 +1323,14 @@ Note that user :term:`zombies <zombie>` are created for any task that is :term:`
 :term:`submitted` at the time the command is issued.
 
 Use requeue() instead, when all the attributes of a node are expected to be reset.
+
+Effect on a time series across midnight:
+
+Forcing a node to complete or queued starts a new run of the node: a :term:`time` or
+:term:`today` series that holds the requeue of a run which was in progress at midnight is
+released (with force_state_recursive(), also for its children). Forcing a node to complete acts as a run that completes at
+once; forcing it to queued lets it run again. See the user manual, section *Time series across
+midnight*.
 
 2. force_state(self: ecflow.Client, arg0: list, arg1: ecflow.State) -> None
 
@@ -1358,6 +1367,12 @@ Usage:
       ci.force_state_recursive(paths,State.complete)
   except RuntimeError, e:
       print(str(e))
+
+Effect on a time series across midnight:
+
+Forcing a node to complete or queued starts a new run of the node and of all its children: a
+:term:`time` or :term:`today` series that holds the requeue of a run which was in progress at
+midnight is released, as for force_state().
 
 
 2. force_state_recursive(self: ecflow.Client, arg0: list, arg1: ecflow.State) -> None
@@ -2448,7 +2463,8 @@ The job is submitted immediately, without passing through the :term:`queued` sta
 output counter (i.e. :term:`ECF_TRYNO`) is incremented. The output of the previous runs is
 therefore preserved, in ``<task>.1``, ``<task>.2``, ``<task>.3``, and so on.
 
-No attribute of the node is reset, with the exception of the :term:`labels <label>` and of a subset of
+No attribute of the node is reset, with the exception of the guard of a time series against a run
+across midnight (see below), of the :term:`labels <label>` and of a subset of
 the node flags, which are always reset when a job is submitted. In particular, the
 :term:`events <event>`, the :term:`meters <meter>`, the :term:`repeat` attributes, and the queue attributes
 retain their current value.
@@ -2457,6 +2473,14 @@ Use force_state(path,State.queued) to place a task back into the queued state, s
 honours its dependencies on the next run, while still preserving the output of the previous
 runs. Use requeue() to reset the output counter, in which case the next run **overwrites**
 ``<task>.1``.
+
+Effect on a time series across midnight:
+
+A run starts anew: a :term:`time` or :term:`today` series that holds the requeue of a run which was
+in progress at midnight resumes with the time slots of the new day, once the run completes.
+Without the force option, a task already submitted or active is not run again, and keeps its run
+(as does a family with such a task below it). See the user manual, section *Time series across
+midnight*.
 
 2. run(self: ecflow.Client, arg0: list, arg1: bool) -> None
 

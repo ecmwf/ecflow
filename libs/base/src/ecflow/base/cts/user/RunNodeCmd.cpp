@@ -101,6 +101,10 @@ STC_Cmd_ptr RunNodeCmd::doHandleRequest(AbstractServer* as) const {
             as->zombie_ctrl().add_user_zombies(node.get(), CtsApi::runArg());
         }
 
+        // An explicit run starts a new run of the node and of every task below it: forget any run across midnight.
+        // Without force, a task already submitted or active is not run again, and keeps its run across midnight
+        node->reset_midnight_guards(true /* include below */, !force_ /* keep runs in flight */);
+
         // Avoid re-running the task again on the same time slot
         node->miss_next_time_slot();
 

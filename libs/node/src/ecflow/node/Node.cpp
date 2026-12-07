@@ -1162,7 +1162,50 @@ void Node::setStateOnly(NState::State newState,
                                               // file verification
     }
 
+    const NState::State previous_state = st_.first.state();
     st_.first.setState(newState); // this will update state_change_no
+
+    // A job was submitted for this task: record it on the task and on every node above it, whatever their own
+    // state, since an aborted sibling can keep a family from becoming submitted. When that job aborts, the task no
+    // longer runs across midnight, nor do the nodes above it that have no other job in flight; a task aborted
+    // without a job in flight (e.g. by force) releases nothing. An alias is independent of the schedule of its
+    // task, and a mirrored task reports a remote run: neither is recorded. See TimeSeries::midnight_passed()
+    if (isTask() && !isMirror()) {
+        if (newState == NState::SUBMITTED || newState == NState::ACTIVE) {
+            for (Node* node = this; node; node = node->parent()) {
+                for (auto& time : node->times_) {
+                    time.run_started(calendar);
+                }
+                for (auto& today : node->todays_) {
+                    today.run_started(calendar);
+                }
+            }
+        }
+        else if (newState == NState::ABORTED &&
+                 (previous_state == NState::SUBMITTED || previous_state == NState::ACTIVE)) {
+            for (Node* node = this; node; node = node->parent()) {
+                const bool held =
+                    std::any_of(node->times_.begin(),
+                                node->times_.end(),
+                                [](const ecf::TimeAttr& a) { return a.time_series().held_across_midnight(); }) ||
+                    std::any_of(node->todays_.begin(), node->todays_.end(), [](const ecf::TodayAttr& a) {
+                        return a.time_series().held_across_midnight();
+                    });
+                if (!held) {
+                    continue; // nothing to release; a job in flight below is found by the scan of a node above
+                }
+                if (node != this && node->has_local_job_in_flight_below()) {
+                    break; // the job in flight is also below every node above
+                }
+                for (auto& time : node->times_) {
+                    time.run_ended();
+                }
+                for (auto& today : node->todays_) {
+                    today.run_ended();
+                }
+            }
+        }
+    }
     if (newState == NState::QUEUED) {
         sc_rt_ = boost::posix_time::time_duration(0, 0, 0, 0);
     }

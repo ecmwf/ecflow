@@ -131,8 +131,10 @@ bool TimeSeries::resetRelativeDuration() {
 }
 
 void TimeSeries::reset_only() {
-    isValid_      = true;
-    nextTimeSlot_ = start_;
+    isValid_            = true;
+    runStarted_         = false;
+    heldAcrossMidnight_ = false;
+    nextTimeSlot_       = start_;
     (void)resetRelativeDuration();
 }
 
@@ -179,6 +181,8 @@ void TimeSeries::reset(const ecf::Calendar& c) {
 
 void TimeSeries::requeue(const ecf::Calendar& c, bool reset_next_time_slot) {
     // cout << "TimeSeries::requeue " << c.toString()  << "\n";
+    runStarted_         = false;
+    heldAcrossMidnight_ = false;
 
     // *RESET* to handle case where time slot has been advanced, but at requeue it must be reset
     // This is important otherwise user can never reset and time slot that had been advanced
@@ -368,6 +372,33 @@ bool TimeSeries::match_duration_with_time_series(const boost::posix_time::time_d
     return false;
 }
 
+void TimeSeries::run_started(const ecf::Calendar& c) {
+    runStarted_ = true;
+    if (hasIncrement() && !relativeToSuiteStart_ && suiteTimeAtRequeue_.isNULL()) {
+        suiteTimeAtRequeue_ = TimeSlot(c.suiteTime().time_of_day());
+    }
+}
+
+void TimeSeries::reset_midnight_guard(const ecf::Calendar& c) {
+    runStarted_         = false;
+    heldAcrossMidnight_ = false;
+    if (hasIncrement() && !relativeToSuiteStart_) {
+        suiteTimeAtRequeue_ = TimeSlot(c.suiteTime().time_of_day());
+    }
+}
+
+void TimeSeries::midnight_passed(NodeAtMidnight node) {
+    if (!hasIncrement() || relativeToSuiteStart_) {
+        return;
+    }
+    if (node == NodeAtMidnight::Running || (node == NodeAtMidnight::Waiting && runStarted_)) {
+        heldAcrossMidnight_ = true;
+    }
+    else if (node == NodeAtMidnight::Waiting) {
+        suiteTimeAtRequeue_ = TimeSlot();
+    }
+}
+
 void TimeSeries::miss_next_time_slot() {
     if (!hasIncrement()) {
         // single slot, does not have a next time slot, hence expire time
@@ -427,7 +458,17 @@ bool TimeSeries::checkForRequeue(const ecf::Calendar& calendar,
         }
 
         // ECFLOW-130 jobs that start before midnight and finish after midnight should not re-queue
-        // This should ONLY apply to non-relative time series, since a relative time series does care about midnight
+        // This should ONLY apply to non-relative time series, since a relative time series does not care about
+        // midnight. Two guards apply:
+        //  - heldAcrossMidnight_: a run was outstanding at a change of day, as told by the node (midnight_passed())
+        //  - suiteTimeAtRequeue_: the time of day at the last reset/requeue/command of the user (or start of a run)
+        //    is later than now
+        if (!relativeToSuiteStart_ && heldAcrossMidnight_) {
+#ifdef DEBUG_TIME_SERIES
+            log(Log::DBG, "TimeSeries::checkForRequeue HOLDING run outstanding across midnight  " + dump());
+#endif
+            return false;
+        }
         if (!relativeToSuiteStart_ && !suiteTimeAtRequeue_.isNULL()) {
             TimeSlot suiteTimeNow(calendar.suiteTime().time_of_day());
             // cout << "TimeSeries::checkForRequeue suiteTimeNow = " << suiteTimeNow << "
@@ -438,7 +479,8 @@ bool TimeSeries::checkForRequeue(const ecf::Calendar& calendar,
                 suiteTimeAtRequeue_ = TimeSlot(); // make NULL, allow requeuing to reset.
             }
             else {
-                // The day changed between (requeue/reset):->queued->submitted->active->complete->(checkForRequeue)
+                // The day changed between (requeue/reset):->queued->submitted->active->complete->(checkForRequeue),
+                // and the node did not report it as outstanding (e.g. aborted at midnight, or not told of the change)
 #ifdef DEBUG_TIME_SERIES
                 // cout << " TimeSeries::checkForRequeue day changed
                 // ===================================================== HOLDING\n";
@@ -650,7 +692,9 @@ std::string TimeSeries::dump() const {
                               << " nextTimeSlot_(" << nextTimeSlot_.toString() << ")"
                               << " relativeDuration_(" << to_simple_string(relativeDuration_) << ")"
                               << " lastTimeSlot_(" << to_simple_string(lastTimeSlot_) << ")"
-                              << " suiteTimeAtRequeue_(" << suiteTimeAtRequeue_.toString() << ")");
+                              << " suiteTimeAtRequeue_(" << suiteTimeAtRequeue_.toString() << ")"
+                              << " runStarted_(" << runStarted_ << ")"
+                              << " heldAcrossMidnight_(" << heldAcrossMidnight_ << ")");
 }
 
 bool TimeSeries::checkInvariants(std::string& errormsg) const {
