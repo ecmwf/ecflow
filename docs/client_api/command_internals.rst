@@ -6282,7 +6282,8 @@ ignored.
                 node: path
                     # A space separared list of node paths.
                     # The paths must begin with a leading '/' character.
-                    # If the path points to a suite or a family, all tasks will be run recursively.
+                    # If the path points to a suite or a family, all tasks will be run recursively,
+                    # except mirrored tasks (see below).
                     # When providing multiple paths avoid running the same task twice
 
             Usage:
@@ -6323,6 +6324,15 @@ ignored.
                 completes. Without the force option, a task already submitted or active is not run
                 again, and keeps its run (as does a family with such a task below it).
                 See the user manual, section 'Time series across midnight'.
+
+            Effect on a mirrored task:
+
+                A task or alias that carries a mirror, or an alias of such a task, has no local job and
+                is not run, even with force. The command reports an error for its path, but this error
+                does not stop the processing of the other paths given. When the path is a suite or
+                family, its mirrored tasks are skipped, while its local tasks are run as usual; the
+                skipped tasks are reported in the error, unless a later failure to submit a local task
+                of the same path discards that report. See the glossary entry 'mirror'.
 
     .. tab:: Request
 

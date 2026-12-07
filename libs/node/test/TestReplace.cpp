@@ -3,6 +3,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "MirrorTestHelper.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/File.hpp"
@@ -80,18 +81,16 @@ BOOST_AUTO_TEST_CASE(test_replace_direct_mirrors_without_force) {
             auto suite = server.add_suite("s");
             auto task  = suite->add_family("f")->add_task("t");
             auto alias = task->add_alias_only();
-            task->addMirror(MirrorAttr{task.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
-            alias->addMirror(MirrorAttr{alias.get(), "m", "/remote/a", "host", "3141", "60", false, "", "", false});
+            task->addMirror(ecf::test::make_test_mirror(task.get()));
+            alias->addMirror(ecf::test::make_test_mirror(alias.get(), "/remote/a"));
             task->set_state(state);
             alias->set_state(state);
 
             auto incoming  = Defs::create();
             auto new_task  = incoming->add_suite("s")->add_family("f")->add_task("t");
             auto new_alias = new_task->add_alias_only();
-            new_task->addMirror(
-                MirrorAttr{new_task.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
-            new_alias->addMirror(
-                MirrorAttr{new_alias.get(), "m", "/remote/a", "host", "3141", "60", false, "", "", false});
+            new_task->addMirror(ecf::test::make_test_mirror(new_task.get()));
+            new_alias->addMirror(ecf::test::make_test_mirror(new_alias.get(), "/remote/a"));
 
             std::string error;
             BOOST_REQUIRE_MESSAGE(server.replaceChild(path, incoming, false, false, error), path << ": " << error);
@@ -206,11 +205,10 @@ BOOST_AUTO_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     auto suite  = server.add_suite("s");
     auto family = suite->add_family("f");
     auto remote = family->add_task("remote");
-    remote->addMirror(MirrorAttr{remote.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    remote->addMirror(ecf::test::make_test_mirror(remote.get()));
     remote->set_state(NState::ACTIVE);
     auto other_remote = family->add_task("other_remote");
-    other_remote->addMirror(
-        MirrorAttr{other_remote.get(), "m", "/remote/other", "host", "3141", "60", false, "", "", false});
+    other_remote->addMirror(ecf::test::make_test_mirror(other_remote.get(), "/remote/other"));
     other_remote->set_state(NState::SUBMITTED);
     auto local = family->add_task("local");
     auto alias = local->add_alias_only();
@@ -233,7 +231,7 @@ BOOST_AUTO_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
         auto suite     = server.add_suite("s");
         auto family    = suite->add_family("f");
         Node* mirrored = mirror_suite ? static_cast<Node*>(suite.get()) : static_cast<Node*>(family.get());
-        mirrored->addMirror(MirrorAttr{mirrored, "m", "/remote/f", "host", "3141", "60", false, "", "", false});
+        mirrored->addMirror(ecf::test::make_test_mirror(mirrored, "/remote/f"));
         auto local = family->add_task("local");
         auto alias = local->add_alias_only();
         local->set_state(NState::ACTIVE);
@@ -268,7 +266,7 @@ BOOST_AUTO_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
 
     Defs server;
     auto old = server.add_suite("s")->add_task("t");
-    old->addMirror(MirrorAttr{old.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    old->addMirror(ecf::test::make_test_mirror(old.get()));
     old->set_state(NState::ACTIVE);
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_task("t");
@@ -288,7 +286,7 @@ BOOST_AUTO_TEST_CASE(test_replace_mirror_in_begun_suite) {
     auto suite = server.add_suite("s");
     auto old   = suite->add_task("t");
     server.beginAll();
-    old->addMirror(MirrorAttr{old.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    old->addMirror(ecf::test::make_test_mirror(old.get()));
     old->set_state(NState::ACTIVE);
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_task("t");

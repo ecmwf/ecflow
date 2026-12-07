@@ -32,12 +32,14 @@ set(test_srcs
   test/TestListingFiltering.cpp
   test/TestLogCmd.cpp
   test/TestMeterCmd.cpp
+  test/TestMirrorCommands.cpp
   test/TestPermissions.cpp
   test/TestPersonaAlter.cpp
   test/TestPersonaCmd.cpp
   test/TestProgramOptions.cpp
   test/TestQueryCmd.cpp
   test/TestQueueCmd.cpp
+  test/TestReplaceNodeCmd.cpp
   test/TestRequest.cpp
   test/TestRequeueNodeCmd.cpp
   test/TestResolveDependencies.cpp

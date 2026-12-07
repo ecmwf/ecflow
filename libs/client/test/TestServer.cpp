@@ -6,6 +6,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include "InvokeServer.hpp"
+#include "MirrorTestHelper.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -37,7 +38,7 @@ BOOST_AUTO_TEST_CASE(test_replace_mirrored_and_local_tasks) {
     auto existing = Defs::create();
     auto suite    = existing->add_suite("replace_mirror");
     auto remote   = suite->add_task("remote");
-    remote->addMirror(MirrorAttr{remote.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    remote->addMirror(ecf::test::make_test_mirror(remote.get()));
     suite->add_task("local");
     BOOST_REQUIRE_MESSAGE(client.load(existing) == 0, client.errorMsg());
     BOOST_REQUIRE_MESSAGE(client.force("/replace_mirror/remote", "active") == 0, client.errorMsg());
@@ -45,7 +46,7 @@ BOOST_AUTO_TEST_CASE(test_replace_mirrored_and_local_tasks) {
     auto incoming    = Defs::create();
     auto next_suite  = incoming->add_suite("replace_mirror");
     auto next_remote = next_suite->add_task("remote");
-    next_remote->addMirror(MirrorAttr{next_remote.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    next_remote->addMirror(ecf::test::make_test_mirror(next_remote.get()));
     next_suite->add_task("local");
     BOOST_REQUIRE_MESSAGE(client.replace_1("/replace_mirror", incoming, false, false) == 0, client.errorMsg());
     BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
@@ -83,7 +84,7 @@ BOOST_AUTO_TEST_CASE(test_mirror_removal_incrementally_syncs_unknown_state) {
     ClientInvoker client(server.host(), server.port());
     auto existing = Defs::create();
     auto task     = existing->add_suite("mirror_sync")->add_task("t");
-    task->addMirror(MirrorAttr{task.get(), "m", "/remote/t", "host", "3141", "60", false, "", "", false});
+    task->addMirror(ecf::test::make_test_mirror(task.get()));
     BOOST_REQUIRE_MESSAGE(client.load(existing) == 0, client.errorMsg());
     BOOST_REQUIRE_MESSAGE(client.force("/mirror_sync/t", "active") == 0, client.errorMsg());
 
