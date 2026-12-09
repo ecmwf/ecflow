@@ -1,92 +1,392 @@
-# Single source of truth for ecflow's CI under ecmwf/ci-infrastructure.
-#
-# Alongside this manifest:
-#   - .github/workflows/ci.yml               push/PR build that publishes the artifact
-#   - .github/workflows/cross-repo-trigger.yml
-#                                            GENERATED entry point for upstream fan-out
-#                                            and consumer-driven rebuilds
-#   - .github/workflows/old_CI.yml           the legacy ecmwf/downstream-ci pipeline,
-#                                            still running unchanged during migration
-#
-# ecflow does NOT depend on eckit — nothing in its CMake references it — so no
-# eckit edge exists in either direction.
+# SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
+
+[generated]
+header = """
+# SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
+"""
 
 [package]
 name = "ecflow"
-prefix = "ecflow"
 repo = "ecmwf/ecflow"
 visibility = "public"
 compiler-inputs = ["cxx-compiler"]
+ci-paths-ignore = [".cd/**", ".github/cd-config.yml"]
 
+# Each leg names the upstream build of its deps through `upstream-platform` and
+# `upstream-cxx-compiler`: an HPC leg's `platform` is its toolchain configuration
+# (atos-<configuration>), and some runner platforms have no upstream build.
 [[deps]]
 repo = "ecmwf/ecbuild"
 package = "ecbuild"
 ref = "develop"
 compiler-inputs = []
+platform-input = "upstream-platform"
 
 [[deps]]
 repo = "ecmwf/stack-dependencies"
-package = "stack-deps"
+package = "pybind11"
 ref = "master"
-# pybind11: ENABLE_PYTHON is ON by default and cmake/Dependencies.cmake does a
-# find_package(pybind11 2.10.3 REQUIRED) under it.
-compiler-inputs = ["cxx-compiler"]
+compiler-inputs = ["upstream-cxx-compiler"]
+platform-input = "upstream-platform"
 
-# platform stays ubuntu-24.04 — the same binary-compatibility class as the other
-# repos — so the ecbuild and stack-deps artifacts built under that slug are
-# reused rather than rebuilt. The boost image differs only in the tools it
-# delivers, and `container` is scheduling, not artifact identity.
+[matrix.build.defaults]
+job-script = "./.ci/runner/build.sh.j2"
+build-type = "RelWithDebInfo"
+# ARC runners off: GitHub-hosted until they are back.
+# runs-on = "arc-runner-large"
+runs-on = "ubuntu-latest"
+ctest-args = "-L nightly -j 8"
+
+# ARC runners off: legs on other platforms disabled until they are back.
+# [[matrix.build.include]]
+# platform = "ubuntu-22.04"
+# cxx-compiler = "g++-11"
+# c-compiler = "gcc-11"
+# container = "eccr.ecmwf.int/public-ci-images/ubuntu22.04-gcc11-gfortran11-boost-qt6:latest"
+# upstream-platform = "ubuntu-24.04"
+# upstream-cxx-compiler = "g++-13"
+
 [[matrix.build.include]]
-cxx-compiler = "g++-13"
-build-type = "Release"
-runs-on = "arc-runner-very-large"
-container = "eccr.ecmwf.int/public-playground-ci/ubuntu24.04-gfortran13-boost:latest"
 platform = "ubuntu-24.04"
+cxx-compiler = "g++-13"
+c-compiler = "gcc-13"
+container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13-boost-qt6:latest"
+upstream-platform = "ubuntu-24.04"
+upstream-cxx-compiler = "g++-13"
+
+# [[matrix.build.include]]
+# platform = "ubuntu-26.04"
+# cxx-compiler = "g++-15"
+# c-compiler = "gcc-15"
+# container = "eccr.ecmwf.int/public-ci-images/ubuntu26.04-gcc15-gfortran15-boost-qt6:latest"
+# upstream-platform = "ubuntu-26.04"
+# upstream-cxx-compiler = "g++-15"
+
+# [[matrix.build.include]]
+# platform = "rocky-8"
+# cxx-compiler = "g++-8"
+# c-compiler = "gcc-8"
+# container = "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8-boost-qt5:latest"
+# upstream-platform = "rocky-8"
+# upstream-cxx-compiler = "g++-8"
+
+# [[matrix.build.include]]
+# platform = "rocky-9"
+# cxx-compiler = "g++-11"
+# c-compiler = "gcc-11"
+# container = "eccr.ecmwf.int/public-ci-images/rocky9-gcc11-gfortran11-boost-qt5:latest"
+# upstream-platform = "rocky-9"
+# upstream-cxx-compiler = "g++-11"
+
+# [[matrix.build.include]]
+# platform = "rocky-10"
+# cxx-compiler = "g++-14"
+# c-compiler = "gcc-14"
+# container = "eccr.ecmwf.int/public-ci-images/rocky10-gcc14-gfortran14-boost-qt6:latest"
+# upstream-platform = "rocky-10"
+# upstream-cxx-compiler = "g++-14"
+
+# [[matrix.build.include]]
+# platform = "debian-11"
+# cxx-compiler = "g++-10"
+# c-compiler = "gcc-10"
+# container = "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10-boost-qt5:latest"
+# upstream-platform = "debian-11"
+# upstream-cxx-compiler = "g++-10"
+
+# [[matrix.build.include]]
+# platform = "debian-12"
+# cxx-compiler = "g++-12"
+# c-compiler = "gcc-12"
+# container = "eccr.ecmwf.int/public-ci-images/debian12-gcc12-gfortran12-boost-qt6:latest"
+# upstream-platform = "debian-12"
+# upstream-cxx-compiler = "g++-12"
+
+# [[matrix.build.include]]
+# platform = "debian-13"
+# cxx-compiler = "g++-14"
+# c-compiler = "gcc-14"
+# container = "eccr.ecmwf.int/public-ci-images/debian13-gcc14-gfortran14-boost-qt6:latest"
+# upstream-platform = "debian-13"
+# upstream-cxx-compiler = "g++-14"
+
+# [[matrix.build.include]]
+# platform = "fedora-43"
+# cxx-compiler = "g++-15"
+# c-compiler = "gcc-15"
+# container = "eccr.ecmwf.int/public-ci-images/fedora43-gcc15-gfortran15-boost-qt6:latest"
+# upstream-platform = "ubuntu-26.04"
+# upstream-cxx-compiler = "g++-15"
+
+# [[matrix.build.include]]
+# platform = "fedora-44"
+# cxx-compiler = "g++-16"
+# c-compiler = "gcc-16"
+# container = "eccr.ecmwf.int/public-ci-images/fedora44-gcc16-gfortran16-boost-qt6:latest"
+# upstream-platform = "ubuntu-26.04"
+# upstream-cxx-compiler = "g++-15"
+
+# [[matrix.build.include]]
+# platform = "rolling-arch"
+# cxx-compiler = "g++"
+# c-compiler = "gcc"
+# container = "eccr.ecmwf.int/public-ci-images/rolling-arch-gcc-gfortran-boost-qt6:latest"
+# upstream-platform = "ubuntu-26.04"
+# upstream-cxx-compiler = "g++-15"
+
+# [[matrix.build.include]]
+# platform = "macos-13-arm"
+# cxx-compiler = "clang++"
+# c-compiler = "clang"
+# runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-arm64"]
+# boost-root = "/opt/homebrew"
+# upstream-platform = "macos-13-arm"
+# upstream-cxx-compiler = "clang++"
+# venv-python = "3.15"
+
+# [[matrix.build.include]]
+# platform = "macos-13-x86"
+# cxx-compiler = "clang++"
+# c-compiler = "clang"
+# runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-x86_64"]
+# boost-root = "/usr/local"
+# upstream-platform = "macos-13-x86"
+# upstream-cxx-compiler = "clang++"
+# venv-python = "3.15"
 
 [matrix.build]
 triggers = ["upstream-change", "rebuild-request"]
-action = "./.github/actions/build-ecflow"
-forwarded-inputs = ["cxx-compiler", "build-type"]
-forwarded-deps-outputs = ["cmake-prefix-path"]
-needs = ["ecbuild/build", "stack-deps/build"]
 
-# --- HPC build --------------------------------------------------------------
-# ecflow built inside a SLURM job, linking the atos-hpc-gnu ecbuild and
-# stack-deps (pybind11) artifacts. Two toolchains, matching the two the legacy
-# ci-hpc-config.yml exercised most recently; each gets its own recipe and its own
-# platform slug, because an intel-built tree is a different ABI from a gnu one
-# and the two must never share an artifact name.
-#
-# Boost, Python and Qt come from cluster modules rather than artifacts: ecflow
-# links Boost.Python against a specific interpreter and the cluster ships the
-# matched pair. pybind11 still comes from stack-deps.
-#
-# `needs` names HPC kinds only — the lanes are separate artifact universes.
-[[matrix.build-hpc.include]]
-cxx-compiler = "g++-13"
-build-type = "Release"
-runs-on = "arc-hpc-pet-vsphere-prod"
-container = "eccr.ecmwf.int/private-playground-ci/ubuntu24.04-internal-tools:latest"
-site = "hpc-batch"
-platform = "atos-hpc-gnu"
-job-script = "./.ci/hpc/build-gnu.sh"
+# HPC off along with the ARC runners (hpc-submit): lanes disabled until they are back.
+# [matrix.build-hpc.defaults]
+# build-type = "RelWithDebInfo"
+# runs-on = "hpc-submit"
+# container = "eccr.ecmwf.int/private-ci-images/ubuntu24.04-internal-tools:latest"
+# site = "hpc-batch"
+# ctest-args = "-L nightly -j 8"
+# time = "01:00:00"
+# ntasks = 1
+# cpus-per-task = 64
+# mem = "64GB"
+# ssdtmp = "30G"
+# job-script = "./.ci/hpc/build.sh.j2"
 
-[[matrix.build-hpc.include]]
-cxx-compiler = "icpx"
-build-type = "Release"
-runs-on = "arc-hpc-pet-vsphere-prod"
-container = "eccr.ecmwf.int/private-playground-ci/ubuntu24.04-internal-tools:latest"
-site = "hpc-batch"
-platform = "atos-hpc-intel"
-job-script = "./.ci/hpc/build-intel.sh"
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc8"
+# cxx-compiler = "g++-8"
+# platform = "hpc-atos-gnu"
+# # gcc/old, not a version number: as of now gives you 8.5.0
+# # `module avail gcc` lists no 8.5.0 to pin directly.
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/old", "load boost/1.84.0", "load ninja", "load python3/3.11.8-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.84.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.11.8-01"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-8"
+# tests = true
 
-[matrix.build-hpc]
-execution = "hpc"
-container-credentials = true
-job-script = "./.ci/hpc/build-gnu.sh"
-triggers = ["upstream-change", "rebuild-request"]
-forwarded-deps-outputs = ["cmake-prefix-path"]
-needs = ["ecbuild/build-hpc", "stack-deps/build-hpc"]
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc8qt5"
+# cxx-compiler = "g++-8"
+# platform = "hpc-atos-gnu-qt5"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/old", "load boost/1.84.0", "load ninja", "load python3/3.11.10-01", "load qt/5.12.0", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.84.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.11.10-01"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-8"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc9"
+# cxx-compiler = "g++-9"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/9.3.0", "load boost/1.75.0", "load ninja", "load python3/3.8.8-01", "load qt/6.2.0", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.75.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.8.8-01"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc11"
+# cxx-compiler = "g++-11"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/11.2.0", "load boost/1.71.0", "load ninja", "load python3/3.8.8-01", "load qt/6.2.0", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.71.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.8.8-01"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc12_2"
+# cxx-compiler = "g++-12"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/12.2.0", "load boost/1.81.0", "load ninja", "load python3/3.10.10-01", "load qt/6.2.0", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.81.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.10.10-01"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc13_2"
+# cxx-compiler = "g++-13"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/13.2.0", "load boost/1.84.0", "load ninja", "load python3/3.11.8-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.84.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.11.8-01"
+# pyext-test-ld-library-path = "/usr/local/apps/gcc/13.2.0/lib64"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc14_2"
+# cxx-compiler = "g++-14"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/14.2.0", "load boost/1.87.0", "load ninja", "load python3/3.12.9-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.87.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.12.9-01"
+# pyext-test-ld-library-path = "/usr/local/apps/gcc/14.2.0/lib64"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-gcc15_2"
+# cxx-compiler = "g++-15"
+# platform = "hpc-atos-gnu"
+# modules = ["load prgenv/gnu", "unload gcc", "load gcc/15.2.0", "load boost/1.90.0", "load ninja", "load python3/3.13.13-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "gcc"
+# cxx-compiler-binary = "g++"
+# boost-root = "/usr/local/apps/boost/1.90.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)"
+# python-root = "/usr/local/apps/python3/3.13.13-01"
+# pyext-test-ld-library-path = "/usr/local/apps/gcc/15.2.0/lib64"
+# upstream-platform = "hpc-atos-gnu"
+# upstream-cxx-compiler = "g++-15"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-intel2021_4"
+# cxx-compiler = "icpx-2021.4"
+# platform = "hpc-atos-intel"
+# modules = ["load prgenv/intel", "unload intel", "load intel/2021.4.0", "load boost/1.81.0", "load ninja", "load python3/3.10.10-01", "load qt/6.2.0", "load cmake/new"]
+# c-compiler-binary = "icc"
+# cxx-compiler-binary = "icpx"
+# boost-root = "/usr/local/apps/boost/1.81.0/INTEL/2021.4"
+# python-root = "/usr/local/apps/python3/3.10.10-01"
+# upstream-platform = "hpc-atos-intel"
+# upstream-cxx-compiler = "icpc-2023.2.0"
+# tests = true
+# sccache = false
+
+# [[matrix.build-hpc.include]]
+# name = "atos-intel2023_2"
+# cxx-compiler = "icpx-2023.2"
+# platform = "hpc-atos-intel"
+# modules = ["load prgenv/intel", "unload intel", "load intel/2023.2.0", "load boost/1.84.0", "load ninja", "load python3/3.11.8-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "icx"
+# cxx-compiler-binary = "icpx"
+# boost-root = "/usr/local/apps/boost/1.84.0/INTEL/2023.2"
+# python-root = "/usr/local/apps/python3/3.11.8-01"
+# upstream-platform = "hpc-atos-intel"
+# upstream-cxx-compiler = "icpc-2023.2.0"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-intel2025_0"
+# cxx-compiler = "icpx-2025.0"
+# platform = "hpc-atos-intel"
+# modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.0.1", "load boost/1.87.0", "load ninja", "load python3/3.12.9-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "icx"
+# cxx-compiler-binary = "icpx"
+# boost-root = "/usr/local/apps/boost/1.87.0/INTEL/2025.0"
+# python-root = "/usr/local/apps/python3/3.12.9-01"
+# upstream-platform = "hpc-atos-intel"
+# upstream-cxx-compiler = "icpx-2025.3.1"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-intel2025_3"
+# cxx-compiler = "icpx-2025.3.1"
+# platform = "hpc-atos-intel"
+# modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "load boost/1.90.0", "load ninja", "load python3/3.13.13-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "icx"
+# cxx-compiler-binary = "icpx"
+# boost-root = "/usr/local/apps/boost/1.90.0/INTEL/2025.3"
+# python-root = "/usr/local/apps/python3/3.13.13-01"
+# upstream-platform = "hpc-atos-intel"
+# upstream-cxx-compiler = "icpx-2025.3.1"
+# tests = true
+
+# [[matrix.build-hpc.include]]
+# name = "atos-aocc4"
+# cxx-compiler = "clang++"
+# platform = "hpc-atos-aocc"
+# modules = ["load prgenv/amd", "unload aocc", "load aocc/4.0.0", "load boost/1.81.0", "load ninja", "load python3/3.10.10-01", "load qt/6.2.0", "load cmake/new"]
+# c-compiler-binary = "clang"
+# cxx-compiler-binary = "clang++"
+# boost-root = "/usr/local/apps/boost/1.81.0/AMD/4.0"
+# python-root = "/usr/local/apps/python3/3.10.10-01"
+# upstream-platform = "hpc-atos-aocc"
+# upstream-cxx-compiler = "clang++"
+# tests = false
+
+# [[matrix.build-hpc.include]]
+# name = "atos-nvidia24_1"
+# cxx-compiler = "nvc++-24.1"
+# platform = "hpc-atos-nvidia"
+# modules = ["load prgenv/nvidia", "unload nvidia", "load nvidia/24.1", "load boost/1.84.0", "load ninja", "load python3/3.11.8-01", "load qt/5.12.0", "load cmake/new"]
+# c-compiler-binary = "nvc"
+# cxx-compiler-binary = "nvc++"
+# boost-root = "/usr/local/apps/boost/1.84.0/NVIDIA/24.1"
+# python-root = "/usr/local/apps/python3/3.11.8-01"
+# upstream-platform = "hpc-atos-nvidia"
+# upstream-cxx-compiler = "nvc++"
+# tests = false
+# sccache = false
+# # nvc++ needs ~1GB per compile; 64 of them in 64GB hit the memory killer.
+# cpus-per-task = 32
+
+# [[matrix.build-hpc.include]]
+# name = "atos-nvidia24_11"
+# cxx-compiler = "nvc++"
+# platform = "hpc-atos-nvidia"
+# modules = ["load prgenv/nvidia", "unload nvidia", "load nvidia/24.11", "load boost/1.87.0", "load ninja", "load python3/3.12.9-01", "load qt/6.6.1", "load cmake/new"]
+# c-compiler-binary = "nvc"
+# cxx-compiler-binary = "nvc++"
+# boost-root = "/usr/local/apps/boost/1.87.0/NVIDIA/24.11"
+# python-root = "/usr/local/apps/python3/3.12.9-01"
+# upstream-platform = "hpc-atos-nvidia"
+# upstream-cxx-compiler = "nvc++"
+# tests = false
+# sccache = false
+# # nvc++ needs ~1GB per compile; 64 of them in 64GB hit the memory killer.
+# cpus-per-task = 32
+
+# NVIDIA 25.11 is not used: the only Boost built for it, 1.90.0, fails to
+# compile with nvc++ (Asio's work_result is not SFINAE-friendly; fixed in 1.92.0).
+
+# [matrix.build-hpc]
+# execution = "hpc-atos"
+# container-credentials = true
+# triggers = ["upstream-change", "rebuild-request"]
 
 # Publishing the crates, only from publish-crates.yml: no patches and the default features, as a
 # crates.io user gets them, so ecflow-sys builds its C++ from the release tag.
@@ -107,3 +407,31 @@ c-compiler = "gcc-13"
 rust-compiler = "rust-1.90"
 container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13-boost-qt6-rust1.90"
 platform = "ubuntu-24.04"
+
+# The bindings build ecflow from source themselves, so they need ecbuild, not
+# the ecflow artifact; without an ecflow_server, the server round trip skips.
+[packages.ecflow-rust]
+compiler-inputs = ["cxx-compiler"]
+
+[[packages.ecflow-rust.deps]]
+repo = "ecmwf/ecbuild"
+package = "ecbuild"
+ref = "develop"
+compiler-inputs = []
+
+[matrix.rust]
+packages = ["ecflow-rust"]
+publishes = false
+
+[matrix.rust.defaults]
+job-script = "./.ci/runner/rust.sh.j2"
+build-type = "RelWithDebInfo"
+# runs-on = "arc-runner-normal"
+runs-on = "ubuntu-latest"
+cxx-compiler = "g++-13"
+c-compiler = "gcc-13"
+container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13-boost-qt6-rust1.90"
+platform = "ubuntu-24.04"
+
+[[matrix.rust.include]]
+rust-compiler = "rust-1.90"
