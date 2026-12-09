@@ -32,7 +32,11 @@ build/
 bdir/
 bdir_xcode
 
-# ecflow 
+# rust
+rust/target/
+rust/Cargo.lock
+
+# ecflow
 Pyext/setup.py
 bin/
 swap
