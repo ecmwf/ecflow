@@ -16,7 +16,7 @@ use bindman::track_cpp_api;
     class = "ClientInvoker",
     ignore = [
         // Environment and diagnosis
-        "environment", "effective_protocol", "connection_diagnosis", "take_connection_failure", "probe_protocol",
+        "environment", "effective_protocol", "connection_diagnosis", "probe_protocol",
         "to_string",
         "set_throw_on_error", "set_cli", "cli", "invoke",
         "enable_ssl_if_defined", "set_hostport", "taskPath", "set_jobs_password", "setEnv",
@@ -49,8 +49,6 @@ mod ffi {
         HostResolution,
         /// No listener accepted the connection.
         ConnectionRefused,
-        /// The connection attempt received no answer, as when a firewall drops it.
-        ConnectionUnanswered,
         /// The peer accepted the connection but did not reply in time.
         Timeout,
         /// The peer accepted the connection and then closed it without replying.
@@ -63,8 +61,6 @@ mod ffi {
         UndecodableReply,
         /// The peer answered, refusing the request.
         RejectedRequest,
-        /// The server answered, denying the request to the requester.
-        PermissionDenied,
         /// A failure that none of the other values describes.
         Other,
     }
@@ -195,26 +191,6 @@ mod ffi {
         value: String,
     }
 
-    /// A failed child of a grouped server reply, in reply order.
-    #[namespace = "ecflow_bridge"]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    struct ErrorEntry {
-        /// Raw numeric code, including zero and future values.
-        code: i32,
-        /// Unformatted server diagnostic.
-        message: String,
-    }
-
-    /// Machine-readable state of the last matching server exception.
-    #[namespace = "ecflow_bridge"]
-    struct ServerError {
-        has_code: bool,
-        code: i32,
-        message: String,
-        is_group: bool,
-        entries: Vec<ErrorEntry>,
-    }
-
     /// A zombie: a job whose child commands the server does not match to its
     /// task, because the task was requeued, the password or process differ,
     /// or the path is gone.
@@ -323,11 +299,8 @@ mod ffi {
         fn get_certificate(self: &Client) -> Result<String>;
         /// Print each request and its round trip time to standard output.
         fn debug(self: Pin<&mut Client>, flag: bool);
-        /// The failure class of the most recent request, forgotten once read, so that a later error raised without a
-        /// request is not given it.
-        fn take_failure(self: &Client) -> ConnectionFailure;
-        /// Classify only the server reply that produced this exception text.
-        fn last_server_error(self: &Client, description: &str) -> ServerError;
+        /// The failure class of the most recent request; the invoker keeps it until the next request starts.
+        fn last_failure(self: &Client) -> ConnectionFailure;
         /// The round trip time of the most recent request, in microseconds.
         fn round_trip_time(self: &Client) -> u64;
 
@@ -443,21 +416,12 @@ mod ffi {
         fn plug(self: &Client, source_path: &CxxString, dest_path: &CxxString) -> Result<i32>;
         /// Run `;` separated commands, in `ecflow_client` syntax, as one request.
         fn group(self: &Client, request: &CxxString) -> Result<i32>;
-        /// Create, read, update or remove the Persona of a node (`op` is `create`, `read`, `update` or
-        /// `remove`; `user` the Persona, for `create` and `update`); the reply of `read` is in `get_string`.
-        fn persona(
-            self: &Client,
-            op: &CxxString,
-            path: &CxxString,
-            user: &CxxString,
-        ) -> Result<i32>;
         /// Query an attribute or evaluate an expression; the answer is in `get_string`.
         fn query(
             self: Pin<&mut Client>,
             query_type: &CxxString,
             path_to_attribute: &CxxString,
             attribute: &CxxString,
-            evaluate: bool,
         ) -> Result<i32>;
         /// Add, change or delete an attribute of the nodes, or set or clear a flag.
         fn alter(
@@ -468,18 +432,6 @@ mod ffi {
             name: &CxxString,
             value: &CxxString,
         ) -> Result<()>;
-        /// Read or change the Permissions attribute of a node, or of the server at `/`;
-        /// `operation` is `create`, `read`, `update`, `delete` or `effective`. `value` is the
-        /// attribute for `create` and `update`, the user for `effective` (the requester when
-        /// empty), and empty otherwise. With `json`, `read` and `effective` answer in the JSON
-        /// form. The answer is in `get_string`.
-        fn permissions(
-            self: Pin<&mut Client>,
-            operation: &CxxString,
-            path: &CxxString,
-            value: &CxxString,
-            json: bool,
-        ) -> Result<i32>;
         /// Sort the attributes of a kind of the nodes by name.
         fn alter_sort(
             self: &Client,

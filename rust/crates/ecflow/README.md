@@ -35,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // User commands
     client.suspend(["/suite"])?;
-    let state = client.query("state", "/suite/family/task", "", false)?;
+    let state = client.query("state", "/suite/family/task", "")?;
     println!("task is {state}");
     client.resume(["/suite"])?;
 

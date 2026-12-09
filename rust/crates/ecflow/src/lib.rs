@@ -5,9 +5,8 @@
 //!
 //! Provides:
 //! - [`Client`] - connection configuration, server probes and control, node
-//!   commands, Permissions attributes (in the JSON form), child (task)
-//!   commands and definitions as text
-//! - [`Error`] - with the [`Failure`] class and any machine-readable server error
+//!   commands, child (task) commands and definitions as text
+//! - [`Error`] - with the [`Failure`] class
 //!
 //! ```no_run
 //! use ecflow::Client;
@@ -21,12 +20,6 @@
 pub mod client;
 pub mod error;
 
-pub use client::{
-    CheckPtMode, Client, DefsStyle, NodeOrder, NodePersona, NodeState, PersonaRequest,
-    ssl_supported, version,
-};
+pub use client::{CheckPtMode, Client, DefsStyle, NodeOrder, NodeState, ssl_supported, version};
 pub use ecflow_sys::Zombie;
-pub use error::{
-    EMPTY_CONTENT, Error, FILE_UNAVAILABLE, Failure, GroupErrorEntry, PERMISSION_DENIED, Result,
-    UNCLASSIFIED,
-};
+pub use error::{Error, Failure, Result};

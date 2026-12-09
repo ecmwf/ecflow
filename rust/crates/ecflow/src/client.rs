@@ -115,89 +115,6 @@ impl From<NodeState> for ecflow_sys::NodeState {
     }
 }
 
-/// What [`Client::persona`] does with the Persona of a node.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PersonaRequest<'a> {
-    /// Add a Persona, the name of an account, to a node without one.
-    Create(&'a str),
-    /// Read the Persona of the node, its effective Persona, and the node holding it.
-    Read,
-    /// Replace the Persona of a node that has one.
-    Update(&'a str),
-    /// Remove the Persona of a node that has one.
-    Remove,
-}
-
-impl PersonaRequest<'_> {
-    /// The operation, as the server names it.
-    const fn operation(&self) -> &'static str {
-        match self {
-            Self::Create(_) => "create",
-            Self::Read => "read",
-            Self::Update(_) => "update",
-            Self::Remove => "remove",
-        }
-    }
-
-    /// The Persona given, empty for the operations without one.
-    const fn user(&self) -> &str {
-        match self {
-            Self::Create(user) | Self::Update(user) => user,
-            Self::Read | Self::Remove => "",
-        }
-    }
-}
-
-/// The value written by a read for an absent Persona or origin; never a valid Persona.
-const ABSENT: &str = "<n/a>";
-
-/// The Persona of a node, as read by [`Client::persona`].
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct NodePersona {
-    /// The Persona held by the node itself, if any.
-    pub persona: Option<String>,
-    /// The effective Persona of the node, if any: its own, otherwise that of
-    /// its closest ancestor holding one, up to the suite. Without one, the
-    /// commands of the node run as the server account.
-    pub effective: Option<String>,
-    /// The absolute path of the node holding the effective Persona, if any.
-    pub origin: Option<String>,
-}
-
-impl NodePersona {
-    /// Parses the reply of a read: the lines `persona=`, `effective=` and
-    /// `origin=`, each exactly once, `<n/a>` meaning no value. A reply with a
-    /// field missing or twice, or with any other line (an empty one
-    /// included), is an error.
-    fn parse(reply: &str) -> Result<Self> {
-        let invalid = || {
-            Error::new(
-                Failure::UndecodableReply,
-                format!("unexpected reply to a persona read: {reply:?}"),
-            )
-        };
-        let (mut persona, mut effective, mut origin) = (None, None, None);
-        for line in reply.lines() {
-            let (key, value) = line.split_once('=').ok_or_else(invalid)?;
-            let field = match key {
-                "persona" => &mut persona,
-                "effective" => &mut effective,
-                "origin" => &mut origin,
-                _ => return Err(invalid()),
-            };
-            if field.is_some() {
-                return Err(invalid()); // the field twice
-            }
-            *field = Some((value != ABSENT).then(|| value.to_owned()));
-        }
-        Ok(Self {
-            persona: persona.ok_or_else(invalid)?,
-            effective: effective.ok_or_else(invalid)?,
-            origin: origin.ok_or_else(invalid)?,
-        })
-    }
-}
-
 /// A client for an ecFlow server, wrapping the C++ `ClientInvoker`.
 ///
 /// Every request is a blocking round trip. On connection failure the invoker
@@ -245,14 +162,14 @@ impl Client {
         Ok(Self { inner })
     }
 
-    /// Attach the failure class ecFlow diagnosed for the request that just threw.
+    /// Attach the failure class ecFlow diagnosed for the most recent request.
     ///
-    /// The class is taken in every case, so that it is never attached to a later error raised without a request.
+    /// The invoker keeps the class until the next request starts, so an error
+    /// raised without a request, such as an invalid argument, carries the
+    /// class of the request before it.
     fn diagnose<T>(&self, result: std::result::Result<T, Exception>) -> Result<T> {
-        let failure = Failure::from(self.inner.take_failure());
-        result.map_err(|e| {
-            Error::from_reply(failure, e.what(), self.inner.last_server_error(e.what()))
-        })
+        let failure = Failure::from(self.inner.last_failure());
+        result.map_err(|e| Error::new(failure, e.what()))
     }
 
     // ==================== Connection configuration ====================
@@ -278,10 +195,6 @@ impl Client {
     }
 
     /// Override the user name from `ECF_USER`.
-    ///
-    /// The name follows the user name model (valid UTF-8; no white space,
-    /// control character, `#`, `,`, `:` or `;`; not starting with `-`; not
-    /// `*`): a request under another name fails before anything is sent.
     pub fn set_user_name(&mut self, user: &str) {
         let_cxx_string!(user = user);
         self.inner.pin_mut().set_user_name(&user);
@@ -335,13 +248,11 @@ impl Client {
     }
 
     /// Whether the server answers a ping within the timeout, trying until
-    /// it does.
+    /// it does. The failure class of the last ping stays recorded until the
+    /// next request starts.
     pub fn wait_for_server_reply(&mut self, timeout: Duration) -> bool {
         let seconds = i32::try_from(timeout.as_secs()).unwrap_or(i32::MAX);
-        let answered = self.inner.wait_for_server_reply(seconds);
-        // The failures of the pings are not reported: they must not be attached to a later error
-        let _ = self.inner.take_failure();
-        answered
+        self.inner.wait_for_server_reply(seconds)
     }
 
     /// The path of the certificate used for SSL. Fails when built without
@@ -782,48 +693,15 @@ impl Client {
         Ok(())
     }
 
-    /// Create, read, update or remove the Persona of the node at `path`: the
-    /// account under which a server enabling Personas runs the job, kill and
-    /// status commands of the node. A read returns the Persona of the node;
-    /// the other requests return `None`. The client refuses a name that is not
-    /// a portable user name before sending it; the server refuses to create a
-    /// Persona on a node that has one, to update or remove one on a node
-    /// without, and a request on an alias. The reason is in the error.
-    pub fn persona(
-        &mut self,
-        path: &str,
-        request: PersonaRequest<'_>,
-    ) -> Result<Option<NodePersona>> {
-        let_cxx_string!(operation = request.operation());
-        let_cxx_string!(path = path);
-        let_cxx_string!(user = request.user());
-        self.diagnose(self.inner.persona(&operation, &path, &user))?;
-        Ok(match request {
-            PersonaRequest::Read => Some(NodePersona::parse(&self.inner.get_string().to_string())?),
-            _ => None,
-        })
-    }
-
     /// Query the node. `query_type` is `state`, `dstate`
     /// (the state with `suspended`), `repeat`, `event`, `meter`, `label`,
     /// `variable`, `limit`, `limit_max`, or `trigger` to evaluate an
     /// expression; `attribute` names the attribute or holds the expression.
-    /// With `evaluate`, for `variable` only, references in the value are
-    /// resolved.
-    pub fn query(
-        &mut self,
-        query_type: &str,
-        path: &str,
-        attribute: &str,
-        evaluate: bool,
-    ) -> Result<String> {
+    pub fn query(&mut self, query_type: &str, path: &str, attribute: &str) -> Result<String> {
         let_cxx_string!(query_type = query_type);
         let_cxx_string!(path = path);
         let_cxx_string!(attribute = attribute);
-        let result = self
-            .inner
-            .pin_mut()
-            .query(&query_type, &path, &attribute, evaluate);
+        let result = self.inner.pin_mut().query(&query_type, &path, &attribute);
         self.diagnose(result)?;
         Ok(self.inner.get_string().to_string())
     }
@@ -838,10 +716,6 @@ impl Client {
     /// `value`: either a plain value, which becomes the current value, or
     /// options applied together, as for `ecflow_client --alter change repeat`,
     /// such as `"--begin 20260101 --end 20261231 --current 20260115"`.
-    ///
-    /// The Permissions attribute is not changed by `alter`: use
-    /// [`Client::create_permissions`], [`Client::update_permissions`] and
-    /// [`Client::delete_permissions`], which require the role `p`.
     pub fn alter<I, S>(
         &mut self,
         paths: I,
@@ -882,84 +756,6 @@ impl Client {
             self.inner
                 .alter_sort(&strings(paths), &attribute, recursive),
         )
-    }
-
-    // ==================== Permissions ====================
-
-    /// Add a Permissions attribute to the node (`--permissions create`).
-    /// `value` lists the roles of each user, in the command-line form, such
-    /// as `alice:rwxp,bob:r`, or the JSON form, such as
-    /// `[{"user": "alice", "permissions": "rwxp"}]`.
-    ///
-    /// Requires the role `p` at the node; fails with
-    /// [`Failure::PermissionDenied`] otherwise. Fails when the value is
-    /// invalid, when the node already has an attribute, when the server has no
-    /// server Permissions attribute, or when the change is rejected: an entry
-    /// naming a user not listed above the node, or a node left without a user
-    /// holding `p`.
-    pub fn create_permissions(&mut self, path: &str, value: &str) -> Result<()> {
-        self.permissions("create", path, value, false).map(|_| ())
-    }
-
-    /// The Permissions attribute of the node, or of the server for `/`
-    /// (`--permissions read`), in the JSON form: a list of objects with the
-    /// keys `permissions` (the letters of the roles, and `s` for a sticky
-    /// entry) and `user`, sorted by user, such as
-    /// `[{"permissions":"rwxp","user":"alice"},{"permissions":"r","user":"bob"}]`.
-    ///
-    /// Requires the role `r` at the node; fails when the node has no
-    /// attribute.
-    pub fn read_permissions(&mut self, path: &str) -> Result<String> {
-        self.permissions("read", path, "", true)
-    }
-
-    /// Replace the Permissions attribute of the node, or of the server for
-    /// `/` (`--permissions update`); `value` is as for
-    /// [`Client::create_permissions`]. Entries of the nodes below naming users
-    /// no longer listed above them are removed.
-    ///
-    /// Requires the role `p` at the node; fails when the node has no
-    /// attribute, or when the change is rejected.
-    pub fn update_permissions(&mut self, path: &str, value: &str) -> Result<()> {
-        self.permissions("update", path, value, false).map(|_| ())
-    }
-
-    /// Remove the Permissions attribute of the node
-    /// (`--permissions delete`); the server attribute cannot be removed at
-    /// run time.
-    ///
-    /// Requires the role `p` at the node; fails when the node has no
-    /// attribute, or when the change is rejected.
-    pub fn delete_permissions(&mut self, path: &str) -> Result<()> {
-        self.permissions("delete", path, "", false).map(|_| ())
-    }
-
-    /// The letters of the roles `user` holds at the node, the requester's
-    /// with `None` (`--permissions effective`), such as `rwx`; empty when the
-    /// user holds none.
-    ///
-    /// Requires the role `r` at the node. Fails when the server does not use
-    /// Permissions attributes (it has no server attribute).
-    pub fn effective_permissions(&mut self, path: &str, user: Option<&str>) -> Result<String> {
-        self.permissions("effective", path, user.unwrap_or_default(), false)
-    }
-
-    fn permissions(
-        &mut self,
-        operation: &str,
-        path: &str,
-        value: &str,
-        json: bool,
-    ) -> Result<String> {
-        let_cxx_string!(operation = operation);
-        let_cxx_string!(path = path);
-        let_cxx_string!(value = value);
-        let result = self
-            .inner
-            .pin_mut()
-            .permissions(&operation, &path, &value, json);
-        self.diagnose(result)?;
-        Ok(self.inner.get_string().to_string())
     }
 
     // ==================== Zombies ====================
@@ -1446,58 +1242,4 @@ fn millis(duration: Duration) -> u64 {
 
 fn secs(duration: Duration) -> u32 {
     u32::try_from(duration.as_secs()).unwrap_or(u32::MAX)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{NodePersona, PersonaRequest};
-    use crate::Failure;
-
-    #[test]
-    fn persona_requests_map_to_the_operations_of_the_server() {
-        assert_eq!(PersonaRequest::Create("alice").operation(), "create");
-        assert_eq!(PersonaRequest::Create("alice").user(), "alice");
-        assert_eq!(PersonaRequest::Read.operation(), "read");
-        assert_eq!(PersonaRequest::Read.user(), "");
-        assert_eq!(PersonaRequest::Update("bob").operation(), "update");
-        assert_eq!(PersonaRequest::Update("bob").user(), "bob");
-        assert_eq!(PersonaRequest::Remove.operation(), "remove");
-        assert_eq!(PersonaRequest::Remove.user(), "");
-    }
-
-    #[test]
-    fn persona_reply_parsed_with_absent_as_no_value() {
-        let read =
-            NodePersona::parse("persona=<n/a>\neffective=alice\norigin=/s/f").expect("valid");
-        assert_eq!(read.persona, None);
-        assert_eq!(read.effective.as_deref(), Some("alice"));
-        assert_eq!(read.origin.as_deref(), Some("/s/f"));
-
-        let own = NodePersona::parse("persona=bob\neffective=bob\norigin=/s/f/t\n").expect("valid");
-        assert_eq!(own.persona.as_deref(), Some("bob"));
-
-        let nothing =
-            NodePersona::parse("persona=<n/a>\neffective=<n/a>\norigin=<n/a>").expect("valid");
-        assert_eq!(nothing, NodePersona::default());
-    }
-
-    #[test]
-    fn persona_reply_incomplete_or_unexpected_refused() {
-        for reply in [
-            "",
-            "persona=<n/a>\n",
-            "persona=<n/a>\neffective=alice\n",
-            "effective=alice\norigin=/s\n",
-            "persona=<n/a>\norigin=/s\n",
-            "persona=<n/a>\neffective=alice\norigin=/s\nsurprise=1\n",
-            "persona=<n/a>\neffective=alice\norigin=/s\nno separator\n",
-            "persona=<n/a>\neffective=alice\n\norigin=/s\n",
-            "persona=<n/a>\neffective=alice\norigin=/s\norigin=/t\n",
-            "persona=alice\npersona=bob\neffective=alice\norigin=/s\n",
-            "owner=alice\neffective=alice\norigin=/s\n",
-        ] {
-            let error = NodePersona::parse(reply).expect_err(reply);
-            assert_eq!(error.failure(), Failure::UndecodableReply, "{reply:?}");
-        }
-    }
 }

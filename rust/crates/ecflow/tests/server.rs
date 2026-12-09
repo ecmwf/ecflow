@@ -15,10 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use ecflow::{
-    CheckPtMode, Client, DefsStyle, Failure, NodeOrder, NodePersona, NodeState, PersonaRequest,
-    Zombie,
-};
+use ecflow::{CheckPtMode, Client, DefsStyle, Failure, NodeOrder, NodeState, Zombie};
 
 struct Server {
     process: Child,
@@ -229,7 +226,6 @@ fn round_trip() {
     assert_ne!(client.stats().expect("stats"), "");
 
     client.load_defs_text(DEFS, true).expect("load defs");
-    server_error_codes(&mut client);
 
     let defs = client.get_defs_text(DefsStyle::Defs).expect("get defs");
     assert!(defs.contains("suite rust_test"), "{defs}");
@@ -276,14 +272,14 @@ fn round_trip() {
     client.child_init().expect("init");
     assert_eq!(
         client
-            .query("variable", "/rust_test/t1", "RUST_VAR", false)
+            .query("variable", "/rust_test/t1", "RUST_VAR")
             .expect("variable added at init"),
         "1"
     );
     client.child_complete().expect("complete");
     assert!(
         client
-            .query("variable", "/rust_test/t1", "RUST_VAR", false)
+            .query("variable", "/rust_test/t1", "RUST_VAR")
             .is_err(),
         "variable removed at complete"
     );
@@ -307,52 +303,8 @@ fn round_trip() {
     server_commands(&mut client);
 }
 
-/// Failed requests carry the machine-readable code of the server error, the
-/// error of each failed child of a group, or no code for a local failure.
-fn server_error_codes(client: &mut Client) {
-    let missing_file = client
-        .get_file("/rust_test/t1", "kill", 100)
-        .expect_err("missing kill output");
-    assert_eq!(missing_file.code(), Some(ecflow::FILE_UNAVAILABLE));
-    assert!(
-        missing_file
-            .server_message()
-            .is_some_and(|m| m.contains("kill output"))
-    );
-    assert_eq!(missing_file.failure(), Failure::None);
-    assert!(missing_file.group_errors().is_none());
-
-    let unknown_node = client
-        .get_file("/missing_node", "jobout", 100)
-        .expect_err("unknown node");
-    assert_eq!(unknown_node.code(), Some(ecflow::UNCLASSIFIED));
-    assert!(
-        unknown_node
-            .server_message()
-            .is_some_and(|m| m.contains("Cannot find node"))
-    );
-
-    let grouped = client
-        .group("file /rust_test/t1 kill; file /missing_node job")
-        .expect_err("group with two failing children");
-    let entries = grouped.group_errors().expect("grouped server failures");
-    assert_eq!(entries.len(), 2);
-    assert_eq!(entries[0].code(), ecflow::FILE_UNAVAILABLE);
-    assert_eq!(entries[1].code(), ecflow::UNCLASSIFIED);
-    assert!(entries[0].message().contains("kill output"));
-    assert!(grouped.code().is_none());
-    assert!(grouped.server_message().is_none());
-
-    client.ping().expect("successful request after errors");
-    let invalid = client
-        .get_file("/rust_test/t1", "not-a-file-type", 100)
-        .expect_err("local file type validation");
-    assert_eq!(invalid.code(), None);
-    assert!(invalid.group_errors().is_none());
-}
-
 #[test]
-fn http_server_error_codes() {
+fn http_round_trip() {
     let Some(server) = Server::start_with_http(true) else {
         eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
         return;
@@ -364,12 +316,8 @@ fn http_server_error_codes() {
     let missing = client
         .get_file("/rust_test/t1", "kill", 100)
         .expect_err("missing kill output over HTTP command transport");
-    assert_eq!(
-        missing.code(),
-        Some(ecflow::FILE_UNAVAILABLE),
-        "{missing:?}"
-    );
-    assert!(missing.server_message().is_some());
+    assert_eq!(missing.failure(), Failure::None, "{missing}");
+    assert!(missing.message().contains("kill output"), "{missing}");
 }
 
 /// A handle registered by a client is gone from the server once that client
@@ -404,7 +352,7 @@ fn node_commands(client: &mut Client) {
         .expect("force event");
     assert_eq!(
         client
-            .query("event", "/rust_test/t1", "done", false)
+            .query("event", "/rust_test/t1", "done")
             .expect("query event"),
         "clear"
     );
@@ -422,7 +370,7 @@ fn node_commands(client: &mut Client) {
     );
     assert_eq!(
         client
-            .query("state", "/rust_test/t1", "", false)
+            .query("state", "/rust_test/t1", "")
             .expect("query state"),
         "queued"
     );
@@ -431,7 +379,7 @@ fn node_commands(client: &mut Client) {
         .expect("alter");
     assert_eq!(
         client
-            .query("variable", "/rust_test", "FOO", false)
+            .query("variable", "/rust_test", "FOO")
             .expect("query variable"),
         "bar"
     );
@@ -480,7 +428,7 @@ fn script_commands(client: &mut Client) {
         .expect("make an alias without running it");
     assert_eq!(
         client
-            .query("state", "/rust_test/t1/alias0", "", false)
+            .query("state", "/rust_test/t1/alias0", "")
             .expect("alias state"),
         "queued"
     );
@@ -534,7 +482,7 @@ fn server_commands(client: &mut Client) {
         .expect("group");
     assert_eq!(
         client
-            .query("variable", "/rust_test", "GROUP_VAR", false)
+            .query("variable", "/rust_test", "GROUP_VAR")
             .expect("group variable"),
         "1"
     );
@@ -558,102 +506,6 @@ fn connection_refused_is_diagnosed() {
 
     let error = client.ping().expect_err("nothing listens");
     assert_eq!(error.failure(), Failure::ConnectionRefused, "{error}");
-    assert_eq!(error.code(), None);
-    assert!(error.group_errors().is_none());
-
-    // A Persona request refused before it is sent reports no transport failure,
-    // not that of the previous request
-    let error = client
-        .persona("/s", ecflow::PersonaRequest::Create("not a user"))
-        .expect_err("an invalid name");
-    assert!(error.message().contains("Invalid Persona"), "{error}");
-    assert_eq!(error.failure(), Failure::None, "{error}");
-}
-
-#[test]
-fn persona() {
-    let Some(server) = Server::start() else {
-        eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
-        return;
-    };
-    let mut client = server.client();
-    client.load_defs_text(DEFS, true).expect("load defs");
-    let read = |client: &mut Client, path: &str| {
-        client
-            .persona(path, PersonaRequest::Read)
-            .expect("read")
-            .expect("a read returns the Persona of the node")
-    };
-    let persona = |own: Option<&str>, effective: Option<&str>, origin: Option<&str>| NodePersona {
-        persona: own.map(str::to_owned),
-        effective: effective.map(str::to_owned),
-        origin: origin.map(str::to_owned),
-    };
-
-    // No Persona on the path: the commands run as the server account
-    assert_eq!(read(&mut client, "/rust_test/t1"), NodePersona::default());
-
-    // The operations other than a read return nothing
-    let created = client
-        .persona("/rust_test", PersonaRequest::Create("alice"))
-        .expect("create");
-    assert_eq!(created, None);
-    assert_eq!(
-        read(&mut client, "/rust_test/t1"),
-        persona(None, Some("alice"), Some("/rust_test"))
-    );
-    client
-        .persona("/rust_test/t1", PersonaRequest::Create("bob"))
-        .expect("create");
-    assert_eq!(
-        read(&mut client, "/rust_test/t1"),
-        persona(Some("bob"), Some("bob"), Some("/rust_test/t1"))
-    );
-    let updated = client
-        .persona("/rust_test/t1", PersonaRequest::Update("carol"))
-        .expect("update");
-    assert_eq!(updated, None);
-    assert_eq!(
-        read(&mut client, "/rust_test/t1"),
-        persona(Some("carol"), Some("carol"), Some("/rust_test/t1"))
-    );
-    let removed = client
-        .persona("/rust_test/t1", PersonaRequest::Remove)
-        .expect("remove");
-    assert_eq!(removed, None);
-    assert_eq!(
-        read(&mut client, "/rust_test/t1"),
-        persona(None, Some("alice"), Some("/rust_test"))
-    );
-
-    // Refusals, which change nothing
-    let error = client
-        .persona("/rust_test", PersonaRequest::Create("bob"))
-        .expect_err("a node with a Persona");
-    assert!(error.message().contains("already has a Persona"), "{error}");
-    for request in [PersonaRequest::Update("bob"), PersonaRequest::Remove] {
-        let error = client
-            .persona("/rust_test/t1", request)
-            .expect_err("a node without a Persona");
-        assert!(error.message().contains("has no Persona"), "{error}");
-    }
-    let error = client
-        .persona("/rust_test/t1", PersonaRequest::Create("not a user"))
-        .expect_err("an invalid name");
-    assert!(error.message().contains("Invalid Persona"), "{error}");
-    let error = client
-        .persona("/no/such/node", PersonaRequest::Read)
-        .expect_err("an unknown node");
-    assert!(!error.message().is_empty());
-    assert_eq!(
-        read(&mut client, "/rust_test/t1"),
-        persona(None, Some("alice"), Some("/rust_test"))
-    );
-
-    client
-        .persona("/rust_test", PersonaRequest::Remove)
-        .expect("remove");
-    assert_eq!(read(&mut client, "/rust_test"), NodePersona::default());
 }
 
 #[test]

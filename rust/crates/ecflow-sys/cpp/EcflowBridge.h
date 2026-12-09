@@ -20,8 +20,6 @@ namespace ecflow_bridge {
 
 struct HandleSuites;
 struct NameValue;
-struct ErrorEntry;
-struct ServerError;
 struct Zombie;
 
 /// The print style of definitions written as text; the bridge binds it as an enum of this namespace.
@@ -126,15 +124,15 @@ public:
     /// The base method returns `std::string` by value, which cxx cannot bind.
     rust::String get_certificate() const;
 
-    ///
-    /// @brief Returns the failure class of the most recent request, and forgets it.
-    ///
-    /// @return The failure class; ecf::ConnectionFailure::None when no failure was observed, or once it has been read.
-    ///
-    ecf::ConnectionFailure take_failure() const;
+    /// The base method takes the definitions by value, which cxx cannot bind.
+    int replace_1(const std::string& path,
+                  const std::shared_ptr<Defs>& client_defs,
+                  bool create_parents_as_required,
+                  bool force) const;
 
-    /// The matching server error, or an empty state for local/transport failures.
-    ServerError last_server_error(rust::Str description) const;
+    /// The failure class of the most recent request; ecf::ConnectionFailure::None when none was
+    /// observed. The invoker keeps it until the next request starts.
+    ecf::ConnectionFailure last_failure() const;
 
     /// The round trip time of the most recent request, in microseconds; the
     /// base method returns a Boost duration, which cxx cannot bind.
