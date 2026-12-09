@@ -24,6 +24,8 @@ ecflow_add_test(
   SOURCES
     TestMain.cpp
     TestAttributes.cpp
+    TestMenuConfiguration.hpp
+    TestMenus.cpp
     TestPersona.cpp
     TestRouting.cpp
     TestSuites.cpp
@@ -32,6 +34,7 @@ ecflow_add_test(
     ${viewer_qt_test}
   DEFINITIONS
     ECF_TEST_UI_MENUS="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_menus.json"
+    ECF_TEST_UI_MAIN_WINDOW="${PROJECT_SOURCE_DIR}/Viewer/ecflowUI/src/MainWindow.ui"
     ECF_TEST_UI_VIEW_CONF="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_view_conf.json"
     ECF_TEST_UI_QUERY_CONF="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_query_conf.json"
     ECF_TEST_UI_HIGHLIGHTER="${PROJECT_SOURCE_DIR}/share/ecflow/etc/ecflowview_highlighter.json"

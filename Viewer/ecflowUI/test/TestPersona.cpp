@@ -29,6 +29,7 @@
 #include "OverviewProvider.hpp"
 #include "PersonaEditor.hpp"
 #include "StringMatchMode.hpp"
+#include "TestMenuConfiguration.hpp"
 #include "TestSuites.hpp"
 #include "VAttribute.hpp"
 #include "VAttributeType.hpp"
@@ -807,7 +808,7 @@ private Q_SLOTS:
     }
 
     void the_menus_offer_the_persona_operations() {
-        QVERIFY(MenuHandler::readMenuConfigFile(ECF_TEST_UI_MENUS));
+        QVERIFY(load_menus_once());
         auto find = [](const std::string& menu, const std::string& name, const std::string& command) -> MenuItem* {
             if (Menu* m = MenuHandler::findMenu(menu); m) {
                 for (auto* item : m->itemsFixed()) {
@@ -824,7 +825,7 @@ private Q_SLOTS:
         };
 
         // Create: on a suite, family or task without a Persona of its own, one node at a time
-        MenuItem* add = find("Special", "Add persona", "add_persona");
+        MenuItem* add = find("Special", "Add persona ...", "add_persona");
         QVERIFY(add != nullptr);
         QVERIFY(offered(add, family_.get()));
         QVERIFY(!offered(add, suite_.get()));

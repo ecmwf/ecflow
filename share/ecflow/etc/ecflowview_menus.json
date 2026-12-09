@@ -582,7 +582,7 @@
 
         {
             "menu"           : "Special",
-            "name"           : "Add label",
+            "name"           : "Add label ...",
             "visible_for"    : "node",
             "command"        : "add_label",
             "multi"          : "false",
@@ -590,7 +590,7 @@
         },
         {
             "menu"           : "Special",
-            "name"           : "Add persona",
+            "name"           : "Add persona ...",
             "visible_for"    : "(suite or family or task)",
             "enabled_for"    : "not has_persona",
             "command"        : "add_persona",
@@ -599,7 +599,7 @@
         },
         {
             "menu"           : "Special",
-            "name"           : "Add JIRA label",
+            "name"           : "Add JIRA label ...",
             "visible_for"    : "node",
             "command"        : "add_jira_label",
             "multi"          : "false",
@@ -620,7 +620,7 @@
         },
         {
             "menu"           : "Special",
-            "name"           : "Add permissions",
+            "name"           : "Add permissions ...",
             "visible_for"    : "node and (not has_permissions)",
             "command"        : "add_permissions",
             "multi"          : "false",

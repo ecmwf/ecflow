@@ -25,7 +25,7 @@ Managing Personas
 
 The context menu (right-click) offers:
 
-- **Special > Add persona**, on a suite, family or task without a **persona** of its own;
+- **Special > Add persona ...**, on a suite, family or task without a **persona** of its own;
 - **Edit ...**, on a **persona** attribute: replaces the account;
 - **Remove**, on a **persona** attribute: removes it, after a confirmation; the node then uses the Persona of its
   closest ancestor holding one, or the account of the server.

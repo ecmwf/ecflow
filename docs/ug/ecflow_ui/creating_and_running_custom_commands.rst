@@ -10,7 +10,7 @@ Creating and running custom commands
 ecFlowUI has a built-in editor for specifying your own commands if they
 do not appear in the supplied context menu. Once you have run a new
 command, it is recorded and will be added automatically to the context
-menu under **Custom**. A maximum of the 10 most recently used custom
+menu under **User defined**. A maximum of the 10 most recently used custom
 commands will appear here. You can also manage a list of saved commands,
 which will appear before the **Recent** commands.
 
@@ -18,7 +18,7 @@ which will appear before the **Recent** commands.
    :width: 5.20833in
    :height: 4.30452in
 
-When you select **Custom \| Manage commands...** from the node context
+When you select **User defined \| Manage commands ...** from the node context
 menu, the following editor appears in **Build command** mode:
 
 .. image:: /_static/ecflow_ui/creating_and_running_custom_commands/image2.png
@@ -54,7 +54,7 @@ commands** tab switches the editor to the **Saved commands** tab:
 From here, you can do the following:
 
 -  save your current command under a new name; the name will be used in
-   the **Custom** context sub-menu, and the names must be unique
+   the **User defined** context sub-menu, and the names must be unique
 
 -  edit existing saved commands
 
