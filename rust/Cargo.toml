@@ -17,7 +17,7 @@ categories = ["science"]
 
 [workspace.dependencies]
 # Internal
-ecflow-sys = { version = "5.19", path = "crates/ecflow-sys" }
+ecflow-sys = { version = "5.19", path = "crates/ecflow-sys", default-features = false }
 ecflow = { version = "5.19", path = "crates/ecflow" }
 
 # Build tools
