@@ -31,6 +31,10 @@ not an HTTP status. A value of 0 means an unclassified server failure, not
 success. Unknown numeric values are preserved. Router-local and transport
 failures omit ``error_code``.
 
+A request whose credentials the ecFlow server rejects (an unknown user, or a
+wrong password) is answered with HTTP 401, as is a request without the
+credentials that its method requires.
+
 A confirmed missing server file uses ``error_code`` 1 (``FILE_UNAVAILABLE``)
 and HTTP 404. ``EMPTY_CONTENT`` (2) is available to ecFlow clients but no
 current REST route requests manuals.

@@ -52,8 +52,9 @@ void node_persona_options(const httplib::Request& request, httplib::Response& re
 ///
 /// @param[in] request The request; `matches[1]` holds the path of the node.
 /// @param[out] response The response: 201 with the Persona of the node as the server reads it, and its Location;
-/// otherwise 401 without authentication, 400 for an invalid Persona or body, 404 for an unknown node, 409 for a node
-/// already holding a Persona, 502 for an unexpected reply of the server, with the reason in the message.
+/// otherwise 401 without authentication or with credentials rejected by the server, 400 for an invalid Persona or
+/// body, 404 for an unknown node, 409 for a node already holding a Persona, 502 for an unexpected reply of the server,
+/// with the reason in the message.
 ///
 void node_persona_create(const httplib::Request& request, httplib::Response& response);
 ///
@@ -70,8 +71,8 @@ void node_persona_read(const httplib::Request& request, httplib::Response& respo
 ///
 /// @param[in] request The request; `matches[1]` holds the path of the node.
 /// @param[out] response The response: 200 with the Persona of the node as the server reads it; otherwise 401 without
-/// authentication, 400 for an invalid Persona or body, 404 for an unknown node or a node without a Persona, 502 for an
-/// unexpected reply of the server, with the reason in the message.
+/// authentication or with credentials rejected by the server, 400 for an invalid Persona or body, 404 for an unknown
+/// node or a node without a Persona, 502 for an unexpected reply of the server, with the reason in the message.
 ///
 void node_persona_update(const httplib::Request& request, httplib::Response& response);
 ///
@@ -79,8 +80,8 @@ void node_persona_update(const httplib::Request& request, httplib::Response& res
 ///
 /// @param[in] request The request; `matches[1]` holds the path of the node.
 /// @param[out] response The response: 200 with the Persona of the node as the server reads it; otherwise 401 without
-/// authentication, 404 for an unknown node or a node without a Persona, 502 for an unexpected reply of the server, with
-/// the reason in the message.
+/// authentication or with credentials rejected by the server, 404 for an unknown node or a node without a Persona, 502
+/// for an unexpected reply of the server, with the reason in the message.
 ///
 void node_persona_delete(const httplib::Request& request, httplib::Response& response);
 void node_attributes_update(const httplib::Request& request, httplib::Response& response);
