@@ -134,12 +134,12 @@ upstream-platform = "rolling-arch"
 upstream-cxx-compiler = "g++"
 
 [[matrix.build.include]]
-platform = "macos-13-arm"
+platform = "macos-26-arm"
 cxx-compiler = "clang++"
 c-compiler = "clang"
-runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-arm64"]
+runs-on = ["self-hosted", "platform-builder-macosx-26.6.1-arm64"]
 boost-root = "/opt/homebrew"
-upstream-platform = "macos-13-arm"
+upstream-platform = "macos-26-arm"
 upstream-cxx-compiler = "clang++"
 venv-python = "3.15"
 
