@@ -32,6 +32,8 @@
 
 using namespace ecf;
 
+namespace {
+
 ///
 /// Provides the log for each test case in the suite, since the commands under test report their activity to it.
 ///
@@ -39,6 +41,8 @@ struct LogFixture
 {
     ecf::test::scaffold::TestLog test_log{"test_inlimit_and_limit.log"};
 };
+
+} // namespace
 
 BOOST_AUTO_TEST_SUITE(U_Base)
 
