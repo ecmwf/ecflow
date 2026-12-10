@@ -75,8 +75,6 @@ builds:
     enabled: true
     config:
       os: debian-12
-      compiler_cxx: g++-14
-      compiler_cc: gcc-14
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
@@ -107,6 +105,8 @@ builds:
     enabled: true
     config:
       os: debian-13
+      compiler_cxx: g++-14
+      compiler_cc: gcc-14
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
