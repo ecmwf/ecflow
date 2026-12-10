@@ -26,8 +26,10 @@ as a whole, naming the file, the line and the reason: the server does not start,
 content stays in force. ``-`` (read-only access) and ``*`` (every user) are the syntax of the file, not part of a
 name: ``*bob`` names the user ``*bob``.
 
-The white list file is not used when a server :ref:`Permissions attribute <permissions_attribute>` is in force,
-and can be ignored by the configuration (see :ref:`permissions_attribute_modes`).
+When a server :ref:`Permissions attribute <permissions_attribute>` is in force, it decides the access instead of
+the white list file, which is still read at start-up unless the configuration ignores it (see
+:ref:`permissions_attribute_modes`). While the white list is in force,
+``--ping`` also requires read access; see :ref:`permissions_attribute_commands` for the access each command requires.
 
 Named users with write and read access (file ecf.lists):
 

@@ -51,7 +51,8 @@ Usage:
    p = Permissions('alice:rwxp,bob:r')
    p.entries()        # ['alice:rwxp', 'bob:r']
    p.roles('bob')     # 'r'
-   str(p)             # 'permissions [{"user": "alice", ...}]', the line in a definition file
+   str(p)             # 'permissions [{"permissions":"rwxp","user":"alice"},...]', the line in a
+                      # definition file
    s = Suite('s', p, Family('f', Permissions('bob:r')))
    s.get_permissions() == p   # True
 

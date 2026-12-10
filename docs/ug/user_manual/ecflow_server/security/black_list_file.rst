@@ -62,8 +62,11 @@ the command is authenticated, otherwise, the command fails. 
 If the password is set on the server, but not on a client, then that
 user will be denied all access.
 
-The password file can be reloaded to add/remove users. However, only
-users who appear in the password file can do this:
+The password file can be reloaded to add/remove users. The request is
+authenticated as any other, and requires the role ``x`` at the server
+when the server uses :ref:`Permissions attributes <permissions_attribute>`,
+or write access at the server (``/``) when it uses a
+:ref:`white list <ecflow_white_list_file>`:
 
 .. code-block:: shell
    :caption: Reload password file, after adding/removing user

@@ -586,7 +586,8 @@ const char* NodeAttrDoc::permissions_doc() {
            "   p = Permissions('alice:rwxp,bob:r')\n"
            "   p.entries()        # ['alice:rwxp', 'bob:r']\n"
            "   p.roles('bob')     # 'r'\n"
-           "   str(p)             # 'permissions [{\"user\": \"alice\", ...}]', the line in a definition file\n"
+           "   str(p)             # 'permissions [{\"permissions\":\"rwxp\",\"user\":\"alice\"},...]', the line in a\n"
+           "                      # definition file\n"
            "   s = Suite('s', p, Family('f', Permissions('bob:r')))\n"
            "   s.get_permissions() == p   # True\n";
 }
