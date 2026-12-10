@@ -434,6 +434,7 @@ int ClientInvoker::invoke(const CommandLine& cl) const {
     // Clear error message. For test. Do not keep previous error.
     // i.e. if next test passes when it should not the wrong message is output
     server_reply_.get_error_msg().clear();
+    reset_diagnosis(); // the arguments can be refused before anything is sent
 
     Cmd_ptr cts_cmd;
     if (get_cmd_from_args(cl, cts_cmd) == 1) {
@@ -551,7 +552,7 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
         if (std::string error; !ecf::is_valid_user_name(name, error)) {
             // The outcome of a previous request does not carry over to this one, which is never sent
             server_reply_.clear_for_invoke(cli());
-            diagnosis_.clear();
+            reset_diagnosis();
             server_reply_.set_error_msg(failed_request_prefix(*cts_cmd) + "invalid " + error);
             return 1;
         }
@@ -1028,6 +1029,7 @@ int ClientInvoker::sync_local(bool sync_suite_clock) const {
 }
 
 int ClientInvoker::news(defs_ptr& client_defs) const {
+    reset_diagnosis();
     if (client_defs.get()) {
         if (testInterface_) {
             return invoke(CtsApi::news(
@@ -1082,6 +1084,7 @@ int ClientInvoker::loadDefs(const std::string& filePath,
     if (testInterface_) {
         return invoke(CtsApi::loadDefs(filePath, force, check_only, print));
     }
+    reset_diagnosis(); // the definitions are read and checked here, before anything is sent
     Cmd_ptr cmd = LoadDefsCmd::create(filePath, force, check_only, print, stats, &clientEnv_);
     // If check_only cmd will be empty
     if (cmd) {
@@ -1538,6 +1541,7 @@ int ClientInvoker::replace(const std::string& absNodePath,
     /// *Note* server_reply_.client_handle_ is kept until the next call to register_client_handle
     /// The client invoker can be used multiple times, hence keep value of defs, and client handle in server reply
     server_reply_.clear_for_invoke(cli());
+    reset_diagnosis();
 
     /// Handle command constructors that can throw
     Cmd_ptr cts_cmd;
@@ -1564,6 +1568,7 @@ int ClientInvoker::replace_1(const std::string& absNodePath,
     /// *Note* server_reply_.client_handle_ is kept until the next call to register_client_handle
     /// The client invoker can be used multiple times, hence keep value of defs, and client handle in server reply
     server_reply_.clear_for_invoke(cli());
+    reset_diagnosis();
 
     /// Handle command constructors that can throw
     Cmd_ptr cts_cmd;
@@ -1587,6 +1592,7 @@ int ClientInvoker::requeue(const std::vector<std::string>& paths, const std::str
         return invoke(CtsApi::requeue(paths, option));
     }
 
+    reset_diagnosis();
     RequeueNodeCmd::Option the_option = RequeueNodeCmd::NO_OPTION;
     if (!option.empty()) {
         if (option == "abort") {
@@ -1611,6 +1617,7 @@ int ClientInvoker::requeue(const std::string& absNodePath, const std::string& op
         return invoke(CtsApi::requeue(absNodePath, option));
     }
 
+    reset_diagnosis();
     RequeueNodeCmd::Option the_option = RequeueNodeCmd::NO_OPTION;
     if (!option.empty()) {
         if (option == "abort") {
@@ -1647,6 +1654,7 @@ int ClientInvoker::order(const std::string& absNodePath, const std::string& orde
         return invoke(CtsApi::order(absNodePath, order));
     }
 
+    reset_diagnosis();
     if (!NOrder::isValid(order)) {
         server_reply_.set_error_msg(
             "ClientInvoker::order: please specify one of [ top, bottom, alpha, order, up, down, runtime ]\n");
@@ -1719,6 +1727,7 @@ int ClientInvoker::file(const std::string& absNodePath,
     if (testInterface_) {
         return invoke(CtsApi::file(absNodePath, fileType, max_lines));
     }
+    reset_diagnosis();
 
     /// Handle command constructors that can throw
     Cmd_ptr cts_cmd;
@@ -1765,8 +1774,7 @@ int ClientInvoker::permissions(const std::string& operation,
     }
     try {
         server_reply_.clear_for_invoke(cli()); // no state of an earlier request remains
-        diagnosis_.clear();
-        server_reply_.set_diagnosis(diagnosis_);
+        reset_diagnosis();
         PermissionsCmd::check_arguments(operation, path, value);
     }
     catch (const std::exception& e) {
@@ -1787,7 +1795,7 @@ int ClientInvoker::persona(const std::string& op, const std::string& path, const
 
     // Arguments refused here are diagnosed afresh, as no failure of the transport, not as the previous request
     server_reply_.clear_for_invoke(cli());
-    diagnosis_.clear();
+    reset_diagnosis();
     Cmd_ptr cts_cmd;
     try {
         auto the_op = PersonaCmd::to_op(op);
@@ -1818,6 +1826,7 @@ int ClientInvoker::alter(const std::vector<std::string>& paths,
     /// *Note* server_reply_.client_handle_ is kept until the next call to register_client_handle
     /// The client invoker can be used multiple times, hence keep value of defs, and client handle in server reply
     server_reply_.clear_for_invoke(cli());
+    reset_diagnosis();
 
     /// Handle command constructors that can throw
     Cmd_ptr cts_cmd;
@@ -1842,6 +1851,7 @@ int ClientInvoker::alter(const std::string& path,
     /// *Note* server_reply_.client_handle_ is kept until the next call to register_client_handle
     /// The client invoker can be used multiple times, hence keep value of defs, and client handle in server reply
     server_reply_.clear_for_invoke(cli());
+    reset_diagnosis();
 
     /// Handle command constructors that can throw
     Cmd_ptr cts_cmd;
@@ -1910,6 +1920,7 @@ int ClientInvoker::group(const std::string& groupRequest) const {
     if (testInterface_) {
         return invoke(CtsApi::group(groupRequest));
     }
+    reset_diagnosis(); // the command refuses an invalid series of commands before it is sent
     return invoke(std::make_shared<GroupCTSCmd>(groupRequest, &clientEnv_));
 }
 
@@ -2064,6 +2075,7 @@ int ClientInvoker::load_in_memory_defs(const defs_ptr& clientDefs, bool force) c
     /// *Note* server_reply_.client_handle_ is kept until the next call to register_client_handle
     /// The client invoker can be used multiple times, hence keep value of defs, and client handle in server reply
     server_reply_.clear_for_invoke(cli());
+    reset_diagnosis();
 
     if (!clientDefs.get()) {
         server_reply_.set_error_msg("The client definition is empty.");
@@ -2087,7 +2099,13 @@ int ClientInvoker::load_in_memory_defs(const defs_ptr& clientDefs, bool force) c
     return invoke(std::make_shared<LoadDefsCmd>(clientDefs, force /*force overwrite suite of same name*/));
 }
 
+void ClientInvoker::reset_diagnosis() const {
+    diagnosis_.clear();
+    server_reply_.set_diagnosis(diagnosis_);
+}
+
 void ClientInvoker::check_child_parameters() const {
+    reset_diagnosis(); // a child command is refused here when its environment is incomplete
     if (clientEnv_.debug()) {
         std::cout << "  child_task_path = '" << clientEnv_.task_path() << "'\n";
         std::cout << "  child_task_password = '" << clientEnv_.jobs_password() << "'\n";
@@ -2140,6 +2158,7 @@ void ClientInvoker::child_event(const std::string& event_name_or_number, bool ev
 }
 
 void ClientInvoker::child_meter(const std::string& meter_name, int meter_value) {
+    reset_diagnosis(); // the arguments are refused before anything is sent
     if (meter_name.empty()) {
         throw std::runtime_error("Meter name not set");
     }
@@ -2154,6 +2173,7 @@ void ClientInvoker::child_meter(const std::string& meter_name, int meter_value) 
 }
 
 void ClientInvoker::child_label(const std::string& label_name, const std::string& label_value) {
+    reset_diagnosis(); // the arguments are refused before anything is sent
     if (label_name.empty()) {
         throw std::runtime_error("Label name not set");
     }
@@ -2181,6 +2201,7 @@ std::string ClientInvoker::child_queue(const std::string& queue_name,
                                        const std::string& action,
                                        const std::string& step,
                                        const std::string& path_to_node_with_queue) {
+    reset_diagnosis(); // the arguments are refused before anything is sent
     if (queue_name.empty()) {
         throw std::runtime_error("ClientInvoker::child_queue: Queue name not set");
     }
