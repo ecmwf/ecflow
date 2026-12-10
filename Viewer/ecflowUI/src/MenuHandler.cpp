@@ -191,7 +191,7 @@ void MenuHandler::refreshCustomMenuCommands() {
         menu->clearFixedList();
 
         // create the 'compulsary' menu items
-        auto* item1 = new MenuItem("Manage commands...");
+        auto* item1 = new MenuItem("Manage commands ...");
         item1->setCommand("custom");
         menu->addItemToFixedList(item1);
         item1->setEnabledCondition(&trueCond_);

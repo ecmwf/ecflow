@@ -34,7 +34,7 @@ Changing the attribute
    * - Action
      - How
    * - Add an attribute to a node without one
-     - "Add permissions" of the "Special" menu, in a dialog holding one entry per line
+     - "Add permissions ..." of the "Special" menu, in a dialog holding one entry per line
    * - Edit the attribute of a node
      - "Edit ..." on the row of the attribute
    * - Delete the attribute of a node

@@ -14,6 +14,7 @@
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/base/Authorisation.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
+#include "ecflow/base/Identification.hpp"
 #include "ecflow/base/RequestContext.hpp"
 #include "ecflow/base/ServerReply.hpp"
 #include "ecflow/base/Stats.hpp"
@@ -420,6 +421,126 @@ BOOST_AUTO_TEST_CASE(test_whitelist_mode_group_unchanged) {
     BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, group, "bob")));
     BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
     BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+}
+
+namespace {
+
+///
+/// @brief Sends a command to a mock server as a user, through the serialisation of the request, as a client would,
+/// and identifies it as the TCP server does.
+///
+/// @param[in,out] server Server handling the request
+/// @param[in] cmd Command of the request
+/// @param[in] user Name of the user sending the request
+/// @return The reply of the server.
+///
+STC_Cmd_ptr send_as(MockServer& server, const Cmd_ptr& cmd, const std::string& user) {
+    cmd->setup_user_authentification(user, "");
+    ClientToServerRequest sent;
+    sent.set_cmd(cmd);
+    std::string data;
+    ecf::save_as_string(data, sent);
+    ClientToServerRequest received;
+    ecf::restore_from_string(data, received);
+    received.get_cmd()->set_identity(ecf::identify(received.get_cmd())); // as the TCP server does
+    return received.handleRequest(&server);
+}
+
+///
+/// @brief Builds a group holding a nested group: a group (suspend /s/b, suspend /s/f), then suspend /s/a.
+///
+/// The client never builds a nested group, but the server accepts one. The nested group comes first, and /s/b first
+/// within it, so that a refusal of /s/b must leave the commands after it, inside and outside the nested group, to run.
+///
+/// @return The outer group.
+///
+std::shared_ptr<GroupCTSCmd> make_nested_group() {
+    auto inner = std::make_shared<GroupCTSCmd>();
+    inner->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
+    inner->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/f"));
+    auto outer = std::make_shared<GroupCTSCmd>();
+    outer->addChild(inner);
+    outer->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
+    return outer;
+}
+
+} // namespace
+
+///
+/// @brief Verifies that, in Permissions mode, each sub-command of a nested group is authorised on its own: the
+/// forbidden child of the inner group is refused, and the other sub-commands run.
+///
+BOOST_AUTO_TEST_CASE(test_permissions_mode_nested_group) {
+    ECF_NAME_THIS_TEST();
+
+    auto defs = make_defs("bob:rwx", "bob:r"); // bob may only read /s/b
+    MockServer server(defs);
+    const auto group = make_nested_group();
+
+    const auto reply = send_as(server, group, "bob");
+
+    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    BOOST_CHECK_MESSAGE(reply->error().find("role x required at /s/b") != std::string::npos, reply->error());
+    ServerReply client_reply;
+    BOOST_CHECK(!reply->handle_server_response(client_reply, group, false));
+    BOOST_CHECK(client_reply.permission_denied());
+}
+
+///
+/// @brief Verifies that, in audit-only mode, the forbidden child of a nested group is audited and executed, like a
+/// forbidden command sent on its own.
+///
+BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_nested_group) {
+    ECF_NAME_THIS_TEST();
+
+    auto defs = make_defs("bob:rwx", "bob:r"); // bob may only read /s/b
+    MockServer server(defs);
+    server.set_audit_only(true);
+    auto& stats        = server.stats();
+    const auto audited = stats.audited_["--suspend"];
+
+    const auto group = make_nested_group();
+    const auto reply = send_as(server, group, "bob");
+
+    // The client reads the reply as a success, with no denial
+    BOOST_CHECK(allowed(reply));
+    ServerReply client_reply;
+    BOOST_CHECK(reply->handle_server_response(client_reply, group, false));
+    BOOST_CHECK(!client_reply.permission_denied());
+
+    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+    BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended()); // audited
+    BOOST_CHECK_EQUAL(stats.audited_["--suspend"], audited + 1);
+}
+
+///
+/// @brief Verifies that, in white-list mode, a nested group with a forbidden child is denied as a whole, and that a
+/// nested group whose children are all allowed runs.
+///
+BOOST_AUTO_TEST_CASE(test_whitelist_mode_nested_group) {
+    ECF_NAME_THIS_TEST();
+
+    {
+        auto defs = make_defs("");
+        MockServer server(defs);
+        server.set_authorisation(whitelist("4.5.0\nbob /s/a,/s/f\n")); // bob may not write to /s/b
+        BOOST_CHECK(denied(send_as(server, make_nested_group(), "bob")));
+        BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
+        BOOST_CHECK(!defs->findAbsNode("/s/f")->isSuspended());
+        BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    }
+    {
+        auto defs = make_defs("");
+        MockServer server(defs);
+        server.set_authorisation(whitelist("4.5.0\nbob /s/a,/s/f,/s/b\n"));
+        BOOST_CHECK(allowed(send_as(server, make_nested_group(), "bob")));
+        BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+        BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+        BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended());
+    }
 }
 
 ///

@@ -3,6 +3,7 @@
 
 set(test_srcs
   # Headers
+  test/MirrorTestHelper.hpp
   test/MyDefsFixture.hpp
   # Sources
   test/TestAdd.cpp

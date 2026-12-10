@@ -701,7 +701,7 @@ tooltip lists one entry per line. The attribute can be:
 - shown or hidden with the entry "Permissions" of the attribute filter; new tree views show it by default;
 - found by a search on the attribute ``permissions``, by its value or by its users;
 - tested with the condition ``has_permissions`` in the menu configuration and in searches;
-- added to a node without one with "Add permissions" of the "Special" menu, in a dialog holding one entry per
+- added to a node without one with "Add permissions ..." of the "Special" menu, in a dialog holding one entry per
   line. Accepting the dialog runs ``ecflow_client --permissions create``;
 - edited with "Edit ...", in a dedicated dialog holding one entry per line. Applying the dialog runs
   ``ecflow_client --permissions update``;

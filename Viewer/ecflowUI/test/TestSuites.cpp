@@ -8,14 +8,17 @@
 #include <QByteArray>
 
 int run_test_attributes(int argc, char** argv);
+int run_test_menus(int argc, char** argv);
 int run_test_persona(int argc, char** argv);
 int run_test_routing(int argc, char** argv);
 const QMetaObject* meta_test_attributes();
+const QMetaObject* meta_test_menus();
 const QMetaObject* meta_test_persona();
 const QMetaObject* meta_test_routing();
 
 const std::vector<TestSuite>& test_suites() {
     static const std::vector<TestSuite> suites{{meta_test_attributes(), run_test_attributes},
+                                               {meta_test_menus(), run_test_menus},
                                                {meta_test_persona(), run_test_persona},
                                                {meta_test_routing(), run_test_routing}};
     return suites;
