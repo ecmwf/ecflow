@@ -74,8 +74,11 @@ bool VAttribute::value(const std::string& key, std::string& val) const {
     int idx = type()->searchKeyToDataIndex(key);
     if (idx != -1) {
         QStringList d = data();
-        val           = d[idx].toStdString();
-        return true;
+        // The data of an attribute deleted since its node was scanned are shorter, or empty
+        if (idx < d.count()) {
+            val = d.at(idx).toStdString();
+            return true;
+        }
     }
     return false;
 }

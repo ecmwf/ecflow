@@ -353,6 +353,14 @@ private Q_SLOTS:
         QVERIFY(second->data(false).isEmpty());
         QVERIFY(second->data(true).isEmpty());
         QVERIFY(!second->sameAs(QStringList{"limiter", "", "/s"}));
+        // Their data hold no value for any search key, which a search condition reads without going past the data
+        for (auto* deleted : std::array<VAttribute*, 3>{aviso, mirror, second}) {
+            for (const auto& key : deleted->type()->searchKeys()) {
+                std::string value = "unchanged";
+                QVERIFY2(!deleted->value(key.toStdString(), value), qPrintable(key));
+                QCOMPARE(value, std::string("unchanged"));
+            }
+        }
 
         // A deleted attribute held once per node is named no longer, so its kept result finds nothing
         for (std::size_t i = 0; i < singletons.size(); ++i) {
