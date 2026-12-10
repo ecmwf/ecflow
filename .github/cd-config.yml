@@ -41,7 +41,7 @@ builds:
     type: system-package
     enabled: true
     config:
-      os: debian11-gcc10-gfortran10-boost-qt5
+      os: debian-11
       compiler_cxx: g++-10
       compiler_cc: gcc-10
       dependencies:
