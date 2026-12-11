@@ -75,11 +75,11 @@ void HttpServer::parse_args(int argc, char** argv) const {
     po::store(po::command_line_parser(argc, argv).options(desc).run(), opt);
     po::notify(opt);
 
+    // The options and the version are printed at once, without starting the server
     if (opt.count("help")) {
         std::cout << desc << std::endl;
-        exit(1);
+        std::exit(EXIT_SUCCESS);
     }
-    // The version is printed at once, without starting the server
     if (opt.count("version")) {
         std::cout << ecf::Version::description() << std::endl;
         std::exit(EXIT_SUCCESS);

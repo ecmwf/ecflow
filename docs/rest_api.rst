@@ -168,6 +168,10 @@ new.
      -
      -
      - Print the version of ecflow_http, then exit
+   * - --help,-h
+     -
+     -
+     - Print the options of ecflow_http, then exit
 
 REST API uses the existing ecFlow environment variables to determine
 ecFlow server location:
