@@ -9,6 +9,11 @@
 # Registers the test of the given option for each of the given programs (CMake targets)
 function(ecflow_add_program_options_test option)
   foreach(program ${ARGN})
+    # ecflow_ui.x ignores an unknown option, and starts the user interface
+    set(rejects_unknown ON)
+    if (program STREQUAL "ecflow_ui.x")
+      set(rejects_unknown OFF)
+    endif ()
     ecflow_add_test(
       TARGET
         u_program_options.${program}.${option}
@@ -20,6 +25,7 @@ function(ecflow_add_program_options_test option)
         -DPROGRAM=$<TARGET_FILE:${program}>
         -DOPTION=${option}
         -DVERSION=${ecflow_VERSION}
+        -DREJECTS_UNKNOWN=${rejects_unknown}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/TestProgramOptions.cmake
       CONDITION
         ENABLE_TESTS
@@ -42,3 +48,4 @@ if (ENABLE_UI)
 endif ()
 
 ecflow_add_program_options_test(version ${programs})
+ecflow_add_program_options_test(help ${programs})
