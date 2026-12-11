@@ -45,6 +45,7 @@ ecflow_add_executable(
   SOURCES ${${CLIENT_TARGET}_srcs}
   INCLUDES
     src
+    ${CMAKE_BINARY_DIR}/generated/src # the version of ecFlow, ecflow/core/ecflow_version.h
   LIBS
     pthread
     Boost::boost

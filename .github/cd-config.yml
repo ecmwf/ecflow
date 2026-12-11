@@ -66,7 +66,7 @@ builds:
       parallelism_factor: 8
       install_prefix: /usr
       install_test: true
-      install_test_command: /usr/bin/ecflow_client --version
+      install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
 
   - name: "deb-debian-12-server"
     type: system-package
@@ -96,7 +96,7 @@ builds:
       parallelism_factor: 8
       install_prefix: /usr
       install_test: true
-      install_test_command: /usr/bin/ecflow_client --version
+      install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
 
   - name: "deb-debian-13-server"
     type: system-package
@@ -126,7 +126,7 @@ builds:
       parallelism_factor: 8
       install_prefix: /usr
       install_test: true
-      install_test_command: /usr/bin/ecflow_client --version
+      install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
 
   - name: "tarball"
     type: "tarball"

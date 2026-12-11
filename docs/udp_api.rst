@@ -25,6 +25,8 @@ When the ecFlow UDP server is enabled, the build produces the following addition
 - **ecflow_udp**, the actual ecFlow UDP server
 - **ecflow_udp_client**, an ecFlow UDP client capable of sending a text payload to the UDP server
 
+Both print their version with option ``--version``.
+
 When launched, the server will by default listen to port 8080. This can be changed with command line option ``-p``,
 ``--port``. The option ``--verbose`` can be used to enable logging output.
 

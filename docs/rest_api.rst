@@ -164,6 +164,10 @@ new.
      - ECF_RESTAPI_VERBOSE
      - false
      - Enable verbose mode
+   * - --version
+     -
+     -
+     - Print the version of ecflow_http, then exit
 
 REST API uses the existing ecFlow environment variables to determine
 ecFlow server location:
