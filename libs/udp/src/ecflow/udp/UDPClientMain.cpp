@@ -5,12 +5,12 @@
 #include <iostream>
 #include <utility>
 
-#include "ecflow/core/ecflow_version.h"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/udp/UDPClient.hpp"
 
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
-        std::cout << "Ecflow UDP client version(" << ECFLOW_VERSION << ")" << std::endl;
+        std::cout << ecf::Version::description() << std::endl;
         return EXIT_SUCCESS;
     }
     if (argc == 2 && (std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0)) {

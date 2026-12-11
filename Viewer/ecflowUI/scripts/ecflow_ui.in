@@ -215,6 +215,10 @@ checkoption() {
             ECFLOWUI_HELP=yes
             ;;
 
+        --version)
+            ECFLOWUI_PRINT_VERSION=yes
+            ;;
+
         esac
         shift
     done
@@ -235,7 +239,8 @@ printhelp() {
     version=$("$exe" --version 2>/dev/null)
 
     cat <<HEND
-ecFlowUI $version
+ecFlowUI
+  $version
   Command-line flags:
     -fs               : set fontsize (in points) for the user interface
     -log              : write log messages to standard output
@@ -245,6 +250,7 @@ ecFlowUI $version
     -cmd <cmd>        : start the executable via the specified command
     -confd <dir>      : start with the specified configuration directory
     -h                : print this help message
+    --version         : print the version of ecFlowUI
 HEND
 
 cat << HEND
@@ -259,12 +265,18 @@ HEND
 
 }
 
+ECFLOWUI_PRINT_VERSION= # set by the option --version only, never inherited
 checkoption "$@"
 
 if [ "x$ECFLOWUI_HELP" != x ]
 then
     printhelp
     exit 0
+fi
+
+if [ "x$ECFLOWUI_PRINT_VERSION" != x ]
+then
+    exec "$exe" --version
 fi
 
 #-----------------------------------------------------------

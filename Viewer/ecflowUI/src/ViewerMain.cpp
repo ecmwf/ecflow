@@ -38,7 +38,7 @@
 int main(int argc, char** argv) {
     if (argc == 2) {
         if (strcmp(argv[1], "--version") == 0) {
-            std::cout << ecf::Version::full() << std::endl;
+            std::cout << ecf::Version::description() << std::endl;
             return 0;
         }
         // Answered before the user interface is created, so that no display is needed

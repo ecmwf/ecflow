@@ -13,18 +13,6 @@
 #include "ecflow/udp/UDPServer.hpp"
 #include "ecflow/udp/UDPServerOptions.hpp"
 
-static std::string ecflow_udp_server_version() {
-#ifdef DEBUG
-    const std::string TAG = " (debug) ";
-#else
-    const std::string TAG = " ";
-#endif
-
-    std::ostringstream ss;
-    ss << "Ecflow UDP" << TAG << "version(" << ecf::Version::full() << ")";
-    return ss.str();
-}
-
 static void run_server(uint16_t port) {
     ecf::RequestHandler handler;
     ecf::UDPServer server{handler, port};
@@ -60,7 +48,7 @@ int main(int argc, char* argv[]) try {
         return EXIT_SUCCESS;
     }
     if (options.has_version()) {
-        std::cout << ecflow_udp_server_version() << std::endl;
+        std::cout << ecf::Version::description() << std::endl;
         return EXIT_SUCCESS;
     }
 
