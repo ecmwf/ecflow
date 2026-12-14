@@ -104,8 +104,8 @@ if (ENABLE_PYTHON)
     ecbuild_info( "Searching with Python3_ROOT_DIR  : ${Python3_ROOT_DIR}" )
   endif()
 
-  # The python must include the Development packages. As the headers in these packages is used by boost python.
-  find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
+  # ecFlow builds a Python extension module.
+  find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
 
   ecbuild_info( "Python3 details:" )
   ecbuild_info( " * Python3_FOUND             : ${Python3_FOUND}" )
@@ -117,10 +117,8 @@ if (ENABLE_PYTHON)
   endif()
   ecbuild_info( " * Python3_STDLIB            : ${Python3_STDLIB} (Standard platform independent installation directory)" )
   ecbuild_info( " * Python3_STDARCH           : ${Python3_STDARCH} (Standard platform dependent installation directory)" )
-  ecbuild_info( " * Python3_Development_FOUND : ${Python3_Development_FOUND}" )
+  ecbuild_info( " * Python3_Development.Module_FOUND : ${Python3_Development.Module_FOUND}" )
   ecbuild_info( " * Python3_INCLUDE_DIRS      : ${Python3_INCLUDE_DIRS}" )
-  ecbuild_info( " * Python3_LIBRARIES         : ${Python3_LIBRARIES}" )
-  ecbuild_info( " * Python3_LIBRARY_DIRS      : ${Python3_LIBRARY_DIRS}" )
   ecbuild_info( " * Python3_VERSION           : ${Python3_VERSION}" )
   ecbuild_info( " * Python3_VERSION_MAJOR     : ${Python3_VERSION_MAJOR}" )
   ecbuild_info( " * Python3_VERSION_MINOR     : ${Python3_VERSION_MINOR}" )
