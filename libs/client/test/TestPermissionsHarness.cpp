@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <chrono>
+#include <csignal>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 #include <boost/test/unit_test.hpp>
 
@@ -125,6 +127,41 @@ BOOST_AUTO_TEST_CASE(test_permissions_harness_stop_kills_when_refused) {
     BOOST_CHECK(!server.stop(Credentials{"mallory", "mallory-secret"}));
     BOOST_CHECK(!server.running());
     BOOST_CHECK(ecf::test::scaffold::EcfPortLock::is_free(std::stoi(port)));
+}
+
+///
+/// @brief Verifies that a server process killed from outside the harness is reported as not running, and stopped.
+///
+BOOST_AUTO_TEST_CASE(test_permissions_harness_reports_killed_server) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    // The test holds the reservation of the port, used by both servers below, until its end: the port is never
+    // released while a server listens on it
+    const auto reserved = MakePort{}.with(AutomaticPortValue{Port::default_port}).create_owned();
+    const auto port     = std::to_string(reserved->value());
+
+    const Credentials admin{"admin", "admin-secret"};
+    PermissionsServer server(admin, {}, "", std::chrono::seconds(30), port);
+    BOOST_REQUIRE(server.running());
+
+    BOOST_REQUIRE_EQUAL(::kill(server.pid(), SIGKILL), 0);
+
+    // The process is not reaped by the harness until it is stopped
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (server.running() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    BOOST_CHECK(!server.running());
+
+    // Another server now answers on the port, with the same credentials: stopping the killed server leaves it alone
+    PermissionsServer other(admin, {}, "", std::chrono::seconds(30), port);
+    BOOST_REQUIRE(other.running());
+
+    BOOST_CHECK(!server.stop());
+    BOOST_CHECK(other.running());
+    BOOST_CHECK_EQUAL(other.administrator()->pingServer(), 0);
 }
 
 ///

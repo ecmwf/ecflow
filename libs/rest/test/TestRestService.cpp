@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <csignal>
 #include <cstdint>
 #include <cstring>
 #include <fcntl.h>
@@ -659,6 +660,28 @@ BOOST_AUTO_TEST_CASE(test_rest_service_refuses_a_listen_report_on_port_0) {
                                          {"--port", "0", "--listen_report_file", file.string()});
     BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
     BOOST_CHECK(service.read_stderr().find("--listen_report_file cannot be used with port 0") != std::string::npos);
+}
+
+///
+/// @brief Verifies that a service killed from outside the helper is reported as not running.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_reports_killed_service) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+    RestService service(*server, service_port_min, service_port_max, http_backend);
+    BOOST_REQUIRE(service.is_running());
+
+    BOOST_REQUIRE_EQUAL(::kill(service.pid(), SIGKILL), 0);
+
+    // The process is not reaped by the helper until it is stopped
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (service.is_running() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    BOOST_CHECK(!service.is_running());
+    // A service that is killed cannot remove its listen report
+    BOOST_CHECK(fs::exists(service.listen_report_file()));
 }
 
 ///

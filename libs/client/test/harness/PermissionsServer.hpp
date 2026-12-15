@@ -195,7 +195,9 @@ public:
             return false;
         }
         bool terminated = false;
-        if (process_ && process_->is_running()) {
+        // A process that has already terminated is only reaped: a request would reach whatever now holds the port. The
+        // check narrows, but does not close, the window in which the server can terminate before the request is sent
+        if (process_ && alive()) {
             if (client(credentials)->terminateServer() == 0) {
                 auto exit  = std::async(std::launch::async, [this] { return process_->wait(); });
                 terminated = exit.wait_for(std::chrono::seconds(30)) == std::future_status::ready;
@@ -207,6 +209,9 @@ public:
             else {
                 process_->terminate();
             }
+        }
+        else if (process_) {
+            process_->terminate();
         }
         reservation_.release();
         return terminated;
@@ -225,9 +230,10 @@ public:
     ///
     /// @brief Returns whether the server process runs.
     ///
-    /// @return True until the server is stopped.
+    /// @return True until the server process terminates, whether stopped by the harness or not.
+    /// @throws std::system_error if the state of the process cannot be queried.
     ///
-    [[nodiscard]] bool running() const { return process_ && process_->is_running(); }
+    [[nodiscard]] bool running() const { return process_ && !process_->has_exited(); }
 
     ///
     /// @brief Returns the process id of the server.
@@ -258,6 +264,17 @@ public:
     [[nodiscard]] fs::path home() const { return directory_.path() / "home"; }
 
 private:
+    // Whether the launched process has not terminated; called from the destructor, so a failed query counts as
+    // terminated, and the process is then killed
+    [[nodiscard]] bool alive() const noexcept {
+        try {
+            return !process_->has_exited();
+        }
+        catch (...) {
+            return false;
+        }
+    }
+
     // Owns the lock of a port reserved by SCPort::next(), from its acquisition
     class Reservation {
     public:
