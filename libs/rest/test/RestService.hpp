@@ -174,9 +174,10 @@ public:
     ///
     /// @brief Returns whether the process of the service runs.
     ///
-    /// @return True while the service runs.
+    /// @return True until the process of the service terminates, whether stopped by the helper or not.
+    /// @throws std::system_error if the state of the process cannot be queried.
     ///
-    [[nodiscard]] bool is_running() const { return process_ && process_->is_running(); }
+    [[nodiscard]] bool is_running() const { return process_ && !process_->has_exited(); }
 
     ///
     /// @brief Kills the service, if it runs, and releases its port.
