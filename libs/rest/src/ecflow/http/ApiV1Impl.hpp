@@ -50,6 +50,19 @@ ojson add_server_attribute(const httplib::Request& request);
 ojson update_server_attribute(const httplib::Request& request);
 ojson delete_server_attribute(const httplib::Request& request);
 
+///
+/// @brief Returns a node of the copy of the tree of the ecFlow server.
+///
+/// The node keeps the whole copy alive, its ancestors included, for as long as it is held, whatever the refreshes
+/// that publish a later copy in the meantime.
+///
+/// @param[in] path The absolute path of the node.
+/// @return The node, never null.
+/// @throws HttpServerException with status 404 when no node has that path, or as get_defs() when no copy is
+///         available.
+///
+node_ptr get_node(const std::string& path);
+
 ojson get_node_definition(const std::string& path);
 ojson update_node_definition(const httplib::Request& request);
 
