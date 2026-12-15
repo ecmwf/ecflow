@@ -6006,71 +6006,128 @@ ReplaceNodeCmd
 
 Replaces a node (or adds it) using a node of the same path taken from another definition. Like
 ``LoadDefsCmd``, the source definition is embedded as a serialized string, here in ``clientDefs_``,
-which can be large. The payload therefore has the following structure (``clientDefs_`` elided):
+which can be large; it is elided below.
 
-.. code-block:: json
+.. tabs::
 
-   {
-     "21ClientToServerRequest": {
-       "cmd_": {
-         "polymorphic_id": 2147483649,
-         "polymorphic_name": "ReplaceNodeCmd",
-         "ptr_wrapper": {
-           "id": 2147483649,
-           "data": {
-             "cereal_class_version": 0,
-             "value0": {
-               "cereal_class_version": 0,
-               "value0": { "cereal_class_version": 0, "cl_host_": "host.example.com" },
-               "user_": "operator"
-             },
-             "createNodesAsNeeded_": true,
-             "force_": false,
-             "pathToNode_": "/suite/family",
-             "path_to_defs_": "my_suite.def",
-             "clientDefs_": "#5.18.0\nsuite suite\n  family family\n    task t1\n  endfamily\nendsuite\n# ..."
-           }
-         }
-       }
-     }
-   }
+    .. tab:: Usage
 
-The reply is the generic ``StcCmd`` success reply with ``api_`` equal to ``0``.
+        .. code-block:: shell
 
-Verbatim ``ecflow_client --replace`` output (the common environment-variable footer is omitted):
+            ecflow_client --replace=/suite/family my_suite.def
+            ecflow_client --replace=/suite/family/t1 my_suite.def parent force
 
-.. code-block:: none
+    .. tab:: Help
 
-   replace
-   -------
+        Verbatim ``ecflow_client --replace`` output (the common environment-variable footer is
+        omitted):
 
-   Replaces a node in the server, with the given path
-   Can also be used to add nodes in the server
-     arg1 = path to node
-            must exist in the client defs(arg2). This is also the node we want to
-            replace in the server
-     arg2 = path to client definition file
-            provides the definition of the new node
-     arg3 = (optional) [ parent | false ] (default = parent)
-            create parent families or suite as needed, when arg1 does not
-            exist in the server
-     arg4 = (optional) force (default = false)
-            Force the replacement even if it causes zombies to be created
-   Replace can fail if:
-   - The node path(arg1) does not exist in the provided client definition(arg2)
-   - The client definition(arg2) must be free of errors
-   - If the third argument is not provided, then node path(arg1) must exist in the server
-   - Nodes to be replaced are in active/submitted state, in which case arg4(force) can be used
+        .. code-block:: none
 
-   Replace will preserve the suspended status, if this is not required please re-queue first
-   After replace is done, we check trigger expressions. These are reported to standard output.
-   It is up to the user to correct invalid trigger expressions, otherwise the tasks will *not* run.
-   Please note, you can use --check to check trigger expression and limits in the server.
-   For more information use --help check.
+            replace
+            -------
 
-   Usage:
-     --replace=/suite/f1/t1 /tmp/client.def  parent      # Add/replace node tree /suite/f1/t1
-     --replace=/suite/f1/t1 /tmp/client.def  false force # replace t1 even if its active or submitted
+            Replaces a node in the server, with the given path
+            Can also be used to add nodes in the server
+
+            Argument(s):
+
+                node: path
+                    # The path to the node to be replaced.
+                    # This path must exist in both the argument `definition` file
+                    # and on the definition currently loaded on the server.
+
+                definition: path
+                    # The path to the client definition file,
+                    # which provides the definition of the new node.
+
+                parent: (optional) [ parent | false ] (default = parent)
+                    # Allows automatically creating parent families or suite as needed,
+                    # when argument `node` does not exist in the server
+
+                force: (optional) (default = false)
+                    # Force the replacement, even if any node is queued/executing.
+                    # Using this option might causes zombies to be created
+
+            Replace can fail if:
+            - The node path(arg1) does not exist in the provided client definition(arg2)
+            - The client definition(arg2) must be free of errors
+            - If the third argument is not provided, then node path(arg1) must exist in the server
+            - Nodes to be replaced are in active/submitted state, in which case arg4(force) can be used
+
+            Replace will preserve the suspended status, if this is not required please re-queue first
+            After replace is done, we check trigger expressions. These are reported to standard output.
+            It is up to the user to correct invalid trigger expressions, otherwise the tasks will *not* run.
+            Please note, you can use --check to check trigger expression and limits in the server.
+            For more information use --help check.
+
+            Mirrored nodes:
+
+                A task or alias that carries a mirror has no local job: in the replaced node or
+                subtree, it does not require force, even when its remote status is active or submitted.
+                (An alias is never the node replaced: it is replaced with its task.) An active or
+                submitted task or alias without a mirror of its own still requires force, and force
+                creates zombies only for such local tasks and aliases. Replacing a mirrored node with
+                a definition without a mirror makes it an ordinary local node.
+                See the glossary entry 'mirror'.
+
+            Usage:
+
+                --replace=/suite/f1/t1 /tmp/client.def parent      # Add/replace node tree /suite/f1/t1
+                --replace=/suite/f1/t1 /tmp/client.def false force # replace t1 even if its active or submitted
+
+    .. tab:: Request
+
+        .. code-block:: json
+
+            {
+              "21ClientToServerRequest": {
+                "cmd_": {
+                  "polymorphic_id": 2147483649,
+                  "polymorphic_name": "ReplaceNodeCmd",
+                  "ptr_wrapper": {
+                    "id": 2147483649,
+                    "data": {
+                      "cereal_class_version": 0,
+                      "value0": {
+                        "cereal_class_version": 0,
+                        "value0": { "cereal_class_version": 0, "cl_host_": "host.example.com" },
+                        "user_": "operator"
+                      },
+                      "createNodesAsNeeded_": true,
+                      "force_": false,
+                      "pathToNode_": "/suite/family",
+                      "path_to_defs_": "my_suite.def",
+                      "clientDefs_": "#5.18.0\nsuite suite\n  family family\n    task t1\n  endfamily\nendsuite\n# ..."
+                    }
+                  }
+                }
+              }
+            }
+
+    .. tab:: Reply
+
+        The generic success reply (``StcCmd`` with ``api_`` equal to ``0``):
+
+        .. code-block:: json
+
+            {
+              "22ServerToClientResponse": {
+                "stc_cmd_": {
+                  "polymorphic_id": 2147483649,
+                  "polymorphic_name": "StcCmd",
+                  "ptr_wrapper": {
+                    "id": 2147483649,
+                    "data": {
+                      "cereal_class_version": 0,
+                      "value0": { "cereal_class_version": 0 },
+                      "api_": 0
+                    }
+                  }
+                }
+              }
+            }
+
 
 .. _proto_RequeueNodeCmd:
 

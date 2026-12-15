@@ -64,21 +64,33 @@ def indent_of(line):
     return len(line) - len(line.lstrip(" "))
 
 
+def is_help_tab(line):
+    """Return whether ``line`` opens a Help tab (``.. tab:: Help``)."""
+    return line.strip() == ".. tab:: Help"
+
+
+def help_tab_end(lines, start):
+    """Return the index one past the Help tab that begins at ``lines[start]``.
+
+    The tab runs until the first non-blank line indented no deeper than its directive: the next tab, or any other
+    sibling or dedent out of the tab.
+    """
+    indent = indent_of(lines[start])
+    end = start + 1
+    while end < len(lines):
+        if lines[end].strip() and indent_of(lines[end]) <= indent:
+            break
+        end += 1
+    return end
+
+
 def replace_help_block(lines, start, commands):
     """Rewrite the Help tab that begins at ``lines[start]`` (``.. tab:: Help``).
 
     @param commands Mapping of command name to its manifest entry.
     @return The index one past the rewritten block (unchanged length otherwise).
     """
-    # The block runs until the next tab (``.. tab::`` at 4 spaces) or a dedent out of the tab.
-    end = start + 1
-    while end < len(lines):
-        stripped = lines[end].strip()
-        if stripped.startswith(".. tab::") and indent_of(lines[end]) == 4:
-            break
-        if stripped and indent_of(lines[end]) < 4:
-            break
-        end += 1
+    end = help_tab_end(lines, start)
 
     block = lines[start:end]
 
@@ -132,6 +144,8 @@ def _rewrite_raw_html(block, raw_at, commands):
         line = block[i]
         m = _PRE_OPEN.match(line)
         if not m:
+            if re.search(r"<pre\b", line, re.IGNORECASE):
+                raise ValueError(f"raw-html Help panel not recognised: {line.strip()}")
             out.append(line)
             i += 1
             continue
@@ -147,21 +161,30 @@ def _rewrite_raw_html(block, raw_at, commands):
     return out
 
 
-def main():
-    manifest = load_manifest()
-    commands = {c["name"]: c for c in manifest["commands"]}
+def refresh(text, commands):
+    """Return ``text`` with every Help tab rewritten from the manifest, and the number of Help tabs.
 
-    lines = RST.read_text(encoding="utf-8").split("\n")
+    @param text The content of command_internals.rst.
+    @param commands Mapping of command name to its manifest entry.
+    """
+    lines = text.split("\n")
     updated = 0
     i = 0
     while i < len(lines):
-        if lines[i].strip() == ".. tab:: Help":
+        if is_help_tab(lines[i]):
             i = replace_help_block(lines, i, commands)
             updated += 1
         else:
             i += 1
+    return "\n".join(lines), updated
 
-    RST.write_text("\n".join(lines), encoding="utf-8")
+
+def main():
+    manifest = load_manifest()
+    commands = {c["name"]: c for c in manifest["commands"]}
+
+    text, updated = refresh(RST.read_text(encoding="utf-8"), commands)
+    RST.write_text(text, encoding="utf-8")
     print(f"{RST.name}: refreshed {updated} Help tab(s) from help.json")
 
 
