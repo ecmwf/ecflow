@@ -47,13 +47,20 @@ bool authenticate(const httplib::Request& request, ClientInvoker* ci) {
     auto auth = header.find("Authorization");
 
     if (auth != header.end()) {
+        // The scheme, then the credentials, separated by spaces; a header without credentials is not authorised
         std::vector<std::string> elems;
         ecf::algorithm::split_at(elems, auth->second, " ");
+        if (elems.size() != 2) {
+            return false;
+        }
 
         if (elems[0] == "Basic") {
-            auto [username, password] = BasicAuth::get_credentials(elems[1]);
-            ci->set_user_name(username);
-            ci->set_password(password);
+            const auto credentials = BasicAuth::get_credentials(elems[1]);
+            if (!credentials) {
+                return false;
+            }
+            ci->set_user_name(credentials->first);
+            ci->set_password(credentials->second);
             return true;
         }
         else if (elems[0] == "Bearer") {

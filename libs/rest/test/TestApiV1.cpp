@@ -25,7 +25,9 @@
 #include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
+#include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/http/ApiV1Impl.hpp"
+#include "ecflow/http/BasicAuth.hpp"
 #include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/HttpServer.hpp"
 #include "ecflow/http/HttpServerException.hpp"
@@ -2593,6 +2595,58 @@ BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_t
     BOOST_CHECK_EQUAL(requester_of("/requester/t"), "ecflow-test-bob"); // the server logs refused requests too
 
     request("delete", "/v1/suites/requester/definition", "", API_KEY);
+}
+
+BOOST_AUTO_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
+    ECF_NAME_THIS_TEST();
+
+    using ecf::http::BasicAuth;
+    auto encoded = [](const std::string& text) { return httplib::detail::base64_encode(text); };
+
+    const auto credentials = BasicAuth::get_credentials(encoded("user:pa:ss"));
+    BOOST_REQUIRE(credentials);
+    BOOST_CHECK_EQUAL(credentials->first, "user");
+    BOOST_CHECK_EQUAL(credentials->second, PasswordEncryption::encrypt("pa:ss", "user"));
+
+    const auto empty_password = BasicAuth::get_credentials(encoded("user:"));
+    BOOST_REQUIRE(empty_password);
+    BOOST_CHECK_EQUAL(empty_password->first, "user");
+    BOOST_CHECK_EQUAL(empty_password->second, PasswordEncryption::encrypt("", "user"));
+
+    // Without a colon or a user, with a control character, or not valid base64 (misplaced padding, which decodes to
+    // "us:er" when not refused): no credentials
+    for (const auto& token : {encoded("user"),
+                              encoded(":pass"),
+                              encoded(""),
+                              encoded(std::string("user:pa\0ss", 10)),
+                              encoded("us\ter:pass"),
+                              std::string("not base64!"),
+                              std::string("dXM=OmVy")}) {
+        BOOST_TEST_INFO("token: '" << token << "'");
+        BOOST_CHECK(!BasicAuth::get_credentials(token));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    const std::string body = R"({"type":"variable","name":"unauthorized_probe","value":"set"})";
+    // No credentials, credentials that are not valid, and parts beyond the credentials; the message shows that the REST
+    // service refused the header itself, rather than the server refusing the credentials
+    for (const std::string& value : {std::string("Basic"),
+                                     std::string("Bearer"),
+                                     "Basic " + httplib::detail::base64_encode("user"),
+                                     "Basic " + httplib::detail::base64_encode(":pass"),
+                                     std::string("Basic not-base64!"),
+                                     "Bearer " + std::string(API_KEY) + " extra",
+                                     "Basic " + httplib::detail::base64_encode("user:pass") + " extra"}) {
+        BOOST_TEST_INFO("Authorization: '" << value << "'");
+        const auto r = handle_response(request("post", "/v1/server/attributes", body, "", {{"Authorization", value}}),
+                                       HttpStatusCode::client_error_unauthorized);
+        BOOST_CHECK_EQUAL(ojson::parse(r.body).at("message").get<std::string>(), "Unauthorized");
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
