@@ -109,6 +109,33 @@ The route is available over HTTP or HTTPS and does not require
 credentials or an administrative role. It is subject to the same
 :ref:`Permissions refusal <rest_api_permissions>` as other routes.
 
+.. _rest_api_listen_report:
+
+Reporting that the REST service listens
+=======================================
+
+With ``--listen_report_file <file>``, ``ecflow_http`` reports in
+``<file>`` that it listens on its port. The option serves mainly the
+tests of ecFlow, which use it to recognise the service they started; it
+is not needed to run the service.
+
+-  The report is written once the port is bound, as a single line with
+   the process id and the port, separated by a space (for example
+   ``4321 8080``).
+-  The report is written to a temporary file in the same directory,
+   then renamed, so that it never appears partially written; a file or
+   symbolic link already at ``<file>`` is replaced.
+-  The report is removed when the service stops through the
+   :ref:`shutdown route <rest_api_shutdown>`, unless it no longer names
+   the service.
+-  A service stopped by a signal, or that ends abnormally, leaves its
+   report behind; a reader of the report checks that the process it
+   names is still running.
+-  The service refuses an empty ``<file>``, and refuses the option with
+   port 0, whose report would not name the port actually used.
+-  When the report cannot be written, the service stops with exit
+   status 1.
+
 Command Line Options and Environment Variables
 ==============================================
 
@@ -140,6 +167,11 @@ new.
      - ECF_PORT
      - 3141
      - ecFlow server port
+   * - --listen_report_file
+     -
+     - none
+     - File reporting the process id and port while the service listens,
+       mainly for testing (see :ref:`rest_api_listen_report`)
    * - --max_polling_interval
      - ECF_RESTAPI_MAX_UPDATE_INTERVAL
      - 300 seconds

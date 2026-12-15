@@ -410,6 +410,97 @@ BOOST_AUTO_TEST_CASE(test_rest_service_against_configured_server) {
 }
 
 ///
+/// @brief Verifies that a service started with --listen_report_file reports its process id and port once bound.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_reports_that_it_listens) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    RestService service(*server, service_port_min, service_port_max, http_backend);
+
+    std::ifstream file(service.listen_report_file());
+    BOOST_REQUIRE(file);
+    const std::string content{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    BOOST_CHECK_EQUAL(content, std::to_string(service.pid()) + " " + service.port() + "\n");
+}
+
+///
+/// @brief Verifies that a service removes its listen report when it is shut down.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_removes_its_listen_report_on_shutdown) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    RestService service(*server, service_port_min, service_port_max, http_backend);
+    BOOST_REQUIRE(fs::exists(service.listen_report_file()));
+
+    BOOST_REQUIRE(service.get("/v1/shutdown"));
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (fs::exists(service.listen_report_file()) && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    BOOST_CHECK(!fs::exists(service.listen_report_file()));
+}
+
+///
+/// @brief Verifies that the help of the service lists --listen_report_file.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_help_lists_the_listen_report_option) {
+    ECF_NAME_THIS_TEST();
+
+    ecf::test::scaffold::Process help(RestService::executable(), {"--help"});
+    BOOST_REQUIRE_EQUAL(help.wait(), 0);
+    BOOST_CHECK(help.read_stdout().find("--listen_report_file") != std::string::npos);
+}
+
+///
+/// @brief Returns the exit status of the given process, when it exits within 10 s; otherwise, terminates it.
+///
+/// @param[in,out] process The process
+/// @return The exit status, or none when the process did not exit in time.
+///
+std::optional<int> exit_status_within_10s(ecf::test::scaffold::Process& process) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!process.has_exited() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    if (!process.has_exited()) {
+        process.terminate();
+        return std::nullopt;
+    }
+    return process.wait();
+}
+
+///
+/// @brief Verifies that the service refuses an empty --listen_report_file, at once.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_refuses_an_empty_listen_report_file) {
+    ECF_NAME_THIS_TEST();
+
+    ecf::test::scaffold::Process service(RestService::executable(), {"--listen_report_file", ""});
+    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+    BOOST_CHECK(service.read_stderr().find("--listen_report_file requires a file name") != std::string::npos);
+}
+
+///
+/// @brief Verifies that the service refuses --listen_report_file with --port 0, whose report would not name the port.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_refuses_a_listen_report_on_port_0) {
+    ECF_NAME_THIS_TEST();
+
+    // In a directory of the test, so that a service that accepts the option leaves no report elsewhere
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+
+    ecf::test::scaffold::Process service(RestService::executable(),
+                                         {"--port", "0", "--listen_report_file", file.string()});
+    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+    BOOST_CHECK(service.read_stderr().find("--listen_report_file cannot be used with port 0") != std::string::npos);
+}
+
+///
 /// @brief Verifies that a service that cannot refresh its copy of the tree is reported, killed, and its port released.
 ///
 BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_cleans_up) {

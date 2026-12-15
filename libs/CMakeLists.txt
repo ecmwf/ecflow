@@ -340,6 +340,7 @@ set(srcs
   core/src/ecflow/core/Host.hpp
   core/src/ecflow/core/HttpLibrary.hpp
   core/src/ecflow/core/Identity.hpp
+  core/src/ecflow/core/ListenReport.hpp
   core/src/ecflow/core/Log.hpp
   core/src/ecflow/core/LogVerification.hpp
   core/src/ecflow/core/MaskCredentials.hpp
@@ -411,6 +412,7 @@ set(srcs
   core/src/ecflow/core/NodePath.cpp
   core/src/ecflow/core/Passwd.cpp
   core/src/ecflow/core/Identity.cpp
+  core/src/ecflow/core/ListenReport.cpp
   core/src/ecflow/core/PasswdFile.cpp
   core/src/ecflow/core/Pid.cpp
   core/src/ecflow/core/PrintStyle.cpp

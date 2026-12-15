@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <optional>
+#include <stdexcept>
 
 #include <boost/program_options.hpp>
 #include <sys/socket.h>
@@ -16,6 +18,7 @@
 #include "ecflow/core/Enumerate.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/ListenReport.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/http/Api.hpp"
 #include "ecflow/http/DefsStorage.hpp"
@@ -70,7 +73,8 @@ void HttpServer::parse_args(int argc, char** argv) const {
        ("tokens_file", po::value(&opts.tokens_file), "location of api tokens file (default: api-tokens.json)")
        ("verbose,v", po::bool_switch(&verbose), "enable verbose mode")
        ("version", "print the version of ecflow_http, then exit")
-       ("http", po::bool_switch(&backend_http), "use http as protocol to communicate with server (default: false)");
+       ("http", po::bool_switch(&backend_http), "use http as protocol to communicate with server (default: false)")
+       ("listen_report_file", po::value(&opts.listen_report_file), "file reporting the process id and port while the server listens, mainly for testing (default: none)");
 
     // clang-format on
 
@@ -86,6 +90,15 @@ void HttpServer::parse_args(int argc, char** argv) const {
     if (opt.count("version")) {
         std::cout << ecf::Version::description() << std::endl;
         std::exit(EXIT_SUCCESS);
+    }
+    if (opt.count("listen_report_file")) {
+        if (opts.listen_report_file.empty()) {
+            throw std::runtime_error("--listen_report_file requires a file name");
+        }
+        // Port 0 leaves the choice of the port to the system, and the report would not name it
+        if (opts.port == 0) {
+            throw std::runtime_error("--listen_report_file cannot be used with port 0");
+        }
     }
     if (verbose) {
         opts.verbose = true;
@@ -279,6 +292,12 @@ void start_server(httplib::Server& http_server, const HttpServer::BoundCallback&
         http_server.set_socket_options(set_listening_socket_options);
         if (http_server.bind_to_port("0.0.0.0", opts.port) == false) {
             throw std::runtime_error("Failed to bind to port " + ecf::convert_to<std::string>(opts.port));
+        }
+
+        // Reported for as long as the server listens: the report is removed when this scope ends
+        std::optional<ecf::ListenReport> report;
+        if (!opts.listen_report_file.empty()) {
+            report.emplace(opts.listen_report_file, opts.port);
         }
 
         if (opts.verbose) {
