@@ -82,7 +82,7 @@ VAttributeType* VQueueAttr::type() const {
 QStringList VQueueAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VQueueAttrType*>(type());
     QStringList s;
-    if (node_ptr node = parent_->node()) {
+    if (node_ptr node = parent_->node(); node && index_ >= 0 && index_ < static_cast<int>(node->queues().size())) {
         const std::vector<QueueAttr>& v = node->queues();
         atype->encode(v[index_], s);
     }
@@ -90,7 +90,7 @@ QStringList VQueueAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VQueueAttr::strName() const {
-    if (node_ptr node = parent_->node()) {
+    if (node_ptr node = parent_->node(); node && index_ >= 0 && index_ < static_cast<int>(node->queues().size())) {
         const std::vector<QueueAttr>& v = node->queues();
         return v[index_].name();
     }

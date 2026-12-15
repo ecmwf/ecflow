@@ -1014,9 +1014,11 @@ bool AttributeStateCondition::execute(VItem* item) {
 
     assert(a->type());
 
+    // The type first, then one reading of the data: a synchronisation can change them between two readings
     if (attrState_.startsWith("event_")) {
-        if (a->type()->name() == "event" && a->data().count() >= 3) {
-            QString v = a->data()[2];
+        const QStringList d = a->type()->name() == "event" ? a->data() : QStringList();
+        if (d.count() >= 3) {
+            QString v = d[2];
             if (attrState_ == "event_set") {
                 return v == "1";
             }
@@ -1026,8 +1028,9 @@ bool AttributeStateCondition::execute(VItem* item) {
         }
     }
     else if (attrState_.startsWith("repeat_")) {
-        if (a->type()->name() == "repeat" && a->data().count() >= 2) {
-            QString v = a->data()[1];
+        const QStringList d = a->type()->name() == "repeat" ? a->data() : QStringList();
+        if (d.count() >= 2) {
+            QString v = d[1];
             if (attrState_ == "repeat_date") {
                 return v == "date";
             }

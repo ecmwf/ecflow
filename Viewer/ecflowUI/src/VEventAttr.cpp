@@ -61,7 +61,7 @@ VAttributeType* VEventAttr::type() const {
 QStringList VEventAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VEventAttrType*>(type());
     QStringList s;
-    if (node_ptr node = parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->events().size())) {
         const std::vector<Event>& v = parent_->node_->events();
         atype->encode(v[index_], s);
     }
@@ -69,7 +69,7 @@ QStringList VEventAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VEventAttr::strName() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->events().size())) {
         const std::vector<Event>& v = parent_->node_->events();
         return v[index_].name_or_number();
     }

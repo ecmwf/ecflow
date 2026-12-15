@@ -30,11 +30,13 @@ PersonaEditor::PersonaEditor(VInfo_ptr info, QWidget* parent)
     Q_ASSERT(a->type());
     Q_ASSERT(a->type()->name() == "persona");
 
-    if (a->data().count() < 2) {
+    // One reading of the data: a synchronisation can change them between two readings
+    const QStringList d = a->data();
+    if (d.count() < 2) {
         return;
     }
 
-    oriVal_ = a->data().at(1);
+    oriVal_ = d.at(1);
     valueLe_->setText(oriVal_);
     valueLe_->setFocus();
 

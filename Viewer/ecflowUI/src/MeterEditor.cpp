@@ -29,25 +29,27 @@ MeterEditor::MeterEditor(VInfo_ptr info, QWidget* parent)
     Q_ASSERT(a->type());
     Q_ASSERT(a->type()->name() == "meter");
 
-    if (a->data().count() < 5) {
+    // One reading of the data: a synchronisation can change them between two readings
+    const QStringList d = a->data();
+    if (d.count() < 6) {
         return;
     }
 
-    oriVal_ = a->data().at(2).toInt();
-    int min = a->data().at(3).toInt();
-    int max = a->data().at(4).toInt();
+    oriVal_ = d.at(2).toInt();
+    int min = d.at(3).toInt();
+    int max = d.at(4).toInt();
 
     if (min > max || oriVal_ < min || oriVal_ > max) {
         return;
     }
 
-    w_->nameLabel_->setText(a->data().at(1));
+    w_->nameLabel_->setText(d.at(1));
     w_->valueSpin_->setRange(min, max);
     w_->valueSpin_->setValue(oriVal_);
 
-    w_->minLabel_->setText(a->data().at(3));
-    w_->maxLabel_->setText(a->data().at(4));
-    w_->thresholdLabel_->setText(a->data().at(5));
+    w_->minLabel_->setText(d.at(3));
+    w_->maxLabel_->setText(d.at(4));
+    w_->thresholdLabel_->setText(d.at(5));
 
     w_->valueSpin_->setFocus();
 

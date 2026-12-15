@@ -34,5 +34,5 @@ protected:
     void writeSettings();
 
     MeterEditorWidget* w_;
-    int oriVal_;
+    int oriVal_{0};
 };

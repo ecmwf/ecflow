@@ -57,6 +57,16 @@ public:
     static void scan(VNode* vnode, std::vector<VAttribute*>& vec);
 
     virtual QString allValues() const;
+
+protected:
+    ///
+    /// @brief Returns the repeat of the node, when it is still of the kind of this attribute.
+    ///
+    /// A synchronisation can delete the repeat, or replace it by one of another kind, before the node is scanned again.
+    ///
+    /// @return The repeat; nullptr when the node has none, or one of another kind.
+    ///
+    const Repeat* currentRepeat() const;
 };
 
 class VRepeatDateAttr : public VRepeatAttr {

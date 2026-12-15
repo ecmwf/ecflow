@@ -60,7 +60,7 @@ QStringList VUserVarAttr::data(bool /*firstLine*/) const {
 
     // Node
     if (parent_->isServer() == nullptr) {
-        if (parent_->node_) {
+        if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->variables().size())) {
             const std::vector<Variable>& v = parent_->node_->variables();
             atype->encode(v[index_], s);
         }
@@ -69,7 +69,9 @@ QStringList VUserVarAttr::data(bool /*firstLine*/) const {
     else {
         std::vector<Variable> v;
         parent_->variables(v);
-        atype->encode(v[index_], s);
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
+            atype->encode(v[index_], s);
+        }
     }
 
     return s;
@@ -78,7 +80,7 @@ QStringList VUserVarAttr::data(bool /*firstLine*/) const {
 std::string VUserVarAttr::strName() const {
     // Node
     if (parent_->isServer() == nullptr) {
-        if (parent_->node_) {
+        if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->variables().size())) {
             const std::vector<Variable>& v = parent_->node_->variables();
             return v[index_].name();
         }
@@ -87,7 +89,9 @@ std::string VUserVarAttr::strName() const {
     else {
         std::vector<Variable> v;
         parent_->variables(v);
-        return v[index_].name();
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
+            return v[index_].name();
+        }
     }
     return {};
 }

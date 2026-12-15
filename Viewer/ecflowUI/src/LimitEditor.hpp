@@ -47,8 +47,8 @@ protected:
     void writeSettings();
 
     LimitEditorWidget* w_;
-    int oriVal_;
-    int oriMax_;
+    int oriVal_{0};
+    int oriMax_{0};
     QStringListModel* model_;
     QStringList modelData_;
 };

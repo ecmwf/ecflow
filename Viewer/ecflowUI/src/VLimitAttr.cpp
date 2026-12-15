@@ -64,7 +64,7 @@ VAttributeType* VLimitAttr::type() const {
 QStringList VLimitAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VLimitAttrType*>(type());
     QStringList s;
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->limits().size())) {
         const std::vector<limit_ptr>& v = parent_->node_->limits();
         atype->encode(v[index_], s);
     }
@@ -72,7 +72,7 @@ QStringList VLimitAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VLimitAttr::strName() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->limits().size())) {
         const std::vector<limit_ptr>& v = parent_->node_->limits();
         return v[index_]->name();
     }

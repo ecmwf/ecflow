@@ -16,6 +16,7 @@
 #include "VAttribute.hpp"
 #include "VAttributeType.hpp"
 #include "VNode.hpp"
+#include "VRepeatAttr.hpp"
 #include "VTaskNode.hpp"
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
@@ -273,6 +274,94 @@ private Q_SLOTS:
         // Only the types that were saved with an empty name: a limit named after its type is not found
         QVERIFY(vfamily.findAttribute("limit", "") == nullptr);
         QVERIFY(vfamily.findAttribute("limit", "limit") != nullptr);
+    }
+
+    ///
+    /// @brief Checks that an attribute deleted by a synchronisation, before the node is scanned again, shows neither
+    ///        its data nor its name, rather than reading past the attributes of the node.
+    ///
+    void an_attribute_deleted_since_the_last_scan_shows_nothing() {
+        auto defs   = Defs::create();
+        auto suite  = defs->add_suite("s");
+        auto family = suite->add_family("f");
+        auto task   = family->add_task("t");
+        task->addMeter(Meter("m", 0, 10, 5));
+        task->addEvent(Event("e"));
+        task->addLabel(Label("l", "x"));
+        task->addLimit(Limit("L", 1));
+        task->addVariable(Variable("V", "v"));
+        task->add_queue(QueueAttr("q", {"a", "b"}));
+        auto deleted = family->add_task("deleted");
+        deleted->addRepeat(Repeat(RepeatDateTime("dt", "20261215T000000", "20261216T000000", "01:00:00")));
+        auto replaced = family->add_task("replaced");
+        replaced->addRepeat(Repeat(RepeatDateTime("dt", "20261215T000000", "20261216T000000", "01:00:00")));
+
+        VServer server(nullptr);
+        VSuiteNode vsuite(&server, suite);
+        VFamilyNode vfamily(&vsuite, family);
+        VTaskNode vtask(&vfamily, task);
+        VTaskNode vdeleted(&vfamily, deleted);
+        VTaskNode vreplaced(&vfamily, replaced);
+
+        struct Kind
+        {
+            VNode* node;
+            const char* type;
+            const char* name;
+        };
+        const std::array<Kind, 8> kinds{{{&vtask, "meter", "m"},
+                                         {&vtask, "event", "e"},
+                                         {&vtask, "label", "l"},
+                                         {&vtask, "limit", "L"},
+                                         {&vtask, "var", "V"},
+                                         {&vtask, "queue", "q"},
+                                         {&vdeleted, "repeat", "dt"},
+                                         {&vreplaced, "repeat", "dt"}}};
+        std::vector<VAttribute*> attributes;
+        for (const auto& kind : kinds) {
+            auto* attribute = kind.node->findAttribute(kind.type, kind.name);
+            QVERIFY2(attribute != nullptr, kind.type);
+            QVERIFY2(!attribute->data().isEmpty(), kind.type);
+            attributes.push_back(attribute);
+        }
+
+        // As a synchronisation does, before the scan that follows it; the storage released, so that a read past the
+        // attributes is not served by memory left over. A repeat is deleted, another replaced by one of another kind.
+        task->deleteMeter("m");
+        task->deleteEvent("e");
+        task->deleteLabel("l");
+        task->deleteLimit("L");
+        task->deleteVariable("V");
+        task->delete_queue("q");
+        const_cast<std::vector<Meter>&>(task->meters()).shrink_to_fit();
+        const_cast<std::vector<Event>&>(task->events()).shrink_to_fit();
+        const_cast<std::vector<Label>&>(task->labels()).shrink_to_fit();
+        const_cast<std::vector<limit_ptr>&>(task->limits()).shrink_to_fit();
+        const_cast<std::vector<Variable>&>(task->variables()).shrink_to_fit();
+        const_cast<std::vector<QueueAttr>&>(task->queues()).shrink_to_fit();
+        deleted->deleteRepeat();
+        replaced->deleteRepeat();
+        replaced->addRepeat(Repeat(RepeatInteger("dt", 0, 10, 1)));
+
+        // No data, or an empty record (as for a label), until the scan
+        for (std::size_t i = 0; i < attributes.size(); ++i) {
+            const QStringList data = attributes[i]->data();
+            QVERIFY2(data.isEmpty() || data.value(1).isEmpty(), qPrintable(data.join(" ")));
+            QVERIFY2(!data.contains(QString(kinds[i].name)), qPrintable(data.join(" ")));
+            QCOMPARE(attributes[i]->strName(), std::string());
+            QCOMPARE(attributes[i]->lineNum(), 1);
+        }
+
+        // The readers of a repeat used by its editor, for the deleted and the replaced repeat
+        for (std::size_t i = 6; i < attributes.size(); ++i) {
+            const auto* repeat = static_cast<const VRepeatAttr*>(attributes[i]);
+            QCOMPARE(repeat->endIndex(), 0);
+            QCOMPARE(repeat->currentIndex(), 0);
+            QCOMPARE(repeat->step(), 0);
+            QCOMPARE(repeat->startValue(), QString());
+            QCOMPARE(repeat->endValue(), QString());
+            QCOMPARE(repeat->value(0), std::string());
+        }
     }
 
     ///
