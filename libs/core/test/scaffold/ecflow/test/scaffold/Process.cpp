@@ -389,6 +389,32 @@ bool Process::is_running() const {
     return !impl_->exit_status;
 }
 
+bool Process::has_exited() const {
+    if (!impl_) {
+        return true;
+    }
+    // Query under the status lock: the child is only ever reaped under the same lock, so its process id cannot have
+    // been reused by another process while it is queried
+    std::lock_guard<std::mutex> status(impl_->status_mutex);
+    if (impl_->exit_status) {
+        return true;
+    }
+    siginfo_t info{};
+    int ret = 0;
+    do {
+        ret = ::waitid(P_PID, static_cast<id_t>(impl_->process_id), &info, WEXITED | WNOHANG | WNOWAIT);
+    } while (ret == -1 && errno == EINTR);
+    if (ret == -1) {
+        throw std::system_error(errno, std::generic_category(), "waitid(2) failed");
+    }
+    // With WNOHANG, a child that has not changed state leaves the information zeroed; a traced child can also report a
+    // trap, which is not an exit
+    if (info.si_pid == 0) {
+        return false;
+    }
+    return info.si_code == CLD_EXITED || info.si_code == CLD_KILLED || info.si_code == CLD_DUMPED;
+}
+
 std::string Process::read_stdout() const {
     return impl_->read_stdout();
 }
