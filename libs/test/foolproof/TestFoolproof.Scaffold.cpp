@@ -21,6 +21,27 @@
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
+namespace {
+
+///
+/// @brief Polls a child until it is reported as exited, for at most ten seconds.
+///
+/// @param[in] process The child to poll
+/// @return True when the exit was reported within the bound.
+///
+bool wait_until_exited(const ecf::test::scaffold::Process& process) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (process.has_exited()) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+}
+
+} // namespace
+
 BOOST_AUTO_TEST_SUITE(S_Foolproof)
 
 BOOST_AUTO_TEST_SUITE(T_Scaffold)
@@ -48,6 +69,71 @@ BOOST_AUTO_TEST_CASE(test_process_wait_caches_exit_status) {
 }
 
 ///
+/// @brief Verifies that the exit of a child is reported without blocking and without reaping it.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_without_reaping) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exit 23"});
+    BOOST_REQUIRE(wait_until_exited(process));
+    // Exited, but not yet reaped: the exit status is still available
+    BOOST_CHECK(process.is_running());
+    BOOST_CHECK_EQUAL(process.wait(), 23);
+    BOOST_CHECK(process.has_exited());
+    BOOST_CHECK(!process.is_running());
+}
+
+///
+/// @brief Verifies that a running child is not reported as exited until it is terminated.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_while_running) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_CHECK(!process.has_exited());
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    BOOST_CHECK(!process.has_exited());
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+    BOOST_CHECK(process.has_exited());
+}
+
+///
+/// @brief Verifies that a child killed by a signal is reported as exited before it is reaped.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_after_signal) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_REQUIRE_EQUAL(::kill(process.pid(), SIGKILL), 0);
+    BOOST_REQUIRE(wait_until_exited(process));
+    BOOST_CHECK(process.is_running());
+    BOOST_CHECK_EQUAL(process.wait(), SIGKILL);
+}
+
+///
+/// @brief Verifies that the query stays consistent while another thread reaps the child.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_with_concurrent_wait) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    for (int i = 0; i < 20; ++i) {
+        Process process("/bin/sh", {"-c", "exit 7"});
+        auto waiter = std::async(std::launch::async, [&process] { return process.wait(); });
+        BOOST_REQUIRE_NO_THROW(BOOST_CHECK(wait_until_exited(process)));
+        BOOST_CHECK_EQUAL(waiter.get(), 7);
+        BOOST_CHECK(process.has_exited());
+    }
+}
+
+///
 /// @brief Verifies that an object without a child can be terminated, but not waited for or asked for its id.
 ///
 BOOST_AUTO_TEST_CASE(test_process_without_child) {
@@ -57,6 +143,7 @@ BOOST_AUTO_TEST_CASE(test_process_without_child) {
 
     Process empty;
     BOOST_CHECK(!empty.is_running());
+    BOOST_CHECK(empty.has_exited());
     BOOST_CHECK_EQUAL(empty.terminate(), 0);
     BOOST_CHECK_THROW(empty.wait(), std::logic_error);
     BOOST_CHECK_THROW(empty.pid(), std::logic_error);
@@ -64,6 +151,7 @@ BOOST_AUTO_TEST_CASE(test_process_without_child) {
     Process owner("/bin/sh", {"-c", "exit 0"});
     Process moved(std::move(owner));
     BOOST_CHECK(!owner.is_running()); // NOLINT(bugprone-use-after-move): the moved-from state is under test
+    BOOST_CHECK(owner.has_exited());  // NOLINT(bugprone-use-after-move): the moved-from state is under test
     BOOST_CHECK_THROW(owner.wait(), std::logic_error);
     BOOST_CHECK_EQUAL(moved.wait(), 0);
 }

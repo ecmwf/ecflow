@@ -110,6 +110,19 @@ public:
     bool is_running() const;
 
     ///
+    /// @brief Reports, without waiting for the child and without reaping it, whether the owned child has terminated.
+    ///
+    /// Unlike is_running(), which stays true until the child is reaped, this reports the exit as soon as it
+    /// happens; the child is left unreaped, so that wait() still returns its exit status. The query only waits for the
+    /// locked step of a concurrent call on the state of the child: the signal of terminate(), the recording of the exit
+    /// status by wait(), or the query of is_running() or of another has_exited().
+    ///
+    /// @return True once the child has terminated, whether reaped or not, and for an object without a child.
+    /// @throws std::system_error if the native query fails.
+    ///
+    bool has_exited() const;
+
+    ///
     /// @brief Reads the standard output of the owned child until the child closes it.
     ///
     /// Requires an owned child; call it after wait() or terminate(), since it blocks while the child runs.
