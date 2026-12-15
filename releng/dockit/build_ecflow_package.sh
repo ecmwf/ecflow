@@ -175,7 +175,7 @@ docker run --rm \
         ${PACKAGE_ARGS[@]+"${PACKAGE_ARGS[@]}"}
 
 # Deliver each package built now, with the Aviso client library of its architecture (delivered when the server
-# is built with Aviso support); the files of other architectures, built by earlier runs, are kept
+# links the shared library); the files of other architectures, built by earlier runs, are kept
 delivered=()
 for pkg in "${SANDBOX_DIR}"/output/ecflow-*.deb; do
     name="$(basename "${pkg}" .deb)"

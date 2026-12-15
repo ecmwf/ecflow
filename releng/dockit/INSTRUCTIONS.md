@@ -37,11 +37,11 @@ directory it belongs to), and a third builds the standalone images:
    natively on a GitHub-hosted runner of that architecture. This is the same script that
    `build_ecflow_package.sh` runs in its container (Step 1 below), so both build the package in exactly the
    same way. Each leg uploads the resulting `<package>-<arch>.deb`, with the Aviso client library
-   (`aviso-ffi-<arch>.tar.gz`) when the package is built with Aviso support, as an
+   (`aviso-ffi-<arch>.tar.gz`) when the server links the shared library, as an
    `ecflow-debian-package-<image>-<arch>` artefact. The matrix pairs the preset `linux.gcc.server.release` with
    `ecflow-server-dev`, and `linux.gcc.ui.release` with `ecflow-ui-dev`.
 
-2. The `dockerize-ecflow` job, using the same matrix, downloads the packages (and Aviso client libraries) of all
+2. The `dockerize-ecflow` job, using the same matrix, downloads the packages (and any Aviso client libraries) of all
    architectures into the matching
    Dockerfile directory (`ecflow-server/` or `ecflow-ui/`) and runs `create_ecflow_docker_image.sh` (Step 2 below)
    to create the
@@ -103,9 +103,13 @@ in the build environment image.
 
 The server is built with Aviso support (`ENABLE_AVISO=ON` in the default preset), against the Aviso client library
 (`libaviso_ffi`, aviso-client 2.4.2 or later) provided by the build environment image, which builds it from the
-aviso-client sources. The library is not part of the package: the package build delivers it beside the package, as
-`aviso-ffi-<arch>.tar.gz`, holding the library under its file name and its soname (e.g. `libaviso_ffi.so.2.4.2` and
-`libaviso_ffi.so.2`).
+aviso-client sources. How the library reaches the image depends on `ENABLE_STATIC_AVISO_LIBS`:
+
+- `ON` (the default): the static library is linked into `ecflow_server`, which needs no Aviso library at run time;
+  nothing is delivered beside the package.
+- `OFF`: the server links the shared library, which is not part of the package; the package build delivers it beside
+  the package, as `aviso-ffi-<arch>.tar.gz`, holding the library under its file name and its soname (e.g.
+  `libaviso_ffi.so.2.4.2` and `libaviso_ffi.so.2`).
 
 The package version identifies the build: `<version>+git<commit time>.<commit>` (e.g.
 `5.19.0+git20260924132851.20d90280fbce`, with the commit time in UTC), which Debian orders after the `<version>`
@@ -114,10 +118,10 @@ release, and among builds by commit time. A build of the commit tagged `<version
 The package is named after its content, `ecflow-server`, as set by the preset (`CPACK_PACKAGE_NAME`), so that it is
 told apart from the `ecflow-ui` package of the `ecflow-ui-dev` image. The resulting file is named after the package
 and its architecture, `<package>-<arch>.deb` (e.g. `ecflow-server-amd64.deb`, or `ecflow-server-arm64.deb` on Apple
-Silicon), and copied, with the Aviso client library (`aviso-ffi-<arch>.tar.gz`), into the output directory, which
+Silicon), and copied, with any Aviso client library (`aviso-ffi-<arch>.tar.gz`), into the output directory, which
 defaults to the directory named after the package, `ecflow-server/` (`${PWD}/ecflow-server`).
 This is the same directory used as the Docker build context in Step 2, so no manual copy is needed with default
-settings. Creating the package with a different `--output_dir` means the package and the Aviso client library must
+settings. Creating the package with a different `--output_dir` means the package (and any Aviso client library) must
 be moved into `ecflow-server/` manually before Step 2.
 
 To build the ecflow sources of a local working tree (including uncommitted changes) instead of a fresh clone, pass
@@ -142,8 +146,8 @@ the options of the package build itself, and their defaults (e.g. the pinned ecb
 The `ecflow-server/Dockerfile` installs the package for the target platform, `ecflow-server-<arch>.deb`, which must be
 present in its build context at build time. This is typically the package generated in Step 1. When the Aviso client
 library of the target platform, `aviso-ffi-<arch>.tar.gz`, is also present, it is installed in `/usr/local/lib`
-before the package, so that the server finds it; a package built with Aviso support requires it, and the image build
-fails when a library needed by the ecFlow executables is missing.
+before the package, so that the server finds it; a server linked with the shared Aviso client library requires it,
+and the image build fails when a library needed by the ecFlow executables is missing.
 
 Create the image for the platform of the Docker host, as `ecflow-server-dev:local`, with:
 

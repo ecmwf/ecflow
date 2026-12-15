@@ -82,8 +82,8 @@ Notes:
 
 - The destination directory defaults to `${TMPDIR:-/tmp}/aviso-ffi`.
 - A release already unpacked in the destination directory is reused, without being downloaded again.
-- The release holds both the shared and the static library; ecFlow links the shared library, unless configured with
-  `ENABLE_STATIC_AVISO_LIBS=ON`.
+- The release holds both the shared and the static library; ecFlow links the static library, unless configured with
+  `ENABLE_STATIC_AVISO_LIBS=OFF`.
 - When linked with the shared library, the installed `ecflow_server` finds it through its run path, set to the
   directory where the library was found at build time; the destination directory must therefore be kept for as long
   as the installation is used. When linked with the static library, the installed `ecflow_server` does not depend on

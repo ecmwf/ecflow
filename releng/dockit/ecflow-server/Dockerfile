@@ -27,7 +27,7 @@ RUN python3 -m venv --system-site-packages /opt/local/python \
 # with apt-get, so that the runtime libraries it depends on are installed as well.
 ARG TARGETARCH
 
-# Provision the Aviso client library, when the package was built with Aviso support
+# Provision the Aviso client library, when the server of the package links the shared library
 # The library is not part of the package: the package build delivers it beside the package, as
 # aviso-ffi-<arch>.tar.gz (holding the library under its file name and its soname), built from the aviso-client
 # sources by the build environment. The build context is bind-mounted, so that the archive is optional; a
