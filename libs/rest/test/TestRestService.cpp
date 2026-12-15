@@ -2,17 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <fcntl.h>
 #include <fstream>
+#include <functional>
 #include <future>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -20,6 +24,7 @@
 #include <boost/test/unit_test.hpp>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 
 #include "PermissionsServer.hpp"
 #include "RestService.hpp"
@@ -204,27 +209,6 @@ void load(const PermissionsServer& server) {
 }
 
 ///
-/// @brief Reserves the first port of the given range that is free.
-///
-/// @param[in] min The lowest port of the range
-/// @param[in] max The highest port of the range
-/// @return The reserved port, held until the returned object is destroyed.
-/// @throws std::runtime_error when no port of the range can be reserved.
-///
-std::unique_ptr<ecf::test::scaffold::Port> reserve(int min, int max) {
-    using namespace ecf::test::scaffold;
-    for (int port = min; port <= max; ++port) {
-        try {
-            return MakePort{}.with(SpecificPortValue{static_cast<Port::port_t>(port)}).create_owned();
-        }
-        catch (const MakePort::UnableToLockPort&) {
-            // locked by another test, or bound: try the next port
-        }
-    }
-    throw std::runtime_error("no free port in [" + std::to_string(min) + ", " + std::to_string(max) + "]");
-}
-
-///
 /// @brief Returns whether a socket without reuse options is refused the given port, on every address, as in use.
 ///
 /// Such a bind is refused while a connection on the port is in TIME_WAIT, on Linux and macOS. A test that holds the
@@ -260,8 +244,12 @@ public:
     /// @param[in] server The server the service connects to; it must outlive the service
     /// @param[in] port The port of the service, held by the test
     /// @param[in] directory The working directory of the service, which receives its output
+    /// @param[in] extra Further arguments of the service
     ///
-    Launched(const PermissionsServer& server, std::string port, const fs::path& directory)
+    Launched(const PermissionsServer& server,
+             std::string port,
+             const fs::path& directory,
+             const std::vector<std::string>& extra = {})
         : port_{std::move(port)},
           output_{directory / "service.out"} {
         const auto tokens = directory / "tokens.json";
@@ -286,6 +274,7 @@ public:
         if (http_backend) {
             args.emplace_back("--http");
         }
+        args.insert(args.end(), extra.begin(), extra.end());
         const auto executable = fs::path(ecf::File::find_ecf_server_path()).parent_path() / "ecflow_http";
         process_              = std::make_unique<ecf::test::scaffold::Process>(executable, args, directory, output_);
         try {
@@ -381,6 +370,178 @@ private:
     std::shared_future<int> exit_;
 };
 
+///
+/// @brief Answers every GET request on a port, as a process other than the service would.
+///
+/// The listener binds the port with SO_REUSEADDR, on the address used by the service, so that the service cannot bind
+/// it as well.
+///
+class ForeignListener {
+public:
+    ///
+    /// @brief Binds the port, and answers requests on a thread of its own until destroyed.
+    ///
+    /// @param[in] port The port to bind
+    /// @throws std::runtime_error when the port cannot be bound.
+    ///
+    explicit ForeignListener(int port)
+        : port_{port} {
+        server_.set_socket_options([](socket_t sock) {
+            int yes = 1;
+            ::setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+        });
+        server_.Get(".*", [](const httplib::Request&, httplib::Response& response) {
+            response.set_content(body, "text/plain");
+        });
+        if (!server_.bind_to_port("0.0.0.0", port_)) {
+            throw std::runtime_error("ForeignListener: cannot bind port " + std::to_string(port_));
+        }
+        thread_ = std::thread([this] {
+            server_.listen_after_bind();
+            done_ = true;
+        });
+        // Until the listener runs, stop() has no effect, and the destructor would wait for ever
+        while (!server_.is_running() && !done_) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    }
+
+    ForeignListener(const ForeignListener&)            = delete;
+    ForeignListener& operator=(const ForeignListener&) = delete;
+
+    ~ForeignListener() {
+        server_.stop();
+        thread_.join();
+    }
+
+    ///
+    /// @brief Returns whether the listener still answers on its port.
+    ///
+    /// @return True when a request on the port receives the answer of the listener.
+    ///
+    [[nodiscard]] bool answers() const {
+        httplib::Client client("localhost", port_);
+        client.set_connection_timeout(std::chrono::seconds(5));
+        const auto result = client.Get("/v1/server/ping");
+        return result && result->body == body;
+    }
+
+private:
+    static constexpr const char* body = "foreign listener";
+
+    int port_;
+    httplib::Server server_;
+    std::atomic<bool> done_{false};
+    std::thread thread_;
+};
+
+///
+/// @brief Holds a lock file open, to tell whether that file was removed, even when another file takes its name.
+///
+/// Another test, or another job of the same user, can reserve a released port at once, and create a new lock file with
+/// the same name; the open descriptor still refers to the original file.
+///
+class LockWitness {
+public:
+    ///
+    /// @brief Opens the lock file, and records its identity.
+    ///
+    /// @param[in] path The lock file, which must exist
+    /// @throws std::system_error when the file cannot be opened or queried.
+    ///
+    explicit LockWitness(fs::path path)
+        : path_{std::move(path)},
+          fd_{::open(path_.c_str(), O_RDONLY | O_CLOEXEC)} {
+        if (fd_ == -1) {
+            const int error = errno;
+            throw std::system_error(error, std::generic_category(), "LockWitness: cannot open " + path_.string());
+        }
+        struct stat status{};
+        if (::fstat(fd_, &status) != 0) {
+            const int error = errno;
+            ::close(fd_);
+            throw std::system_error(error, std::generic_category(), "LockWitness: cannot query " + path_.string());
+        }
+        device_ = status.st_dev;
+        inode_  = status.st_ino;
+    }
+
+    LockWitness(const LockWitness&)            = delete;
+    LockWitness& operator=(const LockWitness&) = delete;
+
+    ~LockWitness() { ::close(fd_); }
+
+    ///
+    /// @brief Returns whether the original lock file was removed.
+    ///
+    /// The open descriptor keeps the original file, and its identity, from being reused, so that a new lock file with
+    /// the same name is told apart from it. The link count is not used: on NFS, an open file that is removed keeps a
+    /// hidden name until it is closed.
+    ///
+    /// @return True when the name of the lock file no longer refers to the original file.
+    /// @throws std::system_error when the name cannot be queried.
+    ///
+    [[nodiscard]] bool removed() const {
+        struct stat status{};
+        if (::lstat(path_.c_str(), &status) != 0) {
+            const int error = errno;
+            if (error == ENOENT) {
+                return true;
+            }
+            throw std::system_error(error, std::generic_category(), "LockWitness: cannot query " + path_.string());
+        }
+        return status.st_dev != device_ || status.st_ino != inode_;
+    }
+
+private:
+    fs::path path_;
+    int fd_;
+    dev_t device_{};
+    ino_t inode_{};
+};
+
+///
+/// @brief Reserves a port in the range of the service, for a test that chooses the port of the service.
+///
+/// @return The reserved port.
+/// @throws std::runtime_error when no port of the range can be reserved.
+///
+std::unique_ptr<ecf::test::scaffold::Port> reserve_port() {
+    return RestService::reserve(service_port_min, service_port_max);
+}
+
+///
+/// @brief Checks that a start failure was reported promptly: the failing service exits at once.
+///
+/// @param[in] start The time at which the start of the service began
+///
+void check_reported_promptly(std::chrono::steady_clock::time_point start) {
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(20),
+                        "the start failure took " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count()
+                                                  << " s, more than 20 s, although the failing service exits at once");
+}
+
+///
+/// @brief Returns a check that a start failure reports the exit of the service, on the given port, before it reports
+/// that it listens.
+///
+/// @param[in] port The port of the service
+/// @param[in] output A text that the reported output of the service contains; empty for any text
+/// @return The check, for BOOST_CHECK_EXCEPTION.
+///
+std::function<bool(const std::runtime_error&)> exited_before_reporting(const std::string& port,
+                                                                       const std::string& output = {}) {
+    return [port, output](const std::runtime_error& e) {
+        BOOST_TEST_MESSAGE("start failure: " << e.what());
+        const std::string message = e.what();
+        return message.find("RestService: the service (process ") == 0 &&
+               message.find(", port " + port + ") exited before reporting that it listens, output:\n") !=
+                   std::string::npos &&
+               message.find(output) != std::string::npos;
+    };
+}
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(S_Http)
@@ -396,17 +557,17 @@ BOOST_AUTO_TEST_CASE(test_rest_service_against_configured_server) {
     PermissionsServer server(
         Credentials{"admin", "admin-secret"}, {}, "", std::chrono::seconds(30), std::nullopt, std::nullopt, true);
 
-    std::string port;
+    std::optional<LockWitness> lock;
     {
         RestService service(server, service_port_min, service_port_max);
-        port = service.port();
+        lock.emplace(ecf::test::scaffold::LockFile::port_lock_path(service.port()));
 
         auto response = service.get("/v1/suites");
         BOOST_REQUIRE(response);
         BOOST_CHECK_EQUAL(response->status, 200);
     }
     // The reservation of the port is released
-    BOOST_CHECK(!fs::exists(ecf::test::scaffold::LockFile::port_lock_path(port)));
+    BOOST_CHECK(lock->removed());
 }
 
 ///
@@ -506,21 +667,240 @@ BOOST_AUTO_TEST_CASE(test_rest_service_refuses_a_listen_report_on_port_0) {
 BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_cleans_up) {
     ECF_NAME_THIS_TEST();
 
-    // A server that requires a password from the login user: the service cannot authenticate, and stops. Its port is
-    // reserved among those of the other tests, before the reservations of the service move to a directory of the
-    // test's own
-    PermissionsServer server(Credentials{"admin", "admin-secret"}, {}, "");
+    // A server that requires a password from the login user: the service cannot authenticate, and stops
+    PermissionsServer server(Credentials{"admin", "admin-secret"},
+                             {},
+                             "",
+                             std::chrono::seconds(30),
+                             std::nullopt,
+                             std::nullopt,
+                             false,
+                             http_backend ? R"("http": true)" : "");
 
-    auto locks = ecf::test::scaffold::MakeDirectory{}.create();
-    ecf::test::scaffold::WithTestEnvironmentVariable lock_directory("ECF_PORT_LOCK_DIR", locks.path().string());
+    // The port is reserved in the shared lock directory, like that of any launched process
+    auto port         = reserve_port();
+    const auto number = port->value();
+    const LockWitness lock(port->lock_location());
 
-    BOOST_CHECK_THROW(RestService(server, service_port_min, service_port_max), std::runtime_error);
+    const auto start = std::chrono::steady_clock::now();
+    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
+                          std::runtime_error,
+                          exited_before_reporting(std::to_string(number), "Authentication (user) failed"));
+    check_reported_promptly(start);
+    BOOST_CHECK_MESSAGE(lock.removed(), "the port of the service is still locked: " << number);
+}
 
-    for (const auto& entry : fs::directory_iterator(locks.path())) {
-        const auto port = std::stoi(entry.path().stem().string());
-        BOOST_CHECK_MESSAGE(port < service_port_min || port > service_port_max,
-                            "the port of the service is still locked: " << port);
+///
+/// @brief Verifies that a service that cannot authenticate is reported as exited, while another process answers on
+/// its port.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_with_foreign_listener) {
+    ECF_NAME_THIS_TEST();
+
+    // A server that requires a password from the login user: the service cannot authenticate, and never binds
+    PermissionsServer server(Credentials{"admin", "admin-secret"},
+                             {},
+                             "",
+                             std::chrono::seconds(30),
+                             std::nullopt,
+                             std::nullopt,
+                             false,
+                             http_backend ? R"("http": true)" : "");
+
+    auto port         = reserve_port();
+    const auto number = std::to_string(port->value());
+    ForeignListener foreign(static_cast<int>(port->value()));
+
+    const auto start = std::chrono::steady_clock::now();
+    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
+                          std::runtime_error,
+                          exited_before_reporting(number, "Authentication (user) failed"));
+    check_reported_promptly(start);
+    BOOST_CHECK(foreign.answers());
+}
+
+///
+/// @brief Verifies that a service that cannot bind its port, held by another process, is reported as exited.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_bind_failure_with_foreign_listener) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    auto port         = reserve_port();
+    const auto number = std::to_string(port->value());
+    ForeignListener foreign(static_cast<int>(port->value()));
+
+    const auto start = std::chrono::steady_clock::now();
+    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend),
+                          std::runtime_error,
+                          exited_before_reporting(number, "Failed to bind to port " + number));
+    check_reported_promptly(start);
+    BOOST_CHECK(foreign.answers());
+}
+
+///
+/// @brief Verifies that a service starts from a port whose connections another listener has just closed.
+///
+/// The listener closes its connections first, which leaves its port in TIME_WAIT. The probe of the reservation and the
+/// service both bind with SO_REUSEADDR, so that they agree on whether such a port can be bound.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_starts_after_a_foreign_listener_closed_its_connections) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    auto port         = reserve_port();
+    const auto number = static_cast<int>(port->value());
+    {
+        // A connection kept open, and idle, while the listener stops: the listener closes it first, which leaves a
+        // connection on the port in TIME_WAIT
+        httplib::Client idle("localhost", number);
+        idle.set_keep_alive(true);
+        idle.set_connection_timeout(std::chrono::seconds(5));
+        idle.set_read_timeout(std::chrono::seconds(10));
+        {
+            ForeignListener foreign(number);
+            auto response = idle.Get("/");
+            BOOST_REQUIRE(response);
+        }
+        idle.stop();
     }
+    BOOST_REQUIRE_MESSAGE(refused_as_in_use(std::to_string(number)),
+                          "no connection on port " << number << " in TIME_WAIT: the test cannot verify the start");
+    // Released for the service to reserve it again: a concurrent test that takes the port in between makes this test
+    // fail ("no free port"), never pass on another port
+    port.reset();
+
+    // The range holds that port only: a reservation that refused it would fail
+    RestService service(*server, number, number, http_backend);
+    BOOST_CHECK_EQUAL(service.port(), std::to_string(number));
+}
+
+///
+/// @brief Verifies that the helper passes a report given by a relative path to the service as an absolute path, and
+/// that the service replaces an earlier file there.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_reports_that_it_listens_in_a_given_file) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+    std::ofstream(file) << "left by an earlier run\n";
+    const auto given = fs::relative(file);
+    BOOST_REQUIRE(given.is_relative());
+
+    RestService service(*server, reserve_port(), http_backend, given);
+    BOOST_CHECK(service.listen_report_file().is_absolute());
+    BOOST_CHECK(RestService::reports_listening(file, service.pid(), std::stoi(service.port())));
+}
+
+///
+/// @brief Verifies that a service that cannot write its listen report is reported as exited, with the cause.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_write_failure) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    // The report is to be written in a directory that does not exist
+    auto directory    = ecf::test::scaffold::MakeDirectory{}.create();
+    auto port         = reserve_port();
+    const auto number = std::to_string(port->value());
+    const auto start  = std::chrono::steady_clock::now();
+    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, directory.path() / "missing" / "listen"),
+                          std::runtime_error,
+                          exited_before_reporting(number, "Failed to write the listen report"));
+    check_reported_promptly(start);
+}
+
+///
+/// @brief Verifies that a report left at the given file by an earlier run is removed before the service starts.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_removes_an_earlier_report) {
+    ECF_NAME_THIS_TEST();
+
+    // A server that requires a password from the login user: the service stops before it binds, and reports nothing
+    PermissionsServer server(Credentials{"admin", "admin-secret"},
+                             {},
+                             "",
+                             std::chrono::seconds(30),
+                             std::nullopt,
+                             std::nullopt,
+                             false,
+                             http_backend ? R"("http": true)" : "");
+
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+    std::ofstream(file) << "left by an earlier run\n";
+    auto port         = reserve_port();
+    const auto number = std::to_string(port->value());
+
+    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend, file),
+                          std::runtime_error,
+                          exited_before_reporting(number, "Authentication (user) failed"));
+    BOOST_CHECK(!fs::exists(file));
+}
+
+///
+/// @brief Verifies that a service that cannot write its listen report exits with status 1, naming the cause.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_exit_status_when_its_listen_report_cannot_be_written) {
+    ECF_NAME_THIS_TEST();
+
+    auto server     = start_server("");
+    const auto held = reserve_port();
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "missing" / "listen";
+
+    Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
+    const auto status = service.exit_within(std::chrono::seconds(30));
+    BOOST_REQUIRE_MESSAGE(status, "the service still runs, although it cannot write its listen report");
+    BOOST_CHECK_EQUAL(status.value_or(-1), 1);
+    BOOST_CHECK(service.output().find("Failed to write the listen report") != std::string::npos);
+}
+
+///
+/// @brief Verifies that a service that cannot rename its listen report is reported as exited, and leaves no temporary
+/// file behind.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_rename_failure) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+
+    // A directory takes the place of the report
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+    fs::create_directory(file);
+    auto port         = reserve_port();
+    const auto number = std::to_string(port->value());
+
+    const auto start = std::chrono::steady_clock::now();
+    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, file),
+                          std::runtime_error,
+                          exited_before_reporting(number, "Failed to create the listen report"));
+    check_reported_promptly(start);
+    BOOST_CHECK(fs::is_directory(file));
+    // The directory of the report holds nothing else
+    BOOST_CHECK_EQUAL(std::distance(fs::directory_iterator(directory.path()), fs::directory_iterator()), 1);
+}
+
+///
+/// @brief Verifies that a service without a reserved port, or with an empty listen report file, is refused, without
+/// starting it.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_requires_a_port) {
+    ECF_NAME_THIS_TEST();
+
+    PermissionsServer server(
+        Credentials{"admin", "admin-secret"}, {}, "", std::chrono::seconds(30), std::nullopt, std::nullopt, true);
+
+    BOOST_CHECK_THROW(RestService(server, std::unique_ptr<ecf::test::scaffold::Port>{}), std::invalid_argument);
+    // Nor with an empty listen report file
+    BOOST_CHECK_THROW(RestService(server, reserve_port(), false, fs::path{}), std::invalid_argument);
 }
 
 ///
@@ -573,7 +953,7 @@ BOOST_AUTO_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
     ECF_NAME_THIS_TEST();
 
     auto server     = start_server("");
-    const auto held = reserve(service_port_min, service_port_max);
+    const auto held = reserve_port();
     const auto port = std::to_string(held->value());
 
     auto first_directory = ecf::test::scaffold::MakeDirectory{}.create();
