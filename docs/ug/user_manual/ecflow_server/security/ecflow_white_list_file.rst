@@ -26,6 +26,36 @@ as a whole, naming the file, the line and the reason: the server does not start,
 content stays in force. ``-`` (read-only access) and ``*`` (every user) are the syntax of the file, not part of a
 name: ``*bob`` names the user ``*bob``.
 
+After each load of the white list, the server checks the access of the account running it, so that the account can
+reload the file with ``--reloadwsfile``:
+
+- when the file gives the account write access to the server (by name, through a ``*`` entry, or because the file
+  lists no users), the server changes nothing;
+- otherwise, when the file names the account with write access to some nodes, the server changes nothing, and the
+  account cannot reload the file;
+- otherwise, the server adds an entry giving the account read and write access to the server and to every node. This
+  is the case when the file:
+
+  - does not list the account;
+  - lists the account with read access only;
+  - gives write access to some nodes through a ``*`` entry only.
+
+The server never removes an entry of the file. The entries decide the access only while the white list is in force:
+while a server :ref:`Permissions attribute <permissions_attribute>` is in force, it decides the access, including the
+access to reload the file.
+
+.. warning::
+
+   The entry added for the account running the server overrides a read-only entry for that account. Like every entry
+   of the white list, it is matched on the user name that a request presents: where the server does not verify that
+   name by password (see :ref:`black_list_file`), any client presenting it has read and write access to the server and
+   to every node. To prevent the entry, name the account with write access to some nodes only. While a server
+   Permissions attribute is in force, the entry is still added, but grants nothing.
+
+The server log lists the entries of the white list at start-up and after each successful reload, marking the entry
+added this way with ``(server user)``. It lists them also while a server Permissions attribute decides the access,
+although the entries then grant nothing.
+
 When a server :ref:`Permissions attribute <permissions_attribute>` is in force, it decides the access instead of
 the white list file, which is still read at start-up unless the configuration ignores it (see
 :ref:`permissions_attribute_modes`). While the white list is in force,

@@ -819,6 +819,57 @@ BOOST_AUTO_TEST_CASE(test_white_list_access_rules_with_server_user) {
 }
 
 ///
+/// @brief Verifies the entry that the server adds for its own account once a white list is loaded: read and write
+///        access to the server and to every node, unless the list gives the account write access to the server, or
+///        names it with write access to paths; in both cases no entry is added.
+///
+BOOST_AUTO_TEST_CASE(test_white_list_grants_write_access_to_the_server_user) {
+    ECF_NAME_THIS_TEST();
+
+    const auto login = get_login_name();
+    auto load        = [](WhiteListFile& whitelist, const std::string& content) {
+        ecf::test::scaffold::WithTestFile file(ecf::test::scaffold::AutomaticTestFile{"server.lists"}, content);
+        std::string error;
+        BOOST_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+        whitelist.allow_write_access_for_server_user();
+    };
+
+    // Users other than the account running the server, whatever its name
+    const auto writer = login + "_writer";
+    const auto other  = login + "_other";
+    // The check of --reloadwsfile, as the server makes it: write access to the server
+    const std::vector<std::string> server{"/"};
+
+    // Not listed, listed with read access only (to every node, or to paths), or given write access to paths by '*' only
+    for (const auto& content : {"4.5.0\n" + writer + "\n",
+                                "4.5.0\n" + writer + "\n-" + login + "\n",
+                                "4.5.0\n" + writer + "\n-" + login + " /a\n",
+                                std::string("4.5.0\n* /a\n")}) {
+        BOOST_TEST_INFO("white list: " << content);
+        WhiteListFile whitelist;
+        load(whitelist, content);
+        BOOST_CHECK(whitelist.verify_write_access(login, server));
+        BOOST_CHECK(whitelist.verify_write_access(login, "/any/node"));
+        BOOST_CHECK(whitelist.verify_read_access(login, "/any/node"));
+        BOOST_CHECK(!whitelist.verify_write_access(other, "/any/node"));
+    }
+
+    // An account named with write access to paths keeps that access only: write access to the server itself, as needed
+    // by --reloadwsfile, is not granted
+    WhiteListFile restricted;
+    load(restricted, "4.5.0\n" + login + " /a\n");
+    BOOST_CHECK(restricted.verify_write_access(login, "/a/t"));
+    BOOST_CHECK(!restricted.verify_write_access(login, "/b"));
+    BOOST_CHECK(!restricted.verify_write_access(login, server));
+
+    // A list without users, which gives every user write access, gets no entry
+    WhiteListFile open;
+    load(open, "4.5.0\n");
+    BOOST_CHECK(open.verify_write_access(other, server));
+    BOOST_CHECK_EQUAL(open.write_access_size(), 0U);
+}
+
+///
 /// @brief Verifies that a white list file holding a user name outside the model is rejected, naming the line and the
 ///        reason, while '-' (read only) and '*' (every user) remain the syntax of the file.
 ///
