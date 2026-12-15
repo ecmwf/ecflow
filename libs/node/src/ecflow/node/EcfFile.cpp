@@ -342,16 +342,10 @@ const std::string& EcfFile::create_job(JobsParam& jobsParam) {
         else {
             // *USER* edit, two kinds
             if (jobsParam.user_edit_file().empty()) {
-                // *USE* user variables, but ECF file accessible from the server
-                if (System::personas_enabled()) {
-                    // The reason carried by the exception, which the caller appends to the errors of the submission
-                    // and to the abort reason of the task, once (R-EXE-1220)
-                    if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, error_msg)) {
-                        throw std::runtime_error("EcfFile::create_job: User variables, Could not open script: " +
-                                                 error_msg);
-                    }
-                }
-                else if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, jobsParam.errorMsg())) {
+                // *USE* user variables, but ECF file accessible from the server. The reason is carried by the
+                // exception, which the caller appends to the errors of the submission and to the abort reason of the
+                // task, once
+                if (!open_script_file(script_path_or_cmd_, EcfFile::SCRIPT, lines, error_msg)) {
                     throw std::runtime_error("EcfFile::create_job: User variables, Could not open script: " +
                                              error_msg);
                 }
