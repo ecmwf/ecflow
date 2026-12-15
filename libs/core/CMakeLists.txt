@@ -66,6 +66,7 @@ set(test_srcs
   test/TestFilesystem.cpp
   test/TestGetUserDetails.cpp
   test/TestIdentity.cpp
+  test/TestListenReport.cpp
   test/TestLog.cpp
   test/TestMaskCredentials.cpp
   test/TestMessage.cpp

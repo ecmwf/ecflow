@@ -63,8 +63,9 @@ public:
         if (http_backend) {
             args.emplace_back("--http");
         }
-        const auto executable = fs::path(File::find_ecf_server_path()).parent_path() / "ecflow_http";
-        process_              = std::make_unique<scaffold::Process>(executable, args, directory_.path());
+        args.emplace_back("--listen_report_file");
+        args.emplace_back(listen_report_file().string());
+        process_ = std::make_unique<scaffold::Process>(executable(), args, directory_.path());
 
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
         while (!get("/v1/server/ping")) {
@@ -136,6 +137,35 @@ public:
             process_->terminate();
         }
         port_.reset();
+    }
+
+    ///
+    /// @brief Returns the file in which the service reports its process id and port while it listens.
+    ///
+    /// @return The path of the file, in the directory of the service; the file exists only once the port is bound.
+    ///
+    [[nodiscard]] fs::path listen_report_file() const { return directory_.path() / "listen"; }
+
+    ///
+    /// @brief Returns the process id of the service.
+    ///
+    /// @return The process id.
+    /// @throws std::logic_error when the service was never launched.
+    ///
+    [[nodiscard]] int pid() const {
+        if (!process_) {
+            throw std::logic_error("RestService: the service was never launched");
+        }
+        return process_->pid();
+    }
+
+    ///
+    /// @brief Returns the executable of the service, next to that of the server.
+    ///
+    /// @return The path of ecflow_http.
+    ///
+    [[nodiscard]] static fs::path executable() {
+        return fs::path(File::find_ecf_server_path()).parent_path() / "ecflow_http";
     }
 
     ///
