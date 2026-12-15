@@ -1019,8 +1019,9 @@ void AlterCmd::createDelete(Cmd_ptr& cmd,
 
     // Generally an empty third argument means delete all attributes, otherwise delete the specific one.
     std::string name, value;
+    std::vector<std::string> targets = paths;
     try {
-        extract_name_and_value_for_delete(theAttrType, name, value, options, paths);
+        extract_name_and_value_for_delete(theAttrType, name, value, options, targets);
         check_for_delete(theAttrType, name, value);
     }
     catch (std::exception& e) {
@@ -1029,14 +1030,14 @@ void AlterCmd::createDelete(Cmd_ptr& cmd,
                                          << "\n for time,today and date the new value should be a quoted string\n"
                                          << dump_args(options, paths) << "\n"));
     }
-    cmd = std::make_shared<AlterCmd>(paths, theAttrType, name, value);
+    cmd = std::make_shared<AlterCmd>(targets, theAttrType, name, value);
 }
 
 void AlterCmd::extract_name_and_value_for_delete(AlterCmd::Delete_attr_type theAttrType,
                                                  std::string& name,
                                                  std::string& value,
                                                  const std::vector<std::string>& options,
-                                                 const std::vector<std::string>& paths) {
+                                                 std::vector<std::string>& paths) {
     // Generally an empty third argument means delete all attributes, otherwise delete the specific one.
     if (options.size() >= 3) {
         name = options[2];
@@ -1054,7 +1055,12 @@ void AlterCmd::extract_name_and_value_for_delete(AlterCmd::Delete_attr_type theA
                 << dump_args(options, paths) << "\n"));
         }
 
-        std::vector<std::string> altered_path = paths;
+        if (options.size() > 4) {
+            throw std::runtime_error(
+                MESSAGE("Delete limit_path failed: too many arguments. Expected 5 args: delete limit_path "
+                        "<limit_name> <path-to-limit> <path_to_node>\n"
+                        << dump_args(options, paths) << "\n"));
+        }
         if (options.size() == 4) {
             // User has provided a limit path which does not start with '/'. Go with flow
             path_value = options[3];
@@ -1069,8 +1075,8 @@ void AlterCmd::extract_name_and_value_for_delete(AlterCmd::Delete_attr_type theA
             }
             path_value = paths[0];
 
-            // Change paths to remove the limit path.
-            altered_path.erase(altered_path.begin());
+            // The path of the consumer is not a node to change: only the nodes that follow it are
+            paths.erase(paths.begin());
         }
         value = path_value;
     }
