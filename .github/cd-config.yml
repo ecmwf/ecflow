@@ -11,11 +11,8 @@ builds:
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
+        -DBOOST_ROOT: /usr
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DENABLE_CONFIG_MODE_BOOST: OFF
         -DENABLE_ALL_TESTS: ON
@@ -41,16 +38,15 @@ builds:
     type: system-package
     enabled: true
     config:
+      compiler_cc: gcc-10
+      compiler_cxx: g++-10
+      compiler_fc: gfortran-10
       os: debian-11
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
         -DPython3_EXECUTABLE: /usr/bin/python3
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
         -DENABLE_ALL_TESTS: ON
@@ -72,15 +68,14 @@ builds:
     type: system-package
     enabled: true
     config:
+      compiler_cc: gcc-12
+      compiler_cxx: g++-12
+      compiler_fc: gfortran-12
       os: debian-12
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
         -DENABLE_ALL_TESTS: ON
@@ -102,15 +97,14 @@ builds:
     type: system-package
     enabled: true
     config:
+      compiler_cc: gcc-14
+      compiler_cxx: g++-14
+      compiler_fc: gfortran-14
       os: debian-13
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
         -DENABLE_ALL_TESTS: ON
@@ -132,13 +126,12 @@ builds:
     type: "tarball"
     enabled: true
     config:
+      ecbuild_version: "3.16.0"
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DENABLE_AVISO: OFF
+        -DENABLE_UI: OFF
+        -DENABLE_PYTHON: OFF
       confluence_space: "ECFLOW"
       confluence_page_title: "Releases"
 
