@@ -126,8 +126,12 @@ builds:
     type: "tarball"
     enabled: true
     config:
+      # The Rocky 8 image provides gcc and g++, and Boost 1.66 under /usr.
+      ci_image: rocky8-gcc8-gfortran8-boost-qt5
       ecbuild_version: "3.16.0"
       cmake_options:
+        -DBOOST_ROOT: /usr
+        -DENABLE_CONFIG_MODE_BOOST: OFF
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DENABLE_AVISO: OFF
         -DENABLE_UI: OFF
