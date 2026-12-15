@@ -34,36 +34,6 @@ builds:
       install_test: true
       install_test_command: /usr/bin/ecflow_client --version
 
-  - name: "deb-debian-11-server"
-    type: system-package
-    enabled: true
-    config:
-      compiler_cc: gcc-10
-      compiler_cxx: g++-10
-      compiler_fc: gfortran-10
-      os: debian-11
-      dependencies:
-        - ecmwf/ecbuild
-      cmake_options:
-        -DPython3_EXECUTABLE: /usr/bin/python3
-        -DBoost_DEBUG: ON
-        -DENABLE_STATIC_BOOST_LIBS: OFF
-        -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
-        -DENABLE_ALL_TESTS: ON
-        -DENABLE_AVISO: OFF
-        -DENABLE_SSL: ON
-        -DENABLE_SERVER: ON
-        -DENABLE_UI: OFF
-        -DCPACK_PACKAGE_NAME: ecflow
-      ctest_options:
-        - -L nightly
-        - -E s_test|s_zombies
-      dependency_branch: develop
-      parallelism_factor: 8
-      install_prefix: /usr
-      install_test: true
-      install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
-
   - name: "deb-debian-12-server"
     type: system-package
     enabled: true
