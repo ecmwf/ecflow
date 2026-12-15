@@ -140,6 +140,34 @@ BOOST_AUTO_TEST_CASE(test_run_continues_past_mirrored_path) {
     BOOST_CHECK_EQUAL(local->try_no(), 1);
 }
 
+BOOST_AUTO_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
+    ECF_NAME_THIS_TEST();
+
+    Defs defs;
+    auto begun  = defs.add_suite("begun");
+    auto remote = begun->add_task("remote");
+    auto local  = begun->add_task("local");
+    local->add_variable("ECF_DUMMY_TASK", "1");
+    begun->begin();
+    remote->addMirror(ecf::test::make_test_mirror(remote.get()));
+    auto waiting = defs.add_suite("waiting")->add_task("t");
+    MockServer server(&defs);
+    server.shutdown();
+
+    // The request stops at the suite not begun, and reports the errors of the paths before it as well
+    const auto error =
+        failure_of(server,
+                   Cmd_ptr(new RunNodeCmd(
+                       std::vector<std::string>{
+                           remote->absNodePath(), "/begun/missing", waiting->absNodePath(), local->absNodePath()},
+                       false)));
+    BOOST_CHECK_MESSAGE(error.find("mirrored task or its alias /begun/remote") != std::string::npos, error);
+    BOOST_CHECK_MESSAGE(error.find("Could not find node at path /begun/missing") != std::string::npos, error);
+    BOOST_CHECK_MESSAGE(error.find("The suite waiting must be 'begun' first") != std::string::npos, error);
+    BOOST_CHECK_EQUAL(remote->try_no(), 0);
+    BOOST_CHECK_EQUAL(local->try_no(), 0);
+}
+
 BOOST_AUTO_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
     ECF_NAME_THIS_TEST();
 

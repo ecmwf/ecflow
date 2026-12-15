@@ -9,6 +9,7 @@ set(test_srcs
   test/TestAlterCmdRepeat.cpp
   test/TestArchiveAndRestoreCmd.cpp
   test/TestBase_main.cpp # test entry point
+  test/TestCheckCmd.cpp
   test/TestClassification.cpp
   test/TestClientHandleCmd.cpp
   test/TestClientOptionsParser.cpp

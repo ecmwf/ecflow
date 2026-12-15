@@ -1,14 +1,29 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstring>
 #include <iostream>
 #include <utility>
 
+#include "ecflow/core/Version.hpp"
 #include "ecflow/udp/UDPClient.hpp"
 
 int main(int argc, char* argv[]) {
+    if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
+        std::cout << ecf::Version::description() << std::endl;
+        return EXIT_SUCCESS;
+    }
+    if (argc == 2 && (std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0)) {
+        std::cout << "Usage: ecflow_udp_client <host> <port> <request>\n"
+                     "       ecflow_udp_client --version\n"
+                     "       ecflow_udp_client --help | -h\n"
+                     "\n"
+                     "Sends the request, a text payload, to the ecFlow UDP server listening at <host>:<port>."
+                  << std::endl;
+        return EXIT_SUCCESS;
+    }
     if (argc != 4) {
-        std::cerr << "Usage: udp_client <host> <port> <request>" << std::endl;
+        std::cerr << "Usage: ecflow_udp_client <host> <port> <request>" << std::endl;
         return EXIT_FAILURE;
     }
 

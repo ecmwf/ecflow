@@ -256,7 +256,7 @@ are simply superseded by the reverse proxy.
 
 .. implementation::
 
-   Verified against ``feature/node_acl``:
+   Verified against the code:
 
    - ``AuthenticationService::is_authentic()``
      (``libs/server/src/ecflow/server/AuthenticationService.cpp``) returns ``true`` unconditionally
@@ -372,7 +372,7 @@ highlighted relative to the standard header shown in
    export ECF_PORT=%ECF_PORT%    # The server port number
    export ECF_HOST=%ECF_HOST%    # The name of ecf host that issued this task
    export ECF_NAME=%ECF_NAME%    # The name of this current task
-   export ECF_PASS=%ECF_PASS%    # A unique password
+   export ECF_PASS=%ECF_PASS%    # The job identifier, used to detect zombies
    export ECF_TRYNO=%ECF_TRYNO%  # Current try number of the task
    export ECF_RID=$$
 
@@ -422,14 +422,13 @@ The corresponding trailer uses the same variables:
    server at all. This means a task script's :code:`.ecflowapirc` credentials are checked, exactly like
    an interactive user's, before the child command is even delivered to ecFlow.
 
-   What does *not* happen, once a child command reaches the server, is authorisation against the
-   white list file: as described in `Access permissions`_, ecFlow's
-   authorisation rules are simply not evaluated for child commands, so the rights attached to the
-   task's identity are irrelevant to whether the specific command is accepted. Instead, the server
-   accepts or rejects the command by matching :code:`ECF_PASS` (the task's password) and
-   :code:`ECF_RID` (the process id) against what it recorded when the task started; this mechanism,
-   used to detect zombie jobs, is unrelated to the identity Auth-o-tron established at the reverse
-   proxy.
+   What does *not* happen, once a child command reaches the server, is the authorisation of users: as
+   described in `Access permissions`_, neither the Permissions attributes nor the white list file are
+   evaluated for child commands, so the rights attached to the task's identity are irrelevant to
+   whether the specific command is accepted. Instead, the server accepts or rejects the command by
+   matching :code:`ECF_PASS` (the job identifier of the task, not a password) and, when both are known,
+   :code:`ECF_RID` (the process id) against what it recorded when the task started; this mechanism, used to detect zombie
+   jobs, is unrelated to the identity Auth-o-tron established at the reverse proxy.
 
    In short: the reverse proxy authenticates every request uniformly, task commands included; ecFlow's
    own authorisation, by contrast, is specific to interactive commands
@@ -437,17 +436,18 @@ The corresponding trailer uses the same variables:
 
 .. implementation::
 
-   Verified against ``feature/node_acl``: ``Authoriser<COMMAND>::accept()``
+   Verified against the code: ``Authoriser<COMMAND>::accept()``
    (``libs/base/src/ecflow/base/AuthorisationDetails.hpp``), for any command derived from
-   ``TaskCmd``, resolves to ``allows_as_per_read_write_rules()``, which explicitly returns success
-   without consulting ``AuthorisationService`` at all ("No actual verification is done for task
-   commands"). Likewise ``Authenticator<COMMAND>::accept()``
+   ``TaskCmd``, resolves to ``task_request()``, which returns success ("Authorisation (task)
+   granted") without evaluating the Permissions attributes or consulting ``AuthorisationService``.
+   Likewise ``Authenticator<COMMAND>::accept()``
    (``libs/base/src/ecflow/base/AuthenticationDetails.hpp``) resolves task commands to
    ``verify_task_authentication_rules()``, which always succeeds ("A running task is currently not
    really authenticated!") without ever calling ``AuthenticationService::is_authentic()``; the actual
    protection is ``TaskCmd::check_preconditions()``
-   (``libs/base/src/ecflow/base/cts/task/TaskCmd.cpp``), matching the reported pid, password, and try
-   number against the recorded task state.
+   (``libs/base/src/ecflow/base/cts/task/TaskCmd.cpp``), matching the reported job identifier
+   (``ECF_PASS``), and the process id when both the task and the request hold one, against the recorded
+   task state.
 
    Both statements describe ecFlow's own, *internal* Authentication and Authorisation steps only. They
    say nothing about ``revproxy``'s ``auth_request`` gate, which sits outside ecFlow and, per

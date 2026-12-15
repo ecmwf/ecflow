@@ -93,11 +93,12 @@ Error messages
 
 An error names the reason, and shows the name with its white space and control characters written as ``<U+XXXX>``,
 and the bytes that are not valid UTF-8 as ``<0xXX>``, so that the name can be logged and shown safely. For a file,
-the error also names the file and the line:
+the error also names the file, as configured (for the white list, a relative path is relative to ``ECF_HOME``), and
+the line:
 
 .. code-block:: text
 
-  ECF_LISTS file /home/ecflow/host.3141.ecf.lists, line 4: invalid user name 'al<U+00A0>ice' contains white space (<U+00A0>)
+  ECF_LISTS file host.3141.ecf.lists, line 4: invalid user name 'al<U+00A0>ice' contains white space (<U+00A0>)
 
 .. code-block:: text
 

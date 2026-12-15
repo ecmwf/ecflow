@@ -41,6 +41,14 @@ public:
     ///
     virtual bool sameAs(QStringList d) const;
     bool sameContents(VItem*) const override;
+    ///
+    /// @brief Reads the value of the attribute for a search key, such as "name" or "label_value".
+    ///
+    /// @param[in] key The search key, as the type of the attribute declares it
+    /// @param[out] val The value; unchanged when none is found
+    /// @return true when the type knows the key and the data of the attribute hold its value; false otherwise, as
+    /// for a deleted attribute whose data no longer contain the field asked for.
+    ///
     bool value(const std::string& key, std::string& val) const;
 
     static void buildAlterCommand(std::vector<std::string>& cmd,

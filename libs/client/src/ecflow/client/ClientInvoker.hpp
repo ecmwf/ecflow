@@ -631,6 +631,14 @@ private:
     /// For clients that want to load an in-memory definition into the server.
     int load_in_memory_defs(const defs_ptr& clientDefs, bool force) const;
     std::string client_env_host_port() const;
+    ///
+    /// @brief Clears the connection diagnosis left by the previous request, here and in the reply.
+    ///
+    /// Called before the arguments of a request are checked, so that a request refused before it is sent reports no
+    /// failure of the transport, rather than the failure of the previous request. The rest of the reply is kept, as
+    /// the arguments of the request can refer to it (e.g. a path taken from changed_node_paths()).
+    ///
+    void reset_diagnosis() const;
     void check_child_parameters() const;
 
 private:

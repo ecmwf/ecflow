@@ -579,9 +579,9 @@ Glossary
 
       The file path specified by ECF_LISTS environment, is read by the server on start up. The contents of the white list can be modified, and reloaded by the server. (However the path to the white-list file can NOT be modified after the server has started).
 
-      If ECF_LISTS is not set, the server will look for a file named <host>.<port>.ecf.lists (i.e.my_host.3141.ecf.lists) in same directory where the server was started.
+      If ECF_LISTS is not set, the server will look for a file named <host>.<port>.ecf.lists (i.e. my_host.3141.ecf.lists) in ECF_HOME. A relative path in ECF_LISTS is also relative to ECF_HOME.
 
-      If the file specified by ECF_LISTS or <host>.<port>.ecf.lists, does not exist or exists but is empty, then all users will have read/write access to suites on the server. Special care must be taken, so that user reloading the white list file does not remove write access for the administrator.
+      When a server :ref:`Permissions attribute <permissions_attribute>` is in force, it decides the access instead of the white list, although the file is still read at start-up; when ``/ecflow/server/whitelist/ignore`` is ``true``, the file is not read at all (see :ref:`permissions_attribute_modes`). Otherwise, if the file specified by ECF_LISTS or <host>.<port>.ecf.lists does not exist when the server starts, or lists no user, then all users will have read/write access to suites on the server. Special care must be taken, so that user reloading the white list file does not remove write access for the administrator.
 
       .. code-block:: shell
          :caption: Re-load white list file

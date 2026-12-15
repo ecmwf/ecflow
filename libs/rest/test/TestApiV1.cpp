@@ -24,6 +24,7 @@
 #include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
+#include "ecflow/http/ApiV1Impl.hpp"
 #include "ecflow/http/HttpServer.hpp"
 #include "ecflow/http/HttpServerException.hpp"
 #include "ecflow/http/JSON.hpp"
@@ -2273,6 +2274,18 @@ BOOST_AUTO_TEST_CASE(test_persona) {
             R"({"persona":"not a user"})",
             HttpStatusCode::client_error_bad_request,
             "Invalid Persona");
+    // A name quoting the rejection of credentials is still an invalid Persona, not a rejection of the request's
+    // credentials
+    refused("post",
+            "/personas/f",
+            R"({"persona":"Authentication (user) failed"})",
+            HttpStatusCode::client_error_bad_request,
+            "Invalid Persona");
+    refused("post",
+            "/personas/f",
+            R"({"persona":"authentication failed for ECF_CUSTOM_PASSWD | ECF_PASSWD"})",
+            HttpStatusCode::client_error_bad_request,
+            "Invalid Persona");
     refused("post", "/personas/f", R"({"user":"bob"})", HttpStatusCode::client_error_bad_request, "persona");
     // Only a string names a Persona: null, true or a number, converted to text, would be valid names
     for (const auto* value : {"null", "true", "false", "7", R"(["bob"])", R"({"user":"bob"})"}) {
@@ -2380,13 +2393,15 @@ BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_t
     handle_response(request("post", "/v1/suites/requester/persona", R"({"persona":"alice"})", API_KEY),
                     HttpStatusCode::success_created);
 
-    // With the credentials of a user, by contrast: sent as that user, whom the test server does not know
+    // With the credentials of a user, by contrast: sent as that user, whom the test server does not know, so that the
+    // server rejects the credentials and the REST service answers 401 Unauthorized
     const httplib::Headers basic = {
         {"Authorization", "Basic " + httplib::detail::base64_encode("ecflow-test-bob:secret")}};
     auto refused =
         handle_response(request("post", "/v1/suites/requester/t/persona", R"({"persona":"alice"})", "", basic),
-                        HttpStatusCode::client_error_bad_request);
+                        HttpStatusCode::client_error_unauthorized);
     BOOST_CHECK_MESSAGE(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
+    BOOST_CHECK_MESSAGE(refused.body.find("Authentication (user) failed") != std::string::npos, refused.body);
 
     ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
 #if defined(ECF_TEST_HTTP_BACKEND)
@@ -2434,6 +2449,36 @@ BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
         ojson j = absent;
         BOOST_REQUIRE_MESSAGE(j["protocol"].is_null(), "expected a null protocol but found " << j["protocol"].dump());
     }
+}
+
+BOOST_AUTO_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start_of_its_message) {
+    ECF_NAME_THIS_TEST();
+
+    using ecf::http::is_authentication_failure;
+    const auto unclassified = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
+    const std::string rejected =
+        "Command not accepted, due to: Authentication (user) failed, due to: User 'bob' is not known";
+    const std::string refused = "Invalid custom user(ECF_USER || --user <user>) or authentication failed for "
+                                "ECF_CUSTOM_PASSWD | ECF_PASSWD";
+
+    // The rejection of the server: an unclassified reply, starting with the rejection
+    const ecf::CodedError server_rejection("Error: " + rejected, unclassified, rejected);
+    BOOST_CHECK(is_authentication_failure(server_rejection, &server_rejection));
+    const ecf::CodedError other_code(
+        "Error: " + rejected, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED), rejected);
+    BOOST_CHECK(!is_authentication_failure(other_code, &other_code));
+    const ecf::CodedError quoted("Error: x", unclassified, "Invalid Persona 'Authentication (user) failed'");
+    BOOST_CHECK(!is_authentication_failure(quoted, &quoted));
+
+    // The refusal of the client, raised before a request is sent: a failure without classification, starting with
+    // the refusal
+    const std::runtime_error client_refusal(refused);
+    BOOST_CHECK(is_authentication_failure(client_refusal, nullptr));
+    const std::runtime_error quoted_refusal("Invalid Persona '" + refused + "'");
+    BOOST_CHECK(!is_authentication_failure(quoted_refusal, nullptr));
+    // The same sentence in a server reply is the data of the request, not a refusal of the client
+    const ecf::CodedError coded_refusal(refused, unclassified, "Invalid Persona");
+    BOOST_CHECK(!is_authentication_failure(coded_refusal, &coded_refusal));
 }
 
 BOOST_AUTO_TEST_CASE(test_statistics, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_server")) {

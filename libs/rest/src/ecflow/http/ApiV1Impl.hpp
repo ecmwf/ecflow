@@ -3,11 +3,28 @@
 
 #pragma once
 
+#include <exception>
+
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
 #include "ecflow/http/JSON.hpp"
 
 namespace ecf::http {
+
+///
+/// @brief Tells whether a failure reports credentials that were rejected.
+///
+/// The server rejects credentials with an unclassified reply whose message starts with "Command not accepted, due
+/// to: Authentication (user) failed"; the client refuses to send a request whose credentials it cannot set up, with a
+/// message that starts with a fixed sentence. Only these two forms are recognised, each at the start of its message, so
+/// that a message quoting the data of a request (a name, a label) is never taken for a rejection of credentials.
+///
+/// @param[in] e The failure
+/// @param[in] coded The classification of the server reply; null for a failure raised by the client or the API
+/// @return True when the failure reports rejected credentials.
+///
+bool is_authentication_failure(const std::exception& e, const ecf::CodedError* coded);
 
 struct InfoQueryContext
 {

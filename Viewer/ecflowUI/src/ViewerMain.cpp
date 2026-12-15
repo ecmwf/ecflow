@@ -38,7 +38,16 @@
 int main(int argc, char** argv) {
     if (argc == 2) {
         if (strcmp(argv[1], "--version") == 0) {
-            std::cout << ecf::Version::full() << std::endl;
+            std::cout << ecf::Version::description() << std::endl;
+            return 0;
+        }
+        // Answered before the user interface is created, so that no display is needed
+        if (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {
+            std::cout << "ecFlowUI " << ecf::Version::full() << "\n"
+                      << "Usage: ecflow_ui.x [--version | --help | -h]\n"
+                      << "\n"
+                      << "Starts the user interface of ecFlow. It is usually started by the ecflow_ui script, which\n"
+                      << "sets its environment; ecflow_ui -h lists the flags of the script." << std::endl;
             return 0;
         }
     }

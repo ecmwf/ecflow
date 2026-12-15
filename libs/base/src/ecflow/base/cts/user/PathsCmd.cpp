@@ -406,7 +406,9 @@ STC_Cmd_ptr PathsCmd::doHandleRequest(AbstractServer* as) const {
                 return PreAllocatedReply::string_cmd(warning_msg); // can be empty
             }
             else {
-                std::string acc_warning_msg;
+                // Every path is checked, whatever the result of the others: the errors of all the nodes, then their
+                // warnings, as for the whole definitions
+                std::string acc_error_msg, acc_warning_msg;
                 for (const auto& path : paths_) {
 
                     node_ptr theNodeToCheck = defs->findAbsNode(path);
@@ -417,18 +419,19 @@ STC_Cmd_ptr PathsCmd::doHandleRequest(AbstractServer* as) const {
                     }
 
                     std::string error_msg, warning_msg;
-                    if (!theNodeToCheck->check(error_msg, warning_msg)) {
-                        error_msg += "\n";
-                        error_msg += warning_msg;
-                        return PreAllocatedReply::string_cmd(error_msg);
-                    }
+                    (void)theNodeToCheck->check(error_msg, warning_msg);
+                    acc_error_msg += error_msg;
                     acc_warning_msg += warning_msg;
                 }
+                const std::string result =
+                    acc_error_msg.empty() ? acc_warning_msg : acc_error_msg + "\n" + acc_warning_msg;
+
+                // A missing path fails the request, whose error also holds the results of the nodes checked
                 std::string paths_not_fnd_error_msg = ss.str();
                 if (!paths_not_fnd_error_msg.empty()) {
-                    throw std::runtime_error(paths_not_fnd_error_msg);
+                    throw std::runtime_error(paths_not_fnd_error_msg + result);
                 }
-                return PreAllocatedReply::string_cmd(acc_warning_msg);
+                return PreAllocatedReply::string_cmd(result);
             }
         }
 

@@ -46,6 +46,7 @@ ecflow_add_executable(
   INCLUDES
     src
   LIBS
+    ecflow_all # the version of ecFlow, as printed by every ecFlow program
     pthread
     Boost::boost
     $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.69.0>:Boost::system>

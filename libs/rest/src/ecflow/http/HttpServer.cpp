@@ -3,6 +3,9 @@
 
 #include "ecflow/http/HttpServer.hpp"
 
+#include <cstdlib>
+#include <iostream>
+
 #include <boost/program_options.hpp>
 
 #include "ecflow/base/ServerProtocol.hpp"
@@ -10,6 +13,7 @@
 #include "ecflow/core/Enumerate.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/http/Api.hpp"
 #include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/HttpServerException.hpp"
@@ -62,6 +66,7 @@ void HttpServer::parse_args(int argc, char** argv) const {
        ("polling_interval", po::value(&opts.polling_interval), "interval in seconds to poll ecflow server for updates (default: 10)")
        ("tokens_file", po::value(&opts.tokens_file), "location of api tokens file (default: api-tokens.json)")
        ("verbose,v", po::bool_switch(&verbose), "enable verbose mode")
+       ("version", "print the version of ecflow_http, then exit")
        ("http", po::bool_switch(&backend_http), "use http as protocol to communicate with server (default: false)");
 
     // clang-format on
@@ -70,9 +75,14 @@ void HttpServer::parse_args(int argc, char** argv) const {
     po::store(po::command_line_parser(argc, argv).options(desc).run(), opt);
     po::notify(opt);
 
+    // The options and the version are printed at once, without starting the server
     if (opt.count("help")) {
         std::cout << desc << std::endl;
-        exit(1);
+        std::exit(EXIT_SUCCESS);
+    }
+    if (opt.count("version")) {
+        std::cout << ecf::Version::description() << std::endl;
+        std::exit(EXIT_SUCCESS);
     }
     if (verbose) {
         opts.verbose = true;

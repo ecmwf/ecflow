@@ -275,7 +275,7 @@ Settings
      - no
      - no
      - only in ``<host>.<port>.ecf.cfg``, as ``/ecflow/server/limits/request_size``,
-       ``/ecflow/server/limits/permissions_entries`` and ``/ecflow/server/limits/handles_per_user``: positive
+       ``/ecflow/server/limits/permissions_entries`` and ``/ecflow/server/limits/handles_per_user``: non-negative
        integers, ``0`` for no limit, see :ref:`permissions_attribute_limits`
    * - Ignore the whitelist
      - disabled

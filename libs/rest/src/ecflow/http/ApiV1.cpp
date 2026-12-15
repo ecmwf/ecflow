@@ -6,6 +6,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <string_view>
 
 #include <sys/time.h>
 
@@ -70,7 +71,7 @@ void handle_exception(const std::exception& e,
 
     const std::string err = trimr(std::string(e.what()));
 
-    if (err.find("authentication failed") != std::string::npos) {
+    if (is_authentication_failure(e, coded)) {
         status_code = HttpStatusCode::client_error_unauthorized;
     }
     else if (err.find("Could not find") != std::string::npos) {
@@ -254,6 +255,17 @@ static bool get_tree_content_gen_vars(const httplib::Request& request) {
 }
 
 } // namespace
+
+bool is_authentication_failure(const std::exception& e, const ecf::CodedError* coded) {
+    if (coded) {
+        static const std::string rejected = "Command not accepted, due to: Authentication (user) failed";
+        return coded->code() == static_cast<int>(ecf::ErrorCode::UNCLASSIFIED) &&
+               coded->message().compare(0, rejected.size(), rejected) == 0;
+    }
+    static const std::string refused =
+        "Invalid custom user(ECF_USER || --user <user>) or authentication failed for ECF_CUSTOM_PASSWD | ECF_PASSWD";
+    return std::string_view(e.what()).substr(0, refused.size()) == refused;
+}
 
 namespace v1 {
 

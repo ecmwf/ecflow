@@ -364,7 +364,7 @@ roles:
      - Where
    * - ``--ping``
      - none
-     - in Permissions mode, every user
+     - in Permissions mode, every user; in whitelist mode, read access at the server
    * - ``--server_version``, ``--stats``, ``--stats_server``, ``--suites``, ``--zombie_get``, ``--server_load``,
        ``--log=get``, ``--log=path``, ``--sync``, ``--sync_full``, ``--sync_clock``, ``--news``, ``--ch_*``,
        ``--get``, ``--get_state``, ``--migrate``, ``--why`` and ``--show`` without a path
@@ -451,7 +451,9 @@ Notes:
   (``--ch_add``, ``--ch_rem``, ``--ch_auto_add``, ``--ch_drop``), and ``--ch_drop_user`` drops the handles of the
   requester only.
 - Each command is checked at the nodes it names, not at the nodes it affects below them: ``x`` on a suite allows
-  requeueing the whole suite. An event or attribute named as ``path:name`` is checked at the node ``path``.
+  requeueing the whole suite. An event or attribute named as ``path:name`` is checked at the node ``path``; in
+  Permissions mode, its denial names ``path:name``, e.g. ``role x required at /s/f/t:ev``, and in whitelist mode
+  the node ``path``.
 - The other commands read with ``r`` and change with ``w`` at the nodes they address.
 - ``--begin``, and ``--delete`` of a suite or of all suites, require ``o`` at server level only, whatever the
   attributes of the suites: a user holding ``o`` at the server begins and deletes any suite, including the suites
@@ -841,8 +843,10 @@ Notes:
   writes (``ECF_HOME``, ``ECF_FILES``, ``ECF_INCLUDE``, ``ECF_JOB``, ``ECF_JOBOUT``). A user holding ``w`` can
   therefore run commands and reach files as the user of the server: grant ``w`` only to users trusted with that.
 - Requests and replies travel in clear text unless the server and its clients use SSL.
-- The existence of a node addressed by a denied request is not concealed: a request on a node that does not exist
-  fails as such.
+- For a command that requires an existing node, such as ``--suspend``, the roles are checked at the named node when
+  it exists, and at its closest existing ancestor otherwise. A user holding the required role there is told that the
+  node does not exist; any other user receives an authorisation denial, as for an existing node where the role is not
+  held, subject to the rules of the :ref:`audit-only mode <permissions_attribute_audit>`.
 - The attributes restrict commands only, never the file system (the files of the server host, in the table above).
   The files the server writes hold what the attributes conceal from its clients, and the server creates them with
   the permissions its umask allows, usually readable by every account of the host:
@@ -963,8 +967,10 @@ To obtain the access a denial reports:
 #. when nobody holding ``p`` can be reached, ask the administrators of the server, who hold ``p`` at the server level
    (a sticky entry keeps it on every node, see :ref:`permissions_attribute_effective`).
 
-The errors of the command ``--permissions`` follow one style, without internal names: the option, then the reason,
-e.g. ``--permissions: /s/f has no Permissions attribute``.
+The errors found by the command ``--permissions`` itself (for example on its syntax, or on the presence of the
+attribute) name the option, then the reason, e.g. ``--permissions: /s/f has no Permissions attribute``. An invalid value is reported as
+``Invalid Permissions: ...``, and the other errors read as for any other command, e.g. ``Cannot find node at path
+'/s/x'`` or ``The change would leave nobody able to change the Permissions attribute of /s/f``.
 
 Notes:
 

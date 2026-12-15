@@ -850,8 +850,8 @@ void ClientInvoker_alter(ClientInvoker* self,
 ///
 /// - The path `/` names the server, which `--check` does not know, and is left out.
 /// - When no other path remains, nothing is checked, since `--check` without paths checks the whole definitions.
-/// - `--check` stops at the first node whose expressions are in error, without checking the paths after it; a missing
-///   path after such a node is then not detected before the request.
+/// - `--check` checks every path given; an older server stops at the first node whose expressions are in error, so that
+///   a missing path after such a node is then not detected before the request.
 ///
 /// @param self The client invoker.
 /// @param paths The absolute paths given to the request.

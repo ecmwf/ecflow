@@ -604,7 +604,7 @@ bool Permissions_sticky(const ecf::Permissions& self, const std::string& user) {
 /// @brief Returns the string form of a Permissions attribute: its line in a definition file.
 ///
 /// @param self The attribute.
-/// @return The line, e.g. 'permissions [{"user": "alice", "permissions": "rwx"}]'.
+/// @return The line, e.g. 'permissions [{"permissions":"rwx","user":"alice"}]'.
 ///
 std::string Permissions_str(const ecf::Permissions& self) {
     return "permissions " + self.to_json();

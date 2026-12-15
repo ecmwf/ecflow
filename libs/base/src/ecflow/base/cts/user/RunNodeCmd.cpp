@@ -67,9 +67,10 @@ STC_Cmd_ptr RunNodeCmd::doHandleRequest(AbstractServer* as) const {
         }
 
         if (!node->suite()->begun()) {
-            throw std::runtime_error(MESSAGE("RunNodeCmd failed: For " << paths_[i] << ". The suite "
-                                                                       << node->suite()->name()
-                                                                       << " must be 'begun' first\n"));
+            // The request stops here, still reporting the errors found for the earlier paths
+            ss << "RunNodeCmd failed: For " << paths_[i] << ". The suite " << node->suite()->name()
+               << " must be 'begun' first\n";
+            throw std::runtime_error(ss.str());
         }
 
         if (node->isSubmittable() && (node->isMirror() || (node->isAlias() && node->parent()->isMirror()))) {
