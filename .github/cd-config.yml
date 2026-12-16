@@ -164,7 +164,8 @@ builds:
         python-root: /usr/local/apps/python3/3.13.13-01
         tests: true
         ctest-args: -L nightly -j 8
-        time: "01:00:00"
+        # Room for the Python modules of extra-pythons, built after the full build.
+        time: "02:00:00"
         ntasks: 1
         cpus-per-task: 64
         mem: 64GB
@@ -180,6 +181,24 @@ builds:
           - -DUI_SYSTEM_SERVERS_LIST=/ec/vol/ecflow_def/servers.list.all
           # Python 3.13.13-01 provides pybind11 3.0.4.
           - -Dpybind11_DIR=/usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
+        # The Python module only, for each further Python version.
+        extra-pythons:
+          # pybind11 3.0.4 of Python 3.13.13-01: the pybind11 3.0.1 of Python 3.12.9-01 mishandles py::dynamic_attr.
+          - module: python3/3.12.9-01
+            root: /usr/local/apps/python3/3.12.9-01
+            pybind11-dir: /usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.11.1.
+          - module: python3/3.11.8-01
+            root: /usr/local/apps/python3/3.11.8-01
+            pybind11-dir: /usr/local/apps/python3/3.11.8-01/lib/python3.11/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.10.3.
+          - module: python3/3.10.10-01
+            root: /usr/local/apps/python3/3.10.10-01
+            pybind11-dir: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.10.3 of Python 3.10.10-01: the pybind11 2.6.2 of Python 3.8.8-01 is below the minimum.
+          - module: python3/3.8.8-01
+            root: /usr/local/apps/python3/3.8.8-01
+            pybind11-dir: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
 
   - name: ecflow-hpc-ag
     type: hpc-atos
