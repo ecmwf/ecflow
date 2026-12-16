@@ -4,6 +4,10 @@ SPDX-License-Identifier: Apache-2.0
 
 The CD build on Atos: as the CI build in .ci/hpc/build.sh.j2, with the
 CMake options of the release, listed in the leg as `cmake-options`.
+
+The Python module is then built again, tested and installed for each entry
+of `extra-pythons` in the leg (if any): `module` (loaded for that build),
+`root` (the Python installation) and `pybind11-dir`.
 #}
 {% extends "ci-infrastructure/cmake-atos.sh.j2" %}
 {% block preflight %}
@@ -18,6 +22,9 @@ boost_root="{{ boost_root }}"
 # The Boost module also exports BOOST_ROOT, which find_package ignores with a CMP0144
 # warning; -DBoost_ROOT below already names the same root.
 unset BOOST_ROOT
+python_root={{ python_root | sh }}
+# Further options of the extra Python builds only.
+extra_cmake_args=""
 
 # The test port locks must be shared by every job on the node, as in the CI build.
 [ -n "$SCRATCH" ] || {
@@ -37,9 +44,27 @@ echo "Using: ECF_PORT_LOCK_DIR=$ECF_PORT_LOCK_DIR"
 {% block cmake_args %}
   -DBoost_ROOT="$boost_root" \
   -DBoost_INCLUDE_DIR="$boost_root/include" \
-  -DPython3_ROOT_DIR={{ python_root | sh }} \
-  -DPython3_EXECUTABLE={{ (python_root ~ "/bin/python3") | sh }} \
+  -DPython3_ROOT_DIR="$python_root" \
+  -DPython3_EXECUTABLE="$python_root/bin/python3" \
 {% for option in cmake_options %}
   {{ option | sh }} \
+{% endfor %}
+  $extra_cmake_args \
+{% endblock %}
+{% block install %}
+{{ super() }}
+{% for python in extra_pythons | default([]) %}
+
+echo "ci-stage: python {{ python.root }}"
+(
+  module load {{ python.module | sh }}
+  build="${TMPDIR:-/tmp}/build-python-{{ loop.index }}"
+  python_root={{ python.root | sh }}
+  extra_cmake_args="-DENABLE_UI=OFF -Dpybind11_DIR={{ python["pybind11-dir"] | sh }}"
+{{ self.configure() | indent(2, first=True) }}
+{{ self.build() | indent(2, first=True) }}
+  ctest --test-dir "$build" --output-on-failure -L python -j "$test_jobs"
+  cmake --install "$build" --component python
+)
 {% endfor %}
 {% endblock %}
