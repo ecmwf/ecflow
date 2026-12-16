@@ -46,7 +46,7 @@ protected:
     void writeSettings();
 
     EventEditorWidget* w_;
-    int oriVal_;
+    int oriVal_{0};
     QStringListModel* model_;
     QStringList modelData_;
     bool scanned_;

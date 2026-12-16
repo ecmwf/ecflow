@@ -20,9 +20,11 @@ namespace ecf::http {
 
 extern std::atomic<unsigned int> last_request_time;
 
+// The copy published to the requests; a published copy is never changed (see get_defs())
 static std::shared_ptr<Defs> defs_ = nullptr;
 
 static std::mutex def_mutex;
+static std::mutex lazy_state_mutex;
 static std::mutex cv_mutex;
 static std::condition_variable defs_cv;
 static std::atomic update_defs(true);
@@ -62,6 +64,16 @@ std::shared_ptr<Defs> get_defs() {
     return defs_;
 }
 
+std::unique_lock<std::mutex> lock_lazy_state() {
+    return std::unique_lock<std::mutex>(lazy_state_mutex);
+}
+
+std::shared_ptr<Defs> copy_of_defs() {
+    const auto defs = get_defs();
+    auto lock       = lock_lazy_state();
+    return std::make_shared<Defs>(*defs);
+}
+
 bool server_uses_permissions() noexcept {
     return uses_permissions.load();
 }
@@ -77,6 +89,8 @@ namespace /* __anonymous__ */ {
 
 void defs_update(int interval) {
     ClientInvoker client;
+    // The tree synchronised in place with the server, owned by this thread; the requests read copies of it
+    defs_ptr working;
 
     auto get_current_time = [] {
         struct timeval curtime;
@@ -117,67 +131,87 @@ void defs_update(int interval) {
     // Drops the copy: every request is refused, and each refresh is a full one, so that a server restarted without
     // Permissions is recognised whatever its change numbers
     auto refuse = [&] {
-        uses_permissions = true;
-        defs_            = nullptr;
+        defs_ptr dropped; // destroyed after the lock is released
+        {
+            std::scoped_lock lock(def_mutex);
+            uses_permissions = true;
+            dropped          = std::move(defs_);
+        }
+        working = nullptr;
         client.reset();
     };
 
     // Refreshes the copy of the tree. A server using Permissions (see above), a refresh denied by Permissions, or a
     // tree carrying a server Permissions attribute, drops the copy: every request is refused until a refresh succeeds
-    // against a server that does not use them
+    // against a server that does not use them. The tree is synchronised in place in the working copy, then published
+    // as a new copy, so that a request never reads a tree while it is synchronised. A refresh that fails otherwise
+    // keeps the published copy, and the next refresh is a full one
     auto update = [&] {
-        const bool permissions = server_uses_permissions_now();
+        if (server_uses_permissions_now()) {
+            refuse();
+            return;
+        }
+        try {
+            if (working != nullptr) {
+                client.sync(working);
+            }
+            else {
+                client.sync_local();
+            }
+        }
+        catch (const std::exception& e) {
+            if (!denied_by_permissions(e)) {
+                // The working copy may be partly synchronised, with the change numbers of the server: it is dropped,
+                // with the copy kept by the client, so that the next refresh is a full one
+                working = nullptr;
+                client.reset();
+                throw;
+            }
+            refuse();
+            if (opts.verbose) {
+                printf("Refresh denied: the ecFlow server uses Permissions, every request is refused\n");
+            }
+            return;
+        }
+        working = client.defs();
+        if (working != nullptr && working->server_state().permissions() != nullptr) {
+            refuse(); // the tree of a server using Permissions is never kept
+            return;
+        }
+        defs_ptr published;
+        if (working != nullptr) {
+            try {
+                published = std::make_shared<Defs>(*working);
+            }
+            catch (...) {
+                working = nullptr; // never left ahead of the published copy: the next refresh is a full one, as above
+                client.reset();
+                throw;
+            }
+        }
         {
             std::scoped_lock lock(def_mutex);
-            if (permissions) {
-                refuse();
-                return;
-            }
-            try {
-                if (defs_ != nullptr) {
-                    client.sync(defs_);
-                }
-                else {
-                    client.sync_local();
-                }
-            }
-            catch (const std::exception& e) {
-                if (!denied_by_permissions(e)) {
-                    throw;
-                }
-                refuse();
-                if (opts.verbose) {
-                    printf("Refresh denied: the ecFlow server uses Permissions, every request is refused\n");
-                }
-                return;
-            }
-            defs_ = client.defs();
-            if (defs_ != nullptr && defs_->server_state().permissions() != nullptr) {
-                refuse(); // the tree of a server using Permissions is never kept
-                return;
-            }
+            defs_.swap(published); // the copy replaced is destroyed after the lock is released
             uses_permissions = false;
         }
-        if (opts.verbose && defs_ != nullptr) {
-            printf(
-                "Defs modify_change_no: %d state_change_no: %d\n", defs_->modify_change_no(), defs_->state_change_no());
+        if (opts.verbose && working != nullptr) {
+            printf("Defs modify_change_no: %d state_change_no: %d\n",
+                   working->modify_change_no(),
+                   working->state_change_no());
         }
     };
 
     // Asks the server for news; without a copy of the tree, after a denied refresh, a refresh is attempted instead.
     // A server that uses Permissions has news: the refresh that follows records it
     auto has_news = [&] {
-        {
-            std::scoped_lock lock(def_mutex);
-            if (defs_ == nullptr) {
-                return true;
-            }
+        if (working == nullptr) {
+            return true;
         }
         if (server_uses_permissions_now()) {
             return true;
         }
         try {
-            client.news(defs_);
+            client.news(working);
         }
         catch (const std::exception& e) {
             if (!denied_by_permissions(e)) {

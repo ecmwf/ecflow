@@ -78,12 +78,14 @@ void print_node(ojson& j, const std::vector<node_ptr>& nodes, bool add_id = fals
 }
 
 node_ptr get_node(const std::string& path) {
-    node_ptr node = get_defs()->findAbsNode(path);
+    const auto defs = get_defs();
+    node_ptr node   = defs->findAbsNode(path);
     if (node.get() == nullptr) {
         throw HttpServerException(HttpStatusCode::client_error_not_found, "Path " + path + " not found");
     }
 
-    return node;
+    // The node shares the ownership of the whole copy: its ancestors and its suite are reached by plain pointers
+    return node_ptr(defs, node.get());
 }
 
 ojson get_node_status(const httplib::Request& request) {
@@ -99,6 +101,7 @@ ojson get_node_status(const httplib::Request& request) {
     if (node_ptr node = get_node(path); node) {
         j["default_status"] = DState::to_string(node->defStatus());
 
+        auto lock = lock_lazy_state(); // the explanations resolve the references of expressions and limits
         std::vector<std::string> why;
         node->bottom_up_why(why);
         j["why"]                  = ojson::object({});
@@ -380,7 +383,8 @@ ojson get_sparser_node_tree(const std::string& path) {
     ojson j;
 
     if (path == "/") {
-        for (const auto& suite : get_defs()->suites()) {
+        const auto defs = get_defs();
+        for (const auto& suite : defs->suites()) {
             j[suite->name()] = ojson::object({});
 
             print_sparser_node(j[suite->name()], suite->children());
@@ -410,7 +414,8 @@ ojson get_node_tree(const std::string& path, bool add_id = false) {
     ojson j;
 
     if (path == "/") {
-        const auto& suites = get_defs()->suites();
+        const auto defs    = get_defs();
+        const auto& suites = defs->suites();
         j["suites"]        = ojson::array();
         j["suites"].get_ptr<ojson::array_t*>()->reserve(suites.size());
 
@@ -445,8 +450,9 @@ ojson get_node_tree(const std::string& path, bool add_id = false) {
 }
 
 ojson get_suites() {
-    ojson j = ojson::array();
-    for (const auto& s : get_defs()->suites()) {
+    ojson j         = ojson::array();
+    const auto defs = get_defs();
+    for (const auto& s : defs->suites()) {
         j.push_back(s->name());
     }
     return j;
@@ -458,7 +464,8 @@ ojson get_suites_info(const InfoQueryContext& ctx) {
 
     ojson result = ojson::array();
     // Collect all node information
-    for (const auto& suite : get_defs()->suites()) {
+    const auto defs = get_defs();
+    for (const auto& suite : defs->suites()) {
         if (ctx.recursive) {
             collect_node_info(suite, result, type_filter, state_filter);
         }
@@ -488,9 +495,10 @@ ojson get_server_attributes() {
 
     ojson j;
 
-    j["variables"] = get_defs()->server_state().user_variables();
+    const auto defs = get_defs();
+    j["variables"]  = defs->server_state().user_variables();
 
-    for (auto v : get_defs()->server_state().server_variables()) {
+    for (auto v : defs->server_state().server_variables()) {
         ojson _j    = v;
         _j["const"] = true;
         j["variables"].push_back(_j);
@@ -506,7 +514,8 @@ static ojson get_node_variables_array(const Node& node) {
         to_json(object, variable);
         container.push_back(object);
     }
-    // ... and generated variables
+    // ... and generated variables, some rewritten at each read
+    auto lock = lock_lazy_state();
     for (const auto& variable : node.gen_variables()) {
         ojson object;
         to_json(object, variable);
@@ -558,9 +567,10 @@ ojson get_node_attributes(const std::string& path) {
                 {{"name", n->name()}, {"path", n->absNodePath()}, {"variables", get_node_variables_array(*n)}}));
         });
 
-        // ... and from server
-        auto server_variables = get_defs()->server_state().server_variables();
-        auto user_variables   = get_defs()->server_state().user_variables();
+        // ... and from server, of the same copy as the node
+        const auto& server_state = node->defs()->server_state();
+        auto server_variables    = server_state.server_variables();
+        auto user_variables      = server_state.user_variables();
         server_variables.insert(server_variables.end(), user_variables.begin(), user_variables.end());
 
         inherited.push_back(ojson::object({{"name", "server"}, {"path", "/"}, {"variables", server_variables}}));
@@ -669,7 +679,7 @@ ojson update_node_definition(const httplib::Request& request) {
     // this takes a long time, but we need a copy as we are changing
     // the defs locally here
 
-    auto defs   = std::make_shared<Defs>(*get_defs());
+    auto defs   = copy_of_defs();
     auto parent = defs->findAbsNode(path);
 
     if (parent == nullptr) {
@@ -757,7 +767,7 @@ template <typename T>
 void add_attribute_to_path(const T& attr, const httplib::Request& request) {
     const std::string path = request.matches[1];
 
-    auto defs   = std::make_shared<Defs>(*get_defs());
+    auto defs   = copy_of_defs();
     auto parent = defs->findAbsNode(path);
 
     if (parent.get() == nullptr) {
@@ -772,7 +782,7 @@ void add_attribute_to_path(const T& attr, const httplib::Request& request) {
 void remove_attribute_from_path(std::string_view type, const httplib::Request& request) {
     const std::string path = request.matches[1];
 
-    auto defs   = std::make_shared<Defs>(*get_defs());
+    auto defs   = copy_of_defs();
     auto parent = defs->findAbsNode(path);
 
     if (parent.get() == nullptr) {
@@ -797,7 +807,7 @@ template <typename T>
 void update_attribute_in_path(const T& attr, std::string_view type, const httplib::Request& request) {
     const std::string path = request.matches[1];
 
-    auto defs   = std::make_shared<Defs>(*get_defs());
+    auto defs   = copy_of_defs();
     auto parent = defs->findAbsNode(path);
 
     if (parent.get() == nullptr) {

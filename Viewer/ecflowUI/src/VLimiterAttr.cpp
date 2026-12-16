@@ -79,7 +79,7 @@ QStringList VLimiterAttr::data(bool /*firstLine*/) const {
     if (parent_->node_) {
         const std::vector<InLimit>& v = parent_->node_->inlimits();
         // The inlimit may have been deleted already, before the node is scanned again
-        if (index_ < static_cast<int>(v.size())) {
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
             atype->encode(v.at(index_), s);
         }
     }
@@ -100,7 +100,7 @@ std::string VLimiterAttr::strName() const {
     if (parent_->node_) {
         const std::vector<InLimit>& v = parent_->node_->inlimits();
         // The inlimit may have been deleted already, before the node is scanned again
-        if (index_ < static_cast<int>(v.size())) {
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
             return v.at(index_).name();
         }
     }

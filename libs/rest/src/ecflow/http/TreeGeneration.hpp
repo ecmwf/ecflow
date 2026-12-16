@@ -5,6 +5,7 @@
 
 #include <vector>
 
+#include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/JSON.hpp"
 #include "ecflow/http/TypeToJson.hpp"
 #include "ecflow/node/Alias.hpp"
@@ -167,6 +168,7 @@ private:
             array.emplace_back(publish_atribute(attr, "variable"));
         }
         if (with_gen_vars) {
+            auto lock = lock_lazy_state(); // some generated variables are rewritten at each read
             for (const auto& attr : node.gen_variables()) {
                 array.emplace_back(publish_atribute(attr, "variable", std::make_pair("generated", true)));
             }

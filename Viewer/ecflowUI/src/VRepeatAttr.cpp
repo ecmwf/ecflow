@@ -124,8 +124,8 @@ VAttributeType* VRepeatAttr::type() const {
 }
 
 int VRepeatAttr::step() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.step();
     }
     return 0;
@@ -134,21 +134,39 @@ int VRepeatAttr::step() const {
 QStringList VRepeatAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VRepeatAttrType*>(type());
     QStringList s;
-    if (parent_->node_) {
-        const Repeat& r = parent_->node_->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         atype->encode(r, this, s, subType(), allValues());
     }
     return s;
 }
 
 std::string VRepeatAttr::strName() const {
-    if (parent_->node_) {
-        const Repeat& r = parent_->node_->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.empty() == false) {
             return r.name();
         }
     }
     return {};
+}
+
+const Repeat* VRepeatAttr::currentRepeat() const {
+    if (!parent_->node_) {
+        return nullptr;
+    }
+    const Repeat& r        = parent_->node_->repeat();
+    const RepeatBase* base = r.repeatBase();
+    if (r.empty() || !base) {
+        return nullptr;
+    }
+    const std::string& kind = subType();
+    const bool same         = (kind == "date" && base->isDate()) || (kind == "datetime" && base->isDateTime()) ||
+                      (kind == "datelist" && base->isDateList()) ||
+                      (kind == "datetimelist" && base->isDateTimeList()) || (kind == "integer" && base->isInteger()) ||
+                      (kind == "string" && base->isString()) || (kind == "enumerated" && base->isEnumerated()) ||
+                      (kind == "day" && base->isDay());
+    return same ? &r : nullptr;
 }
 
 void VRepeatAttr::scan(VNode* vnode, std::vector<VAttribute*>& vec) {
@@ -200,8 +218,8 @@ QString VRepeatAttr::allValues() const {
 //=====================================================
 
 int VRepeatDateAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.step() > 0) {
             long jStart = ecf::CalendarDate(r.start()).as_julian_day().value();
             long jEnd   = ecf::CalendarDate(r.end()).as_julian_day().value();
@@ -219,8 +237,8 @@ int VRepeatDateAttr::endIndex() const {
 }
 
 int VRepeatDateAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         int cur         = (ecf::CalendarDate(r.index_or_value()).as_julian_day().value() -
                    ecf::CalendarDate(r.start()).as_julian_day().value()) /
                   r.step();
@@ -230,16 +248,16 @@ int VRepeatDateAttr::currentIndex() const {
 }
 
 QString VRepeatDateAttr::startValue() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return QString::number(r.start());
     }
     return {};
 }
 
 QString VRepeatDateAttr::endValue() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return QString::number(r.end());
     }
     return {};
@@ -247,8 +265,8 @@ QString VRepeatDateAttr::endValue() const {
 
 std::string VRepeatDateAttr::value(int index) const {
     std::stringstream ss;
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         auto date       = ecf::CalendarDate(r.start()) + (index * r.step());
         ss << date.value();
     }
@@ -257,8 +275,8 @@ std::string VRepeatDateAttr::value(int index) const {
 }
 
 int VRepeatDateAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.start() == r.end()) {
             return -1;
         }
@@ -283,43 +301,43 @@ int VRepeatDateAttr::currentPosition() const {
 //=====================================================
 
 int VRepeatDateTimeAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        auto& r  = node->repeat();
-        auto rng = ecf::make_range<RepeatDateTime>(r);
-        auto idx = rng.end();
-        idx      = std::min(idx, rng.size() - 1); // ensure idx is within range [0, size-1]
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
+        auto rng      = ecf::make_range<RepeatDateTime>(r);
+        auto idx      = rng.end();
+        idx           = std::min(idx, rng.size() - 1); // ensure idx is within range [0, size-1]
         return idx;
     }
     return 0;
 }
 
 int VRepeatDateTimeAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        auto& r  = node->repeat();
-        auto rng = ecf::make_range<RepeatDateTime>(r);
-        auto idx = rng.current_index();
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
+        auto rng      = ecf::make_range<RepeatDateTime>(r);
+        auto idx      = rng.current_index();
         return idx;
     }
     return 0;
 }
 
 QString VRepeatDateTimeAttr::startValue() const {
-    if (node_ptr node = parent_->node()) {
-        auto& r  = node->repeat();
-        auto rng = ecf::make_range<RepeatDateTime>(r);
-        auto val = ecf::front(rng); // front(rng) returns the first value in the range;
-        auto fmt = ecf::Instant::format(val);
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
+        auto rng      = ecf::make_range<RepeatDateTime>(r);
+        auto val      = ecf::front(rng); // front(rng) returns the first value in the range;
+        auto fmt      = ecf::Instant::format(val);
         return QString::fromStdString(fmt);
     }
     return {};
 }
 
 QString VRepeatDateTimeAttr::endValue() const {
-    if (node_ptr node = parent_->node()) {
-        auto& r  = node->repeat();
-        auto rng = ecf::make_range<RepeatDateTime>(r);
-        auto val = ecf::back(rng); // back(rng) returns the last value in the range;
-        auto fmt = ecf::Instant::format(val);
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
+        auto rng      = ecf::make_range<RepeatDateTime>(r);
+        auto val      = ecf::back(rng); // back(rng) returns the last value in the range;
+        auto fmt      = ecf::Instant::format(val);
         return QString::fromStdString(fmt);
     }
     return {};
@@ -327,19 +345,19 @@ QString VRepeatDateTimeAttr::endValue() const {
 
 std::string VRepeatDateTimeAttr::value(int index) const {
     std::stringstream ss;
-    if (node_ptr node = parent_->node()) {
-        auto& r  = node->repeat();
-        auto rng = ecf::make_range<RepeatDateTime>(r);
-        auto val = rng.at(index);
-        auto fmt = ecf::Instant::format(val);
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
+        auto rng      = ecf::make_range<RepeatDateTime>(r);
+        auto val      = rng.at(index);
+        auto fmt      = ecf::Instant::format(val);
         ss << fmt;
     }
     return ss.str();
 }
 
 int VRepeatDateTimeAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        auto& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const auto& r = *repeat;
         if (r.start() == r.end()) {
             return -1;
         }
@@ -365,16 +383,16 @@ int VRepeatDateTimeAttr::currentPosition() const {
 //=====================================================
 
 std::string VRepeatDateListAttr::value(int index) const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.value_as_string(index);
     }
     return {};
 }
 
 int VRepeatDateListAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* rdl = static_cast<const RepeatDateList*>(r.repeatBase())) {
             return rdl->indexNum() - 1;
         }
@@ -383,8 +401,8 @@ int VRepeatDateListAttr::endIndex() const {
 }
 
 int VRepeatDateListAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.index_or_value();
     }
     return 0;
@@ -401,8 +419,8 @@ QString VRepeatDateListAttr::endValue() const {
 QString VRepeatDateListAttr::allValues() const {
     QString vals;
 
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
 
         int start = 0;
         int end   = endIndex();
@@ -454,8 +472,8 @@ int get_repeat_position(const REPEAT& repeat) {
 } // namespace
 
 int VRepeatDateListAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* rdl = static_cast<const RepeatDateList*>(r.repeatBase())) {
             return get_repeat_position(*rdl);
         }
@@ -470,16 +488,16 @@ int VRepeatDateListAttr::currentPosition() const {
 //=====================================================
 
 std::string VRepeatDateTimeListAttr::value(int index) const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.value_as_string(index);
     }
     return {};
 }
 
 int VRepeatDateTimeListAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* rdtl = static_cast<const RepeatDateTimeList*>(r.repeatBase())) {
             return rdtl->indexNum() - 1;
         }
@@ -488,8 +506,8 @@ int VRepeatDateTimeListAttr::endIndex() const {
 }
 
 int VRepeatDateTimeListAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.index_or_value();
     }
     return 0;
@@ -506,8 +524,8 @@ QString VRepeatDateTimeListAttr::endValue() const {
 QString VRepeatDateTimeListAttr::allValues() const {
     QString vals;
 
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
 
         int start = 0;
         int end   = endIndex();
@@ -528,8 +546,8 @@ QString VRepeatDateTimeListAttr::allValues() const {
 }
 
 int VRepeatDateTimeListAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* rdtl = static_cast<const RepeatDateTimeList*>(r.repeatBase())) {
             return get_repeat_position(*rdtl);
         }
@@ -544,8 +562,8 @@ int VRepeatDateTimeListAttr::currentPosition() const {
 //=====================================================
 
 int VRepeatIntAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.step() > 0) {
             int index = (r.end() - r.start()) / r.step();
             int val   = r.start() + index * r.step();
@@ -560,8 +578,8 @@ int VRepeatIntAttr::endIndex() const {
 }
 
 int VRepeatIntAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.step() > 0) {
             return (r.index_or_value() - r.start()) / r.step();
         }
@@ -571,32 +589,32 @@ int VRepeatIntAttr::currentIndex() const {
 
 std::string VRepeatIntAttr::value(int index) const {
     std::stringstream ss;
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         ss << r.start() + index * r.step();
     }
     return ss.str();
 }
 
 QString VRepeatIntAttr::startValue() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return QString::number(r.start());
     }
     return {};
 }
 
 QString VRepeatIntAttr::endValue() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return QString::number(r.end());
     }
     return {};
 }
 
 int VRepeatIntAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (r.start() == r.end()) {
             return -1; // == Invalid
         }
@@ -621,8 +639,8 @@ int VRepeatIntAttr::currentPosition() const {
 
 std::string VRepeatDayAttr::value(int /*index*/) const {
     std::stringstream ss;
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         ss << r.step();
     }
     return ss.str();
@@ -643,24 +661,24 @@ QString VRepeatDayAttr::endValue() const {
 //=====================================================
 
 std::string VRepeatEnumAttr::value(int index) const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.value_as_string(index);
     }
     return {};
 }
 
 int VRepeatEnumAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.end();
     }
     return 0;
 }
 
 int VRepeatEnumAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.index_or_value();
     }
     return 0;
@@ -677,8 +695,8 @@ QString VRepeatEnumAttr::endValue() const {
 QString VRepeatEnumAttr::allValues() const {
     QString vals;
 
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         int start       = r.start();
         int end         = r.end();
 
@@ -700,8 +718,8 @@ QString VRepeatEnumAttr::allValues() const {
 }
 
 int VRepeatEnumAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* repeat = static_cast<const RepeatEnumerated*>(r.repeatBase()); repeat) {
             return get_repeat_position(*repeat);
         }
@@ -716,24 +734,24 @@ int VRepeatEnumAttr::currentPosition() const {
 //=====================================================
 
 std::string VRepeatStringAttr::value(int index) const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.value_as_string(index);
     }
     return {};
 }
 
 int VRepeatStringAttr::endIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.end();
     }
     return 0;
 }
 
 int VRepeatStringAttr::currentIndex() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         return r.index_or_value();
     }
     return 0;
@@ -750,8 +768,8 @@ QString VRepeatStringAttr::endValue() const {
 QString VRepeatStringAttr::allValues() const {
     QString vals;
 
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         int start       = r.start();
         int end         = r.end();
 
@@ -773,8 +791,8 @@ QString VRepeatStringAttr::allValues() const {
 }
 
 int VRepeatStringAttr::currentPosition() const {
-    if (node_ptr node = parent_->node()) {
-        const Repeat& r = node->repeat();
+    if (const Repeat* repeat = currentRepeat()) {
+        const Repeat& r = *repeat;
         if (auto* rdl = static_cast<const RepeatString*>(r.repeatBase())) {
             return get_repeat_position(*rdl);
         }

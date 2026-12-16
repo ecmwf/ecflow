@@ -100,7 +100,15 @@ public:
     size_t read_access_size() const { return users_with_read_access_.size(); }
     size_t write_access_size() const { return users_with_write_access_.size(); }
 
-    // return true if current user has write access
+    ///
+    /// @brief Adds an entry giving the account running the server read and write access to the server and to every
+    ///        node, unless the white list gives the account write access to the server already, or names it with write
+    ///        access to some paths.
+    ///
+    /// The server calls it after each load, so that the account can reload the white list. The entry overrides a
+    /// read-only entry for the account; the other entries are left unchanged. An account named with write access to
+    /// some paths gets no entry, and cannot reload the white list.
+    ///
     void allow_write_access_for_server_user();
 
 private:

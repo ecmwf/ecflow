@@ -336,8 +336,8 @@ Notes:
 
 - The access is ``read/write`` or ``read``, each optionally followed by the suites it is limited to.
 - ``*`` stands for all users.
-- ``(server user)`` marks the user running the server, granted read/write access when the whitelist does not grant
-  it, so that the whitelist can always be reloaded.
+- ``(server user)`` marks the entry that the server adds for the user running it, so that it can reload the
+  whitelist; see :ref:`ecflow_white_list_file` for when the entry is added.
 - A whitelist without users grants read/write access to all users: ``* = read/write (no users specified)``.
 - With ``--debug``, the start-up lines, from the start time on, and the authentication and authorisation blocks are
   also written to the standard output, with the same content.

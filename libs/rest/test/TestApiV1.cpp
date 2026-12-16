@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <future>
 #include <initializer_list>
 #include <memory>
 #include <pwd.h>
@@ -24,11 +25,15 @@
 #include "ecflow/core/ErrorCode.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
+#include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/http/ApiV1Impl.hpp"
+#include "ecflow/http/BasicAuth.hpp"
+#include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/HttpServer.hpp"
 #include "ecflow/http/HttpServerException.hpp"
 #include "ecflow/http/JSON.hpp"
 #include "ecflow/http/TypeToJson.hpp"
+#include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -544,6 +549,171 @@ BOOST_AUTO_TEST_CASE(test_server) {
                     HttpStatusCode::success_no_content);
     wait_until(
         [] { return false == check_for_element("/v1/server/attributes?filter=variables", "value", "foo", "baz"); });
+}
+
+BOOST_AUTO_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    // A request holds the copy it was given while the service refreshes the tree: the refresh publishes a new copy,
+    // and never changes the one in use
+    const auto before = ecf::http::get_defs();
+    std::string value;
+    BOOST_REQUIRE(!before->server_state().find_user_variable("refresh_probe", value));
+
+    handle_response(
+        request(
+            "post", "/v1/server/attributes", R"({"type":"variable","name":"refresh_probe","value":"set"})", API_KEY),
+        HttpStatusCode::success_created);
+    wait_until(
+        [] { return check_for_element("/v1/server/attributes?filter=variables", "value", "refresh_probe", "set"); });
+
+    BOOST_CHECK_MESSAGE(!before->server_state().find_user_variable("refresh_probe", value),
+                        "the copy in use was changed by the refresh");
+    BOOST_CHECK(ecf::http::get_defs()->server_state().find_user_variable("refresh_probe", value));
+    BOOST_CHECK_EQUAL(value, "set");
+
+    handle_response(
+        request("delete", "/v1/server/attributes", R"({"type":"variable","name":"refresh_probe"})", API_KEY),
+        HttpStatusCode::success_no_content);
+}
+
+BOOST_AUTO_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    request("delete", "/v1/suites/lifetime/definition", "", API_KEY);
+    wait_until([] { return false == check_for_path("/v1/suites/lifetime/definition"); });
+    handle_response(request("post",
+                            "/v1/suites",
+                            R"({"definition" : "suite lifetime\n  family f\n    task t\n  endfamily\nendsuite"})",
+                            API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/lifetime/definition"); });
+
+    // A request reading a node walks its ancestors, which belong to the copy of the tree it was taken from: the node
+    // keeps that copy alive while a refresh publishes a new one
+    // The node and the copy it belongs to, taken from the same publication
+    std::weak_ptr<Defs> copy;
+    node_ptr node;
+    wait_until([&copy, &node] {
+        const auto defs = ecf::http::get_defs();
+        node            = ecf::http::get_node("/lifetime/f/t");
+        copy            = defs;
+        return node->defs() == defs.get();
+    });
+
+    handle_response(
+        request(
+            "post", "/v1/server/attributes", R"({"type":"variable","name":"lifetime_probe","value":"set"})", API_KEY),
+        HttpStatusCode::success_created);
+    wait_until([] {
+        std::string value;
+        return ecf::http::get_defs()->server_state().find_user_variable("lifetime_probe", value);
+    });
+
+    BOOST_REQUIRE_MESSAGE(!copy.expired(), "the copy of the tree of a node in use was destroyed by a refresh");
+    BOOST_CHECK_EQUAL(node->absNodePath(), "/lifetime/f/t");
+
+    handle_response(
+        request("delete", "/v1/server/attributes", R"({"type":"variable","name":"lifetime_probe"})", API_KEY),
+        HttpStatusCode::success_no_content);
+    handle_response(request("delete", "/v1/suites/lifetime/definition", "", API_KEY),
+                    HttpStatusCode::success_no_content);
+}
+
+///
+/// @brief Gets a resource of the REST API without logging through Boost.Test, whose logger is not safe for use by
+///        several threads.
+///
+/// @param[in] resource The path of the resource.
+/// @return The body of the response, or a marker of the failure.
+///
+std::string quiet_get(const std::string& resource) {
+    httplib::SSLClient c(API_HOST, api_port());
+    c.enable_server_certificate_verification(false);
+    c.set_connection_timeout(3);
+    c.set_read_timeout(5);
+    c.set_write_timeout(5);
+    auto response = c.Get(resource, httplib::Headers{{"Content-type", "application/json"}});
+    if (!response) {
+        return "<no response>";
+    }
+    if (response->status != 200) {
+        return "<status " + std::to_string(response->status) + ">";
+    }
+    return response->body;
+}
+
+BOOST_AUTO_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    request("delete", "/v1/suites/concurrent/definition", "", API_KEY);
+    wait_until([] { return false == check_for_path("/v1/suites/concurrent/definition"); });
+    // Once begun, the task t stays queued with its trigger evaluated and false, and no task is submitted
+    handle_response(
+        request(
+            "post",
+            "/v1/suites",
+            R"({"definition" : "suite concurrent\n  limit L 1\n  family f\n    inlimit L\n    task a\n      defstatus complete\n    task t\n      trigger a == aborted\n      meter m 0 10 5\n  endfamily\n  task other\n    defstatus complete\nendsuite"})",
+            API_KEY),
+        HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/concurrent/definition"); });
+    handle_response(request("put", "/v1/suites/concurrent/status", R"({"action":"begin"})", API_KEY));
+    wait_until([] { return check_for_element("/v1/suites/concurrent/other/status", "status", "", "complete"); });
+
+    // A change elsewhere publishes a copy of the tree, which none of the reads below has read yet; waiting for it
+    // reads no state kept by the task t
+    handle_response(request("post",
+                            "/v1/suites/concurrent/other/attributes",
+                            R"({"type":"variable","name":"fresh_copy","value":"1"})",
+                            API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] {
+        return check_for_element("/v1/suites/concurrent/other/attributes?filter=variables", "value", "fresh_copy", "1");
+    });
+
+    // Reads that create or rewrite the state kept by a node (the explanations of a status, which evaluate the
+    // trigger, and the generated variables), made at once by several requests on the same fresh copy of the tree,
+    // all give the same answer
+    const std::vector<std::string> resources{"/v1/suites/concurrent/f/t/attributes",
+                                             "/v1/suites/concurrent/f/t/status"};
+    constexpr int readers = 8;
+    std::vector<std::future<std::vector<std::string>>> results;
+    for (int r = 0; r < readers; ++r) {
+        results.push_back(std::async(std::launch::async, [&resources] {
+            std::vector<std::string> bodies;
+            for (int i = 0; i < 5; ++i) {
+                for (const auto& resource : resources) {
+                    bodies.push_back(quiet_get(resource));
+                }
+            }
+            return bodies;
+        }));
+    }
+    std::vector<std::vector<std::string>> all_bodies;
+    for (auto& result : results) {
+        all_bodies.push_back(result.get());
+    }
+
+    std::vector<std::string> expected;
+    for (const auto& resource : resources) {
+        expected.push_back(handle_response(request("get", resource)).body);
+    }
+    BOOST_CHECK_MESSAGE(expected[1].find("a(complete) == aborted") != std::string::npos,
+                        "the status explains the trigger: " << expected[1]);
+    for (const auto& bodies : all_bodies) {
+        for (std::size_t i = 0; i < bodies.size(); ++i) {
+            BOOST_CHECK_EQUAL(bodies[i], expected[i % resources.size()]);
+        }
+    }
+
+    handle_response(request("delete", "/v1/suites/concurrent/definition", "", API_KEY),
+                    HttpStatusCode::success_no_content);
 }
 
 BOOST_AUTO_TEST_CASE(test_suite) {
@@ -2425,6 +2595,58 @@ BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_t
     BOOST_CHECK_EQUAL(requester_of("/requester/t"), "ecflow-test-bob"); // the server logs refused requests too
 
     request("delete", "/v1/suites/requester/definition", "", API_KEY);
+}
+
+BOOST_AUTO_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
+    ECF_NAME_THIS_TEST();
+
+    using ecf::http::BasicAuth;
+    auto encoded = [](const std::string& text) { return httplib::detail::base64_encode(text); };
+
+    const auto credentials = BasicAuth::get_credentials(encoded("user:pa:ss"));
+    BOOST_REQUIRE(credentials);
+    BOOST_CHECK_EQUAL(credentials->first, "user");
+    BOOST_CHECK_EQUAL(credentials->second, PasswordEncryption::encrypt("pa:ss", "user"));
+
+    const auto empty_password = BasicAuth::get_credentials(encoded("user:"));
+    BOOST_REQUIRE(empty_password);
+    BOOST_CHECK_EQUAL(empty_password->first, "user");
+    BOOST_CHECK_EQUAL(empty_password->second, PasswordEncryption::encrypt("", "user"));
+
+    // Without a colon or a user, with a control character, or not valid base64 (misplaced padding, which decodes to
+    // "us:er" when not refused): no credentials
+    for (const auto& token : {encoded("user"),
+                              encoded(":pass"),
+                              encoded(""),
+                              encoded(std::string("user:pa\0ss", 10)),
+                              encoded("us\ter:pass"),
+                              std::string("not base64!"),
+                              std::string("dXM=OmVy")}) {
+        BOOST_TEST_INFO("token: '" << token << "'");
+        BOOST_CHECK(!BasicAuth::get_credentials(token));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    const std::string body = R"({"type":"variable","name":"unauthorized_probe","value":"set"})";
+    // No credentials, credentials that are not valid, and parts beyond the credentials; the message shows that the REST
+    // service refused the header itself, rather than the server refusing the credentials
+    for (const std::string& value : {std::string("Basic"),
+                                     std::string("Bearer"),
+                                     "Basic " + httplib::detail::base64_encode("user"),
+                                     "Basic " + httplib::detail::base64_encode(":pass"),
+                                     std::string("Basic not-base64!"),
+                                     "Bearer " + std::string(API_KEY) + " extra",
+                                     "Basic " + httplib::detail::base64_encode("user:pass") + " extra"}) {
+        BOOST_TEST_INFO("Authorization: '" << value << "'");
+        const auto r = handle_response(request("post", "/v1/server/attributes", body, "", {{"Authorization", value}}),
+                                       HttpStatusCode::client_error_unauthorized);
+        BOOST_CHECK_EQUAL(ojson::parse(r.body).at("message").get<std::string>(), "Unauthorized");
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {

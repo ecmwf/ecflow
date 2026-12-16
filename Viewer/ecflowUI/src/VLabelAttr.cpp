@@ -69,7 +69,7 @@ VLabelAttr::VLabelAttr(VNode* parent, const Label& /*label*/, int index)
 }
 
 int VLabelAttr::lineNum() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->labels().size())) {
         const std::vector<Label>& v = parent_->node_->labels();
         std::string val             = v[index_].new_value();
         if (val.empty() || val == " ") {
@@ -91,7 +91,7 @@ QStringList VLabelAttr::data(bool firstLine) const {
     QStringList s;
     if (parent_->node_) {
         const std::vector<Label>& v = parent_->node_->labels();
-        if (index_ < static_cast<int>(v.size())) {
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
             atype->encode(v[index_], s, firstLine);
         }
 
@@ -111,7 +111,7 @@ QStringList VLabelAttr::data(bool firstLine) const {
 }
 
 std::string VLabelAttr::strName() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->labels().size())) {
         const std::vector<Label>& v = parent_->node_->labels();
         return v[index_].name();
     }

@@ -64,16 +64,22 @@ RepeatEditor::RepeatEditor(VInfo_ptr info, QWidget* parent)
     repeat_=VRepeat::make(r);
 #endif
 
-    oriVal_ = a->data().at(3);
+    // One reading of the data: a synchronisation can change them between two readings
+    const QStringList d = a->data();
+    if (d.count() < 7) {
+        return;
+    }
 
-    w_->nameLabel_->setText(a->data().at(2));
-    // w_->valueLe_->setText(a->data().at(3));
-    w_->startLabel_->setText(a->data().at(4));
-    w_->endLabel_->setText(a->data().at(5));
-    w_->stepLabel_->setText(a->data().at(6));
+    oriVal_ = d.at(3);
+
+    w_->nameLabel_->setText(d.at(2));
+    // w_->valueLe_->setText(d.at(3));
+    w_->startLabel_->setText(d.at(4));
+    w_->endLabel_->setText(d.at(5));
+    w_->stepLabel_->setText(d.at(6));
 
     // Value will be initailised in the subclasses
-    oriVal_ = a->data().at(3);
+    oriVal_ = d.at(3);
 
     buildList(rep);
 

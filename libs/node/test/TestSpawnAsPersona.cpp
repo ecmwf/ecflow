@@ -936,6 +936,33 @@ BOOST_AUTO_TEST_CASE(test_script_commands_while_disabled_are_unchanged) {
 }
 
 ///
+/// @brief Without Personas, an edited submission whose script command fails leaves the task aborted with the reason
+///        of the failure, reported once among the errors of the submission.
+///
+BOOST_AUTO_TEST_CASE(test_an_edited_submission_reports_a_failed_script_command) {
+    ECF_NAME_THIS_TEST();
+
+    WithPersonas personas(false);
+    const auto home = personas.directory() / "home";
+    fs::create_directories(home / "s");
+    const auto task = personas.add_task("edited");
+    task->addVariable(Variable::new_variable("ECF_HOME", home.string()));
+    task->addVariable(Variable::new_variable("ECF_SCRIPT_CMD", "exit 3"));
+    task->addVariable(Variable::new_variable("ECF_JOB_CMD", "true"));
+
+    JobsParam jobs(60, true, true);
+    jobs.set_user_edit_variables({{"SOME", "value"}});
+    BOOST_CHECK(!task->submitJob(jobs));
+    BOOST_CHECK(task->state() == NState::ABORTED);
+
+    const std::string reason = "non-zero exit : script via cmd exit 3 for task /s/edited";
+    const std::string reply  = jobs.errorMsg();
+    BOOST_CHECK_MESSAGE(reply.find(reason) != std::string::npos && reply.find(reason) == reply.rfind(reason), reply);
+    BOOST_CHECK_MESSAGE(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
+    BOOST_CHECK(!fs::exists(home / "s" / "edited.job1"));
+}
+
+///
 /// @brief The script of a job obtained by ECF_SCRIPT_CMD or ECF_FETCH is produced by a command run as the Persona of
 ///        the task, otherwise as the default Persona; one that cannot run so leaves the job uncreated, the task
 ///        aborted, with the reason among the errors of the submission (R-EXE-1200, R-EXE-1210, R-EXE-1220).

@@ -11,6 +11,9 @@
 #include "ecflow/base/cts/user/AlterCmd.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
 #include "ecflow/base/cts/user/RequeueNodeCmd.hpp"
+#include "ecflow/client/ClientEnvironment.hpp"
+#include "ecflow/client/ClientOptions.hpp"
+#include "ecflow/core/CommandLine.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
@@ -43,6 +46,64 @@ struct LogFixture
 BOOST_AUTO_TEST_SUITE(U_Base)
 
 BOOST_FIXTURE_TEST_SUITE(T_AlterCmd, LogFixture)
+
+///
+/// @brief The path of a consumer given to --alter delete limit_path names the path to remove from the limit; it is not
+///        a node that the command changes, nor one for which it is authorised.
+///
+BOOST_AUTO_TEST_CASE(test_alter_delete_limit_path_targets_only_the_nodes_of_the_limit) {
+    ECF_NAME_THIS_TEST();
+
+    Defs defs;
+    suite_ptr s = defs.add_suite("s");
+    s->addLimit(Limit("L", 10));
+    s->find_limit("L")->increment(1, "/s/t");
+    s->add_task("t");
+
+    auto parse = [](const CommandLine& cl) {
+        ClientOptions options;
+        ClientEnvironment environment(false);
+        auto cmd = std::dynamic_pointer_cast<AlterCmd>(options.parse(cl, &environment));
+        BOOST_REQUIRE(cmd);
+        return cmd;
+    };
+
+    // The path of the consumer, beginning with '/', among the paths of the command line
+    const auto absolute =
+        parse(CommandLine::make_command_line("ecflow_client", "--alter", "delete", "limit_path", "L", "/s/t", "/s"));
+    BOOST_CHECK_EQUAL(absolute->delete_attr_type(), AlterCmd::DEL_LIMIT_PATH);
+    BOOST_CHECK_EQUAL(absolute->value(), "/s/t");
+    const std::vector<std::string> holder{"/s"};
+    BOOST_CHECK_EQUAL_COLLECTIONS(absolute->paths().begin(), absolute->paths().end(), holder.begin(), holder.end());
+
+    // A path that does not begin with '/' is an option, and leaves the paths as they are
+    const auto relative =
+        parse(CommandLine::make_command_line("ecflow_client", "--alter", "delete", "limit_path", "L", "made_up", "/s"));
+    BOOST_CHECK_EQUAL(relative->value(), "made_up");
+    BOOST_CHECK_EQUAL(relative->paths().size(), 1U);
+
+    // A path of the consumer without a node to change, or arguments beyond the path, are rejected, naming the arguments
+    auto rejected = [](const CommandLine& cl, const std::string& expected) {
+        ClientOptions options;
+        ClientEnvironment environment(false);
+        try {
+            options.parse(cl, &environment);
+            BOOST_ERROR("expected a rejection of: " << cl.original());
+        }
+        catch (const std::runtime_error& e) {
+            BOOST_CHECK_MESSAGE(std::string(e.what()).find(expected) != std::string::npos, e.what());
+        }
+    };
+    rejected(CommandLine::make_command_line("ecflow_client", "--alter", "delete", "limit_path", "L", "/s/t"),
+             "No path to limit provided");
+    rejected(CommandLine::make_command_line(
+                 "ecflow_client", "--alter", "delete", "limit_path", "L", "made_up", "extra", "/s/t", "/s"),
+             "too many arguments");
+
+    // Only the node holding the limit is changed: the command succeeds, and the limit no longer holds the path
+    TestHelper::invokeRequest(&defs, absolute);
+    BOOST_CHECK(s->find_limit("L")->paths().empty());
+}
 
 BOOST_AUTO_TEST_CASE(test_mirror_admission_rejects_local_job_and_zombie) {
     ECF_NAME_THIS_TEST();

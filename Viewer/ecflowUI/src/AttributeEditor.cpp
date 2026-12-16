@@ -75,6 +75,11 @@ void AttributeEditor::edit(VInfo_ptr info, QWidget* /*parent*/) {
     }
 #endif
 
+    // An attribute deleted since the last scan of its node has no data, and nothing to edit
+    if (a->data().isEmpty()) {
+        return;
+    }
+
     // For repeats we create an editor for each type
     std::string typeStr = a->type()->strName();
     if (a->type() == VAttributeType::find("repeat")) {

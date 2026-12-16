@@ -11,6 +11,8 @@
 /// This cloned  AST is maintained in a static map, hence we need to
 /// manage the lifetime, to avoid valgrind complaining.
 ///
+/// The map is shared by the threads of the process: it is searched, extended and cleared under a lock.
+///
 
 #include <memory> // for unique_ptr
 #include <string>

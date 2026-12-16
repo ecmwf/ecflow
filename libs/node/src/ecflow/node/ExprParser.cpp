@@ -15,6 +15,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <stack>
 #include <string>
@@ -460,6 +461,11 @@ bool ExprParser::doParse(std::string& errorMsg) {
     // and storing then Abstract Syntax tree( via cloning ) using a map
     // This saves a huge amount of CPU time in re-parsing using spirit classic.
     // =========================================================================
+    // The parsers share state across the process (the rule names, the grammars of Spirit Classic): one expression
+    // is parsed at a time
+    static std::mutex parsing;
+    std::scoped_lock lock(parsing);
+
     ast_ = ExprDuplicate::find(expr_);
     if (ast_.get()) {
         return true;

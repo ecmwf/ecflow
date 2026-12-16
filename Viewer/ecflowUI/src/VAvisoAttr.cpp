@@ -93,7 +93,7 @@ VAvisoAttr::VAvisoAttr(VNode* parent, [[maybe_unused]] const ecf::AvisoAttr& avi
 }
 
 int VAvisoAttr::lineNum() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->avisos().size())) {
         const std::vector<ecf::AvisoAttr>& v = parent_->node_->avisos();
         std::string val                      = v[index_].listener();
         return std::count(val.begin(), val.end(), '\n') + 1;
@@ -112,7 +112,7 @@ QStringList VAvisoAttr::data(bool firstLine) const {
     QStringList s;
     if (parent_->node_) {
         const std::vector<ecf::AvisoAttr>& v = parent_->node_->avisos();
-        if (index_ < static_cast<int>(v.size())) {
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
             atype->encode(v[index_], s, firstLine);
         }
 
@@ -137,7 +137,7 @@ std::string VAvisoAttr::strName() const {
     if (parent_->node_) {
         const std::vector<ecf::AvisoAttr>& v = parent_->node_->avisos();
         // The attribute may have been deleted already, before the node is scanned again (see data())
-        if (index_ < static_cast<int>(v.size())) {
+        if (index_ >= 0 && index_ < static_cast<int>(v.size())) {
             return v.at(index_).name();
         }
     }

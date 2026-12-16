@@ -22,8 +22,14 @@ public:
 
     ~ExprParser() = default;
 
-    /// Parse the expression, return true if parse OK false otherwise
-    /// if false is returned, and error message is returned
+    ///
+    /// @brief Parses the expression into an abstract syntax tree.
+    ///
+    /// The parsers share state across the process: one expression is parsed at a time, by any thread.
+    ///
+    /// @param[out] errorMsg The reason of a failure.
+    /// @return true when the expression is parsed; false otherwise.
+    ///
     bool doParse(std::string& errorMsg);
 
     /// return the Abstract syntax tree, and release memory

@@ -62,7 +62,7 @@ VAttributeType* VMeterAttr::type() const {
 QStringList VMeterAttr::data(bool /*firstLine*/) const {
     static auto* atype = static_cast<VMeterAttrType*>(type());
     QStringList s;
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->meters().size())) {
         const std::vector<Meter>& v = parent_->node_->meters();
         atype->encode(v[index_], s);
     }
@@ -70,7 +70,7 @@ QStringList VMeterAttr::data(bool /*firstLine*/) const {
 }
 
 std::string VMeterAttr::strName() const {
-    if (parent_->node_) {
+    if (parent_->node_ && index_ >= 0 && index_ < static_cast<int>(parent_->node_->meters().size())) {
         const std::vector<Meter>& v = parent_->node_->meters();
         return v[index_].name();
     }

@@ -35,12 +35,14 @@ PermissionsEditor::PermissionsEditor(VInfo_ptr info, QWidget* parent)
     Q_ASSERT(a->type());
     Q_ASSERT(a->type()->name() == "permissions");
 
-    if (a->data().count() < 2) {
+    // One reading of the data: a synchronisation can change them between two readings
+    const QStringList d = a->data();
+    if (d.count() < 2) {
         return;
     }
 
     // The value is held in the command-line form: one entry per line in the dialog
-    oriVal_ = a->data().at(1).split(",", ViewerUtil::skipEmptyParts).join("\n");
+    oriVal_ = d.at(1).split(",", ViewerUtil::skipEmptyParts).join("\n");
 
     w_->valueTe_->setPlainText(oriVal_);
     w_->valueTe_->setFocus();

@@ -1,15 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <atomic>
 #include <iostream>
 #include <map>
 #include <string>
+#include <thread>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
+#include "ecflow/node/ExprDuplicate.hpp"
 #include "ecflow/node/ExprParser.hpp"
 #include "ecflow/node/Expression.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -982,6 +986,50 @@ BOOST_AUTO_TEST_CASE(test_parser_with_attached_tokens) {
         auto actual = theExprParser.doParse(error);
         BOOST_CHECK_MESSAGE(!actual, expression << " expected to fail (ECFLOW-2112 attached tokens)");
     }
+}
+
+///
+/// @brief Expressions parsed by several threads at once, while the cache of parsed expressions is cleared (as a
+///        restore of definitions does), are each parsed whole.
+///
+BOOST_AUTO_TEST_CASE(test_concurrent_parsing) {
+    ECF_NAME_THIS_TEST();
+
+    ExprDuplicate reclaim_cloned_ast_memory;
+
+    const std::vector<std::string> expressions{"a == complete",
+                                               "/s/f/t == complete and ./b:ev",
+                                               "(a:m ge 3 or b == aborted) and not c == active",
+                                               "cal::date_to_julian(20261215) > 0"};
+    std::atomic<int> failures{0};
+    std::atomic<bool> parsing{true};
+
+    std::thread clearer([&parsing] {
+        while (parsing) {
+            ExprDuplicate clear; // cleared on destruction
+        }
+    });
+    std::vector<std::thread> parsers;
+    for (int p = 0; p < 4; ++p) {
+        parsers.emplace_back([&expressions, &failures] {
+            for (int i = 0; i < 300; ++i) {
+                for (const auto& expression : expressions) {
+                    ExprParser parser(expression);
+                    std::string error;
+                    if (!parser.doParse(error) || parser.getAst() == nullptr || parser.getAst()->left() == nullptr) {
+                        ++failures;
+                    }
+                }
+            }
+        });
+    }
+    for (auto& parser : parsers) {
+        parser.join();
+    }
+    parsing = false;
+    clearer.join();
+
+    BOOST_CHECK_EQUAL(failures.load(), 0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

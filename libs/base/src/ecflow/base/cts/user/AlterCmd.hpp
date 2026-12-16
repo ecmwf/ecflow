@@ -188,11 +188,23 @@ private:
     static Delete_attr_type get_delete_attr_type(const std::string&);
     void
     createDelete(Cmd_ptr& cmd, const std::vector<std::string>& options, const std::vector<std::string>& paths) const;
-    static void extract_name_and_value_for_delete(Delete_attr_type,
+    ///
+    /// @brief Extracts the name and the value of a deletion from the arguments of --alter delete.
+    ///
+    /// @param[in] type The kind of attribute deleted.
+    /// @param[out] name The name of the attribute; empty to delete every attribute of the kind.
+    /// @param[out] value The value: for limit_path, the path of the consumer to remove from the limit.
+    /// @param[in] options The options of the command line, starting with "delete" and the kind.
+    /// @param[in,out] paths The paths of the command line; for limit_path, a path of the consumer that begins with '/'
+    ///                is taken out, leaving the nodes to change.
+    /// @throws std::runtime_error if an argument required by the kind is missing, or, for limit_path, if more options
+    ///         follow the path of the consumer.
+    ///
+    static void extract_name_and_value_for_delete(Delete_attr_type type,
                                                   std::string& name,
                                                   std::string& value,
                                                   const std::vector<std::string>& options,
-                                                  const std::vector<std::string>& paths);
+                                                  std::vector<std::string>& paths);
     void check_for_delete(Delete_attr_type, const std::string& name, const std::string& value) const;
 
     static Change_attr_type get_change_attr_type(const std::string&);
