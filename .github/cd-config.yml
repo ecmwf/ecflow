@@ -182,45 +182,47 @@ builds:
           - -Dpybind11_DIR=/usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
 
   - name: ecflow-hpc-ag
-    type: hpc
+    type: hpc-atos
     enabled: true
     config:
       site: ag-batch
-      queue: ng
-      gpus: 0
-      platform: gnu-11.5.0
-      install_type: module
-      install_lib_dir: lib
-      dry_run_install: true
-      dry_run_install_prefix: $SCRATCH/test-install-ecflow-ag
-      parallel: 64
-      self_test: true
-      sync_module: false
-      stages:
-        - name: python312
-          modules:
-            - boost/1.87.0
-            - python3/3.12.9-01
-            - cmake/new
-            - ecbuild
-          test_command: >-
-            ctest --output-on-failure -j 8 -L nightly -E "s_foolproof|s_test|s_zombies"
-          install_command: |
-            cmake --install .
-          cmake_options:
-            -DCMAKE_VERBOSE_MAKEFILE: ON
-            -DENABLE_ALL_TESTS: ON
-            -DENABLE_AVISO: OFF
-            -DENABLE_STATIC_BOOST_LIBS: ON
-            -DENABLE_WARNINGS: ON
-            -DCMAKE_BUILD_TYPE: Release
-            -DCMAKE_CXX_FLAGS: -Wno-deprecated-declarations
-            -DCMAKE_PYTHON_INSTALL_TYPE: local
-            -DINSTALL_LIB_DIR: lib
-            -DUI_SYSTEM_SERVERS_LIST: /ec/vol/ecflow_def/servers.list.all
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
-            ENABLE_UI: OFF
-      lock_permissions: true
+      job_script: ./.cd/hpc/build.sh.j2
+      leg:
+        build-type: Release
+        qos: ng
+        modules:
+          - load prgenv/gnu
+          - unload gcc
+          - load gcc/11.5.0
+          - load boost/1.87.0
+          - load ninja
+          - load python3/3.12.9-01
+          - load cmake/new
+          - load ecbuild
+        c-compiler-binary: gcc
+        cxx-compiler-binary: g++
+        boost-root: /usr/local/apps/boost/1.87.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)
+        python-root: /usr/local/apps/python3/3.12.9-01
+        tests: true
+        ctest-args: -L nightly -j 8 -E "s_foolproof|s_test|s_zombies"
+        time: "01:00:00"
+        ntasks: 1
+        cpus-per-task: 64
+        mem: 64GB
+        # sbatch on ag-batch rejects the ssdtmp generic resource.
+        ssdtmp: ""
+        sccache: false
+        cmake-options:
+          - -DENABLE_AVISO=OFF
+          - -DENABLE_UI=OFF
+          - -DENABLE_STATIC_BOOST_LIBS=ON
+          - -DENABLE_WARNINGS=ON
+          - -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
+          - -DCMAKE_PYTHON_INSTALL_TYPE=local
+          - -DINSTALL_LIB_DIR=lib
+          - -DUI_SYSTEM_SERVERS_LIST=/ec/vol/ecflow_def/servers.list.all
+          # pybind11 3.0.4 of Python 3.13.13-01: the pybind11 3.0.1 of Python 3.12.9-01 mishandles py::dynamic_attr.
+          - -Dpybind11_DIR=/usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
 
 release:
   enabled: true
