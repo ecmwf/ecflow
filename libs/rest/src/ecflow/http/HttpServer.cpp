@@ -3,10 +3,13 @@
 
 #include "ecflow/http/HttpServer.hpp"
 
+#include <cerrno>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 
 #include <boost/program_options.hpp>
+#include <sys/socket.h>
 
 #include "ecflow/base/ServerProtocol.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -224,6 +227,32 @@ void apply_listeners(httplib::Server& http_server) {
     });
 }
 
+namespace {
+
+///
+/// @brief Sets the options of the listening socket: SO_REUSEADDR only, the option ecflow_server sets on its own socket.
+///
+/// The service then binds a port whose earlier connections, left by a socket with the same option, are still in
+/// TIME_WAIT, and so restarts at once on its port, but no longer a port on which another socket listens on every
+/// address. Connections in TIME_WAIT left by a socket without SO_REUSEADDR (such as those of an earlier version, which
+/// set SO_REUSEPORT only) refuse the bind on Linux until they expire. SO_REUSEPORT, set by cpp-httplib by
+/// default, would let a second process of the same user bind the port of a running service, and share its
+/// connections. The system can still accept a listener on a specific address of the port (as macOS does, for a
+/// socket with SO_REUSEADDR), as for ecflow_server.
+///
+/// @param[in] sock The socket, not yet bound
+///
+void set_listening_socket_options(socket_t sock) {
+    const int yes = 1;
+    // A failure is reported, but not fatal: the bind is then refused only while connections are in TIME_WAIT
+    if (::setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) != 0) {
+        const int error = errno;
+        std::cerr << "Failed to set SO_REUSEADDR on the listening socket: " << std::strerror(error) << std::endl;
+    }
+}
+
+} // namespace
+
 void start_server(httplib::Server& http_server, const HttpServer::BoundCallback& on_bound) {
     if (opts.verbose) {
         printf("ecFlow server location is %s:%d\n", opts.ecflow_host.c_str(), opts.ecflow_port);
@@ -247,6 +276,7 @@ void start_server(httplib::Server& http_server, const HttpServer::BoundCallback&
 
         // The port is acquired separately from the accept loop, so that a failure to bind is detected before
         // the server announces itself as listening, and is reported to the caller instead of being ignored.
+        http_server.set_socket_options(set_listening_socket_options);
         if (http_server.bind_to_port("0.0.0.0", opts.port) == false) {
             throw std::runtime_error("Failed to bind to port " + ecf::convert_to<std::string>(opts.port));
         }

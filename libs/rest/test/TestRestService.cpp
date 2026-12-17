@@ -1,18 +1,29 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
+#include <cerrno>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <future>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 #include "PermissionsServer.hpp"
 #include "RestService.hpp"
+#include "ecflow/core/File.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -192,6 +203,184 @@ void load(const PermissionsServer& server) {
     BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
 }
 
+///
+/// @brief Reserves the first port of the given range that is free.
+///
+/// @param[in] min The lowest port of the range
+/// @param[in] max The highest port of the range
+/// @return The reserved port, held until the returned object is destroyed.
+/// @throws std::runtime_error when no port of the range can be reserved.
+///
+std::unique_ptr<ecf::test::scaffold::Port> reserve(int min, int max) {
+    using namespace ecf::test::scaffold;
+    for (int port = min; port <= max; ++port) {
+        try {
+            return MakePort{}.with(SpecificPortValue{static_cast<Port::port_t>(port)}).create_owned();
+        }
+        catch (const MakePort::UnableToLockPort&) {
+            // locked by another test, or bound: try the next port
+        }
+    }
+    throw std::runtime_error("no free port in [" + std::to_string(min) + ", " + std::to_string(max) + "]");
+}
+
+///
+/// @brief Returns whether a socket without reuse options is refused the given port, on every address, as in use.
+///
+/// Such a bind is refused while a connection on the port is in TIME_WAIT, on Linux and macOS. A test that holds the
+/// port, and runs no service on it, finds by it whether a connection on the port is in TIME_WAIT.
+///
+/// @param[in] port The port, held by the test
+/// @return True when the bind fails with EADDRINUSE, false when it succeeds; any other failure fails the test.
+///
+bool refused_as_in_use(const std::string& port) {
+    const int sock = ::socket(AF_INET, SOCK_STREAM, 0);
+    BOOST_REQUIRE_MESSAGE(sock >= 0, "socket(2) failed: " << std::strerror(errno));
+    sockaddr_in address{};
+    address.sin_family      = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port        = htons(static_cast<std::uint16_t>(std::stoi(port)));
+    const int bound         = ::bind(sock, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
+    const int error         = errno;
+    ::close(sock);
+    BOOST_REQUIRE_MESSAGE(bound == 0 || error == EADDRINUSE, "bind(2) failed: " << std::strerror(error));
+    return bound != 0;
+}
+
+///
+/// @brief Runs a REST service on a port that the test holds, for the tests of its bind.
+///
+/// The service is launched as RestService launches it, and is killed on destruction.
+///
+class Launched {
+public:
+    ///
+    /// @brief Launches the service.
+    ///
+    /// @param[in] server The server the service connects to; it must outlive the service
+    /// @param[in] port The port of the service, held by the test
+    /// @param[in] directory The working directory of the service, which receives its output
+    ///
+    Launched(const PermissionsServer& server, std::string port, const fs::path& directory)
+        : port_{std::move(port)},
+          output_{directory / "service.out"} {
+        const auto tokens = directory / "tokens.json";
+        std::ofstream(tokens) << "[]\n";
+
+        ecf::test::scaffold::WithoutTestEnvironmentVariable user("ECF_USER");
+        ecf::test::scaffold::WithoutTestEnvironmentVariable protocol("ECF_HOST_PROTOCOL");
+        ecf::test::scaffold::WithTestEnvironmentVariable host("ECF_HOST", "localhost");
+        ecf::test::scaffold::WithTestEnvironmentVariable server_port("ECF_PORT", server.port());
+
+        std::vector<std::string> args{"--no_ssl",
+                                      "--port",
+                                      port_,
+                                      "--ecflow_host",
+                                      "localhost",
+                                      "--ecflow_port",
+                                      server.port(),
+                                      "--polling_interval",
+                                      "1",
+                                      "--tokens_file",
+                                      tokens.string()};
+        if (http_backend) {
+            args.emplace_back("--http");
+        }
+        const auto executable = fs::path(ecf::File::find_ecf_server_path()).parent_path() / "ecflow_http";
+        process_              = std::make_unique<ecf::test::scaffold::Process>(executable, args, directory, output_);
+        try {
+            exit_ = std::async(std::launch::async, [this]() { return process_->wait(); }).share();
+        }
+        catch (...) {
+            process_->terminate();
+            throw;
+        }
+    }
+
+    Launched(const Launched&)            = delete;
+    Launched& operator=(const Launched&) = delete;
+
+    ~Launched() {
+        process_->terminate();
+        exit_.wait();
+    }
+
+    ///
+    /// @brief Waits, within the given time, for the service to exit.
+    ///
+    /// @param[in] timeout The longest wait
+    /// @return The exit status of the service, or none when it still runs.
+    ///
+    [[nodiscard]] std::optional<int> exit_within(std::chrono::seconds timeout) {
+        if (exit_.wait_for(timeout) != std::future_status::ready) {
+            return std::nullopt;
+        }
+        return exit_.get();
+    }
+
+    ///
+    /// @brief Waits, within 30 s, for the service to answer on its port while it runs.
+    ///
+    /// @return True when the service answered, false when it exited or did not answer in time.
+    ///
+    [[nodiscard]] bool answers() {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+        while (std::chrono::steady_clock::now() < deadline) {
+            if (exit_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                BOOST_TEST_MESSAGE("the service exited: " << output());
+                return false;
+            }
+            // The timeouts of a request are bounded by the time left, and an answer is accepted only before the
+            // deadline
+            const auto left =
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+            auto response = get(port_, "/v1/server/ping", left);
+            if (std::chrono::steady_clock::now() >= deadline) {
+                break;
+            }
+            if (response && response->status == 200) {
+                return true;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        }
+        return false;
+    }
+
+    ///
+    /// @brief Returns the output of the service so far.
+    ///
+    /// @return The standard output and error of the service, as written to its output file.
+    ///
+    [[nodiscard]] std::string output() const {
+        std::ifstream in(output_);
+        return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    }
+
+    ///
+    /// @brief Sends a GET request to a service.
+    ///
+    /// @param[in] port The port of the service
+    /// @param[in] path The path of the request, e.g. `/v1/server/ping`
+    /// @param[in] limit The longest time for each of the connection and the read, at most 5 s and 10 s respectively
+    /// @return The response, or an empty result when the service does not answer.
+    ///
+    [[nodiscard]] static httplib::Result get(const std::string& port,
+                                             const std::string& path,
+                                             std::chrono::milliseconds limit = std::chrono::milliseconds(10000)) {
+        limit = std::max(limit, std::chrono::milliseconds(1));
+        httplib::Client client("localhost", std::stoi(port));
+        client.set_connection_timeout(std::min(limit, std::chrono::milliseconds(5000)));
+        client.set_read_timeout(std::min(limit, std::chrono::milliseconds(10000)));
+        return client.Get(path);
+    }
+
+private:
+    std::string port_;
+    fs::path output_;
+    std::unique_ptr<ecf::test::scaffold::Process> process_;
+    std::shared_future<int> exit_;
+};
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(S_Http)
@@ -216,8 +405,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_against_configured_server) {
         BOOST_REQUIRE(response);
         BOOST_CHECK_EQUAL(response->status, 200);
     }
-    // The reservation of the port is released (a bind probe would be refused for a while on Linux, the connections
-    // closed by the service waiting in TIME_WAIT)
+    // The reservation of the port is released
     BOOST_CHECK(!fs::exists(ecf::test::scaffold::LockFile::port_lock_path(port)));
 }
 
@@ -262,6 +450,64 @@ BOOST_AUTO_TEST_CASE(test_rest_service_range_exhausted) {
     BOOST_CHECK_EXCEPTION(RestService(server, port, port), std::runtime_error, [](const std::runtime_error& e) {
         return std::string(e.what()).find("no free port") != std::string::npos;
     });
+}
+
+///
+/// @brief Verifies that a service cannot bind the port of a running service, and exits reporting it.
+///
+BOOST_AUTO_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_service) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+    RestService first(*server, service_port_min, service_port_max, http_backend);
+
+    auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+    Launched second(*server, first.port(), directory.path());
+
+    const auto status = second.exit_within(std::chrono::seconds(30));
+    BOOST_REQUIRE_MESSAGE(status, "the second service still runs on port " << first.port());
+    BOOST_CHECK_NE(status.value_or(0), 0);
+    const auto output = second.output();
+    BOOST_CHECK_MESSAGE(output.find("Failed to bind to port " + first.port()) != std::string::npos, output);
+
+    auto response = first.get("/v1/server/ping");
+    BOOST_REQUIRE(response);
+    BOOST_CHECK_EQUAL(response->status, 200);
+}
+
+///
+/// @brief Verifies that a service starts on the port of a service just stopped, whose connections are in TIME_WAIT.
+///
+BOOST_AUTO_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
+    ECF_NAME_THIS_TEST();
+
+    auto server     = start_server("");
+    const auto held = reserve(service_port_min, service_port_max);
+    const auto port = std::to_string(held->value());
+
+    auto first_directory = ecf::test::scaffold::MakeDirectory{}.create();
+    {
+        // A connection kept open, and idle, while the first service is killed: the service side closes it first, which
+        // leaves a connection on the port in TIME_WAIT
+        httplib::Client idle("localhost", std::stoi(port));
+        idle.set_keep_alive(true);
+        idle.set_connection_timeout(std::chrono::seconds(5));
+        idle.set_read_timeout(std::chrono::seconds(10));
+        {
+            Launched first(*server, port, first_directory.path());
+            BOOST_REQUIRE_MESSAGE(first.answers(), "the first service does not answer on port " << port);
+            auto response = idle.Get("/v1/server/ping");
+            BOOST_REQUIRE(response);
+            BOOST_REQUIRE_EQUAL(response->status, 200);
+        }
+        idle.stop();
+    }
+    BOOST_REQUIRE_MESSAGE(refused_as_in_use(port),
+                          "no connection on port " << port << " in TIME_WAIT: the test cannot verify the restart");
+
+    auto second_directory = ecf::test::scaffold::MakeDirectory{}.create();
+    Launched second(*server, port, second_directory.path());
+    BOOST_CHECK_MESSAGE(second.answers(), "the second service does not answer on port " << port);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
