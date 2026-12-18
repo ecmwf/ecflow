@@ -14,6 +14,7 @@
 #include "ecflow/core/Host.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 class InvokeServer {
 public:
@@ -136,7 +137,8 @@ private:
         theServerInvokePath += " &";
 
         // std::cout << "InvokeServer::doStart port = " << port << " server path = " <<  theServerInvokePath << "\n";
-        (void)system(theServerInvokePath.c_str());
+        (void)system(
+            ecf::test::scaffold::shell_command_without_empty_password_file_variables(theServerInvokePath).c_str());
 
         // Allow time for server process to kick in.
         ClientInvoker theClient(ecf::string_constants::localhost, port);

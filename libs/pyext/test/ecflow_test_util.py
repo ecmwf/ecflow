@@ -133,6 +133,20 @@ def clean_up_server(port):
         pass
 
 
+def server_environment():
+    """Returns the environment in which a test launches a server: the environment of the test,
+    without ECF_PASSWD and ECF_CUSTOM_PASSWD while they hold an empty value.
+
+    An empty value of either variable tells a client to use no password file, while a server
+    refuses to start with it; the server then takes its default password files. A variable that
+    names a file is passed on unchanged."""
+    environment = dict(os.environ)
+    for name in ("ECF_PASSWD", "ECF_CUSTOM_PASSWD"):
+        if environment.get(name) == "":
+            del environment[name]
+    return environment
+
+
 def clean_up_data(port):
     print("   Attempting to Removing ECF_HOME " + ecf_home(port))
     try:
@@ -488,7 +502,9 @@ class Server(object):
         print("   TestClient.py: Starting server " + " ".join(command))
         self._server_stderr = tempfile.TemporaryFile(mode="w+t")
         try:
-            self._process = subprocess.Popen(command, stderr=self._server_stderr)
+            self._process = subprocess.Popen(
+                command, stderr=self._server_stderr, env=server_environment()
+            )
         except BaseException:
             self._server_stderr.close()
             self._server_stderr = None
