@@ -90,8 +90,9 @@ ServerEnvironment::ServerEnvironment(const CommandLine& cl, const std::string& p
 
 void ServerEnvironment::init(const CommandLine& cl, const std::string& path_to_config_file) {
     ServerOptions options(cl);
-    help_option_    = options.help_option();
-    version_option_ = options.version_option();
+    help_option_        = options.help_option();
+    version_option_     = options.version_option();
+    listen_report_file_ = options.listen_report_file();
     if (help_option_ || version_option_) {
         return;
     }
