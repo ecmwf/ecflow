@@ -3,8 +3,11 @@
 
 #pragma once
 
-#include <iostream>
+#include <chrono>
+#include <memory>
+#include <string>
 #include <thread>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -16,10 +19,22 @@
 #include "ecflow/core/Str.hpp"
 #include "ecflow/server/Server.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
+#include "ecflow/test/scaffold/Process.hpp"
 
+///
+/// @brief Runs the ecFlow server of the REST tests, on the port given by ECF_PORT, for as long as the object exists.
+///
+/// The server is a child process of the test program, whose output goes to a file in ECF_HOME. It is stopped through
+/// the client (--terminate), and killed only when that fails.
+///
 class InvokeServer {
 public:
-    InvokeServer(bool use_http_backend = false)
+    ///
+    /// @brief Starts the server, and restarts it once it answers.
+    ///
+    /// @param[in] use_http_backend When true, the server and its clients communicate over HTTP
+    ///
+    explicit InvokeServer(bool use_http_backend = false)
         : use_http_backend_(use_http_backend) {
         std::string port;
         ecf::environment::get(ecf::environment::ECF_PORT, port);
@@ -37,27 +52,31 @@ public:
 
         BOOST_TEST_MESSAGE("Using eclow_server from " << theServerInvokePath);
 
-        std::string cmd = theServerInvokePath;
+        std::vector<std::string> args;
         if (use_http_backend_) {
-            cmd += " --http";
+            args.emplace_back("--http");
         }
+        const auto output = fs::path(ecf::environment::get("ECF_HOME")) / ("ecflow_server." + port + ".out");
+        process_          = std::make_unique<ecf::test::scaffold::Process>(
+            theServerInvokePath, std::move(args), fs::current_path(), output);
 
-        std::thread t([&] { system(cmd.c_str()); });
-
-        t.detach();
-
-        sleep(1);
-
-        ClientInvoker theClient("localhost", port);
-        if (use_http_backend_) {
-            theClient.enable_http();
+        // The destructor does not run when the constructor throws, and the process object leaves its child running
+        try {
+            ClientInvoker theClient("localhost", port);
+            if (use_http_backend_) {
+                theClient.enable_http();
+            }
+            if (theClient.wait_for_server_reply()) {
+                theClient.restartServer();
+                server_started = true;
+            }
+            else {
+                server_started = false;
+            }
         }
-        if (theClient.wait_for_server_reply()) {
-            theClient.restartServer();
-            server_started = true;
-        }
-        else {
-            server_started = false;
+        catch (...) {
+            process_->terminate();
+            throw;
         }
     }
 
@@ -71,9 +90,27 @@ public:
             if (use_http_backend_) {
                 theClient.enable_http();
             }
-            BOOST_REQUIRE_NO_THROW(theClient.terminateServer());
-            BOOST_REQUIRE_MESSAGE(theClient.wait_for_server_death(), "Failed to terminate server after 60 seconds\n");
+            bool terminated = false;
+            try {
+                theClient.terminateServer();
+                terminated = theClient.wait_for_server_death();
+                // The server stops answering before it exits: its exit is awaited before any kill
+                if (terminated) {
+                    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+                    while (!process_->has_exited() && std::chrono::steady_clock::now() < deadline) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    }
+                    terminated = process_->has_exited();
+                }
+            }
+            catch (const std::exception& e) {
+                terminated = false;
+                BOOST_TEST_MESSAGE("InvokeServer: failed to terminate the server on port " << port << ": " << e.what());
+            }
+            BOOST_CHECK_MESSAGE(terminated, "Failed to terminate the server on port " << port << ", killed instead");
         }
+        // Reaps the server, which has exited, or kills it, when it still runs
+        process_->terminate();
 
         ecf::Host h;
         fs::remove(h.ecf_log_file(port));
@@ -87,6 +124,12 @@ public:
                             "file " << h.ecf_backup_checkpt_file(port) << " not deleted\n");
     }
 
+    InvokeServer(const InvokeServer&)            = delete;
+    InvokeServer& operator=(const InvokeServer&) = delete;
+
     bool server_started{false};
     bool use_http_backend_{false};
+
+private:
+    std::unique_ptr<ecf::test::scaffold::Process> process_;
 };

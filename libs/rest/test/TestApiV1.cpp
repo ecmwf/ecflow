@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <fstream>
 #include <future>
 #include <initializer_list>
@@ -17,6 +18,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include "Certificate.hpp"
+#include "InheritedSignals.hpp"
 #include "InvokeServer.hpp"
 #include "TokenFile.hpp"
 #include "ecflow/base/Stats.hpp"
@@ -35,6 +37,7 @@
 #include "ecflow/http/TypeToJson.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
 BOOST_AUTO_TEST_SUITE(S_Http)
@@ -527,6 +530,23 @@ bool check_for_element(const std::string& path,
         BOOST_TEST_MESSAGE(e.what());
     }
     return false;
+}
+
+///
+/// @brief Verifies that a child started by the test program, while the server of the global fixture runs, ends on
+///        SIGINT: the test program does not leave SIGINT ignored for its children.
+///
+/// Skipped when the program itself started with SIGINT ignored.
+///
+BOOST_AUTO_TEST_CASE(test_child_ends_on_sigint,
+                     *boost::unit_test::precondition(ecf::test::rest::sigint_reaches_children)) {
+    ECF_NAME_THIS_TEST();
+
+    // A child that survives exits with status 0; the status of a child ended by a signal is the number of the signal
+    ecf::test::scaffold::Process child("/bin/sh", {"-c", "kill -INT $$; exit 0"});
+    BOOST_CHECK_EQUAL(child.wait(), SIGINT);
+    // An error of the shell, which could also exit with status 2, writes a message
+    BOOST_CHECK_EQUAL(child.read_stderr(), "");
 }
 
 BOOST_AUTO_TEST_CASE(test_server) {
