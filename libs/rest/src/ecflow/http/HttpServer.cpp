@@ -4,11 +4,17 @@
 #include "ecflow/http/HttpServer.hpp"
 
 #include <cerrno>
+#include <chrono>
+#include <condition_variable>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <optional>
+#include <pthread.h>
 #include <stdexcept>
+#include <thread>
 
 #include <boost/program_options.hpp>
 #include <sys/socket.h>
@@ -266,6 +272,156 @@ void set_listening_socket_options(socket_t sock) {
 
 } // namespace
 
+namespace {
+
+//
+// The stop on SIGTERM and SIGINT
+//
+
+// The requests to stop the server, shared by the thread waiting for the signals, the shutdown route, and the server
+// that serves requests; at most one server serves requests at a time in a process
+struct StopRequests
+{
+    std::mutex mutex;
+    std::condition_variable changed;
+    bool armed     = false; // a server serves requests, and stops on a request
+    bool requested = false; // a stop is requested
+};
+
+StopRequests& stop_requests() {
+    // Never destroyed, since the detached thread waiting for the signals can use it until the process ends
+    static auto& requests = *new StopRequests();
+    return requests;
+}
+
+// Requests the stop of the server that serves requests; returns false when no server serves requests
+bool request_stop_if_armed() {
+    auto& requests = stop_requests();
+    std::scoped_lock lock(requests.mutex);
+    if (!requests.armed) {
+        return false;
+    }
+    requests.requested = true;
+    requests.changed.notify_all();
+    return true;
+}
+
+// Waits for the given signals, for the life of the process: while a server serves requests, a signal requests its stop;
+// otherwise, the signal takes its default action
+void wait_for_stop_signals(sigset_t signals) {
+    for (;;) {
+        int signal = 0;
+        if (const int error = ::sigwait(&signals, &signal); error != 0) {
+            if (error == EINTR) {
+                continue;
+            }
+            std::cerr << "Failed to wait for the stop signals: " << std::strerror(error) << std::endl;
+            return;
+        }
+        if (request_stop_if_armed()) {
+            continue;
+        }
+        // No server serves requests: the default action, as when the signal is not handled
+        std::signal(signal, SIG_DFL);
+        sigset_t one;
+        sigemptyset(&one);
+        sigaddset(&one, signal);
+        ::pthread_sigmask(SIG_UNBLOCK, &one, nullptr);
+        ::raise(signal);
+        // Still running: the system applies no default action (as for the first process of a container), and the
+        // signal is waited for again
+        ::pthread_sigmask(SIG_BLOCK, &one, nullptr);
+    }
+}
+
+// Stops the given server, once, on a stop request, for as long as the object exists
+class StopOnRequest {
+public:
+    explicit StopOnRequest(httplib::Server& server)
+        : server_{server} {
+        auto& requests = stop_requests();
+        {
+            std::scoped_lock lock(requests.mutex);
+            requests.armed     = true;
+            requests.requested = false;
+        }
+        try {
+            thread_ = std::thread([this]() { stop_on_request(); });
+        }
+        catch (...) {
+            disarm();
+            throw;
+        }
+    }
+
+    StopOnRequest(const StopOnRequest&)            = delete;
+    StopOnRequest& operator=(const StopOnRequest&) = delete;
+
+    ~StopOnRequest() {
+        disarm();
+        thread_.join();
+    }
+
+private:
+    void disarm() {
+        auto& requests = stop_requests();
+        std::scoped_lock lock(requests.mutex);
+        requests.armed     = false;
+        requests.requested = false;
+        done_              = true;
+        requests.changed.notify_all();
+    }
+
+    void stop_on_request() {
+        auto& requests = stop_requests();
+        std::unique_lock lock(requests.mutex);
+        requests.changed.wait(lock, [&]() { return requests.requested || done_; });
+        // The server ignores a stop until its accept loop runs: the stop waits for the loop. The server is stopped
+        // once only, since a second stop, while the requests in progress complete, is an error.
+        while (!done_) {
+            if (server_.is_running()) {
+                server_.stop();
+                return;
+            }
+            requests.changed.wait_for(lock, std::chrono::milliseconds(10));
+        }
+    }
+
+    httplib::Server& server_;
+    bool done_ = false; // guarded by the mutex of the stop requests
+    std::thread thread_;
+};
+
+} // namespace
+
+void HttpServer::handle_stop_signals() {
+    stop_requests();
+
+    sigset_t signals;
+    sigemptyset(&signals);
+    bool any = false;
+    for (const int signal : {SIGTERM, SIGINT}) {
+        struct sigaction current{};
+        // A signal ignored when the service starts (as for a background job of a shell) stays ignored
+        if (::sigaction(signal, nullptr, &current) == 0 && current.sa_handler == SIG_IGN) {
+            continue;
+        }
+        sigaddset(&signals, signal);
+        any = true;
+    }
+    if (!any) {
+        return;
+    }
+    if (const int error = ::pthread_sigmask(SIG_BLOCK, &signals, nullptr); error != 0) {
+        throw std::runtime_error(std::string("Failed to block the stop signals: ") + std::strerror(error));
+    }
+    std::thread(wait_for_stop_signals, signals).detach();
+}
+
+void HttpServer::request_stop() {
+    request_stop_if_armed();
+}
+
 void start_server(httplib::Server& http_server, const HttpServer::BoundCallback& on_bound) {
     if (opts.verbose) {
         printf("ecFlow server location is %s:%d\n", opts.ecflow_host.c_str(), opts.ecflow_port);
@@ -293,6 +449,9 @@ void start_server(httplib::Server& http_server, const HttpServer::BoundCallback&
         if (http_server.bind_to_port("0.0.0.0", opts.port) == false) {
             throw std::runtime_error("Failed to bind to port " + ecf::convert_to<std::string>(opts.port));
         }
+
+        // Stopped on request (the shutdown route, SIGTERM or SIGINT) for as long as the report exists
+        StopOnRequest stop_on_request(http_server);
 
         // Reported for as long as the server listens: the report is removed when this scope ends
         std::optional<ecf::ListenReport> report;

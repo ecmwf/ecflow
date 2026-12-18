@@ -109,6 +109,21 @@ The route is available over HTTP or HTTPS and does not require
 credentials or an administrative role. It is subject to the same
 :ref:`Permissions refusal <rest_api_permissions>` as other routes.
 
+The signals ``SIGTERM`` and ``SIGINT`` also stop the service, as the
+shutdown route does:
+
+-  Once the service listens, it stops accepting connections, completes
+   the requests in progress, and exits with status 0. A repeated signal
+   does not end it sooner: only ``SIGKILL`` ends it before the requests
+   in progress complete.
+-  Before the service listens (for example, while it waits for its
+   ``ecflow_server``), the signal ends the service at once.
+   As the first process of a container (process id 1), the service
+   ignores the signal until it listens, since the system then applies
+   no default action; ``docker run --init`` avoids this.
+-  A signal ignored when the service starts, as for a background job of
+   a shell script, stays ignored.
+
 .. _rest_api_listen_report:
 
 Reporting that the REST service listens
@@ -125,12 +140,14 @@ is not needed to run the service.
 -  The report is written to a temporary file in the same directory,
    then renamed, so that it never appears partially written; a file or
    symbolic link already at ``<file>`` is replaced.
--  The report is removed when the service stops through the
-   :ref:`shutdown route <rest_api_shutdown>`, unless it no longer names
-   the service.
--  A service stopped by a signal, or that ends abnormally, leaves its
-   report behind; a reader of the report checks that the process it
-   names is still running.
+-  A relative ``<file>`` is taken from the directory in which the
+   service starts.
+-  The report is removed when the service
+   :ref:`stops <rest_api_shutdown>` through the shutdown route,
+   ``SIGTERM`` or ``SIGINT``, unless it no longer names the service.
+-  A service that is killed, or that ends abnormally, leaves its report
+   behind; a reader of the report checks that the process it names is
+   still running.
 -  The service refuses an empty ``<file>``, and refuses the option with
    port 0, whose report would not name the port actually used.
 -  When the report cannot be written, the service stops with exit

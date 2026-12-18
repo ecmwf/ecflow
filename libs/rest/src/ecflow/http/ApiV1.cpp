@@ -14,6 +14,7 @@
 #include "ecflow/core/Str.hpp"
 #include "ecflow/http/ApiV1Impl.hpp"
 #include "ecflow/http/Client.hpp"
+#include "ecflow/http/HttpServer.hpp"
 #include "ecflow/http/HttpServerException.hpp"
 #include "ecflow/http/Options.hpp"
 #include "ecflow/http/TypeToJson.hpp"
@@ -907,11 +908,11 @@ void routing(httplib::Server& http_server) {
 
         http_server.Options(resource_path, v1::not_implemented); // Options
         http_server.Post(resource_path, v1::not_implemented);    // Create
-        http_server.Get(resource_path, [&http_server](const httplib::Request& req, httplib::Response& res) {
+        http_server.Get(resource_path, [](const httplib::Request& req, httplib::Response& res) {
             res.set_content("ecFlow REST API Server shutting down...", "text/plain");
-            std::thread([&http_server]() {
+            std::thread([]() {
                 std::this_thread::sleep_for(std::chrono::seconds(1)); // Allow time to send the response
-                http_server.stop();
+                HttpServer::request_stop();
             }).detach();
         });
         http_server.Put(resource_path, v1::not_implemented);    // Update
