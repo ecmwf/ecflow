@@ -333,6 +333,22 @@ bool ClientEnvironment::parseHostsFile(std::string& errorMsg) {
     return true;
 }
 
+namespace {
+
+///
+/// @brief Tells whether a target host names the local machine through a loopback name or address.
+///
+/// The comparison is textual: no name is resolved and no network interface is read.
+///
+/// @param[in] host the target host, as given to the client
+/// @return true if @p host is @c localhost, @c 127.0.0.1, or @c ::1 alone or in brackets, as an HTTP URL writes it
+///
+bool is_loopback_host(const std::string& host) {
+    return host == ecf::string_constants::localhost || host == "127.0.0.1" || host == "::1" || host == "[::1]";
+}
+
+} // namespace
+
 const std::string& ClientEnvironment::get_user_password(const std::string& user) const {
     return get_password("ECF_PASSWD", user);
 }
@@ -358,10 +374,10 @@ const std::string& ClientEnvironment::get_password(const char* env, const std::s
                 THROW_RUNTIME("Could not parse ECF_CUSTOM_PASSWD file. " << errorMsg);
             }
 
-            passwd_ = passwd_file.get_passwd(user, host(), port()); // host() may return localhost.
-            if (passwd_.empty()) {
-                ecf::Host host;
-                passwd_ = passwd_file.get_passwd(user, host.name(), port());
+            passwd_ = passwd_file.get_passwd(user, host(), port());
+            if (passwd_.empty() && is_loopback_host(host())) {
+                // A loopback target is the local machine, which the file names by its host name
+                passwd_ = passwd_file.get_passwd(user, ecf::Host{}.name(), port());
             }
             return passwd_;
         }

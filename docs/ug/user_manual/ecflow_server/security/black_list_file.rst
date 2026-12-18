@@ -40,6 +40,25 @@ content stays in force.
 
 This format allows the same file to be used for multiple servers.
 
+The client takes the password from the line that matches the user, and the host and port of the target server.
+When the file holds no such line:
+
+- if the target host is ``localhost``, ``127.0.0.1`` or ``::1`` (also written ``[::1]``), the client takes the
+  password from the line for the host name of the local machine, with the same port, when the file holds one;
+- for any other target host, the client takes no password from the file.
+
+The client compares the host names as text: it resolves no name and reads no network interface. Any other name or
+address of the local machine, such as the address of a network interface, needs a line of its own.
+
+When neither ``--password`` nor the file provides a password, the client refuses the command of a custom user
+(given by ``--user`` or ``ECF_USER``), and sends the command of the login user without a password.
+
+For example, for the login user ``fred`` on ``machine1``, with the file above:
+
+- ``ecflow_client --host localhost --port 3141 --stats`` uses the line ``fred machine1 3141 xydd5j``;
+- ``ecflow_client --host machine4 --port 3141 --stats`` takes no password from the file, as the file holds no line
+  for ``machine4``.
+
 .. code-block:: shell
     :caption: Example server password file, running on machine1 and port 3141
 

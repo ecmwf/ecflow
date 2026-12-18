@@ -53,6 +53,7 @@ set(test_srcs
   test/TestClientConfigurations.cpp
   test/TestClientEnvironment.cpp
   test/TestClientHttpTimeout.cpp
+  test/TestClientPasswordFiles.cpp
   test/TestClientRetry.cpp
   test/TestClientToken.cpp
   test/TestHostsFile.cpp
