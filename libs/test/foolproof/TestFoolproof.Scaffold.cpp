@@ -15,6 +15,7 @@
 #include <thread>
 #include <vector>
 
+#include <boost/asio.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 #include <sys/wait.h>
@@ -660,6 +661,70 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_at_the_deadline) {
     BOOST_CHECK(elapsed >= std::chrono::milliseconds(500));
     BOOST_CHECK(elapsed < std::chrono::seconds(10));
     BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that a server that cannot bind its port, held by a foreign listener, is reported as failed, with
+///        its output, as soon as it exits, not at the deadline of the launch.
+///
+BOOST_AUTO_TEST_CASE(test_make_server_reports_a_server_that_exits_at_start) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto host = MakeHost{}.create();
+    auto port = MakePort{}.with(AutomaticPortValue{3141}).create();
+    auto cwd  = MakeDirectory{}.create();
+
+    // A listener that is not an ecFlow server: the server cannot bind the port, and pings to the port fail. The
+    // listener binds with SO_REUSEADDR, so that connections of earlier tests still in TIME_WAIT on the port do not
+    // prevent it
+    boost::asio::io_context io;
+    boost::asio::ip::tcp::acceptor foreign(
+        io, {boost::asio::ip::tcp::v4(), static_cast<unsigned short>(port.value())}, /*reuse_addr=*/true);
+
+    const auto started  = std::chrono::steady_clock::now();
+    const auto launched = MakeServer{}.with(host).with(port).with(cwd).launch();
+    const auto elapsed  = std::chrono::steady_clock::now() - started;
+    BOOST_REQUIRE(!launched.ok());
+    BOOST_CHECK_MESSAGE(launched.reason().find("exited") != std::string::npos, launched.reason());
+    // The output of the server tells why it exited
+    BOOST_CHECK_MESSAGE(launched.reason().find("Could not bind port " + std::to_string(port.value())) !=
+                            std::string::npos,
+                        launched.reason());
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+}
+
+///
+/// @brief Verifies that a server whose port is held by another ecFlow server, which answers on the port, is reported as
+///        failed, and that the other server is left running.
+///
+BOOST_AUTO_TEST_CASE(test_make_server_rejects_a_port_served_by_another_server) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto host = MakeHost{}.create();
+    auto port = MakePort{}.with(AutomaticPortValue{3141}).create();
+
+    auto first_cwd   = MakeDirectory{}.create();
+    const auto first = MakeServer{}.with(host).with(port).with(first_cwd).launch();
+    BOOST_REQUIRE_MESSAGE(first.ok(), (first.ok() ? std::string{} : first.reason()));
+
+    auto second_cwd    = MakeDirectory{}.create();
+    const auto started = std::chrono::steady_clock::now();
+    const auto second  = MakeServer{}.with(host).with(port).with(second_cwd).launch();
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_REQUIRE_MESSAGE(!second.ok(), "a second server started on the port of the first");
+    BOOST_CHECK_MESSAGE(second.reason().find("exited") != std::string::npos, second.reason());
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+
+    // The first server still answers
+    ClientInvoker client;
+    ecf::test::foolproof::configure_client(client, host.value(), port.value());
+    BOOST_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -15,6 +15,7 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <variant>
 #include <vector>
@@ -27,6 +28,7 @@
 #include "ecflow/core/ecflow_source_build_dir.h"
 #include "ecflow/core/ecflow_version.h"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
@@ -1416,42 +1418,9 @@ private:
             ECF_TEST_DBG("Shutdown server: [FAIL]");
         }
 
-        auto streams = dump_server_execution_report(cwd_, process_);
-
-        // Ensure the server has actually stopped responding (and thus released its port) before returning.
-        // Otherwise, a subsequent test may attempt to launch a new server on the same port before the previous
-        // server has fully shutdown, leading to spurious "Timed out waiting for ecflow server to start" failures.
-        // Note: this is invoked from the Server destructor, so failures are reported rather than thrown.
-        if (auto o = ensure_ecflow_server_is_shutdown(host_, port_, cwd_); !o.ok()) {
-            ECF_TEST_DBG("Shutdown server: " << o.reason());
-        }
-
-        return streams;
-    }
-
-    static Outcome<std::string>
-    ensure_ecflow_server_is_shutdown(const Host& host,
-                                     const Port& port,
-                                     const Directory& cwd,
-                                     std::chrono::seconds timeout = std::chrono::seconds(10)) {
-        auto start = std::chrono::system_clock::now();
-        for (;;) {
-            auto r = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandPing{});
-            if (!r.ok()) {
-                // Important: this checks that the client finished with FAILURE!
-                // As this means the ping failed, and thus the server is no longer responding!
-                break;
-            }
-
-            auto now = std::chrono::system_clock::now();
-            if (now - start > timeout) {
-                ECF_TEST_DBG("ecflow server is ***NOT*** shutdown");
-                return Outcome<std::string>::failure("Timed out waiting for ecflow server to shutdown");
-            }
-
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
-        }
-        return Outcome<std::string>::success("ecflow server is shutdown");
+        // The server is killed and reaped, so its port is released; no request is sent to the port, which another
+        // process can take as soon as it is released
+        return dump_server_execution_report(cwd_, process_);
     }
 
     static streams_t dump_server_execution_report(const Directory& cwd, const Process& server) {
@@ -1474,6 +1443,13 @@ private:
     const Directory& cwd_;
     Process process_;
 };
+
+///
+/// @brief Bounds the wait for a launched server to listen, or to exit after a rejected start-up.
+///
+/// The bound only delays a failing test, so it is generous enough for loaded machines and sanitizer builds.
+///
+inline constexpr std::chrono::seconds server_startup_timeout{30};
 
 class MakeServer {
 public:
@@ -1502,12 +1478,21 @@ public:
         return *this;
     }
 
+    ///
+    /// @brief Launches ecflow_server, and accepts the start only once the server reports that it listens.
+    ///
+    /// The server reports, with --listen_report_file, in the file ecflow_server.<port>.listen of its directory; a
+    /// regular file left there by an earlier run is removed first. A start that fails (the server exits before its
+    /// report, or does not report within server_startup_timeout) stops and reaps the server.
+    ///
+    /// @return The running server; on failure, the reason, followed by the output of the server once it is stopped.
+    ///
     Outcome<Server> launch() {
         BOOST_REQUIRE_MESSAGE(host_ != nullptr, "The server host is non-null");
         BOOST_REQUIRE_MESSAGE(port_ != nullptr, "The server port is non-null");
         BOOST_REQUIRE_MESSAGE(cwd_ != nullptr, "The server working directory is non-null");
 
-        if (auto o = launch_ecflow_server(*host_, *port_, *cwd_); o.ok()) {
+        if (auto o = launch_ecflow_server(*port_, *cwd_); o.ok()) {
             return Outcome<Server>::success(Server{*host_, *port_, *cwd_, o.get()});
         }
         else {
@@ -1520,14 +1505,22 @@ public:
 private:
     static fs::path find_ecflow_server_path() { return fs::path{CMAKE_ECFLOW_BUILD_DIR()} / "bin" / "ecflow_server"; }
 
-    static Outcome<Process> launch_ecflow_server(const Host& host, const Port& port, const Directory& cwd) {
+    static Outcome<Process> launch_ecflow_server(const Port& port, const Directory& cwd) {
         auto server_path = find_ecflow_server_path();
 
         BOOST_REQUIRE_MESSAGE(!server_path.empty(), "The ecflow server path could not be found");
         BOOST_REQUIRE_MESSAGE(fs::exists(server_path),
                               "The ecflow server executable does not exist at " << server_path);
 
-        auto options = std::vector<std::string>{"--port", std::to_string(port.value()), "-d"};
+        // The server reports that it listens in a file of its own directory, named after its port
+        const auto report = fs::absolute(cwd.path()) / ("ecflow_server." + std::to_string(port.value()) + ".listen");
+        std::error_code ignored;
+        if (fs::is_regular_file(fs::symlink_status(report, ignored))) {
+            // A report left by an earlier run could name a recycled process id
+            fs::remove(report, ignored);
+        }
+        auto options = std::vector<std::string>{
+            "--port", std::to_string(port.value()), "-d", "--listen_report_file", report.string()};
 
         const auto command = server_command_without_empty_password_file_variables(server_path, options);
         auto ecflow_server = Process(command.executable, command.arguments, cwd.path());
@@ -1545,7 +1538,7 @@ private:
 
         ECF_TEST_DBG("Launched " << print(server_path, options) << "; now waiting for it to be ready...");
 
-        if (auto found = ensure_ecflow_server_is_running(host, port, cwd); found.ok()) {
+        if (auto found = ensure_ecflow_server_is_running(ecflow_server, report, port); found.ok()) {
             ECF_TEST_DBG("Executed " << print(server_path, options));
             ECF_TEST_DBG("         result: [OK]");
             ECF_TEST_DBG("         pid: " << ecflow_server.pid());
@@ -1557,32 +1550,34 @@ private:
             ECF_TEST_DBG("         result: [FAIL], due to: " << found.reason());
             ECF_TEST_DBG("         pid: " << ecflow_server.pid());
             ECF_TEST_DBG("         cwd: " << cwd.path().string());
-            return Outcome<Process>::failure(found.reason());
+            // The server is stopped, if it still runs, and reaped; its output is complete only then
+            if (ecflow_server.terminate() != 0) {
+                return Outcome<Process>::failure(found.reason() + ", and the server could not be stopped");
+            }
+            return Outcome<Process>::failure(found.reason() + ", output:\n" + ecflow_server.read_stdout() +
+                                             ecflow_server.read_stderr());
         }
     }
 
-    static Outcome<std::string>
-    ensure_ecflow_server_is_running(const Host& host,
-                                    const Port& port,
-                                    const Directory& cwd,
-                                    std::chrono::seconds timeout = std::chrono::seconds(30)) {
-        auto start = std::chrono::system_clock::now();
-        for (;;) {
-            auto r = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandPing{});
-            if (r.ok()) {
-                // Important: this checks that the client finished with SUCCESS!
-                // As this means the ping succeeded, and thus the server is now responding!
-                break;
+    // Accepts the start only once the server reports that it listens: another process can answer on the port
+    static Outcome<std::string> ensure_ecflow_server_is_running(const Process& server,
+                                                                const fs::path& report,
+                                                                const Port& port,
+                                                                std::chrono::seconds timeout = server_startup_timeout) {
+        try {
+            switch (wait_for_listen_report(server, report, static_cast<int>(port.value()), timeout)) {
+                case ListenReportOutcome::listening:
+                    return Outcome<std::string>::success("ecflow server is running");
+                case ListenReportOutcome::exited:
+                    return Outcome<std::string>::failure("ecflow server exited before reporting that it listens");
+                case ListenReportOutcome::timed_out:
+                    return Outcome<std::string>::failure("Timed out waiting for ecflow server to start");
             }
-
-            auto now = std::chrono::system_clock::now();
-            if (now - start > timeout) {
-                return Outcome<std::string>::failure("Timed out waiting for ecflow server to start");
-            }
-
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
         }
-        return Outcome<std::string>::success("ecflow server is running");
+        catch (const std::exception& e) {
+            return Outcome<std::string>::failure(std::string("ecflow server could not be queried: ") + e.what());
+        }
+        return Outcome<std::string>::failure("ecflow server ended its start in an unknown way");
     }
 
 private:
@@ -1590,13 +1585,6 @@ private:
     const Port* port_;
     const Directory* cwd_;
 };
-
-///
-/// @brief Bounds the wait for a launched server to listen, or to exit after a rejected start-up.
-///
-/// The bound only delays a failing test, so it is generous enough for loaded machines and sanitizer builds.
-///
-inline constexpr std::chrono::seconds server_startup_timeout{30};
 
 ///
 /// @brief Reports a check skipped because the account does not enforce file permissions (for example, root).

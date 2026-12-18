@@ -82,8 +82,8 @@ void check_server_runtime_paths(bool from_environment, const std::string& form) 
             if (form != "absolute") {
                 const auto decoy = startup.path() / input;
                 fs::create_directories(decoy.parent_path());
-                // The readiness client also reads ECF_PASSWD from its startup directory.
-                // Keep that decoy parseable while giving it different credentials.
+                // A decoy at the same relative path in the startup directory, which a server resolving the path from
+                // there would read; the password file stays parseable, with other credentials.
                 const auto decoy_content =
                     name == "ECF_PASSWD" ? PasswordsFile{host, port, User{"decoy_user", "decoy_secret", "rw"}}.data()
                                          : std::string("malformed startup-side security file\n");
