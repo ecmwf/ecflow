@@ -67,13 +67,15 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
                                     }
                                   })");
 
-    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
+                                                       startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "Server configured by its file did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server configured by its file did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());

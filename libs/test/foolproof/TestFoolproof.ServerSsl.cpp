@@ -139,16 +139,17 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
     if (server_ecf_ssl) {
         server_ssl.emplace("ECF_SSL", *server_ecf_ssl);
     }
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value()), "--ssl"}, startup.path());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(port.value()), "--ssl"}), startup.path());
     server_ssl.reset();
     BOOST_SCOPE_EXIT_ALL(&) {
         process.terminate();
         process.wait();
     };
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "SSL server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "SSL server did not start: " << error);
 
     for (const auto& [ecf_ssl, ssl_option, connects] : clients) {
         BOOST_TEST_CONTEXT("Client ECF_SSL: " << ecf_ssl.value_or("(unset)") << ", --ssl: " << ssl_option) {

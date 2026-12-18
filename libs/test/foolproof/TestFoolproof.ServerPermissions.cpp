@@ -175,13 +175,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
     auto host = MakeHost{}.create();
     Startup startup(R"([{"user": "alice", "permissions": "rwxlops"}, {"user": "bob", "permissions": "r"}])");
 
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
-    const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, startup.port());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -209,13 +210,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
     Startup startup(R"([{"user": "alice", "permissions": "rwxlops"}])");
     startup.write_checkpoint("carol:rwxlops,dave:rs,erin:rws");
 
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
-    const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, startup.port());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -243,13 +245,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
     Startup startup(R"([{"user": "alice", "permissions": "rwxlop"}])");
     startup.write_checkpoint("", "alice:rx"); // the configured attribute lists alice only
 
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
-    const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, startup.port());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -283,13 +286,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     Startup startup("[" + entries + "]");
     startup.write_whitelist();
 
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
-    const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, startup.port());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     const std::vector<std::string> expected{
         "Mode = permissions",
@@ -348,13 +352,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
         BOOST_TEST_CONTEXT("server attribute in the configuration file: " << std::boolalpha << configured) {
             Startup startup(configured ? R"([{"user": "alice", "permissions": "rwxlops"}])" : "");
 
-            auto process =
-                ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+            ecf::test::foolproof::StartupReport startup_report;
+            auto process = ecf::test::foolproof::launch_server(
+                startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
             BOOST_SCOPE_EXIT_ALL(&) {
                 BOOST_CHECK_EQUAL(process.terminate(), 0);
             };
-            const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-            BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+            const auto error = startup_report.wait_for(process, startup.port());
+            BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
             ClientInvoker client;
             ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -412,14 +417,15 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration
     const auto locked = startup.home() / "locked";
     fs::create_directories(locked);
 
-    auto process =
-        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(
+        startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         fs::permissions(locked, fs::perms::owner_all);
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
-    const auto error = ecf::test::foolproof::wait_for_listener(startup.port());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, startup.port());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
