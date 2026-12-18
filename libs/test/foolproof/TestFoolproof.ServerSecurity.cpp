@@ -128,8 +128,10 @@ void check_server_security(const std::array<std::string, 3>& kinds,
 
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    ecf::test::foolproof::StartupReport startup_report;
+    Process process(ecf::test::foolproof::ecflow_server_executable(),
+                    startup_report.with({"--port=" + std::to_string(port.value())}),
+                    startup.path());
     bool reaped = false;
     BOOST_SCOPE_EXIT_ALL(&) {
         if (!reaped) {
@@ -153,8 +155,8 @@ void check_server_security(const std::array<std::string, 3>& kinds,
         return;
     }
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "Valid security configuration did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Valid security configuration did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());

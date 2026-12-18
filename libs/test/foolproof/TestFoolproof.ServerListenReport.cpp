@@ -299,6 +299,102 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_requires_a_start_directory_for_a_
     BOOST_CHECK(!fs::exists(doomed));
 }
 
+///
+/// @brief Verifies that the start-up report accepts its own server, once the server listens on its port.
+///
+BOOST_AUTO_TEST_CASE(test_startup_report_accepts_its_own_server) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto startup = MakeDirectory{}.create();
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto port = ecf::test::foolproof::reserve_port();
+    ecf::test::foolproof::StartupReport report;
+
+    Process process(ecf::test::foolproof::ecflow_server_executable(),
+                    report.with({"--port=" + std::to_string(port.value())}),
+                    startup.path());
+    BOOST_SCOPE_EXIT_ALL(&) {
+        BOOST_CHECK_EQUAL(process.terminate(), 0);
+    };
+
+    const auto error = report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), error);
+    BOOST_CHECK(ecf::ListenReport::reports(report.file(), process.pid(), static_cast<int>(port.value())));
+    // The report lives apart from the directory of the test
+    BOOST_CHECK(!fs::equivalent(report.file().parent_path(), startup.path()));
+}
+
+///
+/// @brief Verifies that the start-up report rejects a server whose port is served by another ecFlow server, as soon as
+///        the server exits, although the port answers.
+///
+BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto port = ecf::test::foolproof::reserve_port();
+
+    auto first_startup = MakeDirectory{}.create();
+    ecf::test::foolproof::StartupReport first_report;
+    Process first(ecf::test::foolproof::ecflow_server_executable(),
+                  first_report.with({"--port=" + std::to_string(port.value())}),
+                  first_startup.path());
+    BOOST_SCOPE_EXIT_ALL(&) {
+        BOOST_CHECK_EQUAL(first.terminate(), 0);
+    };
+    const auto first_error = first_report.wait_for(first, port.value());
+    BOOST_REQUIRE_MESSAGE(first_error.empty(), first_error);
+
+    auto second_startup = MakeDirectory{}.create();
+    ecf::test::foolproof::StartupReport second_report;
+    Process second(ecf::test::foolproof::ecflow_server_executable(),
+                   second_report.with({"--port=" + std::to_string(port.value())}),
+                   second_startup.path());
+    BOOST_SCOPE_EXIT_ALL(&) {
+        second.terminate();
+    };
+
+    // The port answers, served by the first server
+    BOOST_CHECK(!ecf::test::foolproof::connect_once(port.value()));
+
+    const auto started = std::chrono::steady_clock::now();
+    const auto error   = second_report.wait_for(second, port.value());
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK_MESSAGE(error.find("exited") != std::string::npos, "unexpected outcome: [" << error << "]");
+    BOOST_CHECK_MESSAGE(error.find("Could not bind port " + std::to_string(port.value())) != std::string::npos, error);
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+}
+
+///
+/// @brief Verifies that the start-up report rejects a server that does not report within the timeout, without
+///        reading its output, and leaves the server to the test.
+///
+BOOST_AUTO_TEST_CASE(test_startup_report_ends_at_the_deadline) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto startup = MakeDirectory{}.create();
+    ecf::test::foolproof::StartupReport report;
+
+    // A child that never reports
+    Process process("/bin/sh", report.with({"-c", "exec sleep 30"}), startup.path());
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+
+    const auto started = std::chrono::steady_clock::now();
+    const auto error   = report.wait_for(process, 3141, std::chrono::seconds(1));
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK_MESSAGE(error.find("did not report") != std::string::npos, "unexpected outcome: [" << error << "]");
+    BOOST_CHECK(!process.has_exited());
+    // The wait honours the timeout given, not the default bound of a start-up
+    const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+    BOOST_CHECK_MESSAGE(waited >= 1000 && waited < 10000, "waited " << waited << " ms");
+}
+
 BOOST_AUTO_TEST_SUITE_END() // T_ServerListenReport
 
 BOOST_AUTO_TEST_SUITE_END() // S_Foolproof
