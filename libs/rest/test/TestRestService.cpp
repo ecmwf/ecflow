@@ -15,6 +15,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <poll.h>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -27,9 +28,11 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 
+#include "InheritedSignals.hpp"
 #include "PermissionsServer.hpp"
 #include "RestService.hpp"
 #include "ecflow/core/File.hpp"
+#include "ecflow/core/ListenReport.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -294,6 +297,13 @@ public:
         process_->terminate();
         exit_.wait();
     }
+
+    ///
+    /// @brief Returns the process id of the service.
+    ///
+    /// @return The process id, reserved until the service is reaped.
+    ///
+    [[nodiscard]] int pid() const { return process_->pid(); }
 
     ///
     /// @brief Waits, within the given time, for the service to exit.
@@ -967,6 +977,208 @@ BOOST_AUTO_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_servi
     auto response = first.get("/v1/server/ping");
     BOOST_REQUIRE(response);
     BOOST_CHECK_EQUAL(response->status, 200);
+}
+
+///
+/// @brief Verifies that a service that listens stops cleanly on the given signal: it exits with status 0, and removes
+///        its listen report.
+///
+/// @param[in] signal The signal sent to the service
+///
+void check_clean_stop_on(int signal) {
+    auto server     = start_server("");
+    const auto held = reserve_port();
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+
+    Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
+    BOOST_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << held->value());
+    BOOST_REQUIRE(ecf::ListenReport::reports(file, service.pid(), static_cast<int>(held->value())));
+
+    BOOST_REQUIRE_EQUAL(::kill(service.pid(), signal), 0);
+    const auto status = service.exit_within(std::chrono::seconds(10));
+    BOOST_REQUIRE_MESSAGE(status, "the service still runs after signal " << signal);
+    BOOST_CHECK_EQUAL(status.value_or(-1), 0);
+    BOOST_CHECK(!fs::exists(file));
+}
+
+///
+/// @brief Verifies that a service that listens stops cleanly on SIGTERM.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_stops_cleanly_on_sigterm) {
+    ECF_NAME_THIS_TEST();
+    check_clean_stop_on(SIGTERM);
+}
+
+///
+/// @brief Verifies that a service that listens stops cleanly on SIGINT.
+///
+/// Skipped when the test program started with SIGINT ignored, which the service would inherit, and keep.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_stops_cleanly_on_sigint,
+                     *boost::unit_test::precondition(ecf::test::rest::sigint_reaches_children)) {
+    ECF_NAME_THIS_TEST();
+    check_clean_stop_on(SIGINT);
+}
+
+///
+/// @brief Listens on a port of the loopback address, without ever answering, to observe a connection attempt.
+///
+class SilentListener {
+public:
+    ///
+    /// @brief Listens on the given port.
+    ///
+    /// @param[in] port The port, held by the test
+    /// @throws std::system_error when the port cannot be bound.
+    ///
+    explicit SilentListener(int port)
+        : fd_{::socket(AF_INET, SOCK_STREAM, 0)} {
+        if (fd_ < 0) {
+            throw std::system_error(errno, std::generic_category(), "socket");
+        }
+        const int yes = 1;
+        ::setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+        sockaddr_in address{};
+        address.sin_family      = AF_INET;
+        address.sin_port        = htons(static_cast<std::uint16_t>(port));
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (::bind(fd_, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0 || ::listen(fd_, 4) != 0) {
+            const int error = errno;
+            ::close(fd_);
+            throw std::system_error(error, std::generic_category(), "bind or listen on port " + std::to_string(port));
+        }
+    }
+
+    SilentListener(const SilentListener&)            = delete;
+    SilentListener& operator=(const SilentListener&) = delete;
+
+    ~SilentListener() { ::close(fd_); }
+
+    ///
+    /// @brief Waits, within the given time, for a connection attempt.
+    ///
+    /// @param[in] timeout The longest wait
+    /// @return True when a connection is pending, false otherwise.
+    ///
+    [[nodiscard]] bool connection_within(std::chrono::milliseconds timeout) const {
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        for (;;) {
+            const auto left =
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+            pollfd pending{fd_, POLLIN, 0};
+            const int ready = ::poll(&pending, 1, static_cast<int>(std::max(left.count(), decltype(left.count()){0})));
+            if (ready < 0 && errno == EINTR && left.count() > 0) {
+                continue;
+            }
+            return ready == 1 && pending.revents != 0;
+        }
+    }
+
+private:
+    int fd_;
+};
+
+///
+/// @brief Verifies that a service that does not listen yet, waiting for its ecFlow server, ends at once on SIGTERM.
+///
+/// The signal is sent once the service attempts to connect to its server, after it sets up the handling of the stop
+/// signals.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_ends_on_sigterm_before_it_listens) {
+    ECF_NAME_THIS_TEST();
+
+    // The server port has a listener that never answers: the service waits for its server, and so never listens
+    const auto port   = reserve_port();
+    const auto absent = reserve_port();
+    const SilentListener silent(static_cast<int>(absent->value()));
+    auto directory = ecf::test::scaffold::MakeDirectory{}.create();
+    ecf::test::scaffold::Process service(RestService::executable(),
+                                         {"--no_ssl",
+                                          "--port",
+                                          std::to_string(port->value()),
+                                          "--ecflow_host",
+                                          "127.0.0.1",
+                                          "--ecflow_port",
+                                          std::to_string(absent->value()),
+                                          "--listen_report_file",
+                                          (directory.path() / "listen").string()},
+                                         directory.path());
+    BOOST_REQUIRE_MESSAGE(silent.connection_within(std::chrono::seconds(30)),
+                          "the service did not attempt to connect to its server");
+
+    BOOST_REQUIRE_EQUAL(::kill(service.pid(), SIGTERM), 0);
+    // The status of a child ended by a signal is the number of the signal
+    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), SIGTERM);
+    BOOST_CHECK(!fs::exists(directory.path() / "listen"));
+}
+
+///
+/// @brief Ignores a signal for as long as the object exists, so that the children started meanwhile inherit it ignored.
+///
+class IgnoredSignal {
+public:
+    ///
+    /// @brief Ignores the given signal.
+    ///
+    /// @param[in] signal The signal
+    /// @throws std::system_error when the signal cannot be ignored.
+    ///
+    explicit IgnoredSignal(int signal)
+        : signal_{signal} {
+        struct sigaction ignore{};
+        ignore.sa_handler = SIG_IGN;
+        sigemptyset(&ignore.sa_mask);
+        if (::sigaction(signal_, &ignore, &previous_) != 0) {
+            throw std::system_error(errno, std::generic_category(), "sigaction");
+        }
+    }
+
+    IgnoredSignal(const IgnoredSignal&)            = delete;
+    IgnoredSignal& operator=(const IgnoredSignal&) = delete;
+
+    ~IgnoredSignal() { ::sigaction(signal_, &previous_, nullptr); }
+
+private:
+    int signal_;
+    struct sigaction previous_{};
+};
+
+///
+/// @brief Verifies that a service started with SIGTERM and SIGINT ignored keeps them ignored, and still stops through
+///        the shutdown route.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) {
+    ECF_NAME_THIS_TEST();
+
+    auto server     = start_server("");
+    const auto held = reserve_port();
+    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto file = directory.path() / "listen";
+
+    std::unique_ptr<Launched> service;
+    {
+        const IgnoredSignal term(SIGTERM);
+        const IgnoredSignal interrupt(SIGINT);
+        service = std::make_unique<Launched>(*server,
+                                             std::to_string(held->value()),
+                                             directory.path(),
+                                             std::vector<std::string>{"--listen_report_file", file.string()});
+    }
+    BOOST_REQUIRE_MESSAGE(service->answers(), "the service does not answer on port " << held->value());
+    BOOST_REQUIRE(ecf::ListenReport::reports(file, service->pid(), static_cast<int>(held->value())));
+
+    BOOST_REQUIRE_EQUAL(::kill(service->pid(), SIGTERM), 0);
+    BOOST_REQUIRE_EQUAL(::kill(service->pid(), SIGINT), 0);
+    // A signal handled would stop the service at once: it still runs, and answers, after a bounded wait for its exit
+    BOOST_CHECK(!service->exit_within(std::chrono::seconds(2)));
+    BOOST_REQUIRE(service->answers());
+
+    BOOST_REQUIRE(Launched::get(std::to_string(held->value()), "/v1/shutdown"));
+    const auto status = service->exit_within(std::chrono::seconds(10));
+    BOOST_REQUIRE_MESSAGE(status, "the service still runs after the shutdown request");
+    BOOST_CHECK_EQUAL(status.value_or(-1), 0);
+    BOOST_CHECK(!fs::exists(file));
 }
 
 ///
