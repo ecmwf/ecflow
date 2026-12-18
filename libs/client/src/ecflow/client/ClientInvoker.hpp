@@ -162,6 +162,12 @@ public:
     /// In particular setting host explicitly will avoid cycling through server list,
     /// if connection fails. hence will bomb out earlier
     /// If applied to child command's will continue attempting this host/port until timeout
+    /// A password read from a password file is looked up again for the new host and port;
+    /// a password given by set_password() is kept.
+    ///
+    /// @param[in] h the host of the server
+    /// @param[in] p the port of the server
+    /// @throws std::runtime_error if the host or the port is empty, or the port is not a number
     void set_host_port(const std::string& h, const std::string& p);
     void set_hostport(const std::string& host_port);
     const std::string& host() const;
@@ -170,6 +176,15 @@ public:
     /// This will override the environment setting. ECF_USER or --user
     /// Clear password, so that re-validate users password from password file
     void set_user_name(const std::string& user);
+
+    ///
+    /// @brief Sets the password of the user, which takes precedence over the password files.
+    ///
+    /// The password is sent to every server addressed afterwards, until it is replaced or set_user_name() is called,
+    /// even with the same name, which clears it.
+    ///
+    /// @param[in] password the password, as sent to the server
+    ///
     void set_password(const std::string& password);
 
     ///

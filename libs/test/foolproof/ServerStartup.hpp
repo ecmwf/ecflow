@@ -13,6 +13,8 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
+#include <vector>
 
 #include <boost/asio.hpp>
 #include <boost/test/unit_test.hpp>
@@ -28,6 +30,10 @@ namespace ecf::test::foolproof {
 ///
 /// @brief Clears, for the lifetime of the object, every environment variable read by ecflow_server or its clients.
 ///
+/// ECF_PASSWD and ECF_CUSTOM_PASSWD are set to an empty value instead, so that the clients of the test read no
+/// password file, in particular none of the default files of the user running the test; launch_server() removes
+/// both variables from the environment of the server, which then takes its own default password files.
+///
 /// Settings applied after construction (for example with WithTestEnvironmentVariable) are not affected.
 ///
 class ClearedServerEnvironment {
@@ -38,8 +44,6 @@ public:
                                  "ECF_LOG",
                                  "ECF_CHECK",
                                  "ECF_CHECKOLD",
-                                 "ECF_PASSWD",
-                                 "ECF_CUSTOM_PASSWD",
                                  "ECF_LISTS",
                                  "ECF_CHECKINTERVAL",
                                  "ECF_PRUNE_NODE_LOG",
@@ -52,10 +56,14 @@ public:
                                  "ECF_PASSWORD"}) {
             cleared_.emplace_back(name);
         }
+        for (const auto* name : {"ECF_PASSWD", "ECF_CUSTOM_PASSWD"}) {
+            emptied_.emplace_back(name, "");
+        }
     }
 
 private:
     std::list<ecf::test::scaffold::WithoutTestEnvironmentVariable> cleared_;
+    std::list<ecf::test::scaffold::WithTestEnvironmentVariable> emptied_;
 };
 
 ///
@@ -63,6 +71,21 @@ private:
 ///
 inline fs::path ecflow_server_executable() {
     return fs::path(CMAKE_ECFLOW_BUILD_DIR()) / "bin" / "ecflow_server";
+}
+
+///
+/// @brief Launches the ecflow_server executable of the build under test, without the empty password file variables.
+///
+/// @param[in] arguments The arguments of the server
+/// @param[in] rest The remaining arguments of the Process constructor: the working directory, then optionally the
+///                 output file
+/// @return The launched server process.
+///
+template <typename... Rest>
+ecf::test::scaffold::Process launch_server(const std::vector<std::string>& arguments, Rest&&... rest) {
+    const auto command = ecf::test::scaffold::server_command_without_empty_password_file_variables(
+        ecflow_server_executable(), arguments);
+    return ecf::test::scaffold::Process(command.executable, command.arguments, std::forward<Rest>(rest)...);
 }
 
 ///

@@ -17,7 +17,8 @@
 //! Permissions attribute, if any. Every identity is listed, with its password,
 //! in both password files of the server, which therefore authenticate no other
 //! user. Clients read their passwords from a client-side password file, named
-//! by `ECF_CUSTOM_PASSWD` while the server runs; since the environment belongs
+//! by `ECF_CUSTOM_PASSWD` while the server runs, and no other password file,
+//! `ECF_PASSWD` being empty meanwhile; since the environment belongs
 //! to the process, the servers of a test binary run one at a time, and the
 //! environment is restored when each stops.
 
@@ -252,6 +253,8 @@ impl PermissionsServer {
             _guard: guard,
         };
         Environment::set("ECF_CUSTOM_PASSWD", &client_passwords);
+        // No other password file, such as a default file of the user running the test, is read by the clients
+        Environment::set("ECF_PASSWD", "");
         server.wait_for_own_server();
         server.owned = true;
         Some(server)

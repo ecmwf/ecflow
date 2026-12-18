@@ -4,6 +4,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstdlib>
 #include <fstream>
 #include <functional>
 #include <future>
@@ -24,6 +25,31 @@
 BOOST_AUTO_TEST_SUITE(S_Foolproof)
 
 BOOST_AUTO_TEST_SUITE(T_Scaffold)
+
+///
+/// @brief Verifies that ClearedServerEnvironment empties the password file variables, so that the clients read no
+///        password file, clears the other variables, and restores all of them on destruction.
+///
+BOOST_AUTO_TEST_CASE(test_cleared_server_environment_leaves_clients_without_password_files) {
+    ECF_NAME_THIS_TEST();
+
+    using ecf::test::scaffold::WithTestEnvironmentVariable;
+    WithTestEnvironmentVariable passwd("ECF_PASSWD", "/path/to/passwd");
+    WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "/path/to/custom_passwd");
+    WithTestEnvironmentVariable port("ECF_PORT", "1234");
+    {
+        ecf::test::foolproof::ClearedServerEnvironment cleared;
+        // An empty value tells a client to read no password file; the server is launched without the variables
+        BOOST_REQUIRE(std::getenv("ECF_PASSWD") != nullptr);
+        BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_PASSWD")), "");
+        BOOST_REQUIRE(std::getenv("ECF_CUSTOM_PASSWD") != nullptr);
+        BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_CUSTOM_PASSWD")), "");
+        BOOST_CHECK(std::getenv("ECF_PORT") == nullptr);
+    }
+    BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_PASSWD")), "/path/to/passwd");
+    BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_CUSTOM_PASSWD")), "/path/to/custom_passwd");
+    BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_PORT")), "1234");
+}
 
 ///
 /// @brief Verifies repeated waits and termination after natural exit without reaping twice.

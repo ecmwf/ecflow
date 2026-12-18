@@ -393,13 +393,13 @@ using V = Variable;
 using O = Outcome;
 
 ///
-/// @brief The use cases of the client password files, with the current outcome of each command.
+/// @brief The use cases of the client password files, with the expected outcome of each command.
 ///
 const std::vector<UseCase>& use_cases() {
     static const std::vector<UseCase> cases = {
         // Server listing the user, login name
         single("U01", S::ListsUser, M::Login, F::None, V::Unset, O::Rejected),
-        single("U02", S::ListsUser, M::Login, F::Entry, V::Unset, O::Rejected),
+        single("U02", S::ListsUser, M::Login, F::Entry, V::Unset, O::Accepted),
         single("U03", S::ListsUser, M::Login, F::Entry, V::DefaultPath, O::Accepted),
         single("U04", S::ListsUser, M::Login, F::None, V::OtherEntry, O::Accepted),
         single("U05", S::ListsUser, M::Login, F::Entry, V::OtherWrong, O::Rejected),
@@ -408,8 +408,8 @@ const std::vector<UseCase>& use_cases() {
         single("U08", S::ListsUser, M::Login, F::Entry, V::Missing, O::Rejected),
         single("U09", S::ListsUser, M::Login, F::Wrong, V::Unset, O::Rejected),
         single("U10", S::ListsUser, M::Login, F::OtherHost, V::Unset, O::Rejected),
-        single("U11", S::ListsUser, M::Login, F::LocalName, V::Unset, O::Rejected, ip_address),
-        single("U12", S::ListsUser, M::Login, F::Invalid, V::Unset, O::Rejected),
+        single("U11", S::ListsUser, M::Login, F::LocalName, V::Unset, O::Accepted, ip_address),
+        single("U12", S::ListsUser, M::Login, F::Invalid, V::Unset, O::ParseError),
         single("U13", S::ListsUser, M::Login, F::Entry, V::NoHome, O::Rejected),
         single("U14", S::ListsUser, M::Login, F::LocalName, V::DefaultPath, O::Rejected, remote_host),
         single("U15", S::ListsUser, M::Login, F::LocalName, V::DefaultPath, O::Accepted, localhost),
@@ -420,10 +420,10 @@ const std::vector<UseCase>& use_cases() {
         single("U19", S::ListsUser, M::Login, F::Both, V::DefaultPath, O::Accepted),
         // Server without password file, login name
         single("U20", S::NoFile, M::Login, F::None, V::Unset, O::Accepted),
-        single("U21", S::NoFile, M::Login, F::Entry, V::Unset, O::Accepted),
+        single("U21", S::NoFile, M::Login, F::Entry, V::Unset, O::Rejected),
         single("U22", S::NoFile, M::Login, F::OtherHost, V::Unset, O::Accepted),
-        single("U23", S::NoFile, M::Login, F::LocalName, V::Unset, O::Accepted, ip_address),
-        single("U24", S::NoFile, M::Login, F::Invalid, V::Unset, O::Accepted),
+        single("U23", S::NoFile, M::Login, F::LocalName, V::Unset, O::Rejected, ip_address),
+        single("U24", S::NoFile, M::Login, F::Invalid, V::Unset, O::ParseError),
         single("U25", S::NoFile, M::Login, F::Entry, V::Empty, O::Accepted),
         single("U26", S::NoFile, M::Login, F::LocalName, V::DefaultPath, O::Accepted, remote_host),
         single("U27", S::NoFile, M::Login, F::LocalName, V::Unset, O::Accepted, remote_host),
@@ -433,14 +433,14 @@ const std::vector<UseCase>& use_cases() {
         single("U32", S::OtherUsers, M::Login, F::OtherHost, V::Unset, O::Rejected),
         // Custom user
         single("U40", S::ListsUser, M::User, F::None, V::Unset, O::Refused),
-        single("U41", S::ListsUser, M::User, F::Entry, V::Unset, O::Refused),
-        single("U42", S::ListsUser, M::EcfUser, F::Entry, V::Unset, O::Refused),
+        single("U41", S::ListsUser, M::User, F::Entry, V::Unset, O::Accepted),
+        single("U42", S::ListsUser, M::EcfUser, F::Entry, V::Unset, O::Accepted),
         single("U43", S::ListsUser, M::User, F::OtherHost, V::Unset, O::Refused),
         single("U44", S::ListsUser, M::User, F::Entry, V::DefaultPath, O::Accepted),
         single("U45", S::ListsUser, M::User, F::Entry, V::Empty, O::Refused),
         single("U46", S::NoFile, M::User, F::None, V::Unset, O::Refused),
-        single("U47", S::NoFile, M::User, F::Entry, V::Unset, O::Refused),
-        single("U48", S::ListsUser, M::User, F::Invalid, V::Unset, O::Refused),
+        single("U47", S::NoFile, M::User, F::Entry, V::Unset, O::Rejected),
+        single("U48", S::ListsUser, M::User, F::Invalid, V::Unset, O::ParseError),
         // Custom user, entry for the local machine name
         single("U70", S::ListsUser, M::User, F::LocalName, V::DefaultPath, O::Accepted),
         single("U71", S::ListsUser, M::User, F::LocalName, V::DefaultPath, O::Refused, remote_host),
@@ -454,21 +454,21 @@ const std::vector<UseCase>& use_cases() {
                 F::Entry,
                 V::Unset,
                 {{S::ListsUser, localhost}, {S::NoFile, localhost}},
-                {O::Rejected, O::Accepted},
+                {O::Accepted, O::Accepted},
                 0},
         UseCase{"U61",
                 M::Login,
                 F::Entry,
                 V::Unset,
                 {{S::NoFile, localhost}, {S::ListsUser, localhost}},
-                {O::Accepted, O::Rejected},
+                {O::Accepted, O::Accepted},
                 1},
         UseCase{"U62",
                 M::Login,
                 F::Entry,
                 V::DefaultPath,
                 {{S::ListsUser, localhost}, {S::NoFile, localhost}},
-                {O::Accepted, O::Rejected},
+                {O::Accepted, O::Accepted},
                 0},
         UseCase{"U63",
                 M::Login,

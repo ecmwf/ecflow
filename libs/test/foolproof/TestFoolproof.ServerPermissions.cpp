@@ -175,9 +175,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
     auto host = MakeHost{}.create();
     Startup startup(R"([{"user": "alice", "permissions": "rwxlops"}, {"user": "bob", "permissions": "r"}])");
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -210,9 +209,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
     Startup startup(R"([{"user": "alice", "permissions": "rwxlops"}])");
     startup.write_checkpoint("carol:rwxlops,dave:rs,erin:rws");
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -245,9 +243,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
     Startup startup(R"([{"user": "alice", "permissions": "rwxlop"}])");
     startup.write_checkpoint("", "alice:rx"); // the configured attribute lists alice only
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -286,9 +283,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     Startup startup("[" + entries + "]");
     startup.write_whitelist();
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -328,9 +324,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_configuration) {
     Startup startup("");
     startup.write_checkpoint("carol:rwxlops");
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     const auto exit = ecf::test::foolproof::wait_for_exit(process);
 
     BOOST_CHECK(exit.exited);
@@ -353,9 +348,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
         BOOST_TEST_CONTEXT("server attribute in the configuration file: " << std::boolalpha << configured) {
             Startup startup(configured ? R"([{"user": "alice", "permissions": "rwxlops"}])" : "");
 
-            Process process(ecf::test::foolproof::ecflow_server_executable(),
-                            {"--port=" + std::to_string(startup.port())},
-                            startup.directory());
+            auto process =
+                ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
             BOOST_SCOPE_EXIT_ALL(&) {
                 BOOST_CHECK_EQUAL(process.terminate(), 0);
             };
@@ -418,9 +412,8 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration
     const auto locked = startup.home() / "locked";
     fs::create_directories(locked);
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(startup.port())},
-                    startup.directory());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     BOOST_SCOPE_EXIT_ALL(&) {
         fs::permissions(locked, fs::perms::owner_all);
         BOOST_CHECK_EQUAL(process.terminate(), 0);

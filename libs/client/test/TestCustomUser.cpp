@@ -1,15 +1,23 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <iostream>
+#include <list>
+#include <string>
+
 #include <boost/test/unit_test.hpp>
 
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/Ecf.hpp"
+#include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/Host.hpp"
 #include "ecflow/core/PasswdFile.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 using namespace ecf;
 
@@ -25,27 +33,24 @@ BOOST_AUTO_TEST_SUITE(T_CustomUser)
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
+///
+/// @brief Sets ECF_CUSTOM_PASSWD to the given password file and ECF_USER to the login name, restoring their previous
+///        values, or their absence, on destruction.
+///
 class Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env {
 public:
+    ///
+    /// @brief Sets ECF_CUSTOM_PASSWD and ECF_USER, for the lifetime of the instance.
+    ///
+    /// @param[in] passwd_file The custom password file
+    ///
     explicit Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env(const std::string& passwd_file)
-        : ecf_passwd_("ECF_CUSTOM_PASSWD="),
-          ecf_user_("ECF_USER=") {
-        ecf_passwd_ += passwd_file;
-        auto* put = const_cast<char*>(ecf_passwd_.c_str());
-        BOOST_CHECK_MESSAGE(putenv(put) == 0, "putenv failed for " << put);
-
-        ecf_user_ += get_login_name();
-        auto* put2 = const_cast<char*>(ecf_user_.c_str());
-        BOOST_CHECK_MESSAGE(putenv(put2) == 0, "putenv failed for " << put2);
-    }
-    ~Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env() {
-        putenv(const_cast<char*>("ECF_CUSTOM_PASSWD")); // remove from env, otherwise valgrind complains
-        putenv(const_cast<char*>("ECF_USER"));          // remove from env, otherwise valgrind complains
-    }
+        : custom_passwd_("ECF_CUSTOM_PASSWD", passwd_file),
+          user_("ECF_USER", get_login_name()) {}
 
 private:
-    std::string ecf_passwd_;
-    std::string ecf_user_;
+    ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd_;
+    ecf::test::scaffold::WithTestEnvironmentVariable user_;
 };
 
 BOOST_AUTO_TEST_CASE(test_custom_user) {
@@ -147,6 +152,68 @@ BOOST_AUTO_TEST_CASE(test_custom_user) {
 
     // Remove the white list file. Comment out for debug
     fs::remove(passwd_file);
+}
+
+BOOST_AUTO_TEST_CASE(test_default_custom_passwd_file_of_client) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    ecf::Host the_host;
+    if (!ClientEnvironment::hostSpecified().empty()) {
+        // The test only works if server is started locally.
+        std::cout << "...Client:: ...test_default_custom_passwd_file_of_client ignoring when HOST specified\n";
+        return;
+    }
+
+    // The password file of the server, in a fresh directory removed with it, whatever the outcome of the test; the
+    // server is given the file explicitly, through ECF_CUSTOM_PASSWD (see below)
+    std::string port      = SCPort::next();
+    auto server_directory = MakeDirectory{}.create();
+    std::string passwd_file =
+        (server_directory.path() / (the_host.name() + "." + port + "." + Ecf::CUSTOM_PASSWD_FILE())).string();
+    {
+        std::string errorMsg;
+        BOOST_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg),
+                              errorMsg);
+    }
+
+    // The client reads only its default file, $HOME/.ecflowrc/ecf.custom_passwd
+    auto home = MakeDirectory{}.create();
+    fs::create_directories(home.path() / ".ecflowrc");
+    fs::copy_file(passwd_file, home.path() / ".ecflowrc" / "ecf.custom_passwd");
+    WithTestEnvironmentVariable with_home("HOME", home.path().string());
+    WithoutTestEnvironmentVariable without_passwd("ECF_PASSWD");
+    WithoutTestEnvironmentVariable without_custom_passwd("ECF_CUSTOM_PASSWD");
+    WithoutTestEnvironmentVariable without_user("ECF_USER");
+
+    {
+        // The harness client, which starts and terminates the server, names the server file explicitly, so that
+        // the start and the end of the server do not depend on the default file of the client
+        std::list<WithTestEnvironmentVariable> explicit_files;
+        auto name_the_server_file = [&]() {
+            explicit_files.emplace_back("ECF_CUSTOM_PASSWD", fs::absolute(passwd_file).string());
+            explicit_files.emplace_back("ECF_USER", get_login_name());
+        };
+        name_the_server_file();
+
+        InvokeServer invokeServer("Client:: ...test_default_custom_passwd_file_of_client", port);
+        BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
+                              "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+        explicit_files.clear(); // from here on, the client has only its default file
+
+        ClientInvoker theClient(invokeServer.host(), invokeServer.port());
+        theClient.set_throw_on_error(false);
+        // A user name given to the client makes it a custom user
+        theClient.set_user_name(get_login_name());
+
+        // Invoking client requests that require authorisation
+        BOOST_CHECK_MESSAGE(theClient.delete_all() == 0, "should return 0\n" << theClient.errorMsg());
+        BOOST_CHECK_MESSAGE(theClient.haltServer() == 0, "should return 0\n" << theClient.errorMsg());
+        BOOST_CHECK_MESSAGE(theClient.restartServer() == 0, "should return 0\n" << theClient.errorMsg());
+
+        name_the_server_file();
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

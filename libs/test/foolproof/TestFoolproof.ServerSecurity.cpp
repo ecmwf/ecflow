@@ -128,9 +128,8 @@ void check_server_security(const std::array<std::string, 3>& kinds,
 
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
-    bool reaped = false;
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
+    bool reaped  = false;
     BOOST_SCOPE_EXIT_ALL(&) {
         if (!reaped) {
             process.terminate();

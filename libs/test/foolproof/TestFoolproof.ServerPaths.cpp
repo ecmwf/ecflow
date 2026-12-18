@@ -215,8 +215,7 @@ void check_server_home_failure(const std::string& failure, bool from_environment
 
     auto port = ecf::test::foolproof::reserve_port();
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, root.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, root.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
     BOOST_REQUIRE_MESSAGE(exited, "Invalid home did not cause bounded startup rejection: " << output);
     BOOST_CHECK_EQUAL(status, 1);

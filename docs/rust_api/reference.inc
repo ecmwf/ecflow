@@ -49,6 +49,9 @@ Connection configuration
 
    Override the host and port from the environment.
 
+   A password read from a password file is looked up again for the new
+   host and port; a password given with :ref:`Client::set_password <rust_client_set_password>` is kept.
+
 .. _rust_client_host:
 
 .. describe:: pub fn host(&self) -> String
@@ -76,6 +79,10 @@ Connection configuration
 .. describe:: pub fn set_password(&mut self, password: &str)
 
    Set the password for the user name.
+
+   The password takes precedence over the password files, and is sent to
+   every server addressed afterwards, until it is replaced or
+   ``set_user_name`` is called, which clears it.
 
 .. _rust_client_enable_ssl:
 

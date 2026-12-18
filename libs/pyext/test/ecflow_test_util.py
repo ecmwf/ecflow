@@ -749,7 +749,8 @@ class PermissionsServer(object):
     Every identity, a (user, password) pair, is listed in both password files of the
     server, which therefore authenticate no other user, the user running the test
     included. Clients read their passwords from a client-side password file, named by
-    ECF_CUSTOM_PASSWD while the server runs.
+    ECF_CUSTOM_PASSWD while the server runs, and no other password file, ECF_PASSWD
+    being empty meanwhile.
 
     The environment variables read by servers and clients are cleared on entry, before
     the port is reserved, and restored on exit. On exit, and when the start fails, the
@@ -861,6 +862,8 @@ class PermissionsServer(object):
             client_file = os.path.join(self.directory, "client.custom_passwd")
             self._write_passwords(client_file, ["localhost", host])
             os.environ["ECF_CUSTOM_PASSWD"] = client_file
+            # No other password file, such as a default file of the user running the test, is read by the clients
+            os.environ["ECF_PASSWD"] = ""
             os.environ["ECF_TIMEOUT"] = self.request_timeout
             os.environ["ECF_CONNECT_TIMEOUT"] = self.connect_timeout
 

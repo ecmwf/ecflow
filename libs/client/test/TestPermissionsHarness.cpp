@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <chrono>
+#include <cstdlib>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -44,7 +45,11 @@ BOOST_AUTO_TEST_CASE(test_permissions_harness_identities) {
     BOOST_CHECK(server.client(Credentials{"alice", "wrong"})->getDefs() != 0);
     BOOST_CHECK(server.client(Credentials{"mallory", "mallory-secret"})->getDefs() != 0);
 
-    // The user running the test, without explicit credentials, is not authenticated
+    // The user running the test, without explicit credentials, is not authenticated; no password file is read
+    BOOST_REQUIRE(std::getenv("ECF_PASSWD") != nullptr);
+    BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_PASSWD")), "");
+    BOOST_REQUIRE(std::getenv("ECF_CUSTOM_PASSWD") != nullptr);
+    BOOST_CHECK_EQUAL(std::string(std::getenv("ECF_CUSTOM_PASSWD")), "");
     ClientInvoker plain(std::string(ecf::string_constants::localhost), server.port());
     plain.set_throw_on_error(false);
     plain.set_connection_attempts(1);

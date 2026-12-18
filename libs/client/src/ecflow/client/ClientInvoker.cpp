@@ -610,7 +610,17 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
                     server_reply_.clear_for_invoke(cli());
                     diagnosis_.clear();
 
-                    if (!cts_cmd->setup_user_authentification(clientEnv_)) {
+                    bool authenticated = false;
+                    try {
+                        authenticated = cts_cmd->setup_user_authentification(clientEnv_);
+                    }
+                    catch (std::exception& e) {
+                        // A password file that cannot be read or parsed is not a connection error: no retry, and no
+                        // other host, can succeed
+                        server_reply_.set_error_msg(e.what());
+                        return 1;
+                    }
+                    if (!authenticated) {
                         server_reply_.set_error_msg("Invalid custom user(ECF_USER || --user <user>) or authentication "
                                                     "failed for ECF_CUSTOM_PASSWD | ECF_PASSWD");
                         return 1;

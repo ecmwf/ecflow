@@ -85,9 +85,10 @@ int main(int argc, char* argv[]) try {
             TRACE_NFO("UDPServerMain", "using protocol TCP to communicate with ecFlow");
         }
 
-        // Avoid that the Client automatically uses environment passwords
-        unsetenv(ecf::environment::ECF_PASSWD);
-        unsetenv(ecf::environment::ECF_CUSTOM_PASSWD);
+        // The clients read no password file: an empty value disables the file named by each variable, and its
+        // default file under $HOME/.ecflowrc, which an undefined variable would select
+        setenv(ecf::environment::ECF_PASSWD, "", 1);
+        setenv(ecf::environment::ECF_CUSTOM_PASSWD, "", 1);
 
         auto port = options.get_option<size_t>(ecf::UDPServerOptions::OPTION_PORT);
         TRACE_NFO("UDPServerMain", "using UDP port: ", port);

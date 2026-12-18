@@ -258,6 +258,9 @@ impl Client {
     // ==================== Connection configuration ====================
 
     /// Override the host and port from the environment.
+    ///
+    /// A password read from a password file is looked up again for the new
+    /// host and port; a password given with [`Client::set_password`] is kept.
     pub fn set_host_port(&mut self, host: &str, port: u16) -> Result<()> {
         let_cxx_string!(host = host);
         let_cxx_string!(port = port.to_string());
@@ -288,6 +291,10 @@ impl Client {
     }
 
     /// Set the password for the user name.
+    ///
+    /// The password takes precedence over the password files, and is sent to
+    /// every server addressed afterwards, until it is replaced or
+    /// `set_user_name` is called, which clears it.
     pub fn set_password(&mut self, password: &str) {
         let_cxx_string!(password = password);
         self.inner.pin_mut().set_password(&password);

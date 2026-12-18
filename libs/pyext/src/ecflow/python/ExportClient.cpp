@@ -1274,7 +1274,9 @@ void export_Client(py::module& m) {
         "Returns the server version, can throw for old servers, that did not implement this request.";
 
     static const char* ClientInvoker_set_user_name_doc =
-        "Set user name. A password must be provided in the file <host>.<port>.ecf.custom_passwd.\n"
+        "Set user name, as a custom user. The client takes the password of a custom user from the file named by "
+        "ECF_CUSTOM_PASSWD or, when ECF_CUSTOM_PASSWD is unset, from $HOME/.ecflowrc/ecf.custom_passwd; the server "
+        "must list the user in its custom password file.\n"
         "The name follows the user name model (valid UTF-8; no white space, control character, '#', ',', ':' or ';'; "
         "not starting with '-'; not '*'): a request under another name raises RuntimeError, before anything is sent.";
 
@@ -1442,11 +1444,13 @@ void export_Client(py::module& m) {
         .def("restore_from_checkpt", &ClientInvoker::restoreDefsFromCheckPt, ClientDoc::restore_from_checkpt())
 
         .def("reload_wl_file", &ClientInvoker::reloadwsfile, ClientDoc::reload_wl_file())
-        .def("reload_passwd_file", &ClientInvoker::reloadpasswdfile, "reload the passwd file. <host>.<port>.ecf.passwd")
+        .def("reload_passwd_file",
+             &ClientInvoker::reloadpasswdfile,
+             "Reload the password file of the server (by default <host>.<port>.ecf.passwd, where the server runs).")
         .def("reload_custom_passwd_file",
              &ClientInvoker::reloadcustompasswdfile,
-             "reload the custom passwd file. <host>.<port>.ecf.custom_passwd. For users using ECF_USER or --user or "
-             "set_user_name()")
+             "Reload the custom password file of the server (by default <host>.<port>.ecf.custom_passwd, where the "
+             "server runs), for users given by ECF_USER, --user or set_user_name().")
 
         .def("requeue", &ClientInvoker_requeue, py::arg("abs_node_path"), py::arg("option") = "", ClientDoc::requeue())
         .def("requeue", &ClientInvoker_requeue_s, py::arg("paths"), py::arg("option") = "")

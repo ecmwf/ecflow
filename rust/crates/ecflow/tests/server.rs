@@ -7,6 +7,12 @@
 //! is started on a reserved port with a temporary `ECF_HOME` and stopped at
 //! the end. When `ECFLOW_SERVER_REQUIRED` is set (e.g. on CI), a missing
 //! `ECFLOW_SERVER` fails the tests instead of skipping them.
+//!
+//! The clients of these tests read no password file: each test that creates a
+//! client runs in a child process with `ECF_PASSWD` and `ECF_CUSTOM_PASSWD` set
+//! to an empty value, unless they already are (see
+//! `rerun_without_password_files`). The server, which refuses an empty value,
+//! is started without both variables.
 
 use std::fs::{File, OpenOptions};
 use std::net::TcpListener;
@@ -28,6 +34,79 @@ struct Server {
     http: bool,
 }
 
+/// The variables naming the password files of the clients.
+const PASSWORD_FILE_VARIABLES: [&str; 2] = ["ECF_PASSWD", "ECF_CUSTOM_PASSWD"];
+
+/// Make sure that the clients of the calling test read no password file, by
+/// running the test again in a child process when needed.
+///
+/// Why the test may run as a child:
+///
+/// - Since ECFLOW-2132, a client whose `ECF_PASSWD` or `ECF_CUSTOM_PASSWD` is
+///   unset reads the default password files, `ecf.passwd` and
+///   `ecf.custom_passwd` under `$HOME/.ecflowrc`: the files of whoever runs the
+///   tests. A broken file would fail the test for a reason foreign to it, and a
+///   valid one would send that person's password to the test server.
+/// - Both variables set to an empty value stop the client reading any password
+///   file. `CTest` sets them for the C++ and Python tests, but `cargo test` runs
+///   outside `CTest`, by hand or on CI, usually with both variables unset.
+/// - The test process cannot set them itself: the harness runs the tests in
+///   parallel threads, and `std::env::set_var` is unsafe while another thread
+///   may read the environment, which no test can rule out.
+/// - A child process receives its environment when it is created, through
+///   `Command::env`, without any change to the environment of this process.
+///
+/// Hence, while both variables are already empty, the test runs here, and this
+/// function returns `false`. Otherwise it runs the same test, alone, in a child
+/// process of the same test executable with both variables empty, asserts that
+/// the child ran exactly that one test and passed, and returns `true`: the
+/// caller then returns at once, the child having done its work. The output of
+/// the child is shown with that of the calling test.
+///
+/// `test` is the name of the calling test function: a name that matches no
+/// test would make the child run nothing, which the check of its summary
+/// reports as a failure.
+fn rerun_without_password_files(test: &str) -> bool {
+    let isolated = PASSWORD_FILE_VARIABLES
+        .iter()
+        .all(|name| std::env::var_os(name).is_some_and(|value| value.is_empty()));
+    if isolated {
+        return false;
+    }
+    let mut command = Command::new(std::env::current_exe().expect("test executable"));
+    command.args(["--exact", test, "--test-threads=1"]);
+    for name in PASSWORD_FILE_VARIABLES {
+        command.env(name, "");
+    }
+    let output = command
+        .output()
+        .expect("run the test in a child process without password files");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    print!("{stdout}");
+    eprint!("{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{test} failed, run in a child process whose clients read no password file (see its output above)"
+    );
+    assert!(
+        stdout.contains("test result: ok. 1 passed;"),
+        "{test} names no single test of this executable: the child process ran none"
+    );
+    true
+}
+
+/// Check that the clients of this process read no password file, which
+/// `rerun_without_password_files` ensures; a test that skips that call fails
+/// here rather than reading the password files of the user running it.
+fn require_no_password_files() {
+    for name in PASSWORD_FILE_VARIABLES {
+        assert!(
+            std::env::var_os(name).is_some_and(|value| value.is_empty()),
+            "{name} is not set to an empty value: call rerun_without_password_files first"
+        );
+    }
+}
+
 impl Server {
     fn start() -> Option<Self> {
         Self::start_with_http(false)
@@ -41,11 +120,15 @@ impl Server {
             );
             return None;
         };
+        require_no_password_files();
         let home = tempfile::tempdir().expect("temporary ECF_HOME");
         let port_lock = PortLock::reserve();
         let port = port_lock.port;
         let mut command = Command::new(executable);
         command.arg(format!("--port={port}"));
+        for name in PASSWORD_FILE_VARIABLES {
+            command.env_remove(name);
+        }
         if http {
             command.arg("--http");
         }
@@ -211,6 +294,9 @@ endsuite
 
 #[test]
 fn round_trip() {
+    if rerun_without_password_files("round_trip") {
+        return;
+    }
     let Some(server) = Server::start() else {
         eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
         return;
@@ -353,6 +439,9 @@ fn server_error_codes(client: &mut Client) {
 
 #[test]
 fn http_server_error_codes() {
+    if rerun_without_password_files("http_server_error_codes") {
+        return;
+    }
     let Some(server) = Server::start_with_http(true) else {
         eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
         return;
@@ -546,6 +635,10 @@ fn server_commands(client: &mut Client) {
 
 #[test]
 fn connection_refused_is_diagnosed() {
+    if rerun_without_password_files("connection_refused_is_diagnosed") {
+        return;
+    }
+    require_no_password_files();
     let port = std::net::TcpListener::bind("127.0.0.1:0")
         .expect("bind a free port")
         .local_addr()
@@ -572,6 +665,9 @@ fn connection_refused_is_diagnosed() {
 
 #[test]
 fn persona() {
+    if rerun_without_password_files("persona") {
+        return;
+    }
     let Some(server) = Server::start() else {
         eprintln!("skipped: set ECFLOW_SERVER to an ecflow_server executable");
         return;
@@ -659,17 +755,26 @@ fn persona() {
 #[test]
 fn missing_required_server_fails() {
     // The round trip, run alone with ECFLOW_SERVER_REQUIRED and without
-    // ECFLOW_SERVER, must fail rather than skip
-    let status = Command::new(std::env::current_exe().expect("test executable"))
+    // ECFLOW_SERVER, must fail rather than skip. Both password variables are
+    // set empty, so that the round trip runs in that process, not in a
+    // further child.
+    let output = Command::new(std::env::current_exe().expect("test executable"))
         .args(["--exact", "round_trip", "--test-threads=1"])
         .env_remove("ECFLOW_SERVER")
         .env("ECFLOW_SERVER_REQUIRED", "1")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
+        .env("ECF_PASSWD", "")
+        .env("ECF_CUSTOM_PASSWD", "")
+        .stdin(Stdio::null())
+        .output()
         .expect("run the round trip");
     assert!(
-        !status.success(),
+        !output.status.success(),
         "the round trip skipped without the required server"
+    );
+    let diagnostics =
+        String::from_utf8_lossy(&output.stdout) + String::from_utf8_lossy(&output.stderr);
+    assert!(
+        diagnostics.contains("ECFLOW_SERVER_REQUIRED is set, but ECFLOW_SERVER does not name"),
+        "the round trip failed for another reason than the missing server:\n{diagnostics}"
     );
 }
