@@ -159,9 +159,8 @@ struct Command
 /// The variables are removed from the environment of the server only, through /usr/bin/env, which replaces itself
 /// with the server; the environment of the test process, possibly read by another thread, is never changed.
 ///
-/// @note On macOS, System Integrity Protection removes the DYLD_* variables from the environment of /usr/bin/env, as
-///       it does for /bin/sh, which starts the servers given to system(); the servers of the tests find their
-///       libraries through their run-time search path, and need no such variable.
+/// @note On macOS, System Integrity Protection removes the DYLD_* variables from the environment of /usr/bin/env; the
+///       servers of the tests find their libraries through their run-time search path, and need no such variable.
 ///
 /// @param[in] server The server executable
 /// @param[in] arguments The arguments of the server
@@ -182,26 +181,6 @@ inline Command server_command_without_empty_password_file_variables(const fs::pa
     command.arguments.push_back(server.string());
     command.arguments.insert(command.arguments.end(), arguments.begin(), arguments.end());
     return command;
-}
-
-///
-/// @brief Provides the shell command that starts a server without the empty password file variables.
-///
-/// This is the counterpart of server_command_without_empty_password_file_variables(), for a server started by a
-/// shell command, such as one given to system(). The command is a simple command, which starts with the server
-/// executable, possibly followed by its arguments and by "&"; /usr/bin/env runs that command alone, and cannot run
-/// a compound command or a built-in command of the shell.
-///
-/// @param[in] command The simple shell command that starts the server
-/// @return The command unchanged when no variable holds an empty value; otherwise, the command preceded by
-///         /usr/bin/env with one option -u per variable holding an empty value
-///
-inline std::string shell_command_without_empty_password_file_variables(const std::string& command) {
-    std::string prefix;
-    for (const auto& variable : empty_password_file_variables()) {
-        prefix += "-u " + variable + " ";
-    }
-    return prefix.empty() ? command : "/usr/bin/env " + prefix + command;
 }
 
 ///

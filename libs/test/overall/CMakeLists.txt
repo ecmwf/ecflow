@@ -26,6 +26,7 @@ if (ENABLE_ALL_TESTS)
     TestKillCmd.cpp
     TestLate.cpp
     TestLimit.cpp
+    TestLocalServerLauncher.cpp
     TestOrderCmd.cpp
     TestQueueCmd.cpp
     TestRepeat.cpp
