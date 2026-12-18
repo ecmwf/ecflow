@@ -10,11 +10,11 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
-#include <thread>
 
 #include "PermissionsServer.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
 #include "ecflow/core/ListenReport.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -105,21 +105,15 @@ public:
 
         // Started only once the child reports that it bound the port: another process can answer on the port
         try {
-            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-            for (;;) {
-                if (exited()) {
-                    fail("exited before reporting that it listens");
-                }
-                // The deadline is checked after the report is read, so that a late report is never accepted
-                const bool reported = reports_listening(listen_report_file(), process_->pid(), port_->value());
-                if (std::chrono::steady_clock::now() > deadline) {
-                    fail("did not report that it listens within 30 s");
-                }
-                if (reported) {
+            switch (wait_for_start()) {
+                case scaffold::ListenReportOutcome::listening:
                     return;
-                }
-                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                case scaffold::ListenReportOutcome::exited:
+                    fail("exited before reporting that it listens");
+                case scaffold::ListenReportOutcome::timed_out:
+                    fail("did not report that it listens within " + std::to_string(start_timeout.count()) + " s");
             }
+            fail("ended its start in an unknown way");
         }
         catch (...) {
             stop();
@@ -227,19 +221,6 @@ public:
     [[nodiscard]] std::string port() const { return port_ ? std::to_string(port_->value()) : std::string{}; }
 
     ///
-    /// @brief Returns whether a listen report names the given process listening on the given port.
-    ///
-    /// @param[in] file The listen report, possibly missing, or not a regular file
-    /// @param[in] pid The process id of the service
-    /// @param[in] port The port of the service
-    /// @return True when the file is a regular file that holds exactly "<pid> <port>" followed by a newline; false
-    ///         otherwise, including when the file cannot be read (see ecf::ListenReport::reports()).
-    ///
-    [[nodiscard]] static bool reports_listening(const fs::path& file, int pid, int port) {
-        return ecf::ListenReport::reports(file, pid, port);
-    }
-
-    ///
     /// @brief Reserves the first port of the given range that is free.
     ///
     /// The probe of the reservation binds with SO_REUSEADDR, as the service does, so that a port the reservation
@@ -274,10 +255,11 @@ private:
         return fs::absolute(given.value_or(directory / "listen"));
     }
 
-    // Whether the service has terminated; a failed query is reported as the end of the start, like any other
-    [[nodiscard]] bool exited() {
+    // Waits for the service to report that it listens; a failed query is reported as the end of the start, like any
+    // other
+    [[nodiscard]] scaffold::ListenReportOutcome wait_for_start() {
         try {
-            return process_->has_exited();
+            return scaffold::wait_for_listen_report(*process_, listen_report_file(), port_->value(), start_timeout);
         }
         catch (const std::exception& e) {
             fail(std::string("could not be queried: ") + e.what());
@@ -291,6 +273,9 @@ private:
         stop();
         throw std::runtime_error(message + ", output:\n" + process_->read_stdout() + process_->read_stderr());
     }
+
+    // The longest wait for the service to report that it listens
+    static constexpr std::chrono::seconds start_timeout{30};
 
     scaffold::Directory directory_;
     fs::path listen_report_file_;

@@ -827,7 +827,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_reports_that_it_listens_in_a_given_file) 
 
     RestService service(*server, reserve_port(), http_backend, given);
     BOOST_CHECK(service.listen_report_file().is_absolute());
-    BOOST_CHECK(RestService::reports_listening(file, service.pid(), std::stoi(service.port())));
+    BOOST_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(service.port())));
 }
 
 ///

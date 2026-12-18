@@ -14,10 +14,12 @@
 #include <thread>
 #include <vector>
 
+#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 #include <sys/wait.h>
 
 #include "ServerStartup.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -38,6 +40,18 @@ bool wait_until_exited(const ecf::test::scaffold::Process& process) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     return false;
+}
+
+///
+/// @brief Writes a listen report, as a launched child would.
+///
+/// @param[in] file The report file
+/// @param[in] content The content of the report, e.g. "4321 3141\n"
+///
+void write_report(const fs::path& file, const std::string& content) {
+    std::ofstream output(file, std::ios::binary | std::ios::trunc);
+    output << content;
+    BOOST_REQUIRE_MESSAGE(output.good(), "Unable to write the report " << file);
 }
 
 } // namespace
@@ -484,6 +498,142 @@ BOOST_AUTO_TEST_CASE(test_creating_working_directory) {
     BOOST_CHECK(fs::exists(cwd.path()));
     BOOST_CHECK(fs::is_directory(cwd.path()));
     BOOST_CHECK(cwd.path().is_absolute());
+}
+
+///
+/// @brief Verifies that the wait for a listen report ends as soon as the child exits.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_when_the_child_exits) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory = MakeDirectory{}.create();
+
+    Process process("/bin/sh", {"-c", "exit 3"});
+    const auto started = std::chrono::steady_clock::now();
+    const auto outcome = wait_for_listen_report(process, directory.path() / "listen", 3141, std::chrono::seconds(30));
+    BOOST_CHECK(outcome == ListenReportOutcome::exited);
+    BOOST_CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+    // The wait leaves the child to be reaped, with its exit status
+    BOOST_CHECK_EQUAL(process.wait(), 3);
+}
+
+///
+/// @brief Verifies that the wait for a listen report accepts a report that names the child and the port.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_the_report_of_the_child) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid()) + " 3141\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::seconds(30));
+    BOOST_CHECK(outcome == ListenReportOutcome::listening);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report accepts a report that the child writes while the wait polls.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_a_report_written_during_the_wait) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    const auto go = directory.path() / "go";
+
+    // The shell writes its own process id, kept by the exec that follows, only once the file go exists
+    Process process("/bin/sh",
+                    {"-c",
+                     "while [ ! -e \"$2\" ]; do sleep 0.05; done; printf '%s 3141\\n' \"$$\" > \"$1\"; exec sleep 30",
+                     "sh",
+                     report.string(),
+                     go.string()});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    BOOST_REQUIRE(!fs::exists(report));
+
+    // Created after the wait has started, unless the test is held up for longer than the pause
+    auto releaser      = std::async(std::launch::async, [&go] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        std::ofstream{go};
+    });
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::seconds(30));
+    releaser.get();
+    BOOST_CHECK(outcome == ListenReportOutcome::listening);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ignores a report that names another process.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_process) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid() + 1) + " 3141\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ignores a report that names another port.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_port) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid()) + " 3142\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ends at the deadline when no report appears.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_at_the_deadline) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory = MakeDirectory{}.create();
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    const auto started = std::chrono::steady_clock::now();
+    const auto outcome =
+        wait_for_listen_report(process, directory.path() / "listen", 3141, std::chrono::milliseconds(500));
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK(elapsed >= std::chrono::milliseconds(500));
+    BOOST_CHECK(elapsed < std::chrono::seconds(10));
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
