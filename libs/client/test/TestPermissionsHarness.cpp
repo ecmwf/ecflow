@@ -4,6 +4,7 @@
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
+#include <fstream>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,22 @@
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
+
+namespace {
+
+// The port named by a message of the harness about a failed start, as "on port <port>"; empty when none
+std::string port_named_by(const std::string& message) {
+    const std::string marker = "on port ";
+    const auto start         = message.find(marker);
+    if (start == std::string::npos) {
+        return {};
+    }
+    const auto from = start + marker.size();
+    const auto end  = message.find_first_not_of("0123456789", from);
+    return message.substr(from, end == std::string::npos ? std::string::npos : end - from);
+}
+
+} // namespace
 
 BOOST_AUTO_TEST_SUITE(S_Client)
 
@@ -112,8 +129,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_harness_start_failure_cleans_up) {
         BOOST_FAIL("the harness accepted a server that did not start");
     }
     catch (const std::runtime_error& e) {
-        const std::string message = e.what();
-        port                      = message.substr(message.rfind(' ') + 1);
+        port = port_named_by(e.what());
     }
     BOOST_REQUIRE(!port.empty());
     BOOST_CHECK(ecf::test::scaffold::EcfPortLock::is_free(std::stoi(port)));
@@ -212,7 +228,8 @@ BOOST_AUTO_TEST_CASE(test_permissions_harness_launch_failure_cleans_up) {
 }
 
 ///
-/// @brief Verifies that, when another server answers on the port, the harness neither stops it nor releases its port.
+/// @brief Verifies that, when another server answers on the port, the harness reports the failed start as soon as its
+///        server exits, and neither stops the other server nor releases its port.
 ///
 BOOST_AUTO_TEST_CASE(test_permissions_harness_ownership_mismatch_spares_foreign_server) {
     ECF_NAME_THIS_TEST();
@@ -220,12 +237,67 @@ BOOST_AUTO_TEST_CASE(test_permissions_harness_ownership_mismatch_spares_foreign_
     const Credentials admin{"admin", "admin-secret"};
     PermissionsServer foreign(admin, {}, "");
 
-    // A second server on the same port cannot bind, and the foreign one answers, with the same credentials
-    BOOST_CHECK_THROW(PermissionsServer(admin, {}, "", std::chrono::seconds(10), foreign.port()), std::runtime_error);
+    // A second server on the same port cannot bind, and the foreign one answers, with the same credentials: the start
+    // fails as soon as the second server exits, without waiting for an answer on the port
+    const auto started = std::chrono::steady_clock::now();
+    try {
+        PermissionsServer second(admin, {}, "", std::chrono::seconds(30), foreign.port());
+        BOOST_FAIL("the harness accepted a server whose port is served by another server");
+    }
+    catch (const std::runtime_error& e) {
+        const std::string message = e.what();
+        BOOST_CHECK_MESSAGE(message.find("exited before reporting that it listens") != std::string::npos, message);
+        // The message carries the output of the server, which states why it exited
+        BOOST_CHECK_MESSAGE(message.find("Could not bind port " + foreign.port()) != std::string::npos, message);
+    }
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
 
     BOOST_CHECK(foreign.running());
     BOOST_CHECK_EQUAL(foreign.administrator()->pingServer(), 0);
     BOOST_CHECK(!ecf::test::scaffold::EcfPortLock::is_free(std::stoi(foreign.port())));
+}
+
+///
+/// @brief Verifies that a server that stays alive without reporting that it listens is killed at the deadline, and its
+///        port released.
+///
+BOOST_AUTO_TEST_CASE(test_permissions_harness_kills_a_server_that_does_not_report) {
+    ECF_NAME_THIS_TEST();
+
+    // An executable that accepts the options of the server, records its process id, and never reports; the deadline
+    // leaves the shell time to record its process id on a loaded host
+    auto bin          = ecf::test::scaffold::MakeDirectory{}.create();
+    const auto silent = bin.path() / "silent_server";
+    std::ofstream(silent) << "#!/bin/sh\necho $$ > \"$0.pid\"\nexec sleep 30\n";
+    fs::permissions(silent, fs::perms::owner_all);
+
+    std::string port;
+    const auto started = std::chrono::steady_clock::now();
+    try {
+        PermissionsServer server(
+            Credentials{"admin", "admin-secret"}, {}, "", std::chrono::seconds(5), std::nullopt, silent);
+        BOOST_FAIL("the harness accepted a server that did not report");
+    }
+    catch (const std::runtime_error& e) {
+        const std::string message = e.what();
+        BOOST_CHECK_MESSAGE(message.find("did not report that it listens") != std::string::npos, message);
+        port = port_named_by(message);
+    }
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+
+    // The message names the port; the release of the port is not checked here, since another test can reserve
+    // the port as soon as it is released
+    BOOST_REQUIRE(!port.empty());
+
+    // The child was killed and reaped
+    int pid = 0;
+    std::ifstream(silent.string() + ".pid") >> pid;
+    BOOST_REQUIRE(pid > 0);
+    BOOST_CHECK(::kill(pid, 0) != 0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
