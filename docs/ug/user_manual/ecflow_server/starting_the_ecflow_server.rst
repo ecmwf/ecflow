@@ -186,6 +186,31 @@ For a normal start, ``ecflow_server`` performs the following steps in order:
    client requests does not itself start job scheduling. See
    :ref:`ecflow_check_point_file_and_failure_tolerance` for checkpoint recovery.
 
+.. _ecflow_server_listen_report:
+
+Reporting that the server listens
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``--listen_report_file <file>``, ``ecflow_server`` reports in ``<file>`` that it
+listens on its port. The option serves mainly the tests of ecFlow, which use it to
+recognise the server they started; it is not needed to run the server.
+
+-  The report is written once the port is bound, as a single line with the process id
+   and the port, separated by a space (for example ``4321 3141``).
+-  The report is written to a temporary file in the same directory, then renamed, so
+   that it never appears partially written; a file or symbolic link already at
+   ``<file>`` is replaced.
+-  A relative ``<file>`` is taken from the directory in which the server starts, not
+   from ``ECF_HOME``.
+-  The report is removed when the server terminates (for example through
+   ``ecflow_client --terminate``), unless it no longer names the server.
+-  ``SIGTERM``, on which the server saves a checkpoint and continues, leaves the report
+   in place.
+-  A server that is killed, or that ends abnormally, leaves its report behind; a reader
+   of the report checks that the process it names is still running.
+-  The server refuses an empty ``<file>``.
+-  When the report cannot be written, the server stops with exit status 1.
+
 Security-file paths
 ~~~~~~~~~~~~~~~~~~~
 
