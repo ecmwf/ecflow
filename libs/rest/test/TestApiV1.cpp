@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <unistd.h>
 
+#include <boost/asio.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "Certificate.hpp"
@@ -547,6 +548,48 @@ BOOST_AUTO_TEST_CASE(test_child_ends_on_sigint,
     BOOST_CHECK_EQUAL(child.wait(), SIGINT);
     // An error of the shell, which could also exit with status 2, writes a message
     BOOST_CHECK_EQUAL(child.read_stderr(), "");
+}
+
+///
+/// @brief Verifies that the ecFlow server of the REST tests is reported as not started, as soon as it exits, when its
+///        port is held by another listener, and that nothing is sent to that listener.
+///
+BOOST_AUTO_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto port = reserve_available_port(ECF_TEST_ECFLOW_PORT_MIN, ECF_TEST_ECFLOW_PORT_MAX);
+    auto home = MakeDirectory{}.create();
+    WithTestEnvironmentVariable ecf_port("ECF_PORT", std::to_string(port->value()));
+    WithTestEnvironmentVariable ecf_home("ECF_HOME", home.path().string());
+
+    // A listener that is not an ecFlow server holds the port; it binds with SO_REUSEADDR, so that connections of
+    // earlier tests still in TIME_WAIT on the port do not prevent it
+    boost::asio::io_context io;
+    boost::asio::ip::tcp::acceptor foreign(
+        io, {boost::asio::ip::tcp::v4(), static_cast<unsigned short>(port->value())}, /*reuse_addr=*/true);
+
+    bool use_http_backend = false;
+#if defined(ECF_TEST_HTTP_BACKEND)
+    use_http_backend = true;
+#endif
+
+    const auto started = std::chrono::steady_clock::now();
+    {
+        InvokeServer server(use_http_backend);
+        BOOST_CHECK_MESSAGE(!server.server_started, "a server was taken as started on port " << port->value());
+    }
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+
+    // Nothing was sent to the listener: neither a request for an answer, nor a request to terminate
+    foreign.non_blocking(true);
+    boost::asio::ip::tcp::socket connection(io);
+    boost::system::error_code error;
+    foreign.accept(connection, error);
+    BOOST_CHECK_MESSAGE(error == boost::asio::error::would_block,
+                        "the listener received a connection: " << (error ? error.message() : "accepted"));
 }
 
 BOOST_AUTO_TEST_CASE(test_server) {
