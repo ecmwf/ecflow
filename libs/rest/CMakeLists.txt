@@ -105,6 +105,7 @@ if (ENABLE_HTTP AND ENABLE_SERVER)
     set(test_srcs
       # Headers
       test/Certificate.hpp
+      test/InheritedSignals.hpp
       test/InvokeServer.hpp
       test/RestService.hpp
       test/TokenFile.hpp

@@ -13,11 +13,13 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <boost/asio.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
 ///
@@ -97,27 +99,6 @@ inline boost::system::error_code connect_once(std::uint32_t port) {
 }
 
 ///
-/// @brief Polls the given local port until a listener accepts a connection, or the timeout expires.
-///
-/// @param[in] port Local port on which the server is expected to listen
-/// @param[in] timeout Upper bound of the wait
-/// @return The last connection error; empty when the server is listening.
-///
-inline boost::system::error_code
-wait_for_listener(std::uint32_t port, std::chrono::seconds timeout = ecf::test::scaffold::server_startup_timeout) {
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
-    boost::system::error_code error;
-    do {
-        error = connect_once(port);
-        if (!error) {
-            break;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    } while (std::chrono::steady_clock::now() < deadline);
-    return error;
-}
-
-///
 /// @brief Reports whether the given local port refuses connections, as it does when no server listens on it.
 ///
 /// @param[in] port Local port to probe
@@ -126,6 +107,71 @@ wait_for_listener(std::uint32_t port, std::chrono::seconds timeout = ecf::test::
 inline boost::system::error_code probe_no_listener(std::uint32_t port) {
     return connect_once(port);
 }
+
+///
+/// @brief Accepts the start of a server launched by a test only once the server reports that it listens on its port.
+///
+/// The server reports, with --listen_report_file, in a file of a directory of its own, removed with this object, so
+/// that the directories prepared by the test stay unchanged. Another process answering on the port is not accepted.
+///
+class StartupReport {
+public:
+    StartupReport() = default;
+
+    ///
+    /// @brief Returns the arguments of the server, followed by the option that selects the report file.
+    ///
+    /// @param[in] args The other arguments of the server
+    /// @return The arguments to launch the server with.
+    ///
+    [[nodiscard]] std::vector<std::string> with(std::vector<std::string> args) const {
+        args.push_back("--listen_report_file=" + file().string());
+        return args;
+    }
+
+    ///
+    /// @brief Returns the absolute path of the report file.
+    ///
+    [[nodiscard]] const fs::path& file() const { return file_; }
+
+    ///
+    /// @brief Waits for the given server to report that it listens on the given port.
+    ///
+    /// The server is left running, or unreaped, for the test to stop.
+    ///
+    /// @param[in] server The launched server, whose arguments came from with()
+    /// @param[in] port The port of the server
+    /// @param[in] timeout The upper bound of the wait
+    /// @return An empty text when the server listens; otherwise, the reason, followed by the output of the server
+    ///         when it exited.
+    ///
+    [[nodiscard]] std::string
+    wait_for(const ecf::test::scaffold::Process& server,
+             std::uint32_t port,
+             std::chrono::seconds timeout = ecf::test::scaffold::server_startup_timeout) const {
+        using ecf::test::scaffold::ListenReportOutcome;
+        try {
+            switch (ecf::test::scaffold::wait_for_listen_report(server, file(), static_cast<int>(port), timeout)) {
+                case ListenReportOutcome::listening:
+                    return {};
+                case ListenReportOutcome::exited:
+                    return "the server exited before reporting that it listens, output:\n" + server.read_stdout() +
+                           server.read_stderr();
+                case ListenReportOutcome::timed_out:
+                    return "the server did not report that it listens within " + std::to_string(timeout.count()) + " s";
+            }
+        }
+        catch (const std::exception& e) {
+            return std::string{"the report of the server could not be queried: "} + e.what();
+        }
+        return "the report of the server could not be queried";
+    }
+
+private:
+    ecf::test::scaffold::Directory directory_{ecf::test::scaffold::MakeDirectory{}.create()};
+    /// Resolved once, for the server and the wait
+    fs::path file_{fs::absolute(directory_.path()) / "ecflow_server.listen"};
+};
 
 ///
 /// @brief Outcome of waiting for a launched server to exit.

@@ -22,7 +22,8 @@ public:
     ///
     /// @param[in] cl Command-line tokens including the executable name
     /// @throws ServerEnvironmentException if command-line syntax or numeric conversion fails, preserving the parser
-    /// diagnostic.
+    /// diagnostic, or if --listen_report_file is given an empty file name, or a relative one that cannot be resolved
+    /// against the current directory.
     ///
     explicit ServerOptions(const CommandLine& cl);
 
@@ -55,6 +56,15 @@ public:
     ///
     bool version_option() const;
 
+    ///
+    /// @brief Returns the file given by --listen_report_file.
+    ///
+    /// @return The file in which the server reports that it listens, as an absolute path, a relative one being taken
+    /// from the directory in which the server starts; empty when the option is not given.
+    ///
+    [[nodiscard]] const std::string& listen_report_file() const { return listen_report_file_; }
+
 private:
     boost::program_options::variables_map vm_;
+    std::string listen_report_file_;
 };

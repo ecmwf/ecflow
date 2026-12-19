@@ -19,6 +19,7 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/EcfPortLock.hpp
     test/scaffold/ecflow/test/scaffold/FakeAccountDatabase.hpp
     test/scaffold/ecflow/test/scaffold/FakePrivileges.hpp
+    test/scaffold/ecflow/test/scaffold/ListenReportWait.hpp
     test/scaffold/ecflow/test/scaffold/LockFile.hpp
     test/scaffold/ecflow/test/scaffold/Naming.hpp
     test/scaffold/ecflow/test/scaffold/Process.hpp
@@ -66,6 +67,7 @@ set(test_srcs
   test/TestFilesystem.cpp
   test/TestGetUserDetails.cpp
   test/TestIdentity.cpp
+  test/TestListenReport.cpp
   test/TestLog.cpp
   test/TestMaskCredentials.cpp
   test/TestMessage.cpp

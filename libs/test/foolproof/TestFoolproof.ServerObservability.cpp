@@ -76,15 +76,16 @@ void check_observed_configuration(bool environment_overrides) {
         }
     }
 
+    ecf::test::foolproof::StartupReport startup_report;
     Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + port_text, "--ecfinterval=23", "--dis_job_gen"},
+                    startup_report.with({"--port=" + port_text, "--ecfinterval=23", "--dis_job_gen"}),
                     startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "Observed server did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Observed server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());

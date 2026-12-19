@@ -172,9 +172,11 @@ void check_server_recovery(const std::string& primary,
     }
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(port.value()), "--ecfinterval=23", "--dis_job_gen"},
-                    startup.path());
+    ecf::test::foolproof::StartupReport startup_report;
+    Process process(
+        ecf::test::foolproof::ecflow_server_executable(),
+        startup_report.with({"--port=" + std::to_string(port.value()), "--ecfinterval=23", "--dis_job_gen"}),
+        startup.path());
     bool stopped = false;
     BOOST_SCOPE_EXIT_ALL(&) {
         if (!stopped) {
@@ -207,8 +209,8 @@ void check_server_recovery(const std::string& primary,
         }
     }
     else {
-        const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-        BOOST_REQUIRE_MESSAGE(!error, "Recoverable server did not start: " << error.message());
+        const auto error = startup_report.wait_for(process, port.value());
+        BOOST_REQUIRE_MESSAGE(error.empty(), "Recoverable server did not start: " << error);
 
         ClientInvoker client;
         ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -307,15 +309,16 @@ void check_runtime_restore(const std::string& backup) {
                                    "\nECF_LOG = server.log\nECF_CHECKMODE = CHECK_NEVER\n"
                                    "ECF_CHECK = primary.check\nECF_CHECKOLD = backup.check\n");
 
+    ecf::test::foolproof::StartupReport startup_report;
     Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(port.value()), "--dis_job_gen"},
+                    startup_report.with({"--port=" + std::to_string(port.value()), "--dis_job_gen"}),
                     startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "Server without checkpoints did not start: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server without checkpoints did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());

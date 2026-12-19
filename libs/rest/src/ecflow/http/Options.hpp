@@ -32,6 +32,7 @@ struct Options
     std::string tokens_file{"api-tokens.json"};           // ECF_RESTAPI_TOKENS_FILE
     std::string cert_directory{default_cert_directory()}; // ECF_RESTAPI_CERT_DIRECTORY
     int max_polling_interval{300};                        // ECF_RESTAPI_MAX_POLLING_INTERVAL
+    std::string listen_report_file{};                     // --listen_report_file
 };
 
 extern Options opts;

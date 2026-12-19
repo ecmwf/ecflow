@@ -154,6 +154,7 @@ if (ENABLE_SERVER)
     test/TestPermissionsLifecycle.cpp
     test/TestPermissionsLimits.cpp
     test/TestGroupCmd.cpp
+    test/TestInvokeServer.cpp
     test/TestJobOutlivesServer.cpp
     test/TestLoadDefsCmd.cpp
     test/TestLogAndCheckptErrors.cpp

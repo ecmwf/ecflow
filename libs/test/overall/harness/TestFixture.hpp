@@ -15,8 +15,10 @@
 /// i.e order of initialisation issues
 ///
 
+#include <optional>
 #include <string>
 
+#include "LocalServerLauncher.hpp"
 #include "ScratchDir.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 
@@ -80,10 +82,37 @@ private:
 
     void init(const std::string& project_test_dir);
 
+    ///
+    /// @brief Runs init(), and releases the local server and the reserved port when it throws.
+    ///
+    /// @param[in] project_test_dir The directory of the tests, as for init()
+    /// @throws std::exception thrown by init(), once the local server and the port are released.
+    ///
+    void init_or_clean_up(const std::string& project_test_dir);
+
+    ///
+    /// @brief Returns whether the local server has exited.
+    ///
+    /// @return True when it has exited, or when there is none; false while it runs; none when its state cannot be
+    ///         queried.
+    ///
+    static std::optional<bool> local_server_exited() noexcept;
+
+    ///
+    /// @brief Stops the local server through the client, and kills it when it does not exit within the deadline.
+    ///
+    /// A server that has already exited, or whose state cannot be queried, is sent no request.
+    ///
+    /// @return Whether the server had to be killed.
+    ///
+    static bool stop_local_server() noexcept;
+
 private:
     static std::unique_ptr<ScratchDir> scratch_dir_;
     static std::string host_;
     static std::string port_;
     static std::string test_dir_;         // used when we have an external server, different platform
     static std::string project_test_dir_; // "Test" or "view"
+    static LocalServer local_server_;     // the server launched by the fixture, without an external server
+    static bool local_port_reserved_;     // whether the fixture reserved its port, for a local server
 };
