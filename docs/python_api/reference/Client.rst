@@ -2132,13 +2132,13 @@ Usage:
 .. py:method:: Client.reload_custom_passwd_file(self: ecflow.Client) -> int
    :module: ecflow
 
-reload the custom passwd file. <host>.<port>.ecf.custom_passwd. For users using ECF_USER or --user or set_user_name()
+Reload the custom password file of the server (by default <host>.<port>.ecf.custom_passwd, where the server runs), for users given by ECF_USER, --user or set_user_name().
 
 
 .. py:method:: Client.reload_passwd_file(self: ecflow.Client) -> int
    :module: ecflow
 
-reload the passwd file. <host>.<port>.ecf.passwd
+Reload the password file of the server (by default <host>.<port>.ecf.passwd, where the server runs).
 
 
 .. py:method:: Client.reload_wl_file(self: ecflow.Client) -> int
@@ -2631,6 +2631,8 @@ Explicitly set the host and port to be used by the client, overriding the defaul
       string host_port, # Expects <host>:<port> or <host>@<port>
    )
 
+The password of the user is read from the password file again for the new host and port (ECF_PASSWD, ECF_CUSTOM_PASSWD, or their default files under $HOME/.ecflowrc), so that each server receives the password listed for it.
+
 Exceptions:
 
 - Raise a RuntimeError if the host or port is empty
@@ -2688,7 +2690,7 @@ Usage:
 .. py:method:: Client.set_user_name(self: ecflow.Client, arg0: str) -> None
    :module: ecflow
 
-Set user name. A password must be provided in the file <host>.<port>.ecf.custom_passwd.
+Set user name, as a custom user. The client takes the password of a custom user from the file named by ECF_CUSTOM_PASSWD or, when ECF_CUSTOM_PASSWD is unset, from $HOME/.ecflowrc/ecf.custom_passwd; the server must list the user in its custom password file.
 The name follows the user name model (valid UTF-8; no white space, control character, '#', ',', ':' or ';'; not starting with '-'; not '*'): a request under another name raises RuntimeError, before anything is sent.
 
 

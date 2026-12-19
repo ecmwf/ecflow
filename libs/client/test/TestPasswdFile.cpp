@@ -1,15 +1,24 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <iostream>
+#include <list>
+#include <string>
+
 #include <boost/test/unit_test.hpp>
 
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/ErrorCode.hpp"
+#include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/Host.hpp"
 #include "ecflow/core/PasswdFile.hpp"
+#include "ecflow/core/User.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 using namespace ecf;
 
@@ -25,20 +34,21 @@ BOOST_AUTO_TEST_SUITE(T_PasswdFile)
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
+///
+/// @brief Sets ECF_PASSWD to the given password file, restoring its previous value, or its absence, on destruction.
+///
 class Add_ECF_PASSWD_env {
 public:
+    ///
+    /// @brief Sets ECF_PASSWD to the given password file, for the lifetime of the instance.
+    ///
+    /// @param[in] passwd_file The password file
+    ///
     explicit Add_ECF_PASSWD_env(const std::string& passwd_file)
-        : env_("ECF_PASSWD=") {
-        env_ += passwd_file;
-        auto* put = const_cast<char*>(env_.c_str());
-        BOOST_CHECK_MESSAGE(putenv(put) == 0, "putenv failed for " << put);
-    }
-    ~Add_ECF_PASSWD_env() {
-        putenv(const_cast<char*>("ECF_PASSWD")); // remove from env, otherwise valgrind complains
-    }
+        : passwd_("ECF_PASSWD", passwd_file) {}
 
 private:
-    std::string env_;
+    ecf::test::scaffold::WithTestEnvironmentVariable passwd_;
 };
 
 BOOST_AUTO_TEST_CASE(test_loading_of_passwd) {
@@ -229,6 +239,65 @@ BOOST_AUTO_TEST_CASE(test_group_rejected_as_a_whole_is_a_single_coded_error) {
     BOOST_CHECK(theClient.server_reply().group_errors().empty());
 
     fs::remove(passwd_file);
+}
+
+BOOST_AUTO_TEST_CASE(test_default_passwd_file_of_client) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    ecf::Host the_host;
+    if (!ClientEnvironment::hostSpecified().empty()) {
+        // The test only works if server is started locally.
+        std::cout << "...Client:: ...test_default_passwd_file_of_client ignoring when HOST specified\n";
+        return;
+    }
+
+    // The password file of the server, in a fresh directory removed with it, whatever the outcome of the test; the
+    // server is given the file explicitly, through ECF_PASSWD (see below)
+    std::string port      = SCPort::next();
+    auto server_directory = MakeDirectory{}.create();
+    std::string passwd_file =
+        (server_directory.path() / (the_host.name() + "." + port + "." + Ecf::PASSWD_FILE())).string();
+    {
+        std::string errorMsg;
+        BOOST_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg),
+                              errorMsg);
+    }
+
+    // The client reads only its default file, $HOME/.ecflowrc/ecf.passwd
+    auto home = MakeDirectory{}.create();
+    fs::create_directories(home.path() / ".ecflowrc");
+    fs::copy_file(passwd_file, home.path() / ".ecflowrc" / "ecf.passwd");
+    WithTestEnvironmentVariable with_home("HOME", home.path().string());
+    WithoutTestEnvironmentVariable without_passwd("ECF_PASSWD");
+    WithoutTestEnvironmentVariable without_custom_passwd("ECF_CUSTOM_PASSWD");
+    WithoutTestEnvironmentVariable without_user("ECF_USER");
+
+    {
+        // The harness client, which starts and terminates the server, names the server file explicitly, so that
+        // the start and the end of the server do not depend on the default file of the client
+        std::list<WithTestEnvironmentVariable> explicit_files;
+        auto name_the_server_file = [&]() {
+            explicit_files.emplace_back("ECF_PASSWD", fs::absolute(passwd_file).string());
+        };
+        name_the_server_file();
+
+        InvokeServer invokeServer("Client:: ...test_default_passwd_file_of_client", port);
+        BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
+                              "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+        explicit_files.clear(); // from here on, the client has only its default file
+
+        ClientInvoker theClient(invokeServer.host(), invokeServer.port());
+        theClient.set_throw_on_error(false);
+
+        // Invoking client requests that require authorisation
+        BOOST_CHECK_MESSAGE(theClient.delete_all() == 0, "should return 0\n" << theClient.errorMsg());
+        BOOST_CHECK_MESSAGE(theClient.haltServer() == 0, "should return 0\n" << theClient.errorMsg());
+        BOOST_CHECK_MESSAGE(theClient.restartServer() == 0, "should return 0\n" << theClient.errorMsg());
+
+        name_the_server_file();
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

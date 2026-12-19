@@ -192,6 +192,7 @@ def test_exit_spares_a_server_started_by_another_run(lock_dir, tmp_path):
             other = subprocess.Popen(
                 [ecf.File.find_server(), "--port=" + port, "--ecfinterval=4"],
                 cwd=str(other_home),
+                env=Test.server_environment(),
             )
             ci = ecf.Client("localhost", port)
             ci.set_connection_attempts(1)
@@ -218,6 +219,7 @@ def test_start_moves_on_when_another_server_holds_the_port(
     other = subprocess.Popen(
         [ecf.File.find_server(), "--port=" + str(reserved_port), "--ecfinterval=4"],
         cwd=str(other_home),
+        env=Test.server_environment(),
     )
     try:
         ci = ecf.Client("localhost", str(reserved_port))
@@ -443,3 +445,39 @@ def test_listening_processes_names_the_owner(lock_dir):
     finally:
         reservation.remove(port)
     assert list(lock_dir.iterdir()) == []
+
+
+def test_server_environment_drops_only_empty_password_variables(monkeypatch):
+    monkeypatch.setenv("ECF_PASSWD", "")
+    monkeypatch.setenv("ECF_CUSTOM_PASSWD", "")
+    monkeypatch.setenv("ECF_TEST_UNRELATED", "kept")
+
+    environment = Test.server_environment()
+
+    assert "ECF_PASSWD" not in environment
+    assert "ECF_CUSTOM_PASSWD" not in environment
+    assert environment["ECF_TEST_UNRELATED"] == "kept"
+    assert os.environ["ECF_PASSWD"] == ""
+    assert os.environ["ECF_CUSTOM_PASSWD"] == ""
+
+
+@pytest.mark.parametrize("empty, named", [("ECF_PASSWD", "ECF_CUSTOM_PASSWD"), ("ECF_CUSTOM_PASSWD", "ECF_PASSWD")])
+def test_server_environment_keeps_a_password_variable_that_names_a_file(monkeypatch, empty, named):
+    monkeypatch.setenv(empty, "")
+    monkeypatch.setenv(named, "/path/to/passwd")
+
+    environment = Test.server_environment()
+
+    assert empty not in environment
+    assert environment[named] == "/path/to/passwd"
+    assert os.environ[empty] == ""
+
+
+def test_server_environment_keeps_undefined_password_variables_undefined(monkeypatch):
+    monkeypatch.delenv("ECF_PASSWD", raising=False)
+    monkeypatch.delenv("ECF_CUSTOM_PASSWD", raising=False)
+
+    environment = Test.server_environment()
+
+    assert "ECF_PASSWD" not in environment
+    assert "ECF_CUSTOM_PASSWD" not in environment

@@ -137,8 +137,7 @@ BOOST_AUTO_TEST_CASE(test_server_logs_the_commands_when_enabled) {
     WithTestFile configuration(NamedTestFile{configuration_file(startup.path(), port.value()).string()},
                                configuration_document(R"("log": {"commands": {"enabled": true}})"));
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -200,8 +199,7 @@ BOOST_AUTO_TEST_CASE(test_server_logs_no_command_by_default) {
     WithTestFile configuration(NamedTestFile{configuration_file(startup.path(), port.value()).string()},
                                configuration_document({}));
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -238,8 +236,7 @@ BOOST_AUTO_TEST_CASE(test_server_refuses_an_invalid_log_of_commands) {
     WithTestFile configuration(NamedTestFile{file.string()},
                                configuration_document(R"("log": {"commands": {"enabled": "yes"}})"));
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
     BOOST_REQUIRE_MESSAGE(exited, "An invalid log of commands did not stop start-up: " << output);
     BOOST_CHECK_EQUAL(status, 1);

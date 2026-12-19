@@ -132,7 +132,7 @@ void check_server_cli_exit(std::vector<std::string> options,
         }
     }
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(), options, startup.path());
+    auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
     BOOST_REQUIRE_MESSAGE(exited, "CLI request did not finish: " << output);
     BOOST_CHECK_EQUAL(status, expected_status);
@@ -194,7 +194,7 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
         options.insert(options.end(), {"--ecfinterval", "17"});
     }
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(), options, startup.path());
+    auto process = ecf::test::foolproof::launch_server(options, startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         process.terminate();
     };

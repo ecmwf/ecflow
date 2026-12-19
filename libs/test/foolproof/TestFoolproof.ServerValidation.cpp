@@ -38,6 +38,9 @@ void check_rejected_initialisation(const std::string& content,
     const auto config_path = startup.path() / "server_environment.cfg";
     const auto log_path    = startup.path() / "server.log";
     ClearedServerEnvironment cleared;
+    // The server is launched without launch_server(), so that an empty value set by a case reaches it
+    WithoutTestEnvironmentVariable without_passwd("ECF_PASSWD");
+    WithoutTestEnvironmentVariable without_custom_passwd("ECF_CUSTOM_PASSWD");
 
     auto port          = ecf::test::foolproof::reserve_port();
     std::string config = content;

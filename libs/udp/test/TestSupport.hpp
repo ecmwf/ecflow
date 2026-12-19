@@ -179,10 +179,10 @@ public:
         ECF_TEST_DBG("Launching ecflow_server @" << host << ":" << port << ", with: " << invoke_command);
 
         // The output goes to a file, so that it is kept after the test for diagnosis
-        auto server = ecf::test::scaffold::Process(invoke_command,
-                                                   {"--port", std::to_string(port), "-d"},
-                                                   fs::current_path(),
-                                                   server_output_file("ecflow_server"));
+        const auto command = ecf::test::scaffold::server_command_without_empty_password_file_variables(
+            invoke_command, {"--port", std::to_string(port), "-d"});
+        auto server = ecf::test::scaffold::Process(
+            command.executable, command.arguments, fs::current_path(), server_output_file("ecflow_server"));
 
         ClientInvoker client(ecf::string_constants::localhost, port);
         if (!client.wait_for_server_reply(5)) {

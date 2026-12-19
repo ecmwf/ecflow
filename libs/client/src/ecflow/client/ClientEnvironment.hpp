@@ -324,10 +324,29 @@ public:
     const std::vector<std::pair<std::string, std::string>>& env() const override { return env_; }
     const std::string& get_user_password(const std::string& user) const override;
     const std::string& get_custom_user_password(const std::string& user) const override;
-    void clear_user_password() override { passwd_.clear(); }
+    void clear_user_password() override {
+        passwd_.clear();
+        passwd_from_file_ = false;
+    }
     const std::string& get_user_name() const override { return user_name_; }
-    void set_user_name(const std::string& name) override { user_name_ = name; }
-    void set_password(const std::string& password) override { passwd_ = password; }
+    ///
+    /// @brief Sets the name of the user; a change of name discards a password read from a password file for the
+    ///        previous name, while a password given by set_password() is kept.
+    ///
+    /// ClientInvoker::set_user_name() also clears the password given by set_password(), even for the same name.
+    ///
+    /// @param[in] name The name of the user, empty for the login name
+    ///
+    void set_user_name(const std::string& name) override {
+        if (name != user_name_) {
+            discard_password_from_file();
+        }
+        user_name_ = name;
+    }
+    void set_password(const std::string& password) override {
+        passwd_           = password;
+        passwd_from_file_ = false;
+    }
     bool debug() const override { return debug_; } // enabled if ECF_DEBUG_CLIENT set
     void set_test() override { under_test_ = true; }
     bool under_test() const override { return under_test_; }
@@ -361,6 +380,8 @@ private:
     std::string host_file_policy_; // ECF_HOSTFILE_POLICY. The policy for using the host file ("all" or "task")
     std::string user_name_;
     mutable std::string passwd_;
+    mutable bool passwd_from_file_{false}; // whether passwd_ was read from a password file, rather than given
+    mutable std::string passwd_file_; // the absolute path of the file passwd_ was read from, when passwd_from_file_
 
     long timeout_;        // ECF_TIMEOUT. Host file iteration time out, defaults to DEFAULT_TIMEOUT
     long zombie_timeout_; // ECF_ZOMBIE_TIMEOUT. Host file iteration time out for zombies, defaults to
@@ -426,5 +447,29 @@ private:
 
     bool parseHostsFile(std::string& errorMsg);
 
-    const std::string& get_password(const char*, const std::string& user) const;
+    ///
+    /// @brief Provides the password of the given user, from the password file of the given variable.
+    ///
+    /// A password given by set_password() takes precedence. Otherwise, the file is the one named by the variable
+    /// when it is set and not empty; the default file $HOME/.ecflowrc/<default_file> when the variable is unset
+    /// and HOME is an absolute path; and no file otherwise. A file that does not exist, or the null device,
+    /// provides the empty password; any other path that names no regular file is an error. The password found in a file
+    /// is kept until the server addressed changes, or until the variable selects another file or none.
+    ///
+    /// @param[in] variable the environment variable naming the password file (ECF_PASSWD or ECF_CUSTOM_PASSWD)
+    /// @param[in] default_file the name of the default file of the variable, under $HOME/.ecflowrc
+    /// @param[in] user the user whose password is looked up; must not be empty
+    /// @return the encrypted password, or the empty password when none is found
+    /// @throws std::runtime_error if @p user is empty, or if the file cannot be accessed or parsed; the message
+    ///         names the variable and the file
+    ///
+    const std::string&
+    get_password(const char* variable, const std::string& default_file, const std::string& user) const;
+
+    ///
+    /// @brief Discards the password read from a password file, so that it is looked up again for the next server.
+    ///
+    /// A password given by set_password() is kept.
+    ///
+    void discard_password_from_file();
 };

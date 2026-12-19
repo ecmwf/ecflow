@@ -706,7 +706,9 @@ Glossary
       This functionality is also available in the GUI. Select a task,  RMB > Special >Free password. However it is important not leave this in place, as it will always bypass the authentication. Just delete the variable.
 
    ECF_PASSWD
-      This is an environment variable, which points to a password file for both client and server. This enables password based authentication for ecFlow :term:`user command`\ s. The password file is required for the client and server.
+      This is an environment variable, which points to a password file for both client and server. This enables password based authentication for ecFlow :term:`user command`\ s.
+
+      When the variable is unset, the client reads ``$HOME/.ecflowrc/ecf.passwd`` (when ``HOME`` is an absolute path), and the server reads ``<host>.<port>.ecf.passwd`` in the directory where it runs. Setting the variable to an empty value stops the client from reading any password file; the empty value is for the client only, since a server refuses to start with it. ECF_CUSTOM_PASSWD selects, in the same way, the password file of a custom user, with the client default ``$HOME/.ecflowrc/ecf.custom_passwd``. See :ref:`black_list_file`.
 
       .. code-block:: shell
          :caption: Example client password file. The same file can be used for multiple servers
@@ -1221,7 +1223,22 @@ Glossary
 
              |
 
-             :Default: not set (no password file is read)
+             :Default: not set: the client reads ``$HOME/.ecflowrc/ecf.passwd``, when ``HOME`` is an absolute path and the file exists; an empty value reads no file, and is for the client only: a server refuses to start with it
+         * - ECF_CUSTOM_PASSWD
+
+             (User only)
+           - The path to the password file of a custom user, given by ECF_USER or ``--user``
+
+             |
+
+             .. code-block:: shell
+
+               export ECF_CUSTOM_PASSWD=/path/to/ecf.custom_passwd
+               ecflow_client --user user_name <command>
+
+             |
+
+             :Default: not set: the client reads ``$HOME/.ecflowrc/ecf.custom_passwd``, when ``HOME`` is an absolute path and the file exists; an empty value reads no file, and is for the client only: a server refuses to start with it
 
          * - ECF_USER
 
