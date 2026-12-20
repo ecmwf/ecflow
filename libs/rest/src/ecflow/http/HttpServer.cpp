@@ -108,10 +108,10 @@ void HttpServer::parse_args(int argc, char** argv) const {
     setenv(ecf::environment::ECF_HOST, opts.ecflow_host.c_str(), 1);
     setenv(ecf::environment::ECF_PORT, ecf::convert_to<std::string>(opts.ecflow_port).c_str(), 1);
     setenv(ecf::environment::ECF_HOST_PROTOCOL, opts.host_protocol.c_str(), 1);
-    // Unset these, otherwise ClientInvoker will automatically
-    // try to use them
-    unsetenv(ecf::environment::ECF_PASSWD);
-    unsetenv(ecf::environment::ECF_CUSTOM_PASSWD);
+    // The clients read no password file: an empty value disables the file named by each variable, and its default
+    // file under $HOME/.ecflowrc, which an undefined variable would select
+    setenv(ecf::environment::ECF_PASSWD, "", 1);
+    setenv(ecf::environment::ECF_CUSTOM_PASSWD, "", 1);
 }
 
 void apply_listeners(httplib::Server& http_server) {

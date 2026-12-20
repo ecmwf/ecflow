@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <list>
 #include <memory>
 #include <optional>
 #include <random>
@@ -16,6 +17,7 @@
 #include <string>
 #include <thread>
 #include <variant>
+#include <vector>
 
 #include <sys/param.h>
 
@@ -120,6 +122,108 @@ public:
         : WithTestEnvironmentVariable(std::move(variable)) {
         unsetenv(this->variable().c_str());
     }
+};
+
+///
+/// @brief Lists ECF_PASSWD and ECF_CUSTOM_PASSWD, in this order, where they hold an empty value.
+///
+/// An empty value of either variable tells a client to use no password file, while a server refuses to start
+/// with it; a test therefore starts its servers without the variables listed here.
+///
+/// @return The names of the variables that are defined with an empty value
+///
+inline std::vector<std::string> empty_password_file_variables() {
+    std::vector<std::string> variables;
+    for (const auto* variable : {"ECF_PASSWD", "ECF_CUSTOM_PASSWD"}) {
+        if (const char* value = getenv(variable); value != nullptr && *value == '\0') {
+            variables.emplace_back(variable);
+        }
+    }
+    return variables;
+}
+
+///
+/// @brief Describes the command that starts a program, as an executable and its arguments.
+///
+struct Command
+{
+    fs::path executable;
+    std::vector<std::string> arguments;
+};
+
+///
+/// @brief Provides the command that starts a server without the empty password file variables.
+///
+/// The variables are removed from the environment of the server only, through /usr/bin/env, which replaces itself
+/// with the server; the environment of the test process, possibly read by another thread, is never changed.
+///
+/// @note On macOS, System Integrity Protection removes the DYLD_* variables from the environment of /usr/bin/env, as
+///       it does for /bin/sh, which starts the servers given to system(); the servers of the tests find their
+///       libraries through their run-time search path, and need no such variable.
+///
+/// @param[in] server The server executable
+/// @param[in] arguments The arguments of the server
+/// @return The command unchanged when no variable holds an empty value; otherwise, the command run by /usr/bin/env
+///         with one option -u per variable holding an empty value
+///
+inline Command server_command_without_empty_password_file_variables(const fs::path& server,
+                                                                    const std::vector<std::string>& arguments) {
+    const auto variables = empty_password_file_variables();
+    if (variables.empty()) {
+        return Command{server, arguments};
+    }
+    Command command{fs::path{"/usr/bin/env"}, {}};
+    for (const auto& variable : variables) {
+        command.arguments.emplace_back("-u");
+        command.arguments.push_back(variable);
+    }
+    command.arguments.push_back(server.string());
+    command.arguments.insert(command.arguments.end(), arguments.begin(), arguments.end());
+    return command;
+}
+
+///
+/// @brief Provides the shell command that starts a server without the empty password file variables.
+///
+/// This is the counterpart of server_command_without_empty_password_file_variables(), for a server started by a
+/// shell command, such as one given to system(). The command is a simple command, which starts with the server
+/// executable, possibly followed by its arguments and by "&"; /usr/bin/env runs that command alone, and cannot run
+/// a compound command or a built-in command of the shell.
+///
+/// @param[in] command The simple shell command that starts the server
+/// @return The command unchanged when no variable holds an empty value; otherwise, the command preceded by
+///         /usr/bin/env with one option -u per variable holding an empty value
+///
+inline std::string shell_command_without_empty_password_file_variables(const std::string& command) {
+    std::string prefix;
+    for (const auto& variable : empty_password_file_variables()) {
+        prefix += "-u " + variable + " ";
+    }
+    return prefix.empty() ? command : "/usr/bin/env " + prefix + command;
+}
+
+///
+/// @brief Clears ECF_PASSWD and ECF_CUSTOM_PASSWD while they hold an empty value, restoring them on destruction.
+///
+/// This is for a test that builds the server environment in its own process; a test that starts a server process
+/// uses server_command_without_empty_password_file_variables() instead. The guard changes the environment of the whole
+/// process: no other thread reads the environment while it is constructed or destroyed, and no client runs in the
+/// process while it is alive, since such a client would find the variables undefined.
+///
+class WithoutEmptyPasswordFileVariables {
+public:
+    ///
+    /// @brief Clears each of ECF_PASSWD and ECF_CUSTOM_PASSWD that holds an empty value, for the lifetime of the
+    ///        instance; a variable that is not defined, or that names a file, is left as it is.
+    ///
+    WithoutEmptyPasswordFileVariables() {
+        for (const auto& variable : empty_password_file_variables()) {
+            cleared_.emplace_back(variable);
+        }
+    }
+
+private:
+    std::list<WithoutTestEnvironmentVariable> cleared_;
 };
 
 class NamedTestFile {
@@ -1425,7 +1529,8 @@ private:
 
         auto options = std::vector<std::string>{"--port", std::to_string(port.value()), "-d"};
 
-        auto ecflow_server = Process(server_path, options, cwd.path());
+        const auto command = server_command_without_empty_password_file_variables(server_path, options);
+        auto ecflow_server = Process(command.executable, command.arguments, cwd.path());
 
         auto print = [](const auto& executable, const auto& options) {
             std::string buffer = "[ " + pretty_print_path(executable) + (options.empty() ? "" : ", ");

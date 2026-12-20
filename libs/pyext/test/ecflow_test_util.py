@@ -133,6 +133,20 @@ def clean_up_server(port):
         pass
 
 
+def server_environment():
+    """Returns the environment in which a test launches a server: the environment of the test,
+    without ECF_PASSWD and ECF_CUSTOM_PASSWD while they hold an empty value.
+
+    An empty value of either variable tells a client to use no password file, while a server
+    refuses to start with it; the server then takes its default password files. A variable that
+    names a file is passed on unchanged."""
+    environment = dict(os.environ)
+    for name in ("ECF_PASSWD", "ECF_CUSTOM_PASSWD"):
+        if environment.get(name) == "":
+            del environment[name]
+    return environment
+
+
 def clean_up_data(port):
     print("   Attempting to Removing ECF_HOME " + ecf_home(port))
     try:
@@ -488,7 +502,9 @@ class Server(object):
         print("   TestClient.py: Starting server " + " ".join(command))
         self._server_stderr = tempfile.TemporaryFile(mode="w+t")
         try:
-            self._process = subprocess.Popen(command, stderr=self._server_stderr)
+            self._process = subprocess.Popen(
+                command, stderr=self._server_stderr, env=server_environment()
+            )
         except BaseException:
             self._server_stderr.close()
             self._server_stderr = None
@@ -733,7 +749,8 @@ class PermissionsServer(object):
     Every identity, a (user, password) pair, is listed in both password files of the
     server, which therefore authenticate no other user, the user running the test
     included. Clients read their passwords from a client-side password file, named by
-    ECF_CUSTOM_PASSWD while the server runs.
+    ECF_CUSTOM_PASSWD while the server runs, and no other password file, ECF_PASSWD
+    being empty meanwhile.
 
     The environment variables read by servers and clients are cleared on entry, before
     the port is reserved, and restored on exit. On exit, and when the start fails, the
@@ -845,6 +862,8 @@ class PermissionsServer(object):
             client_file = os.path.join(self.directory, "client.custom_passwd")
             self._write_passwords(client_file, ["localhost", host])
             os.environ["ECF_CUSTOM_PASSWD"] = client_file
+            # No other password file, such as a default file of the user running the test, is read by the clients
+            os.environ["ECF_PASSWD"] = ""
             os.environ["ECF_TIMEOUT"] = self.request_timeout
             os.environ["ECF_CONNECT_TIMEOUT"] = self.connect_timeout
 

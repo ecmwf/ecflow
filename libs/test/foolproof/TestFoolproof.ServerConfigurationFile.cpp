@@ -67,8 +67,7 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
                                     }
                                   })");
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -127,8 +126,7 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_of_another_port) {
                                R"({"version": 1, "ecflow": {"server": {"variables": {"ECF_PORT": 1024,
                                                                                       "ECF_LOG": "server.log"}}}})");
 
-    Process process(
-        ecf::test::foolproof::ecflow_server_executable(), {"--port=" + std::to_string(port.value())}, startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
     BOOST_REQUIRE_MESSAGE(exited, "Configuration file of another port did not stop start-up: " << output);
     BOOST_CHECK_EQUAL(status, 1);

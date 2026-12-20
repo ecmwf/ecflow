@@ -8,12 +8,14 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <regex>
 #include <stdexcept>
 #include <streambuf>
 #include <system_error>
 
 #include <nlohmann/json.hpp>
+#include <sys/stat.h>
 
 #include "ecflow/client/HostsFile.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -119,6 +121,9 @@ bool ClientEnvironment::get_next_host(std::string& errorMsg) {
         host_vec_index_ = 0;
     }
 
+    // The password found in a password file is that of the previous server
+    discard_password_from_file();
+
     return true;
 }
 
@@ -164,6 +169,9 @@ void ClientEnvironment::set_host_port(const std::string& the_host, const std::st
     //     and, still use the content of ECF_HOSTFILE as alternative hosts to try
     //
     host_file_read_ = false;
+
+    // The password found in a password file is that of the previous server
+    discard_password_from_file();
 
     // Caution:
     //
@@ -333,41 +341,137 @@ bool ClientEnvironment::parseHostsFile(std::string& errorMsg) {
     return true;
 }
 
+namespace {
+
+///
+/// @brief Tells whether a target host names the local machine through a loopback name or address.
+///
+/// The comparison is textual: no name is resolved and no network interface is read.
+///
+/// @param[in] host the target host, as given to the client
+/// @return true if @p host is @c localhost, @c 127.0.0.1, or @c ::1 alone or in brackets, as an HTTP URL writes it
+///
+bool is_loopback_host(const std::string& host) {
+    return host == ecf::string_constants::localhost || host == "127.0.0.1" || host == "::1" || host == "[::1]";
+}
+
+///
+/// @brief Tells whether a path names the null device, whatever the path, such as an alias of /dev/null.
+///
+/// @param[in] path the path to check
+/// @return true when the path, followed through symbolic links, is the character device of /dev/null
+///
+bool is_null_device(const fs::path& path) {
+    struct stat path_status{};
+    struct stat null_status{};
+    return ::stat(path.c_str(), &path_status) == 0 && ::stat("/dev/null", &null_status) == 0 &&
+           S_ISCHR(path_status.st_mode) && S_ISCHR(null_status.st_mode) && path_status.st_rdev == null_status.st_rdev;
+}
+
+///
+/// @brief Selects the password file of a variable.
+///
+/// @param[in] variable the environment variable naming the password file
+/// @param[in] default_file the name of the default file of the variable, under $HOME/.ecflowrc
+/// @return the file named by the variable, when it is set and not empty; the default file, when the variable is
+///         unset and HOME is an absolute path; no file otherwise
+///
+std::optional<fs::path> select_password_file(const char* variable, const std::string& default_file) {
+    if (auto value = ecf::environment::fetch(variable); value) {
+        if (value->empty()) {
+            return std::nullopt; // An empty value disables the password file
+        }
+        return fs::path{value.value()};
+    }
+    if (auto home = ecf::environment::fetch("HOME"); home && !home->empty()) {
+        if (fs::path home_path{home.value()}; home_path.is_absolute()) {
+            return home_path / ".ecflowrc" / default_file;
+        }
+        // A relative HOME would make the default file depend on the working directory
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
 const std::string& ClientEnvironment::get_user_password(const std::string& user) const {
-    return get_password("ECF_PASSWD", user);
+    return get_password("ECF_PASSWD", Ecf::PASSWD_FILE(), user);
 }
 
 const std::string& ClientEnvironment::get_custom_user_password(const std::string& user) const {
-    return get_password("ECF_CUSTOM_PASSWD", user);
+    return get_password("ECF_CUSTOM_PASSWD", Ecf::CUSTOM_PASSWD_FILE(), user);
 }
 
-const std::string& ClientEnvironment::get_password(const char* env, const std::string& user) const {
+void ClientEnvironment::discard_password_from_file() {
+    if (passwd_from_file_) {
+        passwd_.clear();
+        passwd_from_file_ = false;
+    }
+}
+
+const std::string&
+ClientEnvironment::get_password(const char* variable, const std::string& default_file, const std::string& user) const {
     if (user.empty()) {
         THROW_RUNTIME("ClientEnvironment::get_user_password: No user specified");
     }
-    if (!passwd_.empty()) {
-        return passwd_;
-    }
-
-    if (auto file = ecf::environment::fetch(env); file) {
-        std::string user_passwd_file = file.value();
-        if (!user_passwd_file.empty() && fs::exists(user_passwd_file)) {
-            PasswdFile passwd_file;
-            std::string errorMsg;
-            if (!passwd_file.load(user_passwd_file, debug(), errorMsg)) {
-                THROW_RUNTIME("Could not parse ECF_CUSTOM_PASSWD file. " << errorMsg);
-            }
-
-            passwd_ = passwd_file.get_passwd(user, host(), port()); // host() may return localhost.
-            if (passwd_.empty()) {
-                ecf::Host host;
-                passwd_ = passwd_file.get_passwd(user, host.name(), port());
-            }
-            return passwd_;
+    const auto file = select_password_file(variable, default_file);
+    // The file is read and identified by its absolute path, since a relative path names another file after a change
+    // of the working directory; a path that cannot be made absolute is read as given, and its password is not kept
+    fs::path path;
+    std::string key;
+    if (file) {
+        std::error_code absolute_ec;
+        const auto absolute = fs::absolute(file.value(), absolute_ec);
+        path                = absolute_ec ? file.value() : absolute;
+        if (!absolute_ec) {
+            key = absolute.string();
         }
     }
+    if (!passwd_.empty()) {
+        // A password given by set_password() is kept; one read from a file is kept while the same file is selected
+        if (!passwd_from_file_ || (!key.empty() && key == passwd_file_)) {
+            return passwd_;
+        }
+        passwd_.clear();
+        passwd_from_file_ = false;
+    }
 
-    return ecf::string_constants::empty;
+    if (!file) {
+        return ecf::string_constants::empty;
+    }
+
+    std::error_code ec;
+    const bool exists = fs::exists(path, ec);
+    if (ec) {
+        THROW_RUNTIME("Could not access " << file->string() << ", the password file of " << variable << ": "
+                                          << ec.message());
+    }
+    if (!exists) {
+        return ecf::string_constants::empty;
+    }
+    // Only a regular file, possibly through a symbolic link, or the null device is read: a directory would read as an
+    // empty file, and a named pipe would block the client
+    const bool readable = fs::is_regular_file(path, ec) || (!ec && is_null_device(path));
+    if (ec || !readable) {
+        THROW_RUNTIME("Could not read " << file->string() << ", the password file of " << variable << ": "
+                                        << (ec ? ec.message() : std::string("not a regular file")));
+    }
+
+    PasswdFile passwd_file;
+    std::string errorMsg;
+    if (!passwd_file.load(path.string(), debug(), errorMsg)) {
+        THROW_RUNTIME("Could not parse " << file->string() << ", the password file of " << variable << ":\n"
+                                         << errorMsg);
+    }
+
+    passwd_ = passwd_file.get_passwd(user, host(), port());
+    if (passwd_.empty() && is_loopback_host(host())) {
+        // A loopback target is the local machine, which the file names by its host name
+        passwd_ = passwd_file.get_passwd(user, ecf::Host{}.name(), port());
+    }
+    passwd_from_file_ = true;
+    passwd_file_      = key;
+    return passwd_;
 }
 
 namespace {

@@ -76,9 +76,8 @@ void check_observed_configuration(bool environment_overrides) {
         }
     }
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + port_text, "--ecfinterval=23", "--dis_job_gen"},
-                    startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + port_text, "--ecfinterval=23", "--dis_job_gen"},
+                                                       startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };
@@ -224,7 +223,7 @@ void check_failed_start_cleanup(const std::string& stage) {
         }
         WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
-        Process process(ecf::test::foolproof::ecflow_server_executable(), options, startup.path());
+        auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
         BOOST_REQUIRE_MESSAGE(exited, "Failed startup did not finish: " << output);
         BOOST_CHECK_EQUAL(status, 1);
@@ -274,7 +273,7 @@ void check_port_in_use(bool http) {
         options.emplace_back("--http");
     }
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(), options, startup.path());
+    auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
     BOOST_REQUIRE_MESSAGE(exited, "Server kept running on a port in use: " << output);
     BOOST_CHECK_EQUAL(status, 1);

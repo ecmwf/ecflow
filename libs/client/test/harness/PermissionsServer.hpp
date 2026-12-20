@@ -106,6 +106,7 @@ public:
         : administrator_{std::move(admin)},
           users_{std::move(users)},
           cleared_{cleared_environment()},
+          emptied_{emptied_environment()},
           reservation_{fixed_port ? Reservation(*fixed_port, false) : Reservation(SCPort::next(), true)},
           directory_{scaffold::MakeDirectory{}.create()},
           http_{!settings.empty() && nlohmann::json::parse("{" + settings + "}").value("http", false)} {
@@ -126,9 +127,10 @@ public:
                 prepare(home(), port());
             }
 
-            process_ = std::make_unique<scaffold::Process>(executable.value_or(fs::path(File::find_ecf_server_path())),
-                                                           std::vector<std::string>{"--port=" + port()},
-                                                           directory_.path());
+            // The server is started without the password file variables emptied for the clients
+            const auto command = scaffold::server_command_without_empty_password_file_variables(
+                executable.value_or(fs::path(File::find_ecf_server_path())), {"--port=" + port()});
+            process_ = std::make_unique<scaffold::Process>(command.executable, command.arguments, directory_.path());
 
             if (!administrator()->wait_for_server_reply(static_cast<int>(timeout.count()))) {
                 throw std::runtime_error("PermissionsServer: the server did not answer on port " + port());
@@ -287,8 +289,6 @@ private:
                                  "ECF_LOG",
                                  "ECF_CHECK",
                                  "ECF_CHECKOLD",
-                                 "ECF_PASSWD",
-                                 "ECF_CUSTOM_PASSWD",
                                  "ECF_LISTS",
                                  "ECF_SSL",
                                  "ECF_USER",
@@ -298,6 +298,15 @@ private:
             cleared.emplace_back(name);
         }
         return cleared;
+    }
+
+    // An empty value makes a client, such as the port probe or a client without credentials, read no password file
+    static std::list<scaffold::WithTestEnvironmentVariable> emptied_environment() {
+        std::list<scaffold::WithTestEnvironmentVariable> emptied;
+        for (const auto* name : {"ECF_PASSWD", "ECF_CUSTOM_PASSWD"}) {
+            emptied.emplace_back(name, "");
+        }
+        return emptied;
     }
 
     // The server answering has the home of the server started; only the administrator is authenticated by it
@@ -327,6 +336,7 @@ private:
     Credentials administrator_;
     std::vector<Credentials> users_;
     std::list<scaffold::WithoutTestEnvironmentVariable> cleared_;
+    std::list<scaffold::WithTestEnvironmentVariable> emptied_;
     Reservation reservation_;
     scaffold::Directory directory_;
     std::unique_ptr<scaffold::Process> process_;

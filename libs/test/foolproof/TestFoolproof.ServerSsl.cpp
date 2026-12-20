@@ -139,9 +139,8 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
     if (server_ecf_ssl) {
         server_ssl.emplace("ECF_SSL", *server_ecf_ssl);
     }
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(port.value()), "--ssl"},
-                    startup.path());
+    auto process =
+        ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value()), "--ssl"}, startup.path());
     server_ssl.reset();
     BOOST_SCOPE_EXIT_ALL(&) {
         process.terminate();

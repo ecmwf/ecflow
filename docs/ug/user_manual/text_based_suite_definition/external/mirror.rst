@@ -65,3 +65,47 @@ provided in a `JSON` file with the following content:
       "password": "************",
       "email": "user@host.int"
     }
+
+Password of the remote server
+=============================
+
+The local ecFlow server contacts the remote server through a client of its own, which runs in the server process.
+That client takes its password as follows:
+
+- When the :code:`--auth` file provides a non-empty password, the client uses that password and reads no password
+  file.
+- Otherwise, the client looks the password up in a client password file, as any ecFlow client does (see
+  :ref:`black_list_file`, which also describes how the entry is matched to the remote host and port):
+
+  - When the :code:`--auth` file provides a non-empty user name with an empty password (:code:`"password": ""`),
+    the client looks up that user in the custom password file (ECF_CUSTOM_PASSWD).
+  - When the :code:`--auth` file provides no user name, and ECF_USER is set to a non-empty value for the local
+    server, the client looks up that user in the custom password file (ECF_CUSTOM_PASSWD).
+  - Otherwise, the client looks up the login name of the account running the local server in the password file
+    (ECF_PASSWD).
+
+Notes:
+
+- The :code:`--auth` file provides a user name and a password only when it holds both the :code:`"username"` and
+  the :code:`"password"` keys; either key alone is not used.
+- An empty user name in the :code:`--auth` file leaves the user of the client unchanged: the value of ECF_USER,
+  when it is set to a non-empty value for the local server, else the login name of the account running the
+  server.
+- The client encrypts the password of the :code:`--auth` file with the user name of the file. Give a non-empty user
+  name together with a password: with an empty user name, the password is not encrypted for the user of the
+  client, and each synchronisation of the :term:`mirror` fails.
+- The client takes ECF_PASSWD, ECF_CUSTOM_PASSWD, ECF_USER and ``HOME`` from the process environment of the local
+  server; a value set only in a configuration file of the server, such as :code:`server_environment.cfg`, is not
+  seen by the client.
+- The client reads the file named by ECF_PASSWD or ECF_CUSTOM_PASSWD as given; a relative path is resolved against
+  the working directory of the server, which is ECF_HOME. Unlike the server, the client adds no host and port
+  prefix to the bare names ``ecf.passwd`` and ``ecf.custom_passwd``: with such a name, the client and the server
+  read different files.
+- While the variable is unset, the client reads the default file, ``$HOME/.ecflowrc/ecf.passwd`` or
+  ``$HOME/.ecflowrc/ecf.custom_passwd``, under the ``HOME`` of the local server, when ``HOME`` is an absolute path
+  and the file exists.
+- A password file that cannot be read or parsed makes each synchronisation of the :term:`mirror` fail, with an error
+  naming the variable and the file.
+- The local server refuses to start with an empty ECF_PASSWD or ECF_CUSTOM_PASSWD, so an empty value cannot keep
+  the client of a :term:`mirror` from reading a default file. A password in the :code:`--auth` file does, as do
+  the other conditions of :ref:`black_list_file` under which the client reads no file.

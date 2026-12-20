@@ -8,6 +8,7 @@
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Host.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 void LocalServerLauncher::launch() {
     // (1) Clear previous execution artifacts, before launching the server
@@ -27,6 +28,7 @@ void LocalServerLauncher::launch() {
     cmd += " &";
 
     // (3) Launch the server
+    cmd      = ecf::test::scaffold::shell_command_without_empty_password_file_variables(cmd);
     int exit = system(cmd.c_str());
     assert(exit == 0);
 

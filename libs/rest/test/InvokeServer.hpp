@@ -16,6 +16,7 @@
 #include "ecflow/core/Str.hpp"
 #include "ecflow/server/Server.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 class InvokeServer {
 public:
@@ -42,7 +43,9 @@ public:
             cmd += " --http";
         }
 
-        std::thread t([&] { system(cmd.c_str()); });
+        cmd = ecf::test::scaffold::shell_command_without_empty_password_file_variables(cmd);
+
+        std::thread t([cmd] { system(cmd.c_str()); });
 
         t.detach();
 

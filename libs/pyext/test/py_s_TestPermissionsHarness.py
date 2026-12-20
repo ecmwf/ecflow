@@ -58,12 +58,15 @@ def test_permissions_harness_identities():
 def test_permissions_harness_restores_environment(monkeypatch):
     """The variables cleared for the server are restored afterwards, as they were"""
     monkeypatch.setenv("ECF_PORT", "1234")
+    monkeypatch.setenv("ECF_PASSWD", "/path/to/passwd")
     original_passwords = os.environ.get("ECF_CUSTOM_PASSWD")
     with Test.PermissionsServer(admin) as server:
         assert server.the_port != "1234"
         assert "ECF_PORT" not in os.environ
         assert os.environ["ECF_CUSTOM_PASSWD"].endswith("client.custom_passwd")
+        assert os.environ["ECF_PASSWD"] == ""
     assert os.environ["ECF_PORT"] == "1234"
+    assert os.environ["ECF_PASSWD"] == "/path/to/passwd"
     assert os.environ.get("ECF_CUSTOM_PASSWD") == original_passwords
 
 

@@ -172,9 +172,8 @@ void check_server_recovery(const std::string& primary,
     }
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(port.value()), "--ecfinterval=23", "--dis_job_gen"},
-                    startup.path());
+    auto process = ecf::test::foolproof::launch_server(
+        {"--port=" + std::to_string(port.value()), "--ecfinterval=23", "--dis_job_gen"}, startup.path());
     bool stopped = false;
     BOOST_SCOPE_EXIT_ALL(&) {
         if (!stopped) {
@@ -307,9 +306,8 @@ void check_runtime_restore(const std::string& backup) {
                                    "\nECF_LOG = server.log\nECF_CHECKMODE = CHECK_NEVER\n"
                                    "ECF_CHECK = primary.check\nECF_CHECKOLD = backup.check\n");
 
-    Process process(ecf::test::foolproof::ecflow_server_executable(),
-                    {"--port=" + std::to_string(port.value()), "--dis_job_gen"},
-                    startup.path());
+    auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value()), "--dis_job_gen"},
+                                                       startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         BOOST_CHECK_EQUAL(process.terminate(), 0);
     };

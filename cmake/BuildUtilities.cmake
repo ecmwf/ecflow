@@ -157,6 +157,13 @@ endfunction()
 # All other arguments are forwarded verbatim to ecbuild_add_test(); refer to
 # the documentation of that function for the full set of supported options.
 #
+# Every test runs with ECF_PASSWD and ECF_CUSTOM_PASSWD set to an empty value,
+# so that no client of a test reads the default password files of the account
+# running it (under $HOME/.ecflowrc). A test that needs a password file sets
+# the variable itself, which takes precedence. A process started by a test
+# server, such as a job, inherits the environment of the server instead, and
+# is not covered.
+#
 # TARGET : required
 #   The name of the test target to create.
 #
@@ -188,6 +195,12 @@ function(ecflow_add_test)
   endif()
 
   ecbuild_add_test(${test_args})
+
+  if (DEFINED ARGS_TARGET AND TEST ${ARGS_TARGET})
+    # Placed first, so that a value given by the test itself takes precedence
+    get_property(test_environment TEST ${ARGS_TARGET} PROPERTY ENVIRONMENT)
+    set_property(TEST ${ARGS_TARGET} PROPERTY ENVIRONMENT "ECF_PASSWD=" "ECF_CUSTOM_PASSWD=" ${test_environment})
+  endif()
 
   if (ARGS_FORMAT)
     set(format_args "")
