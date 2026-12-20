@@ -194,13 +194,14 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
         options.insert(options.end(), {"--ecfinterval", "17"});
     }
 
-    auto process = ecf::test::foolproof::launch_server(options, startup.path());
+    ecf::test::foolproof::StartupReport startup_report;
+    auto process = ecf::test::foolproof::launch_server(startup_report.with(options), startup.path());
     BOOST_SCOPE_EXIT_ALL(&) {
         process.terminate();
     };
 
-    const auto error = ecf::test::foolproof::wait_for_listener(port.value());
-    BOOST_REQUIRE_MESSAGE(!error, "Server did not start with the selected argument forms: " << error.message());
+    const auto error = startup_report.wait_for(process, port.value());
+    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start with the selected argument forms: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());

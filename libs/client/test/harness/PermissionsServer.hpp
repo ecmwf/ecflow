@@ -22,8 +22,8 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/core/PasswordEncryption.hpp"
-#include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -61,26 +61,34 @@ inline std::string encrypted_password(const std::string& password, const std::st
 ///
 /// @brief Runs a server configured for tests of Permissions attributes, and issues requests under several identities.
 ///
-/// The server runs in a directory of its own, from a configuration file `<host>.<port>.ecf.cfg` holding the given
-/// server Permissions attribute, if any. Every identity is listed, with its password, in both password files of the
-/// server, which therefore authenticate no other user, the user running the test included (unless the server is
-/// open to the login user). Every request, set-up and
-/// tear-down included, is issued under explicit credentials.
+/// The server:
 ///
-/// The environment variables read by servers and clients are cleared for the lifetime of the object, before the port
-/// is chosen. The port stays reserved until the server is stopped. The server is stopped when the object is destroyed,
-/// and when its construction fails: terminated under the administrator's credentials, and killed when it does not
-/// terminate within a bounded wait.
+/// - runs in a directory of its own, from a configuration file `<host>.<port>.ecf.cfg` holding the given server
+///   Permissions attribute, if any;
+/// - lists every identity, with its password, in both of its password files, which therefore authenticate no other
+///   user, the user running the test included (unless the server is open to the login user);
+/// - is taken as started only once it reports, with --listen_report_file, that it listens on its port, so that
+///   another process answering on the port is never taken for it.
+///
+/// Notes:
+///
+/// - Every request, set-up and tear-down included, is issued under explicit credentials.
+/// - The environment variables read by servers and clients are cleared for the lifetime of the object, before the
+///   port is chosen.
+/// - The port stays reserved until the server is stopped.
+/// - When the object is destroyed, the server is terminated under the administrator's credentials, and killed when it
+///   does not terminate within a bounded wait, or when its state cannot be queried, without a request.
+/// - When the construction fails, the server is killed, and no request is sent to the port.
 ///
 class PermissionsServer {
 public:
     ///
-    /// @brief Starts the server, and checks that the server answering on its port is the one started.
+    /// @brief Starts the server, and waits for the server to report that it listens on its port.
     ///
     /// @param[in] admin The identity used for set-up and tear-down; it is listed in the password files
     /// @param[in] users Further identities, listed in the password files
     /// @param[in] permissions The server Permissions attribute, as its JSON form; none when empty
-    /// @param[in] timeout The time allowed for the server to answer
+    /// @param[in] timeout The time allowed for the server to report that it listens
     /// @param[in] fixed_port A port to use instead of reserving one, for tests of the harness itself; the harness
     ///            neither locks nor releases it
     /// @param[in] executable An executable to launch instead of ecflow_server, for tests of the harness itself
@@ -90,8 +98,9 @@ public:
     ///            `"whitelist": {"ignore": true}`; none when empty. With `"http": true`, the clients use HTTP.
     /// @param[in] prepare Called with the home and the port of the server before the server is launched, e.g. to place
     ///            checkpoint files there; nothing when empty
-    /// @throws std::runtime_error when the server does not answer within the timeout, or another server answers; the
-    ///         process launched, if any, is killed (never sent a request) and the port released.
+    /// @throws std::runtime_error when the server exits before reporting that it listens, or does not report within the
+    ///         timeout, with a message naming the port as "on port <port>", followed by the output of a server that
+    ///         exited; the process launched, if any, is killed (never sent a request) and the port released.
     /// @throws std::exception when the process cannot be launched, with the same cleanup.
     ///
     PermissionsServer(Credentials admin,
@@ -129,19 +138,25 @@ public:
 
             // The server is started without the password file variables emptied for the clients
             const auto command = scaffold::server_command_without_empty_password_file_variables(
-                executable.value_or(fs::path(File::find_ecf_server_path())), {"--port=" + port()});
+                executable.value_or(fs::path(File::find_ecf_server_path())),
+                {"--port=" + port(), "--listen_report_file=" + listen_report().string()});
             process_ = std::make_unique<scaffold::Process>(command.executable, command.arguments, directory_.path());
 
-            if (!administrator()->wait_for_server_reply(static_cast<int>(timeout.count()))) {
-                throw std::runtime_error("PermissionsServer: the server did not answer on port " + port());
-            }
-            if (!answers_from_own_home()) {
-                throw std::runtime_error("PermissionsServer: another server answers on port " + port());
+            switch (scaffold::wait_for_listen_report(*process_, listen_report(), std::stoi(port()), timeout)) {
+                case scaffold::ListenReportOutcome::listening:
+                    break;
+                case scaffold::ListenReportOutcome::exited:
+                    throw std::runtime_error(
+                        "PermissionsServer: the server exited before reporting that it listens on port " + port() +
+                        ", output:\n" + process_->read_stdout() + process_->read_stderr());
+                case scaffold::ListenReportOutcome::timed_out:
+                    throw std::runtime_error("PermissionsServer: the server did not report that it listens on port " +
+                                             port());
             }
             owned_ = true;
         }
         catch (...) {
-            // Until the server answering is known to be the one launched, nothing is sent to the port
+            // Until the server launched reports that it listens, nothing is sent to the port
             kill();
             throw;
         }
@@ -197,7 +212,9 @@ public:
             return false;
         }
         bool terminated = false;
-        if (process_ && process_->is_running()) {
+        // A process that has already terminated is only reaped: a request would reach whatever now holds the port. The
+        // check narrows, but does not close, the window in which the server can terminate before the request is sent
+        if (process_ && alive()) {
             if (client(credentials)->terminateServer() == 0) {
                 auto exit  = std::async(std::launch::async, [this] { return process_->wait(); });
                 terminated = exit.wait_for(std::chrono::seconds(30)) == std::future_status::ready;
@@ -209,6 +226,9 @@ public:
             else {
                 process_->terminate();
             }
+        }
+        else if (process_) {
+            process_->terminate();
         }
         reservation_.release();
         return terminated;
@@ -227,9 +247,10 @@ public:
     ///
     /// @brief Returns whether the server process runs.
     ///
-    /// @return True until the server is stopped.
+    /// @return True until the server process terminates, whether stopped by the harness or not.
+    /// @throws std::system_error if the state of the process cannot be queried.
     ///
-    [[nodiscard]] bool running() const { return process_ && process_->is_running(); }
+    [[nodiscard]] bool running() const { return process_ && !process_->has_exited(); }
 
     ///
     /// @brief Returns the process id of the server.
@@ -260,6 +281,17 @@ public:
     [[nodiscard]] fs::path home() const { return directory_.path() / "home"; }
 
 private:
+    // Whether the launched process has not terminated; called from the destructor, so a failed query counts as
+    // terminated, and the process is then killed
+    [[nodiscard]] bool alive() const noexcept {
+        try {
+            return !process_->has_exited();
+        }
+        catch (...) {
+            return false;
+        }
+    }
+
     // Owns the lock of a port reserved by SCPort::next(), from its acquisition
     class Reservation {
     public:
@@ -300,7 +332,7 @@ private:
         return cleared;
     }
 
-    // An empty value makes a client, such as the port probe or a client without credentials, read no password file
+    // An empty value makes a client of the tests, such as a client without credentials, read no password file
     static std::list<scaffold::WithTestEnvironmentVariable> emptied_environment() {
         std::list<scaffold::WithTestEnvironmentVariable> emptied;
         for (const auto* name : {"ECF_PASSWD", "ECF_CUSTOM_PASSWD"}) {
@@ -309,14 +341,8 @@ private:
         return emptied;
     }
 
-    // The server answering has the home of the server started; only the administrator is authenticated by it
-    [[nodiscard]] bool answers_from_own_home() const {
-        auto probe = administrator();
-        if (probe->getDefs() != 0 || !probe->defs()) {
-            return false;
-        }
-        return fs::equivalent(probe->defs()->server_state().find_variable("ECF_HOME"), home());
-    }
+    // The file in which the server reports that it listens
+    [[nodiscard]] fs::path listen_report() const { return fs::absolute(directory_.path()) / "ecflow_server.listen"; }
 
     void write_passwords(const fs::path& path) const {
         fs::create_directories(path.parent_path());
@@ -340,7 +366,7 @@ private:
     Reservation reservation_;
     scaffold::Directory directory_;
     std::unique_ptr<scaffold::Process> process_;
-    bool owned_{false}; // true once the server answering on the port is known to be the one launched
+    bool owned_{false}; // true once the server launched reports that it listens on the port
     bool http_{false};  // true when the server uses HTTP, and so do its clients
 };
 

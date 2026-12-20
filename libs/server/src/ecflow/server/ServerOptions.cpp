@@ -4,7 +4,9 @@
 #include "ecflow/server/ServerOptions.hpp"
 
 #include <iostream>
+#include <system_error>
 
+#include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Message.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
@@ -124,6 +126,12 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
         "<int> <Allowed range 1024-49151> The socket/port the server is listening too. default = 3141\n"
         "If set will override the environment variable ECF_PORT")(
         "ecfinterval", po::value<int>(), "<int> <Allowed range 1-60>  Submit jobs interval. For DEBUG/Test only")(
+        "listen_report_file",
+        po::value<std::string>(),
+        "<file> Report in <file> that the server listens, once its port is bound, as a line with\n"
+        "the process id and the port (e.g. '4321 3141'). Serves mainly the tests of ecFlow.\n"
+        "A relative <file> is taken from the directory in which the server starts.\n"
+        "The report is removed when the server terminates; a server killed leaves it behind")(
         "v6", "Use IPv6 TCP protocol. Default is IPv4")
 #ifdef ECF_OPENSSL
         ("ssl", ecf::Openssl::ssl_info())
@@ -143,6 +151,21 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
         throw ServerEnvironmentException("Invalid server command line: " + std::string(error.what()));
     }
 
+    if (vm_.count("listen_report_file")) {
+        listen_report_file_ = vm_["listen_report_file"].as<std::string>();
+        if (listen_report_file_.empty()) {
+            throw ServerEnvironmentException("Invalid server command line: --listen_report_file requires a file name");
+        }
+        // Relative to the directory in which the server starts, before it changes into ECF_HOME
+        std::error_code error;
+        const auto absolute = fs::absolute(listen_report_file_, error);
+        if (error) {
+            throw ServerEnvironmentException("Invalid server command line: --listen_report_file " +
+                                             listen_report_file_ + ": " + error.message());
+        }
+        listen_report_file_ = absolute.string();
+    }
+
     if (vm_.count("help")) {
         std::cout << desc << "\n";
     }
@@ -155,9 +178,16 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
 std::map<std::string, std::string> ServerOptions::options() const {
     std::map<std::string, std::string> options;
     for (const auto& [name, value] : vm_) {
-        // The numeric options hold the integer parsed; the switches, no value
-        const auto* number = boost::any_cast<int>(&value.value());
-        options.emplace(name, number ? std::to_string(*number) : std::string{});
+        // The numeric options hold the integer parsed; the options with a text, the text; the switches, no value
+        if (const auto* number = boost::any_cast<int>(&value.value())) {
+            options.emplace(name, std::to_string(*number));
+        }
+        else if (const auto* text = boost::any_cast<std::string>(&value.value())) {
+            options.emplace(name, *text);
+        }
+        else {
+            options.emplace(name, std::string{});
+        }
     }
     return options;
 }

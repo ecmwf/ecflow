@@ -15,7 +15,6 @@
 using ecf::test::scaffold::empty_password_file_variables;
 using ecf::test::scaffold::MakeDirectory;
 using ecf::test::scaffold::server_command_without_empty_password_file_variables;
-using ecf::test::scaffold::shell_command_without_empty_password_file_variables;
 using ecf::test::scaffold::WithoutEmptyPasswordFileVariables;
 using ecf::test::scaffold::WithoutTestEnvironmentVariable;
 using ecf::test::scaffold::WithTestEnvironmentVariable;
@@ -118,29 +117,6 @@ BOOST_AUTO_TEST_CASE(test_server_command_without_empty_password_file_variables) 
 
         BOOST_CHECK_EQUAL(command.executable, server);
         BOOST_CHECK(command.arguments == arguments);
-    }
-}
-
-BOOST_AUTO_TEST_CASE(test_shell_command_without_empty_password_file_variables) {
-    ECF_NAME_THIS_TEST();
-
-    const std::string command{"/path/to/ecflow_server -d --port=3141 &"};
-    {
-        WithTestEnvironmentVariable passwd("ECF_PASSWD", "");
-        WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "");
-        BOOST_CHECK_EQUAL(shell_command_without_empty_password_file_variables(command),
-                          "/usr/bin/env -u ECF_PASSWD -u ECF_CUSTOM_PASSWD " + command);
-    }
-    {
-        WithTestEnvironmentVariable passwd("ECF_PASSWD", "/path/to/ecf.passwd");
-        WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "");
-        BOOST_CHECK_EQUAL(shell_command_without_empty_password_file_variables(command),
-                          "/usr/bin/env -u ECF_CUSTOM_PASSWD " + command);
-    }
-    {
-        WithoutTestEnvironmentVariable passwd("ECF_PASSWD");
-        WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "/path/to/custom.passwd");
-        BOOST_CHECK_EQUAL(shell_command_without_empty_password_file_variables(command), command);
     }
 }
 

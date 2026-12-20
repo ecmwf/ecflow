@@ -253,6 +253,13 @@ public:
     bool help_option() const { return help_option_; }
     bool version_option() const { return version_option_; }
 
+    ///
+    /// @brief Returns the file given by --listen_report_file.
+    ///
+    /// @return The file in which the server reports that it listens; empty when none is given.
+    ///
+    [[nodiscard]] const std::string& listen_report_file() const { return listen_report_file_; }
+
     /// debug is enabled via --debug or server invocation
     bool debug() const { return debug_; }
     void set_debug(bool f) { debug_ = f; }
@@ -419,6 +426,7 @@ private:
     bool debug_;
     bool help_option_;
     bool version_option_;
+    std::string listen_report_file_;
     ecf::CheckPt::Mode checkMode_;
     std::string ecfHome_;
     std::string ecf_checkpt_file_;

@@ -4,7 +4,9 @@
 #include "ecflow/server/ServerStartup.hpp"
 
 #include <iostream>
+#include <optional>
 
+#include "ecflow/core/ListenReport.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/server/Server.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
@@ -45,6 +47,21 @@ int run_boost_services(boost::asio::io_context& io, const ServerEnvironment& ser
 } // namespace
 
 int run(BaseServer& server) {
+    // Reported once the server listens (its constructor binds the port), and removed when the services stop; the server
+    // closes its port just before, on termination
+    std::optional<ListenReport> report;
+    if (const auto& file = server.serverEnv_.listen_report_file(); !file.empty()) {
+        try {
+            report.emplace(file, server.serverEnv_.port());
+        }
+        catch (const std::exception& e) {
+            // Reported here, since the server environment is already set up and its dump would add nothing
+            const std::string msg = std::string("ServerMain:: ") + e.what();
+            std::cerr << msg << std::endl;
+            ecf::log(Log::ERR, msg);
+            return 1;
+        }
+    }
     return run_boost_services(server.io_, server.serverEnv_);
 }
 

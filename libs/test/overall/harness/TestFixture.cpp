@@ -3,8 +3,13 @@
 
 #include "TestFixture.hpp"
 
+#include <cassert>
+#include <chrono>
 #include <fstream> // for ofstream
 #include <iostream>
+#include <optional>
+#include <system_error>
+#include <thread>
 
 #include "LocalServerLauncher.hpp"
 #include "SCPort.hpp"
@@ -20,6 +25,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/LockFile.hpp"
 
 #ifdef DEBUG
 std::string rtt_filename = "rtt.dat";
@@ -31,6 +37,8 @@ std::string TestFixture::host_;
 std::string TestFixture::port_;
 std::string TestFixture::test_dir_;
 std::string TestFixture::project_test_dir_ = "libs/test/overall";
+LocalServer TestFixture::local_server_;
+bool TestFixture::local_port_reserved_ = false;
 
 using namespace ecf;
 using ecf::test::scaffold::EcfPortLock;
@@ -71,11 +79,34 @@ bool is_local_server(std::string_view host) {
 #define DEBUG_LOCAL_SERVER 1
 
 TestFixture::TestFixture(const std::string& project_test_dir) {
-    init(project_test_dir);
+    init_or_clean_up(project_test_dir);
 }
 
 TestFixture::TestFixture() {
-    init("libs/test/overall");
+    init_or_clean_up("libs/test/overall");
+}
+
+void TestFixture::init_or_clean_up(const std::string& project_test_dir) {
+    try {
+        init(project_test_dir);
+    }
+    catch (...) {
+        // The destructor does not run when the constructor throws: the server launched, and the port reserved, by the
+        // fixture are released here
+        if (local_server_.process) {
+            local_server_.process->terminate();
+            std::error_code ignored;
+            fs::remove(local_server_.report, ignored);
+            local_server_ = LocalServer{};
+        }
+        if (local_port_reserved_) {
+            // Without an exception, so that the one of the set-up propagates
+            std::error_code ignored;
+            fs::remove(ecf::test::scaffold::LockFile::port_lock_path(port_), ignored);
+            local_port_reserved_ = false;
+        }
+        throw;
+    }
 }
 
 ClientInvoker& TestFixture::client() {
@@ -201,8 +232,9 @@ void TestFixture::init(const std::string& project_test_dir) {
         // Going to perform the tests using a server launched as part of the test setup.
 
         // Update ClientInvoker with local host and port
-        host_ = ecf::string_constants::localhost;
-        port_ = ecf::SCPort::find_available_port(port_);
+        host_                = ecf::string_constants::localhost;
+        port_                = ecf::SCPort::find_available_port(port_);
+        local_port_reserved_ = true;
         client().set_host_port(host_, port_);
 
         std::cout << "   _LOCAL_ SERVER running on the _LOCAL_ platform";
@@ -215,8 +247,9 @@ void TestFixture::init(const std::string& project_test_dir) {
             client().debug(true);
         }
 
+        // Throws, and fails the set-up of the tests, when the server does not report that it listens on its port
         // clang-format off
-        LocalServerLauncher{}
+        local_server_ = LocalServerLauncher{}
             .with_host(host_)
             .with_port(port_)
             .using_http(use_http)
@@ -224,10 +257,8 @@ void TestFixture::init(const std::string& project_test_dir) {
         // clang-format on
     }
 
-    /// Ping the server to see if its running
-    /// Assume remote/local server started on the default port
-    /// Either way, we wait for 60 seconds for server, for it to respond to pings
-    /// This is important when server is started locally. We must wait for it to come alive.
+    // Ping the server to see if it runs: a local server has already reported that it listens, and an external server
+    // is given 60 seconds to answer
     if (!client().wait_for_server_reply()) {
         std::cout << "   Ping server on " << client().host() << ecf::string_constants::colon << client().port()
                   << " failed. Is the server running ? " << client().errorMsg() << "\n";
@@ -251,6 +282,9 @@ TestFixture::~TestFixture() {
     // Note: Global fixture Destructor cannot use BOOST macro
     std::cout << "TestFixture::~TestFixture() " << client().host() << ":" << client().port() << "\n";
 
+    // Whether the local server had to be killed; asserted once the port is released, so only without NDEBUG
+    bool local_server_killed = false;
+
     // destructors should not allow exception propagation
     try {
 #ifndef DEBUG_HOST_SERVER
@@ -264,28 +298,36 @@ TestFixture::~TestFixture() {
         }
 #endif
 
-        std::cout << "   Print the server suites\n";
         client().set_cli(true);             // so server stats are written to standard out
         client().set_throw_on_error(false); // destructors should not allow exception propagation
-        if (client().suites() != 0) {
-            std::cout << "TestFixture::~TestFixture(): ClientInvoker " << CtsApi::suites()
-                      << " failed: " << client().errorMsg() << "\n";
+        // No request is sent to the port of a local server that has already exited
+        if (!local_server_.process || local_server_exited() == std::optional<bool>{false}) {
+            std::cout << "   Print the server suites\n";
+            if (client().suites() != 0) {
+                std::cout << "TestFixture::~TestFixture(): ClientInvoker " << CtsApi::suites()
+                          << " failed: " << client().errorMsg() << "\n";
+            }
+
+            std::cout << "   Print the server stats\n";
+            if (client().stats() != 0) {
+                std::cout << "TestFixture::~TestFixture(): ClientInvoker " << CtsApi::stats()
+                          << " failed: " << client().errorMsg() << "\n";
+            }
         }
 
-        std::cout << "   Print the server stats\n";
-        if (client().stats() != 0) {
-            std::cout << "TestFixture::~TestFixture(): ClientInvoker " << CtsApi::stats()
-                      << " failed: " << client().errorMsg() << "\n";
+        if (local_server_.process) {
+            local_server_killed = stop_local_server();
         }
-
-        std::cout << "   Kill the server, as all suites are complete. will work for local or external\n";
-        if (client().terminateServer() != 0) {
-            std::cout << "TestFixture::~TestFixture():  ClientInvoker " << CtsApi::terminateServer()
-                      << " failed: " << client().errorMsg() << "\n";
-            EcfPortLock::remove(port_);
-            assert(false);
+        else {
+            std::cout << "   Terminate the external server, as all suites are complete\n";
+            if (client().terminateServer() != 0) {
+                std::cout << "TestFixture::~TestFixture():  ClientInvoker " << CtsApi::terminateServer()
+                          << " failed: " << client().errorMsg() << "\n";
+                EcfPortLock::remove(port_);
+                assert(false);
+            }
+            sleep(1); // allow time to update log file
         }
-        sleep(1); // allow time to update log file
 
         std::cout << "   Remove the generated check point files, at end of test\n";
         Host host;
@@ -295,6 +337,7 @@ TestFixture::~TestFixture() {
 
         std::cout << "   remove the lock file\n";
         EcfPortLock::remove(port_);
+        local_port_reserved_ = false;
 
         std::cout << "   Rtt::destroy(), so that we flush the rtt_filename\n";
         Rtt::destroy();
@@ -311,8 +354,89 @@ TestFixture::~TestFixture() {
     catch (...) {
         std::cout << "TestFixture::~TestFixture() caught unknown exception\n";
     }
+    if (local_server_.process) {
+        // A step of the tear-down failed before the local server was stopped
+        local_server_killed = stop_local_server() || local_server_killed;
+    }
+    if (local_port_reserved_) {
+        // A step of the tear-down failed before the port was released
+        std::error_code ignored;
+        fs::remove(ecf::test::scaffold::LockFile::port_lock_path(port_), ignored);
+        local_port_reserved_ = false;
+    }
 
     std::cout << "TestFixture::~TestFixture() END\n";
+    // Only without NDEBUG, as for the failed termination of an external server
+    assert(!local_server_killed);
+}
+
+std::optional<bool> TestFixture::local_server_exited() noexcept {
+    try {
+        return !local_server_.process || local_server_.process->has_exited();
+    }
+    catch (...) {
+        return std::nullopt;
+    }
+}
+
+bool TestFixture::stop_local_server() noexcept {
+    try {
+        // destructors should not allow exception propagation
+        client().set_throw_on_error(false);
+        // A server that has already exited is only reaped: a request would reach whatever now holds the port. A server
+        // whose state cannot be queried is killed without a request, for the same reason
+        const auto state        = local_server_exited();
+        const bool exited_early = state == std::optional<bool>{true};
+        if (exited_early) {
+            std::cout << "TestFixture::~TestFixture(): the server exited before the end of the tests, see "
+                      << local_server_.output.string() << "\n";
+        }
+        else if (!state.has_value()) {
+            std::cout << "TestFixture::~TestFixture(): the state of the server on port " << port_
+                      << " cannot be queried; killed without a request\n";
+        }
+        else {
+            std::cout << "   Terminate the server, as all suites are complete\n";
+            if (client().terminateServer() != 0) {
+                // The server may have stopped on its own; its exit decides
+                std::cout << "TestFixture::~TestFixture():  ClientInvoker " << CtsApi::terminateServer()
+                          << " failed: " << client().errorMsg() << "\n";
+            }
+            // The exit of the server itself is awaited, rather than the silence of the port, which another process can
+            // take as soon as the server releases it
+            const auto deadline = std::chrono::steady_clock::now() + LocalServerLauncher::startup_timeout;
+            while (local_server_exited() == std::optional<bool>{false} && std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        }
+
+        const bool killed = local_server_exited() != std::optional<bool>{true};
+        if (killed) {
+            std::cout << "TestFixture::~TestFixture(): failed to terminate the server on port " << port_
+                      << ", killed instead; see " << local_server_.output.string() << "\n";
+        }
+        // Reaps the server, which has exited, or kills it, when it still runs
+        local_server_.process->terminate();
+        std::error_code ignored;
+        // The server removes its report only on a clean exit
+        fs::remove(local_server_.report, ignored);
+        if (!killed && !exited_early) {
+            // The output is kept for diagnosis when the server exited early, or had to be killed
+            fs::remove(local_server_.output, ignored);
+        }
+        local_server_ = LocalServer{};
+        return killed;
+    }
+    catch (...) {
+        std::cout << "TestFixture::~TestFixture(): failed to stop the server on port " << port_ << ", killed instead\n";
+        if (local_server_.process) {
+            local_server_.process->terminate();
+        }
+        std::error_code ignored;
+        fs::remove(local_server_.report, ignored);
+        local_server_ = LocalServer{};
+        return true;
+    }
 }
 
 int TestFixture::job_submission_interval() {

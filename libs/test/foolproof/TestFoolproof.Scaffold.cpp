@@ -15,12 +15,48 @@
 #include <thread>
 #include <vector>
 
+#include <boost/asio.hpp>
+#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 #include <sys/wait.h>
 
 #include "ServerStartup.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+
+namespace {
+
+///
+/// @brief Polls a child until it is reported as exited, for at most ten seconds.
+///
+/// @param[in] process The child to poll
+/// @return True when the exit was reported within the bound.
+///
+bool wait_until_exited(const ecf::test::scaffold::Process& process) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (process.has_exited()) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+}
+
+///
+/// @brief Writes a listen report, as a launched child would.
+///
+/// @param[in] file The report file
+/// @param[in] content The content of the report, e.g. "4321 3141\n"
+///
+void write_report(const fs::path& file, const std::string& content) {
+    std::ofstream output(file, std::ios::binary | std::ios::trunc);
+    output << content;
+    BOOST_REQUIRE_MESSAGE(output.good(), "Unable to write the report " << file);
+}
+
+} // namespace
 
 BOOST_AUTO_TEST_SUITE(S_Foolproof)
 
@@ -74,6 +110,71 @@ BOOST_AUTO_TEST_CASE(test_process_wait_caches_exit_status) {
 }
 
 ///
+/// @brief Verifies that the exit of a child is reported without blocking and without reaping it.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_without_reaping) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exit 23"});
+    BOOST_REQUIRE(wait_until_exited(process));
+    // Exited, but not yet reaped: the exit status is still available
+    BOOST_CHECK(process.is_running());
+    BOOST_CHECK_EQUAL(process.wait(), 23);
+    BOOST_CHECK(process.has_exited());
+    BOOST_CHECK(!process.is_running());
+}
+
+///
+/// @brief Verifies that a running child is not reported as exited until it is terminated.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_while_running) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_CHECK(!process.has_exited());
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    BOOST_CHECK(!process.has_exited());
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+    BOOST_CHECK(process.has_exited());
+}
+
+///
+/// @brief Verifies that a child killed by a signal is reported as exited before it is reaped.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_after_signal) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_REQUIRE_EQUAL(::kill(process.pid(), SIGKILL), 0);
+    BOOST_REQUIRE(wait_until_exited(process));
+    BOOST_CHECK(process.is_running());
+    BOOST_CHECK_EQUAL(process.wait(), SIGKILL);
+}
+
+///
+/// @brief Verifies that the query stays consistent while another thread reaps the child.
+///
+BOOST_AUTO_TEST_CASE(test_process_has_exited_with_concurrent_wait) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    for (int i = 0; i < 20; ++i) {
+        Process process("/bin/sh", {"-c", "exit 7"});
+        auto waiter = std::async(std::launch::async, [&process] { return process.wait(); });
+        BOOST_REQUIRE_NO_THROW(BOOST_CHECK(wait_until_exited(process)));
+        BOOST_CHECK_EQUAL(waiter.get(), 7);
+        BOOST_CHECK(process.has_exited());
+    }
+}
+
+///
 /// @brief Verifies that an object without a child can be terminated, but not waited for or asked for its id.
 ///
 BOOST_AUTO_TEST_CASE(test_process_without_child) {
@@ -83,6 +184,7 @@ BOOST_AUTO_TEST_CASE(test_process_without_child) {
 
     Process empty;
     BOOST_CHECK(!empty.is_running());
+    BOOST_CHECK(empty.has_exited());
     BOOST_CHECK_EQUAL(empty.terminate(), 0);
     BOOST_CHECK_THROW(empty.wait(), std::logic_error);
     BOOST_CHECK_THROW(empty.pid(), std::logic_error);
@@ -90,6 +192,7 @@ BOOST_AUTO_TEST_CASE(test_process_without_child) {
     Process owner("/bin/sh", {"-c", "exit 0"});
     Process moved(std::move(owner));
     BOOST_CHECK(!owner.is_running()); // NOLINT(bugprone-use-after-move): the moved-from state is under test
+    BOOST_CHECK(owner.has_exited());  // NOLINT(bugprone-use-after-move): the moved-from state is under test
     BOOST_CHECK_THROW(owner.wait(), std::logic_error);
     BOOST_CHECK_EQUAL(moved.wait(), 0);
 }
@@ -422,6 +525,206 @@ BOOST_AUTO_TEST_CASE(test_creating_working_directory) {
     BOOST_CHECK(fs::exists(cwd.path()));
     BOOST_CHECK(fs::is_directory(cwd.path()));
     BOOST_CHECK(cwd.path().is_absolute());
+}
+
+///
+/// @brief Verifies that the wait for a listen report ends as soon as the child exits.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_when_the_child_exits) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory = MakeDirectory{}.create();
+
+    Process process("/bin/sh", {"-c", "exit 3"});
+    const auto started = std::chrono::steady_clock::now();
+    const auto outcome = wait_for_listen_report(process, directory.path() / "listen", 3141, std::chrono::seconds(30));
+    BOOST_CHECK(outcome == ListenReportOutcome::exited);
+    BOOST_CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+    // The wait leaves the child to be reaped, with its exit status
+    BOOST_CHECK_EQUAL(process.wait(), 3);
+}
+
+///
+/// @brief Verifies that the wait for a listen report accepts a report that names the child and the port.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_the_report_of_the_child) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid()) + " 3141\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::seconds(30));
+    BOOST_CHECK(outcome == ListenReportOutcome::listening);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report accepts a report that the child writes while the wait polls.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_a_report_written_during_the_wait) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    const auto go = directory.path() / "go";
+
+    // The shell writes its own process id, kept by the exec that follows, only once the file go exists
+    Process process("/bin/sh",
+                    {"-c",
+                     "while [ ! -e \"$2\" ]; do sleep 0.05; done; printf '%s 3141\\n' \"$$\" > \"$1\"; exec sleep 30",
+                     "sh",
+                     report.string(),
+                     go.string()});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    BOOST_REQUIRE(!fs::exists(report));
+
+    // Created after the wait has started, unless the test is held up for longer than the pause
+    auto releaser      = std::async(std::launch::async, [&go] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        std::ofstream{go};
+    });
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::seconds(30));
+    releaser.get();
+    BOOST_CHECK(outcome == ListenReportOutcome::listening);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ignores a report that names another process.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_process) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid() + 1) + " 3141\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ignores a report that names another port.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_port) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory    = MakeDirectory{}.create();
+    const auto report = directory.path() / "listen";
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    write_report(report, std::to_string(process.pid()) + " 3142\n");
+    const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that the wait for a listen report ends at the deadline when no report appears.
+///
+BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_at_the_deadline) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    auto directory = MakeDirectory{}.create();
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    BOOST_SCOPE_EXIT_ALL(&) {
+        process.terminate();
+    };
+    const auto started = std::chrono::steady_clock::now();
+    const auto outcome =
+        wait_for_listen_report(process, directory.path() / "listen", 3141, std::chrono::milliseconds(500));
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
+    BOOST_CHECK(elapsed >= std::chrono::milliseconds(500));
+    BOOST_CHECK(elapsed < std::chrono::seconds(10));
+    BOOST_CHECK_EQUAL(process.terminate(), 0);
+}
+
+///
+/// @brief Verifies that a server that cannot bind its port, held by a foreign listener, is reported as failed, with
+///        its output, as soon as it exits, not at the deadline of the launch.
+///
+BOOST_AUTO_TEST_CASE(test_make_server_reports_a_server_that_exits_at_start) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto host = MakeHost{}.create();
+    auto port = MakePort{}.with(AutomaticPortValue{3141}).create();
+    auto cwd  = MakeDirectory{}.create();
+
+    // A listener that is not an ecFlow server: the server cannot bind the port, and pings to the port fail. The
+    // listener binds with SO_REUSEADDR, so that connections of earlier tests still in TIME_WAIT on the port do not
+    // prevent it
+    boost::asio::io_context io;
+    boost::asio::ip::tcp::acceptor foreign(
+        io, {boost::asio::ip::tcp::v4(), static_cast<unsigned short>(port.value())}, /*reuse_addr=*/true);
+
+    const auto started  = std::chrono::steady_clock::now();
+    const auto launched = MakeServer{}.with(host).with(port).with(cwd).launch();
+    const auto elapsed  = std::chrono::steady_clock::now() - started;
+    BOOST_REQUIRE(!launched.ok());
+    BOOST_CHECK_MESSAGE(launched.reason().find("exited") != std::string::npos, launched.reason());
+    // The output of the server tells why it exited
+    BOOST_CHECK_MESSAGE(launched.reason().find("Could not bind port " + std::to_string(port.value())) !=
+                            std::string::npos,
+                        launched.reason());
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+}
+
+///
+/// @brief Verifies that a server whose port is held by another ecFlow server, which answers on the port, is reported as
+///        failed, and that the other server is left running.
+///
+BOOST_AUTO_TEST_CASE(test_make_server_rejects_a_port_served_by_another_server) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    auto host = MakeHost{}.create();
+    auto port = MakePort{}.with(AutomaticPortValue{3141}).create();
+
+    auto first_cwd   = MakeDirectory{}.create();
+    const auto first = MakeServer{}.with(host).with(port).with(first_cwd).launch();
+    BOOST_REQUIRE_MESSAGE(first.ok(), (first.ok() ? std::string{} : first.reason()));
+
+    auto second_cwd    = MakeDirectory{}.create();
+    const auto started = std::chrono::steady_clock::now();
+    const auto second  = MakeServer{}.with(host).with(port).with(second_cwd).launch();
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    BOOST_REQUIRE_MESSAGE(!second.ok(), "a second server started on the port of the first");
+    BOOST_CHECK_MESSAGE(second.reason().find("exited") != std::string::npos, second.reason());
+    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+
+    // The first server still answers
+    ClientInvoker client;
+    ecf::test::foolproof::configure_client(client, host.value(), port.value());
+    BOOST_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

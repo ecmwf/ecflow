@@ -24,6 +24,7 @@ int main(int argc, char* argv[]) {
 
     try {
         HttpServer server(argc, argv);
+        HttpServer::handle_stop_signals();
         server.run();
     }
     catch (std::exception& e) {
