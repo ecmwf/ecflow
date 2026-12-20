@@ -844,6 +844,8 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
                                   << std::endl;
                     }
                     if (!cts_cmd->ping_cmd()) {
+                        // The wording "Connection error" is matched on by T_ClientRetryAgainstServer, which waits for
+                        // a failed attempt on the standard error; keep it verbatim.
                         std::cerr << TimeStamp::now() << "ClientInvoker: Connection error: (" << e.what() << ")"
                                   << std::endl;
                     }
