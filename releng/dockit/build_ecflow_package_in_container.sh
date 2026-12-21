@@ -21,8 +21,8 @@
 # deliver the package as <package>-<arch>.deb (e.g. ecflow-server-arm64.deb), the
 # name the image build (e.g. ecflow-server/Dockerfile) selects for its target
 # platform. When the
-# server is built with Aviso support, the Aviso client library it links (provided
-# by the build environment, not by the package) is delivered beside the package,
+# server links the shared Aviso client library (provided by the build
+# environment, not by the package), the library is delivered beside the package,
 # as aviso-ffi-<arch>.tar.gz, for the image build to install.
 #
 # Run with --help to see all available options.
@@ -206,13 +206,13 @@ for pkg in "${BUILD_DIR}"/ecflow-*.deb; do
 done
 
 # ---------------------------------------------------------------------------
-# Deliver the Aviso client library, when the server is built with Aviso support, as aviso-ffi-<arch>.tar.gz
+# Deliver the Aviso client library, when the server links the shared library, as aviso-ffi-<arch>.tar.gz
 # ---------------------------------------------------------------------------
 
 # The archive holds the library under its file name and its soname (e.g. libaviso_ffi.so.2.4.2 and
 # libaviso_ffi.so.2), to be extracted into the library directory of the image. The need for the library is read
-# from the server built, rather than from the configuration, so that whatever enabled or disabled Aviso is honoured;
-# a build without the server (e.g. ecFlowUI only) needs no library.
+# from the server built, rather than from the configuration, so that whatever enabled or disabled Aviso, or linked
+# it statically, is honoured; a build without the server (e.g. ecFlowUI only) needs no library.
 needed=""
 if [[ -f "${BUILD_DIR}/bin/ecflow_server" ]]; then
     needed=$(readelf -d "${BUILD_DIR}/bin/ecflow_server" | sed -n '/NEEDED/p')

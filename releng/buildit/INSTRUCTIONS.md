@@ -59,6 +59,9 @@ This script provisions the Aviso client library (`libaviso_ffi`), required to bu
 downloads the prebuilt aviso-ffi release archive of [aviso-client](https://github.com/ecmwf/aviso-client) for the
 platform it runs on, verifies its SHA-256 checksum, and unpacks it into a destination directory.
 
+The CI builds on the Linux and macOS runners and on the HPC call it as a preliminary step, before configuring ecFlow
+(see `.ci/runner/build.sh.j2` and `.ci/hpc/build.sh.j2`).
+
 ### Prerequisites
 
 - Linux (x86_64 or aarch64, glibc 2.28 or later) or macOS (x86_64 or arm64).
@@ -79,8 +82,8 @@ Notes:
 
 - The destination directory defaults to `${TMPDIR:-/tmp}/aviso-ffi`.
 - A release already unpacked in the destination directory is reused, without being downloaded again.
-- The release holds both the shared and the static library; ecFlow links the shared library, unless configured with
-  `ENABLE_STATIC_AVISO_LIBS=ON`.
+- The release holds both the shared and the static library; ecFlow links the static library, unless configured with
+  `ENABLE_STATIC_AVISO_LIBS=OFF`.
 - When linked with the shared library, the installed `ecflow_server` finds it through its run path, set to the
   directory where the library was found at build time; the destination directory must therefore be kept for as long
   as the installation is used. When linked with the static library, the installed `ecflow_server` does not depend on
