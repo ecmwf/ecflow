@@ -285,6 +285,18 @@ private:
 [[nodiscard]] bool is_integer(std::string_view text);
 
 ///
+/// @brief Turns the text provided by an origin into a checked value, naming the origin in a refusal.
+///
+/// @param[in] setting The setting
+/// @param[in] text The text provided by the origin
+/// @param[in] origin The name of the origin, e.g. `--port`
+/// @return The value.
+/// @throws ConfigurationError if the setting refuses the text, e.g.
+///   `--port: invalid value '0': expected 80, 443 or a value in [1024, 49151]`.
+///
+[[nodiscard]] Value parse_from(const Setting& setting, std::string_view text, const std::string& origin);
+
+///
 /// @brief Holds the settings known to a component, by key.
 ///
 /// Each key designates a path in a configuration file (see path_of()), e.g. `/a/b/c` for both the option `a.b.c`

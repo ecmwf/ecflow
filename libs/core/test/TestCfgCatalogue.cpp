@@ -231,6 +231,33 @@ BOOST_AUTO_TEST_CASE(test_check_listening_port) {
 }
 
 ///
+/// @brief Verifies that the text of an origin gives a checked value, or a refusal that names the origin.
+///
+BOOST_AUTO_TEST_CASE(test_parse_from) {
+    ECF_NAME_THIS_TEST();
+
+    const Setting port(Key("ecflow.test.port"),
+                       Type::Integer,
+                       std::nullopt,
+                       {},
+                       checks::listening_port(),
+                       {},
+                       std::string(checks::listening_port_expected));
+    BOOST_CHECK_EQUAL(std::get<std::int64_t>(ecf::cfg::parse_from(port, "443", "--port")), 443);
+    for (const std::string text : {"", "x", "0"}) {
+        std::string message = "(no error)";
+        try {
+            (void)ecf::cfg::parse_from(port, text, "--port");
+        }
+        catch (const ConfigurationError& e) {
+            message = e.what();
+        }
+        BOOST_CHECK_EQUAL(message,
+                          "--port: invalid value '" + text + "': expected 80, 443 or a value in [1024, 49151]");
+    }
+}
+
+///
 /// @brief Verifies which texts are written as an integer, whatever their size.
 ///
 BOOST_AUTO_TEST_CASE(test_is_integer) {

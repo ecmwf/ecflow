@@ -102,6 +102,72 @@ BOOST_AUTO_TEST_CASE(test_port_of_the_command_line_takes_precedence) {
     }
 }
 
+///
+/// @brief Verifies that each origin selects any of the allowed ports.
+///
+BOOST_AUTO_TEST_CASE(test_allowed_ports) {
+    ECF_NAME_THIS_TEST();
+
+    for (const int port : {80, 443, 1024, 8080, 49151}) {
+        BOOST_TEST_CONTEXT("Port " << port) {
+            IsolatedOptions isolated;
+            BOOST_CHECK_EQUAL(selected_port({"--port=" + std::to_string(port)}), port);
+        }
+        BOOST_TEST_CONTEXT("ECF_RESTAPI_PORT=" << port) {
+            IsolatedOptions isolated;
+            WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT", std::to_string(port));
+            BOOST_CHECK_EQUAL(selected_port({}), port);
+        }
+    }
+}
+
+///
+/// @brief Verifies that each origin is refused any other value, with a diagnostic of one structure.
+///
+BOOST_AUTO_TEST_CASE(test_refused_ports) {
+    ECF_NAME_THIS_TEST();
+
+    const auto refusal = [](const std::vector<std::string>& arguments) -> std::string {
+        try {
+            return "accepted port " + std::to_string(selected_port(arguments));
+        }
+        catch (const std::exception& e) {
+            return e.what();
+        }
+    };
+    for (const std::string value : {"",
+                                    "http",
+                                    "8080x",
+                                    "+8080",
+                                    " 8080",
+                                    "8080 ",
+                                    "-1",
+                                    "0",
+                                    "79",
+                                    "81",
+                                    "442",
+                                    "444",
+                                    "1023",
+                                    "49152",
+                                    "65536",
+                                    "73616",
+                                    "4294975376",
+                                    "99999999999999999999"}) {
+        const auto diagnostic = ": invalid value '" + value + "': expected 80, 443 or a value in [1024, 49151]";
+        for (const std::string option : {"--port", "-p"}) {
+            BOOST_TEST_CONTEXT(option << " '" << value << "'") {
+                IsolatedOptions isolated;
+                BOOST_CHECK_EQUAL(refusal({option, value}), "--port" + diagnostic);
+            }
+        }
+        BOOST_TEST_CONTEXT("ECF_RESTAPI_PORT='" << value << "'") {
+            IsolatedOptions isolated;
+            WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT", value);
+            BOOST_CHECK_EQUAL(refusal({}), "Environment variable ECF_RESTAPI_PORT" + diagnostic);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE_END()

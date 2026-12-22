@@ -66,7 +66,17 @@ To disable compression set the :code:`ENABLE_HTTP_COMPRESSION` to :code:`OFF`. N
 requires the presence of *zlib* -- if this dependency is not available the CMake project configuration step will fail.
 
 When launched, the server will by default listen to port 8080. This can
-be changed with command line option ``-p``, ``--port``. Using option ``-v``,
+be changed with command line option ``-p``, ``--port``, or with environment
+variable ``ECF_RESTAPI_PORT``:
+
+-  The accepted ports are 80, 443 and 1024 to 49151, written as decimal digits only.
+-  On a normal start with any other value, including 0, the server prints a
+   diagnostic to the standard error, and exits with status 1.
+-  With ``--help`` and ``--version``, the number given to ``--port`` and the
+   value of ``ECF_RESTAPI_PORT`` are ignored.
+-  With ``--port``, the value of ``ECF_RESTAPI_PORT`` is not checked.
+
+Using option ``-v``,
 ``--verbose`` will increase the logging output of the server.
 
 If ecFlow is compiled with openssl (``-DENABLE_SSL=ON``), the server will
@@ -148,8 +158,9 @@ is not needed to run the service.
 -  A service that is killed, or that ends abnormally, leaves its report
    behind; a reader of the report checks that the process it names is
    still running.
--  The service refuses an empty ``<file>``, and refuses the option with
-   port 0, whose report would not name the port actually used.
+-  The service refuses an empty ``<file>``.
+-  The accepted ports are the same as without the option: 80, 443 and
+   1024 to 49151.
 -  When the report cannot be written, the service stops with exit
    status 1.
 
@@ -204,7 +215,7 @@ new.
    * - --port,-p
      - ECF_RESTAPI_PORT
      - 8080
-     - REST API port
+     - REST API port: 80, 443 or a value from 1024 to 49151
    * - --tokens_file
      - ECF_RESTAPI_TOKENS_FILE
      - api-tokens.json

@@ -26,6 +26,7 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/ListenReport.hpp"
 #include "ecflow/core/Version.hpp"
+#include "ecflow/core/cfg/Catalogue.hpp"
 #include "ecflow/http/Api.hpp"
 #include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/HttpServerException.hpp"
@@ -42,7 +43,6 @@ void read_environment() {
     ecf::environment::get("ECF_RESTAPI_VERBOSE", opts.verbose);
     ecf::environment::get("ECF_RESTAPI_NOSSL", opts.no_ssl);
     ecf::environment::get("ECF_RESTAPI_POLLING_INTERVAL", opts.polling_interval);
-    ecf::environment::get("ECF_RESTAPI_PORT", opts.port);
     ecf::environment::get(ecf::environment::ECF_HOST, opts.ecflow_host);
     ecf::environment::get(ecf::environment::ECF_PORT, opts.ecflow_port);
     ecf::environment::get("ECF_RESTAPI_TOKENS_FILE", opts.tokens_file);
@@ -50,6 +50,22 @@ void read_environment() {
     ecf::environment::get("ECF_RESTAPI_MAX_UPDATE_INTERVAL", opts.max_polling_interval);
     ecf::environment::get(ecf::environment::ECF_HOST_PROTOCOL, opts.host_protocol);
 }
+
+namespace {
+
+// Returns the port that the service listens on, from the text of the origin named
+int checked_port(const std::string& origin, const std::string& text) {
+    static const ecf::cfg::Setting setting(ecf::cfg::Key("ecflow.http.port"),
+                                           ecf::cfg::Type::Integer,
+                                           std::nullopt,
+                                           {},
+                                           ecf::cfg::checks::listening_port(),
+                                           {},
+                                           std::string(ecf::cfg::checks::listening_port_expected));
+    return static_cast<int>(std::get<std::int64_t>(ecf::cfg::parse_from(setting, text, origin)));
+}
+
+} // namespace
 
 void HttpServer::parse_args(int argc, char** argv) const {
 
@@ -66,6 +82,7 @@ void HttpServer::parse_args(int argc, char** argv) const {
    bool verbose = false;
    bool no_ssl = false;
    bool backend_http = false;
+   std::string port;
 
    desc.add_options()
        ("cert_directory", po::value(&opts.cert_directory), "directory where certificates are found (default: $HOME/.ecflowrc/ssl)")
@@ -74,7 +91,7 @@ void HttpServer::parse_args(int argc, char** argv) const {
        ("help,h", "print help message")
        ("max_polling_interval", po::value(&opts.max_polling_interval), "maximum polling interval in seconds, set to 0 to disable drift (default: 300)")
        ("no_ssl", po::bool_switch(&no_ssl), "disable ssl (default: false)")
-       ("port,p", po::value(&opts.port), "port to listen (default: 8080)")
+       ("port,p", po::value(&port), "port to listen: 80, 443 or a value in [1024, 49151] (default: 8080)")
        ("polling_interval", po::value(&opts.polling_interval), "interval in seconds to poll ecflow server for updates (default: 10)")
        ("tokens_file", po::value(&opts.tokens_file), "location of api tokens file (default: api-tokens.json)")
        ("verbose,v", po::bool_switch(&verbose), "enable verbose mode")
@@ -88,7 +105,11 @@ void HttpServer::parse_args(int argc, char** argv) const {
     po::store(po::command_line_parser(argc, argv).options(desc).run(), opt);
     po::notify(opt);
 
-    // The options and the version are printed at once, without starting the server
+    // The options and the version are printed at once, without starting the server. The number of the port is then
+    // ignored; a text that is not a number is still refused, in the words of the option parser
+    if ((opt.count("help") || opt.count("version")) && opt.count("port") && !ecf::cfg::is_integer(port)) {
+        throw std::runtime_error("the argument ('" + port + "') for option '--port' is invalid");
+    }
     if (opt.count("help")) {
         std::cout << desc << std::endl;
         std::exit(EXIT_SUCCESS);
@@ -97,14 +118,15 @@ void HttpServer::parse_args(int argc, char** argv) const {
         std::cout << ecf::Version::description() << std::endl;
         std::exit(EXIT_SUCCESS);
     }
-    if (opt.count("listen_report_file")) {
-        if (opts.listen_report_file.empty()) {
-            throw std::runtime_error("--listen_report_file requires a file name");
-        }
-        // Port 0 leaves the choice of the port to the system, and the report would not name it
-        if (opts.port == 0) {
-            throw std::runtime_error("--listen_report_file cannot be used with port 0");
-        }
+    // The command line replaces the environment variable, which is then not checked
+    if (opt.count("port")) {
+        opts.port = checked_port("--port", port);
+    }
+    else if (const auto text = ecf::environment::fetch<std::string>("ECF_RESTAPI_PORT")) {
+        opts.port = checked_port("Environment variable ECF_RESTAPI_PORT", *text);
+    }
+    if (opt.count("listen_report_file") && opts.listen_report_file.empty()) {
+        throw std::runtime_error("--listen_report_file requires a file name");
     }
     if (verbose) {
         opts.verbose = true;

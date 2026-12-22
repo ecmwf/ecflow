@@ -255,6 +255,15 @@ bool is_integer(std::string_view text) {
     return !text.empty() && text.find_first_not_of("0123456789") == std::string_view::npos;
 }
 
+Value parse_from(const Setting& setting, std::string_view text, const std::string& origin) {
+    try {
+        return setting.parse(text);
+    }
+    catch (const InvalidValue& e) {
+        throw ConfigurationError(origin + ": invalid value " + e.value() + ": " + e.reason());
+    }
+}
+
 //
 // Catalogue
 //
