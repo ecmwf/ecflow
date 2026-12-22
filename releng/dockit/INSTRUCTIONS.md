@@ -360,8 +360,8 @@ on to it, and those with an effect on the container are handled as follows:
 - `-confd DIR` mounts the configuration directory `DIR` (an absolute path) at the same path in the container; without
   it, `~/.ecflow_ui_v5` is mounted, and is therefore shared with an ecFlowUI installed on the host.
 - `-pc4` reaches the ecFlow servers through the SOCKS proxy given by `ECFLOWUI_SOCKS_PROXY` (`<host>:<port>`), by
-  default port 9050 of the host, as opened by `ssh -D 9050 <host>` (see "Using ecFlowUI via the ECMWF Teleport
-  gateway" in the ecFlow documentation).
+  default port 9050 of the host, as opened by `ssh -D 9050 <host>` (see "Using ecFlowUI via the ECMWF Teleport"
+  in the ecFlow documentation).
 
 The script runs ecFlowUI with the UID and GID of the user, and mounts the credentials file read-only:
 `ECF_AUTHTOKENS`, when set, or else `~/.ecflowapirc`, when present. Access to the X server is granted with the cookie

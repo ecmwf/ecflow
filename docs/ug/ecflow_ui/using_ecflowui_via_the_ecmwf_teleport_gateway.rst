@@ -3,13 +3,21 @@
 
 .. _using_ecflowui_via_the_ecmwf_teleport_gateway:
 
-Using ecFlowUI via the ECMWF Teleport gateway
-/////////////////////////////////////////////
+Using ecFlowUI via the ECMWF Teleport
+/////////////////////////////////////
 
+ecFlowUI can run on an End User device to access remote servers via an SSH tunnel, with dynamic port forwarding.
 
-The native ecFlowUI client can run on an End User device to access
-remote servers via an SSH tunnel. The recommended approach uses dynamic
-port forwarding.
+.. The labels below keep the links to the sections moved to the general page
+
+.. _dynamic-port-forwarding:
+.. _authenticate-via-teleport:
+.. _set-up-dynamic-port-forwarding:
+.. _installing-proxychains:
+
+First, follow the general instructions in :ref:`using_ecflow_through_a_socks_proxy`, which apply to all the ecFlow
+clients, to install proxychains, authenticate via Teleport, and open the tunnel. Then, follow the instructions below,
+which are specific to ecFlowUI.
 
 .. warning::
 
@@ -20,65 +28,10 @@ port forwarding.
     ecFlowUI can be installed on MacOS platforms using
     :ref:`brew`, or the full ecFlow from :ref:`conda-forge`.
 
-Dynamic port forwarding
-=======================
-
-Authenticate via Teleport
--------------------------
-
-The first step is to authenticate via
-`Teleport <https://confluence.ecmwf.int/display/UDOC/Teleport+SSH+Access>`__
-on the End User device.
-
-Set up dynamic port forwarding
-------------------------------
-
-The next step is to start dynamic port forwarding using the SOCKS
-(Secure Socket) protocol. Assuming the target host is
-``hpc-login``, type the following command in a terminal:
-
-.. code-block:: bash
-
-    ssh -v -C -N -D 9050 <user>@hpc-login
-        # -v enables verbose output
-        # -C enables data compression
-        # -N disables opening a shell on the remote host
-        # -D 9050 enables dynamic port forwarding on local port 9050
-        # Adjust `<user>` to match the username on the remote host
-
-This will open an SSH connection with dynamic port forwarding enabled,
-from local port 9050 to the target host (hpc-login), that must be kept
-running while ecFlowUI is used. Keeping the command in the foreground is
-recommended, so that its status can be monitored.
-
-This assumes `Teleport <https://confluence.ecmwf.int/display/UDOC/Teleport+SSH+Access>`_
-has been configured correctly as described in the ECMWF User Documentation.
-
-The port does not have to be 9050, but this is the default port used by
-the proxychains tool (see below), so it is the most convenient option.
-
 Run ecFlowUI via proxychains
-----------------------------
+============================
 
-Applications that use dynamic port forwarding must speak the SOCKS
-protocol. ecFlowUI can be made to use the SOCKS protocol with a third party
-tool called `proxychains <https://github.com/rofl0r/proxychains-ng>`__.
-
-.. important::
-
-    This is only possible on macOS platforms.
-
-    Unfortunately, Linux platforms are *not* supported, because proxychains
-    does not intercept the ``epoll_*`` system calls used by ecflow clients
-    to communicate with the ecflow servers.
-
-Installing proxychains
-~~~~~~~~~~~~~~~~~~~~~~
-
-The proxychains tool must be installed on the End User device.
-On macOS, this can be done with ``brew install proxychains-ng``.
-
-Start ecFLowUI
+Start ecFlowUI
 ~~~~~~~~~~~~~~
 
 Start ecFlowUI with the following command (when using version **>= 5.9.0**):

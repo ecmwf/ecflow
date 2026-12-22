@@ -15,6 +15,7 @@ Running ecFlow
    writing_ecflow_scripts
    time_critical_tasks
    running_tasks_on_remote_systems
+   using_ecflow_through_a_socks_proxy
    moving_suites_between_ecflow_servers
    debugging_definition_files
    debugging_ecflow_scripts
