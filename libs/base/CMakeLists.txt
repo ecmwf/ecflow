@@ -13,6 +13,7 @@ set(test_srcs
   test/TestClassification.cpp
   test/TestClientHandleCmd.cpp
   test/TestClientOptionsParser.cpp
+  test/TestClientWithReplacedSocket.cpp
   test/TestCmd.cpp
   test/TestConnectionDiagnosis.cpp
   test/TestConnectionDiagnosisAgainstPeers.cpp
@@ -69,6 +70,7 @@ ecflow_add_test(
     test_scaffold
     test_harness.base
     Threads::Threads
+    ${CMAKE_DL_LIBS}
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   TEST_DEPENDS
     u_parser

@@ -15,6 +15,7 @@
 #include "ecflow/base/Client.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
 #include "ecflow/base/ConnectionFailureMapping.hpp"
+#include "ecflow/base/SocketRegistration.hpp"
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/core/HttpLibrary.hpp"
 
@@ -109,8 +110,11 @@ bool probes_as_tls([[maybe_unused]] const std::string& host,
         });
 
         boost::asio::async_connect(
-            stream.lowest_layer(), endpoints, [&](const boost::system::error_code& error, const auto&) {
-                if (error) {
+            stream.lowest_layer(),
+            endpoints,
+            [&](const boost::system::error_code& error, const boost::asio::ip::tcp::endpoint& endpoint) {
+                // The socket may have been replaced while connecting (e.g. by proxychains)
+                if (error || reregister_socket(stream.lowest_layer(), endpoint.protocol())) {
                     finished = true;
                     deadline.cancel();
                     return;
