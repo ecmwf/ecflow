@@ -20,6 +20,9 @@ public:
     ///
     /// No server configuration, environment settings or runtime files are accessed.
     ///
+    /// The number given by --port is not checked here, since options() returns its text; with help or version, only a
+    /// text that is not a number is refused.
+    ///
     /// @param[in] cl Command-line tokens including the executable name
     /// @throws ServerEnvironmentException if command-line syntax or numeric conversion fails, preserving the parser
     /// diagnostic, or if --listen_report_file is given an empty file name, or a relative one that cannot be resolved

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <chrono>
 #include <limits>
 #include <list>
 #include <set>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -378,10 +380,52 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_ignores_the_port) {
 
     const auto version = "version(" + ecf::Version::full() + ")";
     for (const std::string option : {"--help", "--version"}) {
-        for (const std::string port : {"0", "65536"}) {
+        for (const std::string port : {"0", "65536", "99999999999999999999"}) {
             BOOST_TEST_CONTEXT(option << " with --port " << port) {
                 check_server_cli_exit({option, "--port", port}, 0, {option == "--help" ? "Server options" : version});
             }
+        }
+    }
+}
+
+///
+/// @brief Verifies that the server refuses port 0, with a diagnostic on the standard error.
+///
+BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    const std::string expected = ": invalid value '0': expected 80, 443 or a value in [1024, 49151]";
+    for (const bool from_environment : {false, true}) {
+        const std::string origin = from_environment ? "Environment variable ECF_PORT" : "--port";
+        BOOST_TEST_CONTEXT("Port 0 from " << origin) {
+            auto startup = MakeDirectory{}.create();
+            ecf::test::foolproof::ClearedServerEnvironment cleared;
+            std::list<WithTestEnvironmentVariable> environment;
+            std::vector<std::string> options;
+            if (from_environment) {
+                environment.emplace_back("ECF_PORT", "0");
+            }
+            else {
+                options = {"--port", "0"};
+            }
+            auto process = ecf::test::foolproof::launch_server(options, startup.path());
+            BOOST_SCOPE_EXIT_ALL(&) {
+                process.terminate();
+            };
+            const auto deadline = std::chrono::steady_clock::now() + server_startup_timeout;
+            while (!process.has_exited() && std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            const bool exited = process.has_exited();
+            if (!exited) {
+                process.terminate();
+            }
+            BOOST_REQUIRE_MESSAGE(exited, "The server did not exit: " << process.read_stdout());
+            BOOST_CHECK_EQUAL(process.wait(), 1);
+            const auto diagnostic = process.read_stderr();
+            BOOST_CHECK_MESSAGE(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
         }
     }
 }

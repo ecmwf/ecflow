@@ -35,13 +35,16 @@ Each value is checked when its origin is read, whatever the origin:
 - An invalid value is refused even when an origin of higher precedence also provides the setting.
 - The diagnostic names the setting as its origin names it, the value, and the reason, e.g.
 
-  - ``Environment variable ECF_PORT: invalid value '80': expected a value in [1024, 49150]``;
-  - ``Invalid server command line: --port: invalid value '80': expected a value in [1024, 49150]``.
+  - ``Environment variable ECF_PORT: invalid value '0': expected 80, 443 or a value in [1024, 49151]``;
+  - ``Invalid server command line: --port: invalid value '0': expected 80, 443 or a value in [1024, 49151]``.
+
+- In ``<host>.<port>.ecf.cfg``, a port written as a decimal number, an array or an object is named by its
+  kind instead, e.g. ``invalid value, a decimal number: expected 80, 443 or a value in [1024, 49151]``.
 
 The values are written as follows:
 
-- **Integer:** decimal digits, optionally preceded by ``-``, without spaces or a ``+`` sign; on the
-  command line, a leading ``+`` is also accepted.
+- **Integer:** decimal digits only, without a sign or spaces; ``--ecfinterval`` also accepts a leading
+  ``+``. In ``server_environment.cfg``, spaces around the value are ignored.
 - **Text:** any characters; leading and trailing spaces are removed in ``server_environment.cfg``.
 - **Switch:** a command-line option without a value, e.g. ``--http``; giving it sets the setting.
 - **JSON:** in ``<host>.<port>.ecf.cfg`` only, a JSON array, checked as the value it stands for.
@@ -70,7 +73,7 @@ Settings
      - yes
      - yes
      - ``--port``
-     - integer from 1024 to 49150
+     - ``80``, ``443`` or an integer from 1024 to 49151
    * - ``ECF_CHECK``
      - ``<host>.<port>.ecf.check``
      - yes

@@ -156,7 +156,9 @@ public:
         if (const auto end = message.find("] "); message.rfind('[', 0) == 0 && end != std::string::npos) {
             message.erase(0, end + 2);
         }
-        error_ = origin_ + ": " + message;
+        // A number that overflows is a refused value, at a known path, and not an error of syntax
+        constexpr int number_overflow = 406;
+        error_                        = (e.id == number_overflow ? located(next_path()) : origin_ + ": ") + message;
         return false;
     }
 

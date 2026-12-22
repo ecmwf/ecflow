@@ -36,6 +36,17 @@ const char* kind_of(const CTree& tree) {
     return kinds[tree.node().index()];
 }
 
+// The value for a diagnostic: as written, or by its kind when the tree does not keep how a number was written
+// (e.g. 8e1 is read as 80.0)
+std::string named(const CTree& tree) {
+    const auto& node = tree.node();
+    if (std::holds_alternative<double>(node) || std::holds_alternative<CTree::Sequence>(node) ||
+        std::holds_alternative<CTree::Mapping>(node)) {
+        return std::string(", ") + kind_of(tree);
+    }
+    return " '" + to_compact_json(tree) + "'";
+}
+
 // The value of the node, when it holds the native type of the setting
 std::optional<Value> value_of(const CTree& tree, Type type) {
     const auto& node = tree.node();
@@ -106,16 +117,24 @@ void Mapper::map_object(const CTree& tree, std::map<Key, Value>& entries, std::s
         if (const auto found = settings_.find(member.path()); found != settings_.end()) {
             const auto& setting = *found->second;
             auto value          = value_of(member, setting.type());
+            // A setting that states what it expects refuses any value alike, whatever its type
+            const bool stated = !setting.expected().empty();
+            auto invalid      = [&setting, &member = member] {
+                return "invalid value" + named(member) + ": " + setting.expected();
+            };
             if (!value) {
                 throw refuse(origin,
                              member.path(),
-                             std::string("expected ") + type_name(setting.type()) + ", not " + kind_of(member));
+                             stated
+                                 ? invalid()
+                                 : std::string("expected ") + type_name(setting.type()) + ", not " + kind_of(member));
             }
             try {
                 setting.check(*value);
             }
             catch (const InvalidValue& e) {
-                throw refuse(origin, member.path(), "invalid value " + e.value() + ": " + e.reason());
+                throw refuse(
+                    origin, member.path(), stated ? invalid() : "invalid value " + e.value() + ": " + e.reason());
             }
             entries.emplace(setting.key(), std::move(*value));
         }

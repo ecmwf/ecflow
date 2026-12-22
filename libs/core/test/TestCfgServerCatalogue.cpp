@@ -16,6 +16,7 @@
 #include "ecflow/test/scaffold/Naming.hpp"
 
 using ecf::cfg::ConfigurationError;
+using ecf::cfg::InvalidValue;
 using ecf::cfg::Key;
 using ecf::cfg::Names;
 using ecf::cfg::server_catalogue;
@@ -262,15 +263,45 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_names_each_input_once_per_origin) {
     BOOST_CHECK_EQUAL(ecf_cfg.size(), server_catalogue().settings().size());
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_integer_ranges) {
+///
+/// @brief Verifies the ports accepted, and that every refused text is given the same reason, naming these ports.
+///
+BOOST_AUTO_TEST_CASE(test_server_catalogue_port) {
     ECF_NAME_THIS_TEST();
 
-    const std::string port = "ecflow.server.variables@ECF_PORT";
-    check_accepted(port, "1024", value_of<std::int64_t>(1024));
-    check_accepted(port, "49150", value_of<std::int64_t>(49150));
-    check_refused(port, "1023");
-    check_refused(port, "49151");
-    check_refused(port, "3141x");
+    const auto& catalogue = server_catalogue();
+    const Key port("ecflow.server.variables@ECF_PORT");
+    for (const std::int64_t accepted : {80, 443, 1024, 3141, 49151}) {
+        check_accepted(port.key(), std::to_string(accepted), value_of(accepted));
+    }
+    for (const std::string refused : {"",
+                                      "abc",
+                                      "8080x",
+                                      "+8080",
+                                      " 8080",
+                                      "8080 ",
+                                      "-1",
+                                      "0",
+                                      "79",
+                                      "81",
+                                      "442",
+                                      "444",
+                                      "1023",
+                                      "49152",
+                                      "65536",
+                                      "99999999999999999999"}) {
+        BOOST_TEST_CONTEXT("text: '" << refused << "'") {
+            BOOST_CHECK_EXCEPTION((void)catalogue.parse(port, refused), InvalidValue, [&](const InvalidValue& e) {
+                BOOST_CHECK_EQUAL(e.value(), "'" + refused + "'");
+                BOOST_CHECK_EQUAL(e.reason(), "expected 80, 443 or a value in [1024, 49151]");
+                return true;
+            });
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_server_catalogue_integer_ranges) {
+    ECF_NAME_THIS_TEST();
 
     const std::string interval = "ecflow.server.variables@ECF_INTERVAL";
     check_accepted(interval, "1", value_of<std::int64_t>(1));

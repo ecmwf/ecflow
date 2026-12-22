@@ -35,7 +35,7 @@ struct InvalidValue : public ConfigurationError
     /// @param[in] key The key of the setting
     /// @param[in] value The refused value, as shown in messages: a text in single quotes, e.g. `'3141x'`, or a value
     ///   of the tree of a configuration file, e.g. `80`
-    /// @param[in] reason The reason of the refusal, e.g. `expected a value in [1024, 49150]`
+    /// @param[in] reason The reason of the refusal, e.g. `expected a value in [1024, 49151]`
     ///
     InvalidValue(Key key, std::string value, std::string reason);
 
@@ -56,7 +56,7 @@ struct InvalidValue : public ConfigurationError
     ///
     /// @brief Returns the reason of the refusal.
     ///
-    /// @return The reason, e.g. `expected a value in [1024, 49150]`.
+    /// @return The reason, e.g. `expected a value in [1024, 49151]`.
     ///
     [[nodiscard]] const std::string& reason() const { return reason_; }
 
@@ -93,7 +93,7 @@ struct Names
 ///
 /// @brief Checks a value of the expected type.
 ///
-/// The callable returns the reason a value is refused, e.g. `expected a value in [1024, 49150]`, or nothing when
+/// The callable returns the reason a value is refused, e.g. `expected a value in [1024, 49151]`, or nothing when
 /// the value is accepted.
 ///
 using Check = std::function<std::optional<std::string>(const Value&)>;
@@ -118,6 +118,20 @@ namespace checks {
 /// @return The check.
 ///
 Check range(std::int64_t min, std::int64_t max);
+
+///
+/// @brief The ports accepted by listening_port(), as stated in the reason of a refusal.
+///
+inline constexpr std::string_view listening_port_expected = "expected 80, 443 or a value in [1024, 49151]";
+
+///
+/// @brief Creates a check accepting an integer that is a port on which an HTTP or ecFlow service can listen.
+///
+/// The accepted ports are 80, 443 and the registered ports, 1024 to 49151.
+///
+/// @return The check.
+///
+Check listening_port();
 
 ///
 /// @brief Creates a check accepting an integer not below a minimum.
@@ -172,10 +186,19 @@ public:
     /// @param[in] names The names of the input in the sources that can provide it
     /// @param[in] check The check of the values; none when every value of the type is accepted
     /// @param[in] parse The rule turning text into a value; none to apply the rule of the type (see parse())
+    /// @param[in] expected The reason given for every refusal, including the refusal of a text or of a type, e.g.
+    ///   `expected 80, 443 or a value in [1024, 49151]`; empty to give the reason of each refusal. A refusal made by
+    ///   @p parse keeps its own reason
     /// @throws ConfigurationError if the default value does not hold the type, or does not pass the check, or if the
     ///   name in `<host>.<port>.ecf.cfg` is not the path designated by the key (see path_of()).
     ///
-    Setting(Key key, Type type, std::optional<Value> default_value, Names names, Check check = {}, Parse parse = {});
+    Setting(Key key,
+            Type type,
+            std::optional<Value> default_value,
+            Names names,
+            Check check          = {},
+            Parse parse          = {},
+            std::string expected = {});
 
     ///
     /// @brief Returns the key of the setting.
@@ -204,6 +227,13 @@ public:
     /// @return The names.
     ///
     [[nodiscard]] const Names& names() const { return names_; }
+
+    ///
+    /// @brief Returns the reason given for every refusal of a value of the setting, except by its own parse rule.
+    ///
+    /// @return The reason; empty when each refusal has its own reason.
+    ///
+    [[nodiscard]] const std::string& expected() const { return expected_; }
 
     ///
     /// @brief Turns the text provided by a source into a checked value.
@@ -240,7 +270,19 @@ private:
     Names names_;
     Check check_;
     Parse parse_;
+    std::string expected_;
 };
+
+///
+/// @brief Tells whether a text is written as an integer, whatever its size.
+///
+/// The daemons use it for a port given together with help or version, whose number is ignored. It does not tell
+/// whether the text is a valid value: Setting::parse() refuses a leading `+`, and an integer beyond 64 bits.
+///
+/// @param[in] text The text
+/// @return True when the text is made of decimal digits, optionally preceded by one sign.
+///
+[[nodiscard]] bool is_integer(std::string_view text);
 
 ///
 /// @brief Holds the settings known to a component, by key.

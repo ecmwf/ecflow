@@ -214,6 +214,64 @@ BOOST_AUTO_TEST_CASE(test_check_range) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_check_listening_port) {
+    ECF_NAME_THIS_TEST();
+
+    const auto check = checks::listening_port();
+    for (const std::int64_t value : {80, 443, 1024, 3141, 49151}) {
+        BOOST_TEST_CONTEXT("value: " << value) {
+            BOOST_CHECK(!check(value_of(value)));
+        }
+    }
+    for (const std::int64_t value : {-1, 0, 79, 81, 442, 444, 1023, 49152, 65536, 65616}) {
+        BOOST_TEST_CONTEXT("value: " << value) {
+            BOOST_CHECK_EQUAL(check(value_of(value)).value_or("accepted"), checks::listening_port_expected);
+        }
+    }
+}
+
+///
+/// @brief Verifies which texts are written as an integer, whatever their size.
+///
+BOOST_AUTO_TEST_CASE(test_is_integer) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string text : {"0", "80", "-1", "+8080", "99999999999999999999"}) {
+        BOOST_CHECK_MESSAGE(ecf::cfg::is_integer(text), text);
+    }
+    for (const std::string text : {"", "-", "+", "--1", "8080x", "x", " 80", "80 ", "8.0", "0x50"}) {
+        BOOST_CHECK_MESSAGE(!ecf::cfg::is_integer(text), "'" << text << "'");
+    }
+}
+
+///
+/// @brief Verifies that a setting that states what it expects gives this reason for every refusal.
+///
+BOOST_AUTO_TEST_CASE(test_setting_states_what_it_expects) {
+    ECF_NAME_THIS_TEST();
+
+    const std::string expected = "expected an even value";
+    const Setting setting(port_key, Type::Integer, std::nullopt, Names{}, checks::range(2, 2), {}, expected);
+    BOOST_CHECK_EQUAL(setting.expected(), expected);
+    BOOST_CHECK_EQUAL(port_setting().expected(), "");
+
+    auto refused = [&](auto refuse) {
+        try {
+            refuse();
+        }
+        catch (const InvalidValue& e) {
+            return e.value() + ": " + e.reason();
+        }
+        return std::string("accepted");
+    };
+    for (const std::string text : {"", "two", "3"}) {
+        BOOST_CHECK_EQUAL(refused([&] { (void)setting.parse(text); }), "'" + text + "': " + expected);
+    }
+    BOOST_CHECK_EQUAL(refused([&] { setting.check(value_of<std::int64_t>(3)); }), "3: " + expected);
+    BOOST_CHECK_EQUAL(refused([&] { setting.check(value_of(true)); }), "true: " + expected);
+    BOOST_CHECK_EQUAL(refused([&] { (void)setting.parse("2"); }), "accepted");
+}
+
 BOOST_AUTO_TEST_CASE(test_check_at_least) {
     ECF_NAME_THIS_TEST();
 

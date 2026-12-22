@@ -11,6 +11,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include <boost/scope_exit.hpp>
@@ -819,6 +820,45 @@ void check_server_refused_with_file(const WithConfigurationFile& startup, const 
     BOOST_CHECK(!Log::instance());
 }
 
+///
+/// @brief Describes a start-up in which one origin provides the port.
+///
+/// @param[in] origin The origin: `server_environment.cfg`, `ECF_PORT` for the environment variable, or `--port`
+/// @param[in] value The text provided
+/// @return The start-up; no configuration file named after a port.
+///
+WithConfigurationFile port_startup(const std::string& origin, const std::string& value) {
+    WithConfigurationFile startup;
+    startup.env_cfg = "";
+    if (origin == "server_environment.cfg") {
+        startup.env_cfg = "ECF_PORT = " + value + "\n";
+    }
+    else if (origin == "ECF_PORT") {
+        startup.environment.emplace_back("ECF_PORT", value);
+    }
+    else if (value.empty()) {
+        startup.args.insert(startup.args.end(), {origin, value}); // The parser refuses --port= as a missing value
+    }
+    else {
+        startup.args.push_back(origin + "=" + value);
+    }
+    return startup;
+}
+
+///
+/// @brief Returns the diagnostic of a refused port.
+///
+/// @param[in] origin The origin, as in port_startup()
+/// @param[in] value The refused value, with its quotes
+/// @return The diagnostic, from the name of the origin on.
+///
+std::string port_diagnostic(const std::string& origin, const std::string& value) {
+    const auto name = origin == "server_environment.cfg" ? "server_environment.cfg': ECF_PORT"
+                      : origin == "ECF_PORT"             ? "Environment variable ECF_PORT"
+                                                         : "--port";
+    return name + (": invalid value " + value) + ": expected 80, 443 or a value in [1024, 49151]";
+}
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(U_Server)
@@ -891,9 +931,9 @@ BOOST_AUTO_TEST_CASE(test_server_environment_port) {
     // The port numbers are divided into three ranges.\n";
     //  o the Well Known Ports, (require root permission)      0 -1023\n";
     //  o the Registered Ports,                             1024 -49151\n";
-    //  o Dynamic and/or Private Ports.                    49151 -65535\n\n";
-    // A port outside 1024-49150 is refused at construction
-    for (const std::string port : {"0", "1000", "49151"}) {
+    //  o Dynamic and/or Private Ports.                    49152 -65535\n\n";
+    // A port other than 80, 443 and the registered ports is refused at construction
+    for (const std::string port : {"0", "1000", "49152"}) {
         BOOST_TEST_CONTEXT("--port=" << port) {
             std::vector<std::string> args = {"ServerEnvironment", "--port=" + port};
             const auto start              = [&args] { ServerEnvironment serverEnv(args); };
@@ -1947,42 +1987,137 @@ BOOST_AUTO_TEST_CASE(test_server_validation_integer_overflow_and_underflow) {
 }
 
 ///
-/// @brief Verifies port-range boundaries from configuration, environment and command-line inputs without listeners.
+/// @brief Verifies that each origin selects any of the allowed ports, also when the port file repeats it.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_port_boundaries) {
+BOOST_AUTO_TEST_CASE(test_server_accepts_the_allowed_ports) {
     ECF_NAME_THIS_TEST();
 
-    for (const int port : {1023, 1024, 49150, 49151}) {
-        for (const std::string source : {"config", "environment", "cli"}) {
-            BOOST_TEST_CONTEXT("Port " << port << " from " << source) {
-                std::string content;
-                std::vector<std::pair<std::string, std::string>> environment;
-                std::vector<std::string> args = {"ServerEnvironment"};
-                if (source == "config") {
-                    content = "ECF_PORT = " + std::to_string(port) + "\n";
-                }
-                else if (source == "environment") {
-                    environment.emplace_back("ECF_PORT", std::to_string(port));
-                }
-                else {
-                    args.emplace_back("--port=" + std::to_string(port));
-                }
+    for (const std::string port : {"80", "443", "1024", "49151"}) {
+        for (const std::string origin : {"server_environment.cfg", "ECF_PORT", "--port"}) {
+            BOOST_TEST_CONTEXT("Port " << port << " from " << origin) {
+                const auto startup    = port_startup(origin, port);
+                const auto check_port = [&](const auto& serverEnv) {
+                    BOOST_CHECK_EQUAL(std::to_string(serverEnv.port()), port);
+                    BOOST_CHECK_EQUAL(server_variable(serverEnv, "ECF_PORT"), port);
+                };
+                check_server_precedence(startup.env_cfg.value(),
+                                        startup.environment,
+                                        startup.args,
+                                        [&](const auto& serverEnv, const auto&) { check_port(serverEnv); });
+                check_server_with_file({startup.env_cfg,
+                                        port,
+                                        configuration_document("\"ECF_PORT\": " + port),
+                                        startup.environment,
+                                        startup.args},
+                                       check_port);
+            }
+        }
+    }
+}
 
-                // Every origin is checked when read
-                if (port == 1023 || port == 49151) {
-                    const auto name = source == "cli" ? "Invalid server command line: --port" : "ECF_PORT";
-                    check_server_refused(content,
-                                         environment,
-                                         args,
-                                         name + std::string(": invalid value '") + std::to_string(port) +
-                                             "': expected a value in [1024, 49150]");
+///
+/// @brief Verifies that each origin is refused any other value of the port, with a diagnostic of one structure.
+///
+BOOST_AUTO_TEST_CASE(test_server_refuses_any_other_value_of_the_port) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string value : {"",
+                                    "abc",
+                                    "8080x",
+                                    "+8080",
+                                    " 8080",
+                                    "8080 ",
+                                    "-1",
+                                    "0",
+                                    "79",
+                                    "81",
+                                    "442",
+                                    "444",
+                                    "1023",
+                                    "49152",
+                                    "65536",
+                                    "99999999999999999999"}) {
+        for (const std::string origin : {"server_environment.cfg", "ECF_PORT", "--port"}) {
+            BOOST_TEST_CONTEXT("Port '" << value << "' from " << origin) {
+                const auto startup = port_startup(origin, value);
+                if (origin == "server_environment.cfg" && value.find("8080") != std::string::npos &&
+                    value.find(' ') != std::string::npos) {
+                    // The spaces around a value of the file are not part of it
+                    check_server_precedence(
+                        startup.env_cfg.value(), {}, startup.args, [](const auto& serverEnv, const auto&) {
+                            BOOST_CHECK_EQUAL(serverEnv.port(), 8080);
+                        });
                     continue;
                 }
-                check_server_precedence(content, environment, args, [&](const auto& serverEnv, const auto&) {
-                    BOOST_CHECK_EQUAL(serverEnv.port(), port);
-                    BOOST_CHECK_EQUAL(server_variable(serverEnv, "ECF_PORT"), std::to_string(port));
-                });
+                check_server_refused(startup.env_cfg.value(),
+                                     startup.environment,
+                                     startup.args,
+                                     port_diagnostic(origin, "'" + value + "'"));
             }
+        }
+    }
+}
+
+///
+/// @brief Verifies that an invalid port is refused although an origin of higher precedence replaces it.
+///
+BOOST_AUTO_TEST_CASE(test_server_refuses_an_overridden_invalid_port) {
+    ECF_NAME_THIS_TEST();
+
+    const std::vector<std::string> args{"ServerEnvironment", "--port=3144"};
+    check_server_refused("ECF_PORT = 0\n", {}, args, port_diagnostic("server_environment.cfg", "'0'"));
+    check_server_refused("", {{"ECF_PORT", "0"}}, args, port_diagnostic("ECF_PORT", "'0'"));
+}
+
+///
+/// @brief Verifies that any other value of the port in the port file is refused, with the same diagnostic.
+///
+BOOST_AUTO_TEST_CASE(test_server_refuses_any_other_value_of_the_port_in_the_port_file) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string value : {R"("")",
+                                    R"("abc")",
+                                    R"("3144")",
+                                    R"("8080x")",
+                                    R"("+8080")",
+                                    R"(" 8080")",
+                                    R"("8080 ")",
+                                    "-1",
+                                    "0",
+                                    "79",
+                                    "81",
+                                    "442",
+                                    "444",
+                                    "1023",
+                                    "49152",
+                                    "65536",
+                                    "null",
+                                    "true"}) {
+        BOOST_TEST_CONTEXT("Port " << value) {
+            check_server_refused_with_file({std::nullopt,
+                                            "3144",
+                                            configuration_document("\"ECF_PORT\": " + value),
+                                            {},
+                                            {"ServerEnvironment", "--port=3144"}},
+                                           "/ecflow/server/variables/ECF_PORT: invalid value '" + value +
+                                               "': expected 80, 443 or a value in [1024, 49151]");
+        }
+    }
+
+    // A decimal number, an array and an object are named by their kind; the reader refuses an integer beyond 64 bits
+    const std::vector<std::pair<std::string, std::string>> refusals = {
+        {"3144.5", "invalid value, a decimal number: expected 80, 443 or a value in [1024, 49151]"},
+        {"8e1", "invalid value, a decimal number: expected 80, 443 or a value in [1024, 49151]"},
+        {"[]", "invalid value, an array: expected 80, 443 or a value in [1024, 49151]"},
+        {"99999999999999999999", "integer 99999999999999999999 is out of the range of a 64-bit signed integer"}};
+    for (const auto& [value, refusal] : refusals) {
+        BOOST_TEST_CONTEXT("Port " << value) {
+            check_server_refused_with_file({std::nullopt,
+                                            "3144",
+                                            configuration_document("\"ECF_PORT\": " + value),
+                                            {},
+                                            {"ServerEnvironment", "--port=3144"}},
+                                           "/ecflow/server/variables/ECF_PORT: " + refusal);
         }
     }
 }
@@ -2876,6 +3011,9 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_host_and_port_consistency) {
         {std::nullopt, "3144", configuration_document(R"("ECF_PORT": 3145)"), {}, args},
         "/ecflow/server/variables/ECF_PORT: invalid value 3145: expected the port of the file name, 3144");
     check_server_refused_with_file(
+        {std::nullopt, "3141", configuration_document(R"("ECF_PORT": 80)"), {}, {"ServerEnvironment", "--port=3141"}},
+        "/ecflow/server/variables/ECF_PORT: invalid value 80: expected the port of the file name, 3141");
+    check_server_refused_with_file(
         {std::nullopt, "3144", configuration_document(R"("ECF_HOST": "other.host")"), {}, args},
         "/ecflow/server/variables/ECF_HOST: invalid value 'other.host': expected the host "
         "of the file name, '" +
@@ -3071,7 +3209,7 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_refused) {
         {configuration_document(R"("ECF_CHECKINTERVAL": "200")"),
          "/ecflow/server/variables/ECF_CHECKINTERVAL: expected an integer, not a string"},
         {configuration_document(R"("ECF_PORT": 80)"),
-         "/ecflow/server/variables/ECF_PORT: invalid value 80: expected a value in [1024, 49150]"},
+         "/ecflow/server/variables/ECF_PORT: invalid value 80: expected the port of the file name, 3144"},
         {configuration_document(R"("ECF_HOME": "")"),
          "/ecflow/server/variables/ECF_HOME: invalid value '': expected a non-empty value"},
         {configuration_document({}, R"("log": {"commands": {"enabled": "yes"}})"),
