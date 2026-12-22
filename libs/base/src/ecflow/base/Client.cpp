@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ecflow/base/ConnectionFailureMapping.hpp"
+#include "ecflow/base/SocketRegistration.hpp"
 #include "ecflow/base/stc/StcCmd.hpp"
 #include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Message.hpp"
@@ -215,6 +216,13 @@ void Client::handle_connect(const boost::system::error_code& e, endpoints_iterat
                      "bound request = "
                   << outbound_request_ << std::endl;
 #endif
+
+        // The socket may have been replaced while connecting (e.g. by proxychains)
+        if (const auto error =
+                ecf::reregister_socket(connection_.socket_ll(), endpoints_iterator->endpoint().protocol())) {
+            handle_connect(error, std::move(endpoints_iterator)); // The socket is closed: try the next end point
+            return;
+        }
 
         // **Successfully** established connection to the server
         connected_ = true;

@@ -139,6 +139,7 @@ set(srcs
   base/src/ecflow/base/PermissionDenied.hpp
   base/src/ecflow/base/RequestContext.hpp
   base/src/ecflow/base/ServerToClientResponse.hpp
+  base/src/ecflow/base/SocketRegistration.hpp
   base/src/ecflow/base/Stats.hpp
   base/src/ecflow/base/WhyCmd.hpp
   base/src/ecflow/base/ZombieCtrl.hpp
@@ -224,6 +225,7 @@ set(srcs
   base/src/ecflow/base/ServerReply.cpp
   base/src/ecflow/base/RequestContext.cpp
   base/src/ecflow/base/ServerToClientResponse.cpp
+  base/src/ecflow/base/SocketRegistration.cpp
   base/src/ecflow/base/Stats.cpp
   $<$<BOOL:${OPENSSL_FOUND}>:base/src/ecflow/base/Openssl.cpp>
   base/src/ecflow/base/WhyCmd.cpp
