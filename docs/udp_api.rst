@@ -28,7 +28,17 @@ When the ecFlow UDP server is enabled, the build produces the following addition
 Both print their version with option ``--version``, and their options with ``--help``.
 
 When launched, the server will by default listen to port 8080. This can be changed with command line option ``-p``,
-``--port``. The option ``--verbose`` can be used to enable logging output.
+``--port``, or with environment variable ``ECF_UDP_PORT``:
+
+- The accepted ports are 1024 to 49151, written as decimal digits only.
+- On a normal start with any other value, including 0, the server prints a diagnostic to the standard error, and exits
+  with status 1.
+- With ``--help`` and ``--version``, the number given to ``--port`` and the value of ``ECF_UDP_PORT`` are ignored.
+- With ``--port``, the value of ``ECF_UDP_PORT`` is not checked.
+
+The server also exits with status 1 when the port cannot be bound, for example because it is in use.
+
+The option ``--verbose`` can be used to enable logging output.
 
 .. Important::
 
@@ -77,7 +87,7 @@ All environment variables with "UDP" are new.
    * - --port,-p
      - ECF_UDP_PORT
      - 8080
-     - ecFlow UDP port
+     - ecFlow UDP port: a value from 1024 to 49151
    * - --verbose
      - ECF_UDP_VERBOSE
      - false

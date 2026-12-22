@@ -19,11 +19,11 @@ static void run_server(uint16_t port) {
     server.run();
 }
 
-static int launch_server(size_t port) {
+static int launch_server(uint16_t port) {
     TRACE_NFO("UDPServerMain", "starting server on port ", port)
 
     try {
-        run_server(static_cast<uint16_t>(port));
+        run_server(port);
     }
     catch (const std::exception& e) {
         TRACE_FATAL("UDPServerMain", e.what())
@@ -90,13 +90,15 @@ int main(int argc, char* argv[]) try {
         setenv(ecf::environment::ECF_PASSWD, "", 1);
         setenv(ecf::environment::ECF_CUSTOM_PASSWD, "", 1);
 
-        auto port = options.get_option<size_t>(ecf::UDPServerOptions::OPTION_PORT);
+        const auto port = options.port();
         TRACE_NFO("UDPServerMain", "using UDP port: ", port);
 
-        launch_server(port);
+        return launch_server(port);
     }
-
-    return EXIT_SUCCESS;
+}
+catch (ecf::InvalidPort& e) {
+    std::cerr << e.what() << std::endl;
+    return EXIT_FAILURE;
 }
 catch (ecf::InvalidCLIOption& e) {
     TRACE_FATAL("UDPServerMain", "Invalid CLI option detected: ", e.what());

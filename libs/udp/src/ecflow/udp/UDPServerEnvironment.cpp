@@ -9,15 +9,13 @@ namespace ecf {
 
 namespace /* __anonymous__ */ {
 
-// all variables to be collected
-std::array<const char*, 4> variables = {UDPServerEnvironment::ECF_UDP_VERBOSE,
-                                        UDPServerEnvironment::ECF_UDP_PORT,
+// all variables to be collected; ECF_UDP_PORT is read by UDPServerOptions, which checks its text
+std::array<const char*, 3> variables = {UDPServerEnvironment::ECF_UDP_VERBOSE,
                                         UDPServerEnvironment::ECF_HOST,
                                         UDPServerEnvironment::ECF_PORT};
 
 // the options related to each of the variables
 const std::unordered_map<std::string, std::string> options_map = {{UDPServerEnvironment::ECF_UDP_VERBOSE, "verbose"},
-                                                                  {UDPServerEnvironment::ECF_UDP_PORT, "port"},
                                                                   {UDPServerEnvironment::ECF_HOST, "ecflow_host"},
                                                                   {UDPServerEnvironment::ECF_PORT, "ecflow_port"}};
 
