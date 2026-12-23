@@ -5,7 +5,7 @@
 ## Notice: test_scaffold is an INTERFACE-only test utility library.
 ##
 
-if(${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
+if(HAVE_TESTS AND ${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
   set(ADDITIONAL_BOOST_COMPONENTS Boost::process)
 endif()
 
@@ -35,6 +35,8 @@ ecflow_add_library(
     Boost::boost
     ${ADDITIONAL_BOOST_COMPONENTS}
     nlohmann::json
+  CONDITION
+    ENABLE_TESTS
   FORMAT
 )
 

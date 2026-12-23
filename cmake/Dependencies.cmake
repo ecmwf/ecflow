@@ -208,22 +208,27 @@ if ( Boost_VERSION_STRING VERSION_LESS "1.69.0" )
   list(APPEND _boost_needed_libs system )
 endif ()
 
-list(APPEND _boost_needed_libs program_options date_time )
+if ( Boost_VERSION_STRING VERSION_LESS "1.73.0" )
+  # Boost::date_time is header-only from 1.73.0
+  list(APPEND _boost_needed_libs date_time )
+endif ()
 
-if ( Boost_MINOR_VERSION GREATER_EQUAL 86 )
+list(APPEND _boost_needed_libs program_options )
+
+# Boost.Process is used only by the tests, and is a compiled library from 1.86.0
+# (HAVE_TESTS is defined if ecbuild ENABLE_TESTS is set, by default this is set)
+if ( HAVE_TESTS AND Boost_VERSION_STRING VERSION_GREATER_EQUAL "1.86.0" )
   message(STATUS "Using Boost::process, since using ${Boost_VERSION}" )
   list(APPEND _boost_needed_libs process)
 endif()
 
-if(HAVE_TESTS) # HAVE_TESTS is defined if ecbuild ENABLE_TESTS is set, (by default this is set)
-  list(APPEND _boost_needed_libs unit_test_framework test_exec_monitor )
-endif()
+# Boost.Test is used only through its headers, thus no component is necessary
 
 find_package( Boost ${ECFLOW_BOOST_VERSION} QUIET REQUIRED COMPONENTS ${_boost_needed_libs})
 
 set(SELECTED_BOOST_VERSION "${Boost_MAJOR_VERSION}.${Boost_MINOR_VERSION}.${Boost_SUBMINOR_VERSION}")
 
-if(${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
+if(HAVE_TESTS AND ${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
   set(ADDITIONAL_BOOST_COMPONENTS Boost::process)
 endif()
 

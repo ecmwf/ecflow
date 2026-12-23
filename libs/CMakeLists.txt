@@ -720,7 +720,7 @@ ecflow_add_library(
     cereal::cereal # this needs to be public as it appears in public header files used downstream
     httplib::httplib
     $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.69.0>:Boost::system>
-    Boost::date_time
+    $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.73.0>:Boost::date_time>
     Boost::program_options
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     $<$<BOOL:${Crypt_FOUND}>:crypt::crypt>
