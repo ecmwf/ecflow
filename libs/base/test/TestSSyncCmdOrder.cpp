@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <functional>
+
 #include <boost/test/unit_test.hpp>
 
 #include "MockServer.hpp"
@@ -33,7 +35,7 @@ auto to_name = [](const auto& node) { return node->name(); };
 BOOST_AUTO_TEST_SUITE(T_SSyncCmdOrder)
 
 /// define a function which returns nothing, and takes a defs_ptr parameter
-using defs_change_cmd = boost::function<void(defs_ptr)>;
+using defs_change_cmd = std::function<void(defs_ptr)>;
 
 static std::vector<std::string> vector_abcd() {
     return std::vector<std::string>{"a", "b", "c", "d"};

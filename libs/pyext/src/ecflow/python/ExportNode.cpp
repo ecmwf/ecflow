@@ -9,6 +9,7 @@
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/Str.hpp"
 #include "ecflow/node/AutoRestoreAttr.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -900,11 +901,9 @@ void Node_sort_attributes2(node_ptr self, ecf::Attr::Type attr, bool recursive, 
 /// @throws std::runtime_error if \p attribute_name is not a recognised attribute type.
 ///
 void Node_sort_attributes3(node_ptr self, const std::string& attribute_name, bool recursive, const py::list& list) {
-    std::string attribute_name_lowered = boost::algorithm::to_lower_copy(attribute_name);
-    ecf::Attr::Type attribute          = ecf::Attr::to_attr(attribute_name_lowered);
+    ecf::Attr::Type attribute = ecf::Attr::to_attr(ecf::algorithm::tolower(attribute_name));
     if (attribute == ecf::Attr::UNKNOWN) {
-        throw std::runtime_error(
-            MESSAGE("sort_attributes: the attribute " << attribute_name_lowered << " is not valid"));
+        throw std::runtime_error(MESSAGE("sort_attributes: the attribute " << attribute_name << " is not valid"));
     }
     std::vector<std::string> no_sort;
     py_list_to_str_vec(list, no_sort);

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -466,8 +467,8 @@ BOOST_AUTO_TEST_CASE(test_directory_traversal) {
             regular_file++;
         }
         if (is_regular_file(entry)) {
-            boost::uintmax_t entry_size = fs::file_size(entry);
-            boost::uintmax_t path_size  = fs::file_size(entry.path());
+            std::uintmax_t entry_size = fs::file_size(entry);
+            std::uintmax_t path_size  = fs::file_size(entry.path());
             BOOST_REQUIRE_MESSAGE(entry_size == path_size,
                                   "Directory entry file size " << entry_size << " not the same as entry.path() "
                                                                << path_size);

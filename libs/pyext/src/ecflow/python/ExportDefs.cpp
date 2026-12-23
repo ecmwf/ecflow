@@ -6,6 +6,7 @@
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/PrintStyle.hpp"
+#include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/JobCreationCtrl.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
@@ -279,9 +280,7 @@ void Defs_delete_variable(defs_ptr self, const std::string& name) {
 /// @throws std::runtime_error if \p attribute_name is not a recognised attribute type.
 ///
 void Defs_sort_attributes(defs_ptr self, const std::string& attribute_name, bool recursive, const py::list& list) {
-    std::string attribute = attribute_name;
-    boost::algorithm::to_lower(attribute);
-    ecf::Attr::Type attr = ecf::Attr::to_attr(attribute_name);
+    ecf::Attr::Type attr = ecf::Attr::to_attr(ecf::algorithm::tolower(attribute_name));
     if (attr == ecf::Attr::UNKNOWN) {
         throw std::runtime_error(MESSAGE("sort_attributes: the attribute " << attribute_name << " is not valid"));
     }

@@ -3,6 +3,7 @@
 
 #include "ecflow/server/TcpServer.hpp"
 
+#include <functional>
 #include <iostream>
 #include <utility>
 
@@ -25,7 +26,7 @@ void TcpServer::start_accept() {
     if (serverEnv_.debug()) {
         std::cout << "   TcpServer::start_accept()" << std::endl;
     }
-    connection_ptr new_conn = std::make_shared<connection>(boost::ref(io_));
+    connection_ptr new_conn = std::make_shared<connection>(std::ref(io_));
     new_conn->set_max_inbound_size(serverEnv_.limits().request_size);
     acceptor_.async_accept(new_conn->socket_ll(),
                            [this, new_conn](const boost::system::error_code& e) { handle_accept(e, new_conn); });

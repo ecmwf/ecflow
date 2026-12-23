@@ -92,6 +92,39 @@ def test_defs_user_variable_add_delete_and_sort():
     assert len(list(defs.user_variables)) == 0
 
 
+@pytest.mark.parametrize("attribute_type", ["variable", "Variable", "VARIABLE", "All"])
+def test_defs_sort_attributes_ignores_the_case_of_the_attribute_type(attribute_type):
+    defs = ecflow.Defs()
+    defs.add_variable("ZZ", "x")
+    defs.add_variable("AA", "x")
+    assert _names(defs.user_variables) == ["ZZ", "AA"]
+
+    defs.sort_attributes(attribute_type)
+    assert _names(defs.user_variables) == ["AA", "ZZ"]
+
+
+@pytest.mark.parametrize("attribute_type", ["variable", "Variable", "VARIABLE", "All"])
+def test_node_sort_attributes_ignores_the_case_of_the_attribute_type(attribute_type):
+    suite = ecflow.Suite("s1")
+    suite.add_variable("ZZ", "x")
+    suite.add_variable("AA", "x")
+    assert _names(suite.variables) == ["ZZ", "AA"]
+
+    suite.sort_attributes(attribute_type)
+    assert _names(suite.variables) == ["AA", "ZZ"]
+
+
+@pytest.mark.parametrize("attribute_type", ["unknown", "Unknown", "\u00c9V"])
+def test_sort_attributes_reports_an_unknown_attribute_type_as_given(attribute_type):
+    for target in (ecflow.Defs(), ecflow.Suite("s1")):
+        with pytest.raises(RuntimeError) as error:
+            target.sort_attributes(attribute_type)
+        assert (
+            str(error.value)
+            == f"sort_attributes: the attribute {attribute_type} is not valid"
+        )
+
+
 def test_suite_variable_add_delete_and_sort():
     suite = ecflow.Suite("s1")
     suite.add_variable(ecflow.Variable("ECF_HOME", "/tmp/"))
