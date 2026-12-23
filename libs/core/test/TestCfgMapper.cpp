@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -55,7 +56,7 @@ Catalogue test_catalogue() {
                 Type::Integer,
                 value_of<std::int64_t>(3141),
                 Names{std::nullopt, "/ecflow/server/variables/ECF_PORT", std::nullopt, std::nullopt},
-                checks::range(1024, 49150)),
+                checks::range(1024, 49151)),
         Setting(Key("ecflow.server.variables@ECF_HOME"),
                 Type::Text,
                 std::nullopt,
@@ -65,6 +66,14 @@ Catalogue test_catalogue() {
                 Type::Boolean,
                 value_of(false),
                 Names{std::nullopt, "/ecflow/server/http", std::nullopt, std::nullopt}),
+        // Stating what it expects, for every refusal
+        Setting(Key("ecflow.server.port"),
+                Type::Integer,
+                value_of<std::int64_t>(3141),
+                Names{std::nullopt, "/ecflow/server/port", std::nullopt, std::nullopt},
+                checks::listening_port(),
+                {},
+                std::string(checks::listening_port_expected)),
         // Without a name in the file
         Setting(Key("ecflow.server.ipv6"), Type::Boolean, value_of(false), Names{}),
     });
@@ -284,7 +293,7 @@ BOOST_AUTO_TEST_CASE(test_refuse_values_failing_the_check) {
     ECF_NAME_THIS_TEST();
 
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": 80 } } } })",
-                  {"/ecflow/server/variables/ECF_PORT", "[1024, 49150]"});
+                  {"/ecflow/server/variables/ECF_PORT", "[1024, 49151]"});
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_HOME": "" } } } })",
                   {"/ecflow/server/variables/ECF_HOME", "empty"});
 }
@@ -314,7 +323,7 @@ BOOST_AUTO_TEST_CASE(test_error_messages) {
         {R"({})", origin + ": missing the version of the format, expected \"version\": 1"},
         {R"(null)", origin + ": expected an object, not null"},
         {R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": 80 } } } })",
-         origin + ": /ecflow/server/variables/ECF_PORT: invalid value 80: expected a value in [1024, 49150]"},
+         origin + ": /ecflow/server/variables/ECF_PORT: invalid value 80: expected a value in [1024, 49151]"},
         {R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_HOME": "" } } } })",
          origin + ": /ecflow/server/variables/ECF_HOME: invalid value '': expected a non-empty value"},
     };
@@ -328,6 +337,41 @@ BOOST_AUTO_TEST_CASE(test_error_messages) {
                 message = e.what();
             }
             BOOST_CHECK_EQUAL(message, expected);
+        }
+    }
+}
+
+///
+/// @brief Verifies that a setting that states what it expects refuses a wrong type and a wrong value alike.
+///
+BOOST_AUTO_TEST_CASE(test_setting_that_states_what_it_expects) {
+    ECF_NAME_THIS_TEST();
+
+    // The value, and how the refusal names it: only a value that is known as it was written is repeated
+    const std::vector<std::pair<std::string, std::string>> refusals = {{"0", " '0'"},
+                                                                       {"-1", " '-1'"},
+                                                                       {"65536", " '65536'"},
+                                                                       {"true", " 'true'"},
+                                                                       {"null", " 'null'"},
+                                                                       {R"("3141")", R"( '"3141"')"},
+                                                                       {"3141.5", ", a decimal number"},
+                                                                       {"8e1", ", a decimal number"},
+                                                                       {"80.0", ", a decimal number"},
+                                                                       {"9007199254740993.0", ", a decimal number"},
+                                                                       {"[8e1]", ", an array"},
+                                                                       {"{}", ", an object"}};
+    for (const auto& [value, named] : refusals) {
+        BOOST_TEST_CONTEXT("value: " << value) {
+            std::string message = "(no error)";
+            try {
+                (void)map(R"({ "version": 1, "ecflow": { "server": { "port": )" + value + " } } }");
+            }
+            catch (const ConfigurationError& e) {
+                message = e.what();
+            }
+            BOOST_CHECK_EQUAL(message,
+                              origin + ": /ecflow/server/port: invalid value" + named +
+                                  ": expected 80, 443 or a value in [1024, 49151]");
         }
     }
 }

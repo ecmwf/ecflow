@@ -9,6 +9,7 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Message.hpp"
 #include "ecflow/core/Version.hpp"
+#include "ecflow/core/cfg/Catalogue.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
 
 #ifdef ECF_OPENSSL
@@ -26,7 +27,8 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
 
     desc.add_options()("help,h",
                        "Help and version bypass server configuration and environment settings.\n"
-                       "Invalid or repeated numeric command-line options are still rejected.\n"
+                       "The number given to --port is then ignored; repeated options, and text where\n"
+                       "a number is expected, are still rejected.\n"
                        "\n"
                        "The server reads the LANG for the locale. Please ensure that\n"
                        "locale is valid otherwise the server will abort on startup.\n"
@@ -122,8 +124,8 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
                        "\n"
                        "The start-up log records the files read, and the source of each value.")(
         "port",
-        po::value<int>(),
-        "<int> <Allowed range 1024-49151> The socket/port the server is listening too. default = 3141\n"
+        po::value<std::string>(),
+        "<int> The port on which the server listens: 80, 443 or a value in [1024, 49151]. default = 3141\n"
         "If set will override the environment variable ECF_PORT")(
         "ecfinterval", po::value<int>(), "<int> <Allowed range 1-60>  Submit jobs interval. For DEBUG/Test only")(
         "listen_report_file",
@@ -149,6 +151,15 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
     }
     catch (const po::error& error) {
         throw ServerEnvironmentException("Invalid server command line: " + std::string(error.what()));
+    }
+
+    // With help or version, the number of the port is ignored. A text that is not a number is still refused, in the
+    // words of the option parser. On a normal start, the catalogue checks the port.
+    if (const auto port = vm_.find("port"); port != vm_.end() && (vm_.count("help") || vm_.count("version"))) {
+        if (const auto& text = port->second.as<std::string>(); !cfg::is_integer(text)) {
+            throw ServerEnvironmentException("Invalid server command line: the argument ('" + text +
+                                             "') for option '--port' is invalid");
+        }
     }
 
     if (vm_.count("listen_report_file")) {
@@ -178,7 +189,7 @@ ServerOptions::ServerOptions(const CommandLine& cl) {
 std::map<std::string, std::string> ServerOptions::options() const {
     std::map<std::string, std::string> options;
     for (const auto& [name, value] : vm_) {
-        // The numeric options hold the integer parsed; the options with a text, the text; the switches, no value
+        // --ecfinterval holds the integer parsed; the options with a text, the text; the switches, no value
         if (const auto* number = boost::any_cast<int>(&value.value())) {
             options.emplace(name, std::to_string(*number));
         }

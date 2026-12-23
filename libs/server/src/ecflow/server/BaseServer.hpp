@@ -22,7 +22,10 @@ class ServerEnvironment;
 /// The port numbers are divided into three ranges:
 ///  o the Well Known Ports, (require root permission)  0   -1023
 ///  o the Registered Ports,                            1024-49151
-///  o Dynamic and/or Private Ports.                    49151-65535
+///  o Dynamic and/or Private Ports.                    49152-65535
+///
+/// The server listens on the Registered Ports, and on the Well Known Ports 80 and 443
+/// (see ecf::cfg::checks::listening_port())
 ///
 
 class BaseServer : public AbstractServer {

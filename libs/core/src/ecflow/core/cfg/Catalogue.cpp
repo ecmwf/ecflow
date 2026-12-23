@@ -92,6 +92,16 @@ Check range(std::int64_t min, std::int64_t max) {
     };
 }
 
+Check listening_port() {
+    return [](const Value& value) -> std::optional<std::string> {
+        const auto port = std::get<std::int64_t>(value);
+        if (port == 80 || port == 443 || (port >= 1024 && port <= 49151)) {
+            return std::nullopt;
+        }
+        return std::string(listening_port_expected);
+    };
+}
+
 Check at_least(std::int64_t min) {
     return [min](const Value& value) -> std::optional<std::string> {
         if (std::get<std::int64_t>(value) < min) {
@@ -138,13 +148,20 @@ Check only_when_supported(bool supported, std::string reason) {
 // Setting
 //
 
-Setting::Setting(Key key, Type type, std::optional<Value> default_value, Names names, Check check, Parse parse)
+Setting::Setting(Key key,
+                 Type type,
+                 std::optional<Value> default_value,
+                 Names names,
+                 Check check,
+                 Parse parse,
+                 std::string expected)
     : key_{std::move(key)},
       type_{type},
       default_value_{std::move(default_value)},
       names_{std::move(names)},
       check_{std::move(check)},
-      parse_{std::move(parse)} {
+      parse_{std::move(parse)},
+      expected_{std::move(expected)} {
     if (names_.ecf_cfg && *names_.ecf_cfg != path_of(key_)) {
         throw ConfigurationError("Configuration setting " + in_quotes(key_.key()) + " is named " +
                                  in_quotes(*names_.ecf_cfg) + " in the configuration file, instead of " +
@@ -156,7 +173,9 @@ Setting::Setting(Key key, Type type, std::optional<Value> default_value, Names n
 }
 
 Value Setting::parse(std::string_view text) const {
-    auto refuse = [this, text](const std::string& reason) { return InvalidValue(key_, in_quotes(text), reason); };
+    auto refuse = [this, text](const std::string& reason) {
+        return InvalidValue(key_, in_quotes(text), expected_.empty() ? reason : expected_);
+    };
 
     Value value;
     if (parse_) {
@@ -216,14 +235,32 @@ Value Setting::parse(std::string_view text) const {
 }
 
 void Setting::check(const Value& value) const {
+    auto refuse = [this, &value](const std::string& reason) {
+        return InvalidValue(key_, describe(value), expected_.empty() ? reason : expected_);
+    };
     if (type_of(value) != type_) {
-        throw InvalidValue(
-            key_, describe(value), std::string("expected ") + type_name(type_) + ", not " + type_name(type_of(value)));
+        throw refuse(std::string("expected ") + type_name(type_) + ", not " + type_name(type_of(value)));
     }
     if (check_) {
         if (const auto reason = check_(value)) {
-            throw InvalidValue(key_, describe(value), *reason);
+            throw refuse(*reason);
         }
+    }
+}
+
+bool is_integer(std::string_view text) {
+    if (!text.empty() && (text.front() == '-' || text.front() == '+')) {
+        text.remove_prefix(1);
+    }
+    return !text.empty() && text.find_first_not_of("0123456789") == std::string_view::npos;
+}
+
+Value parse_from(const Setting& setting, std::string_view text, const std::string& origin) {
+    try {
+        return setting.parse(text);
+    }
+    catch (const InvalidValue& e) {
+        throw ConfigurationError(origin + ": invalid value " + e.value() + ": " + e.reason());
     }
 }
 

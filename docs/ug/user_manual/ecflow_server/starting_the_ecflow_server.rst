@@ -99,7 +99,8 @@ without reading the configuration files, parsing environment settings, accessing
 ``ECF_HOME``, loading security files, enabling SSL, creating logs or opening a listener.
 This also applies when server settings are invalid. Invalid command-line syntax,
 missing or invalid numeric arguments, and repeated numeric options still fail;
-informational options do not conceal command-line errors.
+informational options do not conceal command-line errors. An integer given to
+``--port`` is ignored by these two options, whatever its size.
 
 Numeric options accept both ``--port=3141`` and ``--port 3141`` forms (and likewise
 for ``--ecfinterval``). Repeating either numeric option is rejected, rather than

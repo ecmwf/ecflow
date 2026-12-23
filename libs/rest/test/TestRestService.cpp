@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <poll.h>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -34,8 +35,10 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/ListenReport.hpp"
 #include "ecflow/core/User.hpp"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
+#include "ecflow/test/scaffold/BoundPorts.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
@@ -249,11 +252,13 @@ public:
     /// @param[in] port The port of the service, held by the test
     /// @param[in] directory The working directory of the service, which receives its output
     /// @param[in] extra Further arguments of the service
+    /// @param[in] port_option When false, the command line does not give the port: the caller selects it otherwise
     ///
     Launched(const PermissionsServer& server,
              std::string port,
              const fs::path& directory,
-             const std::vector<std::string>& extra = {})
+             const std::vector<std::string>& extra = {},
+             bool port_option                      = true)
         : port_{std::move(port)},
           output_{directory / "service.out"} {
         const auto tokens = directory / "tokens.json";
@@ -265,8 +270,6 @@ public:
         ecf::test::scaffold::WithTestEnvironmentVariable server_port("ECF_PORT", server.port());
 
         std::vector<std::string> args{"--no_ssl",
-                                      "--port",
-                                      port_,
                                       "--ecflow_host",
                                       "localhost",
                                       "--ecflow_port",
@@ -275,6 +278,9 @@ public:
                                       "1",
                                       "--tokens_file",
                                       tokens.string()};
+        if (port_option) {
+            args.insert(args.end(), {"--port", port_});
+        }
         if (http_backend) {
             args.emplace_back("--http");
         }
@@ -651,25 +657,135 @@ std::optional<int> exit_status_within_10s(ecf::test::scaffold::Process& process)
 BOOST_AUTO_TEST_CASE(test_rest_service_refuses_an_empty_listen_report_file) {
     ECF_NAME_THIS_TEST();
 
-    ecf::test::scaffold::Process service(RestService::executable(), {"--listen_report_file", ""});
+    ecf::test::scaffold::Process service(RestService::executable(), {"--port", "8080", "--listen_report_file", ""});
     BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
     BOOST_CHECK(service.read_stderr().find("--listen_report_file requires a file name") != std::string::npos);
 }
 
 ///
-/// @brief Verifies that the service refuses --listen_report_file with --port 0, whose report would not name the port.
+/// @brief Verifies that the service exits with a diagnostic on the standard error when its port is refused.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_refuses_a_listen_report_on_port_0) {
+/// The service is refused also with --listen_report_file, and writes no report.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_refuses_the_port) {
     ECF_NAME_THIS_TEST();
 
-    // In a directory of the test, so that a service that accepts the option leaves no report elsewhere
-    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
-    const auto file = directory.path() / "listen";
+    for (const std::string value : {"0", "http", ""}) {
+        for (const bool from_environment : {false, true}) {
+            for (const bool report : {false, true}) {
+                const std::string origin = from_environment ? "Environment variable ECF_RESTAPI_PORT" : "--port";
+                BOOST_TEST_CONTEXT(origin << " '" << value << "'" << (report ? " with a listen report" : "")) {
+                    // In a directory of the test, so that a service that accepts the port leaves no report elsewhere
+                    auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+                    const auto file = directory.path() / "listen";
+                    ecf::test::scaffold::WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT",
+                                                                              from_environment ? value : "8080");
+                    std::vector<std::string> arguments;
+                    if (!from_environment) {
+                        arguments = {"--port", value};
+                    }
+                    if (report) {
+                        arguments.insert(arguments.end(), {"--listen_report_file", file.string()});
+                    }
+                    ecf::test::scaffold::Process service(RestService::executable(), arguments);
+                    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+                    BOOST_CHECK_EQUAL(service.read_stderr(),
+                                      origin + ": invalid value '" + value +
+                                          "': expected 80, 443 or a value in [1024, 49151]\n");
+                    BOOST_CHECK(!fs::exists(file));
+                }
+            }
+        }
+    }
+}
 
-    ecf::test::scaffold::Process service(RestService::executable(),
-                                         {"--port", "0", "--listen_report_file", file.string()});
+///
+/// @brief Verifies that the help and the version are printed whatever number --port has, and whatever the variable
+/// holds.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_information_ignores_the_port) {
+    ECF_NAME_THIS_TEST();
+
+    const auto version = "version(" + ecf::Version::full() + ")";
+    for (const std::string option : {"--help", "--version"}) {
+        for (const bool from_environment : {false, true}) {
+            std::vector<std::string> ports{"0", "65536", "99999999999999999999"};
+            if (from_environment) {
+                ports.insert(ports.end(), {"http", ""}); // Refused as the text of --port, as verified below
+            }
+            for (const auto& port : ports) {
+                BOOST_TEST_CONTEXT(option << " with " << (from_environment ? "ECF_RESTAPI_PORT=" : "--port=") << port) {
+                    ecf::test::scaffold::WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT",
+                                                                              from_environment ? port : "8080");
+                    std::vector<std::string> arguments{option};
+                    if (!from_environment) {
+                        arguments.push_back("--port=" + port);
+                    }
+                    ecf::test::scaffold::Process service(RestService::executable(), arguments);
+                    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 0);
+                    const auto output = service.read_stdout();
+                    BOOST_CHECK_MESSAGE(
+                        output.find(option == "--help" ? "Allowed options" : version) != std::string::npos, output);
+                }
+            }
+        }
+    }
+}
+
+///
+/// @brief Verifies that the help and the version are refused with a --port that is not a number.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_information_refuses_a_port_that_is_no_number) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string option : {"--help", "--version"}) {
+        for (const std::string port : {"http", ""}) {
+            BOOST_TEST_CONTEXT(option << " with --port '" << port << "'") {
+                ecf::test::scaffold::Process service(RestService::executable(), {option, "--port", port});
+                BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+                BOOST_CHECK_EQUAL(service.read_stderr(),
+                                  "the argument ('" + port + "') for option '--port' is invalid\n");
+            }
+        }
+    }
+}
+
+///
+/// @brief Verifies that the port is checked before the name of the listen report.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_checks_the_port_first) {
+    ECF_NAME_THIS_TEST();
+
+    ecf::test::scaffold::Process service(RestService::executable(), {"--port", "0", "--listen_report_file", ""});
     BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
-    BOOST_CHECK(service.read_stderr().find("--listen_report_file cannot be used with port 0") != std::string::npos);
+    BOOST_CHECK_EQUAL(service.read_stderr(),
+                      "--port: invalid value '0': expected 80, 443 or a value in [1024, 49151]\n");
+}
+
+///
+/// @brief Verifies that the service listens on the port that each origin selects, and on no other port.
+///
+BOOST_AUTO_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
+    ECF_NAME_THIS_TEST();
+
+    auto server = start_server("");
+    for (const bool option : {false, true}) {
+        BOOST_TEST_CONTEXT("Port selected by " << (option ? "--port" : "ECF_RESTAPI_PORT")) {
+            const auto environment_port = reserve_port();
+            const auto option_port      = reserve_port();
+            const auto selected         = std::to_string((option ? option_port : environment_port)->value());
+
+            ecf::test::scaffold::WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT",
+                                                                      std::to_string(environment_port->value()));
+            auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
+            const auto file = directory.path() / "listen";
+            Launched service(*server, selected, directory.path(), {"--listen_report_file", file.string()}, option);
+
+            BOOST_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << selected);
+            BOOST_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(selected)));
+            BOOST_CHECK(ecf::test::scaffold::listening_tcp_ports(service.pid()) == std::set<int>{std::stoi(selected)});
+        }
+    }
 }
 
 ///

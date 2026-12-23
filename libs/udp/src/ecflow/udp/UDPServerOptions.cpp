@@ -3,6 +3,8 @@
 
 #include "ecflow/udp/UDPServerOptions.hpp"
 
+#include "ecflow/core/Environment.hpp"
+#include "ecflow/core/cfg/Catalogue.hpp"
 #include "ecflow/udp/UDPServerEnvironment.hpp"
 
 namespace ecf {
@@ -41,33 +43,61 @@ UDPServerOptions::UDPServerOptions(const std::vector<std::string>& argv)
         // note: even though being processed later, environment options do not override cli options!
         UDPServerEnvironment environment;
         std::istringstream ss(environment.as_configuration_file());
-        auto env_options = po::parse_config_file(ss, all_options, true);
+        // note: only these options are taken, as a line break in a value could otherwise provide any other option
+        po::options_description environment_options("Environment");
+        for (const auto& option : all_options.options()) {
+            const auto& name = option->long_name();
+            if (name == OPTION_VERBOSE || name == OPTION_ECFLOW_HOST || name == OPTION_ECFLOW_PORT) {
+                environment_options.add(option);
+            }
+        }
+        auto env_options = po::parse_config_file(ss, environment_options, true);
         po::store(env_options, variables);
 
-        ensure_valid_options(variables);
-
         po::notify(variables);
+
+        select_port();
     }
     catch (const po::error& error) {
         throw InvalidCLIOption(error.what());
     }
-    catch (const InvalidCLIOption& error) {
-        throw error;
-    }
 }
 
-void UDPServerOptions::ensure_valid_options(const boost::program_options::variables_map& variables) {
-    if (variables.count(OPTION_HELP) > 0) {
-        // Nothing to do, help will be displayed even if other options are provided
+void UDPServerOptions::select_port() {
+    // The command line replaces the environment variable, which is then not checked
+    auto text                   = get_optional_option<std::string>(OPTION_PORT);
+    const bool from_environment = !text;
+    if (from_environment) {
+        text = ecf::environment::fetch<std::string>(UDPServerEnvironment::ECF_UDP_PORT);
+    }
+    if (!text) {
         return;
     }
 
-    if (variables.count(OPTION_VERSION) > 0) {
-        // Nothing to do, version will be displayed even if other options are provided
+    // With help or version, the variable is ignored, as is the number of the option. Any other text of the option is
+    // still refused, in the words of the option parser
+    if (has_help() || has_version()) {
+        if (!from_environment && !cfg::is_integer(*text)) {
+            throw InvalidCLIOption("the argument ('" + *text + "') for option '--port' is invalid");
+        }
         return;
     }
 
-    // Add all necessary options validation here!...
+    static const cfg::Setting setting(cfg::Key("ecflow.udp.port"),
+                                      cfg::Type::Integer,
+                                      std::nullopt,
+                                      {},
+                                      cfg::checks::range(1024, 49151),
+                                      {},
+                                      "expected a value in [1024, 49151]");
+    const auto origin =
+        from_environment ? std::string("Environment variable ") + UDPServerEnvironment::ECF_UDP_PORT : "--port";
+    try {
+        selected_port = static_cast<std::uint16_t>(std::get<std::int64_t>(cfg::parse_from(setting, *text, origin)));
+    }
+    catch (const cfg::ConfigurationError& error) {
+        throw InvalidPort(error.what());
+    }
 }
 
 boost::program_options::options_description UDPServerOptions::create_options() {
@@ -83,8 +113,8 @@ boost::program_options::options_description UDPServerOptions::create_options() {
                         "Display version information")
         (as_string(OPTION_VERBOSE).c_str(),
                         "Display debug information during execution")
-        (as_string(OPTION_PORT, ",p").c_str(), po::value<size_t>()->default_value(8080),
-                        "The port to listen for UDP packets")
+        (as_string(OPTION_PORT, ",p").c_str(), po::value<std::string>(),
+                        "The port to listen for UDP packets: a value in [1024, 49151] (default: 8080)")
         (as_string(OPTION_ECFLOW_HOST).c_str(), po::value<std::string>(),
                         "The ecFlow server port to forward requests")
         (as_string(OPTION_ECFLOW_PORT).c_str(), po::value<size_t>()->default_value(3141),

@@ -15,6 +15,7 @@ ecflow_add_library(
   NOINSTALL
   TYPE STATIC
   SOURCES
+    test/scaffold/ecflow/test/scaffold/BoundPorts.hpp
     test/scaffold/ecflow/test/scaffold/CerealReference.hpp
     test/scaffold/ecflow/test/scaffold/EcfPortLock.hpp
     test/scaffold/ecflow/test/scaffold/FakeAccountDatabase.hpp
@@ -26,6 +27,7 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/Provisioning.hpp
     test/scaffold/ecflow/test/scaffold/Serialisation.hpp
     test/scaffold/ecflow/test/scaffold/TestLog.hpp
+    test/scaffold/ecflow/test/scaffold/BoundPorts.cpp
     test/scaffold/ecflow/test/scaffold/Process.cpp
   PUBLIC_INCLUDES
     test/scaffold

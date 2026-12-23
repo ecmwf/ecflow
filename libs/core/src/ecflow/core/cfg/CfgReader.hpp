@@ -23,7 +23,7 @@ namespace ecf::cfg {
 ///   - a malformed line, an unknown name, or a name given more than once;
 ///   - a value refused by its setting, naming the setting as in the file, e.g.
 ///     `Could not parse server configuration file '/x/server_environment.cfg': ECF_PORT: invalid value '3141x':
-///     expected an integer`.
+///     expected 80, 443 or a value in [1024, 49151]`.
 ///
 class CfgReader {
 public:

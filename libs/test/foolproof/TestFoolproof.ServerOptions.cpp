@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <chrono>
 #include <limits>
 #include <list>
+#include <set>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -13,7 +16,9 @@
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
+#include "ecflow/test/scaffold/BoundPorts.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
@@ -50,7 +55,8 @@ void check_server_cli_exit(std::vector<std::string> options,
     }
 
     std::list<WithTestFile> files;
-    std::string config = "ECF_PORT = " + std::to_string(port.value()) + "\n";
+    std::string config =
+        "ECF_PORT = " + (scenario == "zero_port_config" ? std::string{"0"} : std::to_string(port.value())) + "\n";
     for (const auto& [name, basename] :
          std::vector<std::pair<std::string, std::string>>{{"ECF_LOG", "server.log"},
                                                           {"ECF_CHECK", "primary.check"},
@@ -89,6 +95,9 @@ void check_server_cli_exit(std::vector<std::string> options,
     }
     else if (scenario == "invalid_port_env") {
         overrides.emplace_back("ECF_PORT", "invalid_environment_integer");
+    }
+    else if (scenario == "zero_port_env") {
+        overrides.emplace_back("ECF_PORT", "0");
     }
     else if (scenario == "invalid_checkpoint_env") {
         overrides.emplace_back("ECF_CHECKINTERVAL", "invalid_environment_integer");
@@ -336,6 +345,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_information) {
 BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
     ECF_NAME_THIS_TEST();
 
+    const auto version = "version(" + ecf::Version::full() + ")";
     for (const std::string option : {"--help", "--version"}) {
         for (const std::string scenario : {"malformed_config",
                                            "unknown_config",
@@ -347,6 +357,8 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
                                            "empty_home",
                                            "empty_command",
                                            "invalid_port_env",
+                                           "zero_port_env",
+                                           "zero_port_config",
                                            "invalid_checkpoint_env",
                                            "invalid_pruning_env",
                                            "invalid_threshold_env",
@@ -354,8 +366,113 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
                                            "nonpositive_threshold_env",
                                            "invalid_ssl_env"}) {
             BOOST_TEST_CONTEXT(option << " with " << scenario) {
-                check_server_cli_exit({option}, 0, {option == "--help" ? "Server options" : "Ecflow"}, scenario);
+                check_server_cli_exit({option}, 0, {option == "--help" ? "Server options" : version}, scenario);
             }
+        }
+    }
+}
+
+///
+/// @brief Verifies that informational requests complete whatever port number the command line gives.
+///
+BOOST_AUTO_TEST_CASE(test_server_options_information_ignores_the_port) {
+    ECF_NAME_THIS_TEST();
+
+    const auto version = "version(" + ecf::Version::full() + ")";
+    for (const std::string option : {"--help", "--version"}) {
+        for (const std::string port : {"0", "65536", "99999999999999999999"}) {
+            BOOST_TEST_CONTEXT(option << " with --port " << port) {
+                check_server_cli_exit({option, "--port", port}, 0, {option == "--help" ? "Server options" : version});
+            }
+        }
+    }
+}
+
+///
+/// @brief Verifies that the server refuses port 0, with a diagnostic on the standard error.
+///
+BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    const std::string expected = ": invalid value '0': expected 80, 443 or a value in [1024, 49151]";
+    for (const bool from_environment : {false, true}) {
+        const std::string origin = from_environment ? "Environment variable ECF_PORT" : "--port";
+        BOOST_TEST_CONTEXT("Port 0 from " << origin) {
+            auto startup = MakeDirectory{}.create();
+            ecf::test::foolproof::ClearedServerEnvironment cleared;
+            std::list<WithTestEnvironmentVariable> environment;
+            std::vector<std::string> options;
+            if (from_environment) {
+                environment.emplace_back("ECF_PORT", "0");
+            }
+            else {
+                options = {"--port", "0"};
+            }
+            auto process = ecf::test::foolproof::launch_server(options, startup.path());
+            BOOST_SCOPE_EXIT_ALL(&) {
+                process.terminate();
+            };
+            const auto deadline = std::chrono::steady_clock::now() + server_startup_timeout;
+            while (!process.has_exited() && std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            const bool exited = process.has_exited();
+            if (!exited) {
+                process.terminate();
+            }
+            BOOST_REQUIRE_MESSAGE(exited, "The server did not exit: " << process.read_stdout());
+            BOOST_CHECK_EQUAL(process.wait(), 1);
+            const auto diagnostic = process.read_stderr();
+            BOOST_CHECK_MESSAGE(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
+        }
+    }
+}
+
+///
+/// @brief Verifies that the server listens on the port that each origin selects, and on no other port.
+///
+BOOST_AUTO_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    for (const std::string origin : {"server_environment.cfg", "ECF_PORT", "--port"}) {
+        BOOST_TEST_CONTEXT("Port selected by " << origin) {
+            auto startup = MakeDirectory{}.create();
+            ecf::test::foolproof::ClearedServerEnvironment cleared;
+
+            // Every port is reserved, so that no other test listens on the port of an overridden origin
+            const auto config_port      = ecf::test::foolproof::reserve_port();
+            const auto environment_port = ecf::test::foolproof::reserve_port();
+            const auto option_port      = ecf::test::foolproof::reserve_port();
+
+            WithTestFile config(NamedTestFile{(startup.path() / "server_environment.cfg").string()},
+                                "ECF_PORT = " + std::to_string(config_port.value()) + "\n");
+            auto selected = config_port.value();
+
+            std::list<WithTestEnvironmentVariable> environment;
+            if (origin != "server_environment.cfg") {
+                environment.emplace_back("ECF_PORT", std::to_string(environment_port.value()));
+                selected = environment_port.value();
+            }
+            std::vector<std::string> options;
+            if (origin == "--port") {
+                options  = {"--port", std::to_string(option_port.value())};
+                selected = option_port.value();
+            }
+
+            ecf::test::foolproof::StartupReport startup_report;
+            auto process = ecf::test::foolproof::launch_server(startup_report.with(options), startup.path());
+            BOOST_SCOPE_EXIT_ALL(&) {
+                process.terminate();
+            };
+
+            const auto error = startup_report.wait_for(process, selected);
+            BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start on port " << selected << ": " << error);
+            BOOST_CHECK(!ecf::test::foolproof::connect_once(selected));
+            BOOST_CHECK(listening_tcp_ports(process.pid()) == std::set<int>{static_cast<int>(selected)});
         }
     }
 }

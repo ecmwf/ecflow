@@ -18,7 +18,7 @@ namespace ecf::cfg {
 /// a value of the setting by Setting::parse(). The syntax of the command line is checked before, by its parser.
 ///
 /// The reader refuses a value refused by its setting, naming the option, e.g.
-/// `Invalid server command line: --port: invalid value '80': expected a value in [1024, 49150]`.
+/// `Invalid server command line: --port: invalid value '0': expected 80, 443 or a value in [1024, 49151]`.
 ///
 class CliReader {
 public:

@@ -15,7 +15,7 @@ namespace ecf::cfg {
 /// defined, turned into a value of the setting by Setting::parse().
 ///
 /// The reader refuses a value refused by its setting, naming the variable, e.g.
-/// `Environment variable ECF_PORT: invalid value '80': expected a value in [1024, 49150]`.
+/// `Environment variable ECF_PORT: invalid value '0': expected 80, 443 or a value in [1024, 49151]`.
 ///
 class EnvReader {
 public:

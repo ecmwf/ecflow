@@ -63,7 +63,9 @@ std::vector<Setting> server_settings() {
                 "ECF_PORT",                          // env
                 "port"                               // cli
             },
-            checks::range(1024, 49150)),
+            checks::listening_port(),
+            {},
+            std::string(checks::listening_port_expected)),
 
         Setting(
             variable("ECF_CHECK"),

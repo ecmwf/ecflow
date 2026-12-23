@@ -226,6 +226,7 @@ BOOST_AUTO_TEST_CASE(test_refuse_floating_point_numbers_out_of_range) {
 
     check_refused("1e400", {"1e400", "overflow"});
     check_refused("-1e400", {"-1e400", "overflow"});
+    check_refused(R"({ "p": { "q": 1e400 } })", {origin + ": /p/q: ", "1e400", "overflow"});
     check_refused("1.8e308", {"1.8e308", "overflow"});
     check_refused("0.00018e312", {"0.00018e312", "overflow"});
 
