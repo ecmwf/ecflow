@@ -727,6 +727,54 @@ BOOST_AUTO_TEST_CASE(test_make_server_rejects_a_port_served_by_another_server) {
     BOOST_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
 }
 
+///
+/// @brief Verifies that the HOME of a server, as inherited by its jobs, is the directory of the server.
+///
+BOOST_AUTO_TEST_CASE(test_make_server_uses_its_directory_as_home) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    WithoutTestEnvironmentVariable no_ecf("NO_ECF");                   // would make every request a no-op
+    WithoutTestEnvironmentVariable host_protocol("ECF_HOST_PROTOCOL"); // would select another transport
+    WithoutTestEnvironmentVariable policy("ECF_HOSTFILE_POLICY");      // would retry a request on other hosts
+    WithoutTestEnvironmentVariable debug_level("ECF_DEBUG_LEVEL");     // would stop a client when invalid
+
+    auto host         = MakeHost{}.create();
+    auto port         = MakePort{}.with(AutomaticPortValue{}).create();
+    auto cwd          = MakeDirectory{}.create();
+    const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
+    BOOST_REQUIRE_MESSAGE(server.ok(), (server.ok() ? std::string{} : server.reason()));
+
+    ClientInvoker client;
+    ecf::test::foolproof::configure_client(client, host.value(), port.value());
+
+    // The command of the job runs in the directory of the server; it writes HOME, and then renames the file, so that
+    // the test never reads a partial value
+    const auto directory = fs::absolute(cwd.path());
+    const auto report    = directory / "home.txt";
+    fs::remove(report); // left by an interrupted run whose process id is used again
+    fs::create_directories(directory / "s");
+    auto script = MakeTestFile{}.with(SpecificFileLocation{"t.ecf", directory / "s"}).with("exit 0\n").create();
+    auto defs   = MakeTestFile{}
+                    .with(SpecificFileLocation{"home.def", cwd})
+                    .with("suite s\n"
+                          "  edit ECF_JOB_CMD 'printenv HOME > home.txt.part && mv home.txt.part home.txt'\n"
+                          "  task t\n"
+                          "endsuite\n")
+                    .create();
+    BOOST_REQUIRE_MESSAGE(client.loadDefs(defs.path().string()) == 0, client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (!fs::exists(report) && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    BOOST_REQUIRE_MESSAGE(fs::exists(report), "The job did not report its HOME");
+    BOOST_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(report), directory.string() + "\n");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE_END()

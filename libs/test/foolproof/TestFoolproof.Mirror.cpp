@@ -13,6 +13,7 @@
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
+#include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Node.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
@@ -293,6 +294,87 @@ BOOST_AUTO_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
                             return last == Registrations{{"rs1"}};
                         }),
                         "Expected only the poller of /rs1/t on the remote server, found " << describe(last));
+}
+
+BOOST_AUTO_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test) {
+    ECF_NAME_THIS_TEST();
+
+    /*
+     * Description
+     *
+     * This test case verifies that a server launched by the tests does not read the default client password file of
+     * the account running them. The client of a mirror runs inside the server, which is launched without ECF_PASSWD,
+     * and therefore looks for $HOME/.ecflowrc/ecf.passwd. An entry of that file for the remote server would make the
+     * client send a password, refused by the remote server, since it has no password file.
+     *
+     * The account is represented by a HOME whose password file holds an entry for the remote server.
+     *
+     * Requirements
+     *
+     * - A server launched by the tests reads no default client password file of the account running them.
+     *
+     */
+
+    using namespace ecf::test::scaffold;
+
+    ecf::test::foolproof::ClearedServerEnvironment cleared;
+    WithoutTestEnvironmentVariable no_ecf("NO_ECF");                   // would make every request a no-op
+    WithoutTestEnvironmentVariable host_protocol("ECF_HOST_PROTOCOL"); // would select another transport
+    WithoutTestEnvironmentVariable policy("ECF_HOSTFILE_POLICY");      // would retry a request on other hosts
+    WithoutTestEnvironmentVariable debug_level("ECF_DEBUG_LEVEL");     // would stop a client when invalid
+
+    auto host        = MakeHost{}.create();
+    auto remote_port = MakePort{}.with(AutomaticPortValue{}).create();
+    auto local_port  = MakePort{}.with(AutomaticPortValue{}).create();
+
+    // The account running the test, with a password for the remote server
+    auto account = MakeDirectory{}.create();
+    fs::create_directories(account.path() / ".ecflowrc");
+    const User user{ecf::get_login_name(), "unexpected", ""};
+    const auto content = PasswordsFile{host, remote_port, user}.data();
+    auto passwords =
+        MakeTestFile{}.with(SpecificFileLocation{"ecf.passwd", account.path() / ".ecflowrc"}).with(content).create();
+    // Without the entry, the test would pass whatever HOME the server has
+    BOOST_REQUIRE_EQUAL(ecf::test::foolproof::read_file_bytes(passwords.path()), content);
+    WithTestEnvironmentVariable home("HOME", fs::absolute(account.path()).string());
+
+    auto remote_cwd   = MakeDirectory{}.create();
+    const auto remote = MakeServer{}.with(host).with(remote_port).with(remote_cwd).launch();
+    BOOST_REQUIRE_MESSAGE(remote.ok(), (remote.ok() ? std::string{} : remote.reason()));
+
+    auto local_cwd   = MakeDirectory{}.create();
+    const auto local = MakeServer{}.with(host).with(local_port).with(local_cwd).launch();
+    BOOST_REQUIRE_MESSAGE(local.ok(), (local.ok() ? std::string{} : local.reason()));
+
+    ClientInvoker remote_client;
+    ecf::test::foolproof::configure_client(remote_client, host.value(), remote_port.value());
+    ClientInvoker local_client;
+    ecf::test::foolproof::configure_client(local_client, host.value(), local_port.value());
+
+    auto remote_defs = MakeTestFile{}
+                           .with(SpecificFileLocation{"remote.def", remote_cwd})
+                           .with(std::string{"suite rs\n  defstatus suspended\n  task t\nendsuite\n"})
+                           .create();
+    BOOST_REQUIRE_MESSAGE(remote_client.loadDefs(remote_defs.path().string()) == 0, remote_client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(remote_client.force("/rs/t", "aborted") == 0, remote_client.errorMsg());
+
+    std::ostringstream suite;
+    suite << "suite ls\n";
+    suite << "  edit ECF_MIRROR_REMOTE_HOST " << host.value() << "\n";
+    suite << "  edit ECF_MIRROR_REMOTE_PORT " << remote_port.value() << "\n";
+    suite << "  edit ECF_MIRROR_REMOTE_POLLING '60'\n";
+    suite << "  edit ECF_MIRROR_REMOTE_AUTH ''\n";
+    suite << "  task t\n";
+    suite << "    mirror --name m --remote_path /rs/t\n";
+    suite << "endsuite\n";
+    auto local_defs = MakeTestFile{}.with(SpecificFileLocation{"local.def", local_cwd}).with(suite.str()).create();
+    BOOST_REQUIRE_MESSAGE(local_client.loadDefs(local_defs.path().string()) == 0, local_client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(local_client.begin("ls") == 0, local_client.errorMsg());
+    BOOST_REQUIRE_MESSAGE(local_client.restartServer() == 0, local_client.errorMsg());
+
+    BOOST_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/t") == NState::ABORTED; }),
+                        "The mirror did not synchronise with /rs/t");
 }
 
 BOOST_AUTO_TEST_SUITE_END()
