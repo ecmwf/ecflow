@@ -2712,6 +2712,19 @@ BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_definition_line_without_any_statement) {
+    ECF_NAME_THIS_TEST();
+
+    // The request is refused for the lack of credentials, and the service answers the next one
+    for (const std::string line : {";", ";;", ";# note"}) {
+        BOOST_TEST_CONTEXT("Line: '" << line << "'") {
+            const ojson payload = {{"definition", "suite no_statement\n" + line + "\n  task t\nendsuite"}};
+            handle_response(request("post", "/v1/suites", payload.dump()), HttpStatusCode::client_error_unauthorized);
+            handle_response(request("get", "/v1/suites"), HttpStatusCode::success_ok);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
     ECF_NAME_THIS_TEST();
 
