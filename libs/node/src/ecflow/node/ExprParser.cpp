@@ -21,13 +21,8 @@
 #include <string>
 
 #include <boost/spirit/include/classic.hpp>
-#include <boost/spirit/include/classic_actor.hpp>
 #include <boost/spirit/include/classic_ast.hpp>
-#include <boost/spirit/include/classic_attribute.hpp>
-#include <boost/spirit/include/classic_confix.hpp>
-#include <boost/spirit/include/classic_core.hpp>
 #include <boost/spirit/include/classic_tree_to_xml.hpp>
-#include <boost/spirit/include/phoenix1_binders.hpp>
 
 #include "ecflow/attribute/NodeAttr.hpp"
 #include "ecflow/core/Converter.hpp"

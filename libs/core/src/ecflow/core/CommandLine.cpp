@@ -8,8 +8,6 @@
 #include <sstream>
 #include <stdexcept>
 
-#include <boost/program_options.hpp>
-
 namespace impl_detail {
 
 ///

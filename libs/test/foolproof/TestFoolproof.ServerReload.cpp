@@ -7,7 +7,6 @@
 #include <string>
 #include <unistd.h>
 
-#include <boost/asio.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
