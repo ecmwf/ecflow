@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -615,6 +617,41 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
         timeSeries2.requeue(calendar);
 
         // Do not requeue cron 00, and cron 15, so that we can check for free
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
+    ECF_NAME_THIS_TEST();
+
+    // Each group holds the reference, followed by the texts expected to be equivalent
+    const std::vector<std::vector<std::string>> groups{
+        {"cron -w 0,1,3L 10:00", "cron -w ,0,1,3L 10:00", "cron -w 0,1,3L, 10:00", "cron -w 0,,1,,,3L 10:00"},
+        {"cron -d 1,15,L 10:00", "cron -d ,1,15,L 10:00", "cron -d 1,15,L, 10:00", "cron -d 1,,15,,,L 10:00"},
+        {"cron -m 1,6,12 10:00", "cron -m ,1,6,12 10:00", "cron -m 1,6,12, 10:00", "cron -m 1,,6,,,12 10:00"},
+        {"cron -w 0,1 -d 1,L -m 6 10:00", "cron -w 0, 1 -d 1, L -m 6, 10:00", "cron -w 0 , 1 -d 1 , L -m , 6 10:00"},
+        {"cron 10:00", "cron -w , 10:00", "cron -d , 10:00", "cron -m ,, 10:00"}};
+
+    for (const auto& group : groups) {
+        const CronAttr expected = CronAttr::create(group.front());
+        for (const auto& equivalent : group) {
+            const CronAttr actual = CronAttr::create(equivalent);
+            BOOST_CHECK_MESSAGE(actual.structureEquals(expected),
+                                "Expected " << expected.toString() << " but found " << actual.toString() << " for '"
+                                            << equivalent << "'");
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_cron_parsing_refuses_invalid_list_entries) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string invalid : {"cron -w 0,x 10:00",
+                                      "cron -w 0;1 10:00",
+                                      "cron -d 1,1L 10:00",
+                                      "cron -d 1;2 10:00",
+                                      "cron -m 1,L 10:00",
+                                      "cron -m 1;2 10:00"}) {
+        BOOST_CHECK_THROW(CronAttr::create(invalid), std::runtime_error);
     }
 }
 

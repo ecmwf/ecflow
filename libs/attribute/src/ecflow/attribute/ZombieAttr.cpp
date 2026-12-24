@@ -6,8 +6,6 @@
 #include <cassert>
 #include <stdexcept>
 
-#include <boost/tokenizer.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
@@ -205,12 +203,9 @@ bool ZombieAttr::kill(ecf::Child::CmdType child_cmd) const {
 }
 
 ZombieAttr ZombieAttr::create(const std::string& string_to_parse) {
-    /// Use boost tokenizer instead of Str::split, as it allows preservation of empty tokens
-    boost::char_separator<char> sep(":", "", boost::keep_empty_tokens);
-    using tokenizer = boost::tokenizer<boost::char_separator<char>>;
-    tokenizer tokenise(string_to_parse, sep);
+    // The empty fields are preserved, as each field is identified by its position
     std::vector<std::string> tokens;
-    std::copy(tokenise.begin(), tokenise.end(), back_inserter(tokens));
+    ecf::algorithm::split_fields_at(tokens, string_to_parse, ":");
     if (tokens.size() < 2) {
         throw std::runtime_error("ZombieAttr::create failed: Invalid zombie type " + string_to_parse);
     }

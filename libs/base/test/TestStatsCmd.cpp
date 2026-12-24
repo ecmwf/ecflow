@@ -18,6 +18,7 @@
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
 
@@ -32,10 +33,9 @@ using ecf::test::scaffold::TestLog;
 namespace {
 
 std::string extract_report_value(const std::string& report, const std::string& label) {
-    boost::char_separator<char> sep("\n"); // splitting report by lines
-    using tokenizer_t = boost::tokenizer<boost::char_separator<char>>;
-    tokenizer_t tokens(report, sep);
-    for (const auto& token : tokens) {
+    std::vector<std::string> lines;
+    ecf::algorithm::split_at(lines, report, "\n");
+    for (const auto& token : lines) {
         if (token.find(label) != std::string::npos) {
             // Important!
             //   By convention, the labels in report by `Stats` have a specific width

@@ -3,24 +3,29 @@
 
 #include "ecflow/core/CommandLine.hpp"
 
+#include <algorithm>
+#include <iterator>
+#include <sstream>
+#include <stdexcept>
+
 #include <boost/program_options.hpp>
-#include <boost/tokenizer.hpp>
 
 namespace impl_detail {
 
-/**
- * The `custom_unix_style_separator` implements a TokenizerFunction (from Boost.Tokenizer), and allows to separate the
- * tokens of Unix style CLI calls. This separation is performed considering that repeated consecutive separators
- * can appear. The following is an example of the expected tokenizing:
- *   Given `   executable  --option    param  " --value "      ""   "\""  --options`, the expected tokens are:
- *     - `executable`
- *     - `--option`
- *     - `param`
- *     - ` --value `
- *     - ``
- *     - `"`
- *     - `--options`
- */
+///
+/// @brief Extracts the tokens of a Unix style command line, one token per call.
+///
+/// Repeated consecutive separators are treated as a single one, and quotes delimit a token that contains separators.
+///
+/// Given `   executable  --option    param  " --value "      ""   "\""  --options`, the extracted tokens are:
+///   - `executable`
+///   - `--option`
+///   - `param`
+///   - ` --value `
+///   - ``
+///   - `"`
+///   - `--options`
+///
 class custom_unix_style_separator {
 
 private:
@@ -71,8 +76,6 @@ private:
     bool in_quote() { return !selected_quote_.empty(); }
 
 public:
-    void reset() { last_ = false; }
-
     template <typename InputIterator, typename Token>
     bool operator()(InputIterator& next, InputIterator end, Token& tok) {
         // Reset collected Token
@@ -178,14 +181,14 @@ CommandLine::tokens_t reconstruct_tokens(int argc, const char** argv) {
 }
 
 std::vector<std::string> split_unix(const std::string& cmdline) {
-    using separator_t = custom_unix_style_separator;
-    using tokenizer_t = boost::tokenizer<separator_t, std::string::const_iterator, std::string>;
-
-    tokenizer_t tok(std::begin(cmdline), std::end(cmdline), separator_t());
+    custom_unix_style_separator separator;
 
     std::vector<std::string> result;
-    for (typename tokenizer_t::iterator curT(tok.begin()), endT(tok.end()); curT != endT; ++curT) {
-        result.push_back(*curT);
+    std::string token;
+    auto next = std::cbegin(cmdline);
+    auto end  = std::cend(cmdline);
+    while (next != end && separator(next, end, token)) {
+        result.push_back(token);
     }
     return result;
 }
