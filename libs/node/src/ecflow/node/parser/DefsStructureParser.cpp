@@ -201,7 +201,11 @@ void DefsStructureParser::getNextLine(std::string& line) {
                 }
 
                 ecf::algorithm::split_at(multi_statements_per_line_vec_, line, ";");
-                assert(!multi_statements_per_line_vec_.empty());
+                if (multi_statements_per_line_vec_.empty()) {
+                    // no statement at all, e.g. ';' or ';;' or ';# comment', treat as an empty line
+                    line.clear();
+                    return;
+                }
 
                 if (semiColonInEditVariable()) {
                     // clear multi_statements_per_line_vec_ since we cannot cope with ';' in variable value

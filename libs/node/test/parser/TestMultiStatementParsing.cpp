@@ -141,6 +141,40 @@ BOOST_AUTO_TEST_CASE(test_parsing_last_line_with_trailing_semicolon) {
     check_single_line_suite(defs);
 }
 
+BOOST_AUTO_TEST_CASE(test_parsing_line_without_any_statement) {
+    ECF_NAME_THIS_TEST();
+
+    // A line made only of ';', possibly followed by a comment, holds no statement, and is ignored as an empty line.
+    // The preceding line matters: once several statements were read from one line, the (now empty) list of pending
+    // statements keeps its memory.
+    const std::string last = "  task t1\nendsuite";
+    for (const std::string preceding : {"  edit A '1'\n", "  edit A '1'; edit B '2'\n"}) {
+        const std::string expected = "suite s1\n" + preceding + last;
+
+        std::string errorMsg;
+        Defs reference;
+        BOOST_REQUIRE_MESSAGE(parse_as_string(expected, reference, errorMsg), errorMsg);
+        BOOST_REQUIRE_MESSAGE(reference.findAbsNode("/s1/t1"), "Expected to find node /s1/t1");
+
+        for (const std::string line : {";", ";;", ";# note", ";;# task x; task y"}) {
+            for (const std::string& content : {line + "\n" + expected,                        // first line
+                                               "suite s1\n" + preceding + line + "\n" + last, // middle line
+                                               expected + "\n" + line,                        // last line
+                                               expected + "\n" + line + "\n"}) {              // last line, ended
+                BOOST_TEST_CONTEXT("Definition:\n" << content) {
+                    Defs from_file;
+                    BOOST_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
+                    BOOST_CHECK_MESSAGE(from_file == reference, "Unexpected definition, parsed from a file");
+
+                    Defs from_string;
+                    BOOST_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
+                    BOOST_CHECK_MESSAGE(from_string == reference, "Unexpected definition, parsed from a string");
+                }
+            }
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(test_parsing_definition_made_of_a_single_line) {
     ECF_NAME_THIS_TEST();
 
