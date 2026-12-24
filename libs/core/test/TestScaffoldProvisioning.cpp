@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <unistd.h>
@@ -23,6 +24,7 @@
 
 using ecf::test::scaffold::empty_password_file_variables;
 using ecf::test::scaffold::MakeDirectory;
+using ecf::test::scaffold::server_command_with_home;
 using ecf::test::scaffold::server_command_without_empty_password_file_variables;
 using ecf::test::scaffold::WithoutEmptyPasswordFileVariables;
 using ecf::test::scaffold::WithoutTestEnvironmentVariable;
@@ -242,6 +244,40 @@ BOOST_AUTO_TEST_CASE(test_server_command_without_empty_password_file_variables) 
         BOOST_CHECK_EQUAL(command.executable, server);
         BOOST_CHECK(command.arguments == arguments);
     }
+}
+
+BOOST_AUTO_TEST_CASE(test_server_command_with_home) {
+    ECF_NAME_THIS_TEST();
+
+    const fs::path server{"/path/to/ecflow_server"};
+    const std::vector<std::string> arguments{"--port", "3141"};
+    const auto home = value_of("HOME");
+    {
+        WithTestEnvironmentVariable passwd("ECF_PASSWD", "");
+        WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "/path/to/custom.passwd");
+
+        const auto command = server_command_with_home(server, arguments, "/path/to/home");
+
+        BOOST_CHECK_EQUAL(command.executable, fs::path{"/usr/bin/env"});
+        BOOST_CHECK(command.arguments ==
+                    (std::vector<std::string>{
+                        "-u", "ECF_PASSWD", "HOME=/path/to/home", "/path/to/ecflow_server", "--port", "3141"}));
+    }
+    {
+        WithoutTestEnvironmentVariable passwd("ECF_PASSWD");
+        WithoutTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD");
+
+        // A relative HOME is made absolute
+        const auto command = server_command_with_home(server, arguments, "home");
+
+        BOOST_CHECK_EQUAL(command.executable, fs::path{"/usr/bin/env"});
+        BOOST_CHECK(command.arguments ==
+                    (std::vector<std::string>{
+                        "HOME=" + (fs::current_path() / "home").string(), "/path/to/ecflow_server", "--port", "3141"}));
+    }
+    BOOST_CHECK_THROW(server_command_with_home(server, arguments, fs::path{}), std::invalid_argument);
+    // The environment of the test process is unchanged
+    BOOST_CHECK(value_of("HOME") == home);
 }
 
 BOOST_AUTO_TEST_CASE(test_without_empty_password_file_variables_clears_only_empty_values) {

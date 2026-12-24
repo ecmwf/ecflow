@@ -14,6 +14,7 @@
 #include <random>
 #include <regex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -154,13 +155,44 @@ struct Command
 };
 
 ///
-/// @brief Provides the command that starts a server without the empty password file variables.
+/// @brief Provides the command that starts a server through /usr/bin/env, with changes to its environment.
 ///
-/// The variables are removed from the environment of the server only, through /usr/bin/env, which replaces itself
-/// with the server; the environment of the test process, possibly read by another thread, is never changed.
+/// This is the shared part of the commands that start a server; a test uses one of them instead.
 ///
 /// @note On macOS, System Integrity Protection removes the DYLD_* variables from the environment of /usr/bin/env; the
 ///       servers of the tests find their libraries through their run-time search path, and need no such variable.
+/// @note The path of the server must not contain '=', in any of its directories or in its name, since /usr/bin/env
+///       takes such a path for a variable, and runs the first argument of the server instead. For example:
+///       - accepted: /work/build/bin/ecflow_server
+///       - NOT accepted: /work/build=debug/bin/ecflow_server, which fails with "env: --port: No such file or directory"
+///
+/// @param[in] server The server executable; its path must not contain '='
+/// @param[in] arguments The arguments of the server
+/// @param[in] removed The names of the variables removed from the environment of the server
+/// @param[in] assignments The variables set for the server, each one as NAME=VALUE
+/// @return The command, run by /usr/bin/env with one option -u per variable removed
+///
+inline Command server_command_through_env(const fs::path& server,
+                                          const std::vector<std::string>& arguments,
+                                          const std::vector<std::string>& removed,
+                                          const std::vector<std::string>& assignments) {
+    Command command{fs::path{"/usr/bin/env"}, {}};
+    for (const auto& variable : removed) {
+        command.arguments.emplace_back("-u");
+        command.arguments.push_back(variable);
+    }
+    command.arguments.insert(command.arguments.end(), assignments.begin(), assignments.end());
+    command.arguments.push_back(server.string());
+    command.arguments.insert(command.arguments.end(), arguments.begin(), arguments.end());
+    return command;
+}
+
+///
+/// @brief Provides the command that starts a server without the empty password file variables.
+///
+/// The variables are removed from the environment of the server only, through /usr/bin/env, which replaces itself
+/// with the server; the environment of the test process, possibly read by another thread, is never changed. The notes
+/// of server_command_through_env() apply.
 ///
 /// @param[in] server The server executable
 /// @param[in] arguments The arguments of the server
@@ -173,14 +205,39 @@ inline Command server_command_without_empty_password_file_variables(const fs::pa
     if (variables.empty()) {
         return Command{server, arguments};
     }
-    Command command{fs::path{"/usr/bin/env"}, {}};
-    for (const auto& variable : variables) {
-        command.arguments.emplace_back("-u");
-        command.arguments.push_back(variable);
+    return server_command_through_env(server, arguments, variables, {});
+}
+
+///
+/// @brief Provides the command that starts a server without the empty password file variables, with a given HOME.
+///
+/// A client that runs inside the server, such as the client of a mirror, reads the default password files under HOME
+/// while the password file variables are undefined. A HOME owned by the test keeps the password files of the account
+/// running the test out of the server.
+///
+/// The HOME of the server is expected to be a directory owned by the test. For example:
+/// - accepted: /work/data/test_1
+/// - accepted: data/test_1, made absolute from the current directory of the test process
+/// - accepted: /work/build=debug/data/test 1, since '=' and spaces are valid in the value of a variable
+/// - NOT accepted: an empty path, which throws
+/// - NOT to be used, although not detected: the HOME of the account running the test, whose files the server would read
+///
+/// The environment of the test process is never changed. The notes of server_command_through_env() apply; in
+/// particular, '=' is valid in the path of HOME, but not in the path of the server.
+///
+/// @param[in] server The server executable; its path must not contain '='
+/// @param[in] arguments The arguments of the server
+/// @param[in] home The HOME of the server; made absolute, since a client ignores a relative HOME
+/// @return The command, always run by /usr/bin/env
+/// @throws std::invalid_argument if the given HOME is empty.
+///
+inline Command
+server_command_with_home(const fs::path& server, const std::vector<std::string>& arguments, const fs::path& home) {
+    if (home.empty()) {
+        throw std::invalid_argument("server_command_with_home: the HOME of the server is empty");
     }
-    command.arguments.push_back(server.string());
-    command.arguments.insert(command.arguments.end(), arguments.begin(), arguments.end());
-    return command;
+    return server_command_through_env(
+        server, arguments, empty_password_file_variables(), {"HOME=" + fs::absolute(home).string()});
 }
 
 ///
@@ -1464,6 +1521,13 @@ public:
     /// regular file left there by an earlier run is removed first. A start that fails (the server exits before its
     /// report, or does not report within server_startup_timeout) stops and reaps the server.
     ///
+    /// The directory of the server is also its HOME, so that the files looked up under HOME by default, such as
+    /// $HOME/.ecflowrc/ecf.passwd, are never those of the account running the test. A file named by a variable, such
+    /// as ECF_PASSWD, is still read.
+    ///
+    /// The server is the one of the build under test, so the path of the build directory must not contain '='; see
+    /// server_command_through_env().
+    ///
     /// @return The running server; on failure, the reason, followed by the output of the server once it is stopped.
     ///
     Outcome<Server> launch() {
@@ -1501,7 +1565,7 @@ private:
         auto options = std::vector<std::string>{
             "--port", std::to_string(port.value()), "-d", "--listen_report_file", report.string()};
 
-        const auto command = server_command_without_empty_password_file_variables(server_path, options);
+        const auto command = server_command_with_home(server_path, options, cwd.path());
         auto ecflow_server = Process(command.executable, command.arguments, cwd.path());
 
         auto print = [](const auto& executable, const auto& options) {
