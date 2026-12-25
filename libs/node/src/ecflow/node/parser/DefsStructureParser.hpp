@@ -19,7 +19,16 @@ class Parser;
 class DefsString {
 public:
     DefsString() = default;
+
+    ///
+    /// @brief Splits a definition into its lines, keeping the empty ones.
+    ///
+    /// A final newline ends the last line, and does not start another.
+    ///
+    /// @param[in] defs_as_string The text of the definition.
+    ///
     explicit DefsString(const std::string& defs_as_string);
+
     // Disable copy (and move) semantics
     DefsString(const DefsString&)                  = delete;
     const DefsString& operator=(const DefsString&) = delete;
