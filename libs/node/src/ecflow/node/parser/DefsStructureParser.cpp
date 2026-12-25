@@ -3,8 +3,8 @@
 
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 
-#include <cassert>
 #include <sstream>
+#include <stdexcept>
 
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Version.hpp"
@@ -44,13 +44,13 @@ DefsStructureParser::DefsStructureParser(Defs* defsfile, const std::string& str,
     }
 }
 
-DefsStructureParser::DefsStructureParser(const std::string& defs_node_string)
+DefsStructureParser::DefsStructureParser(const std::string& defs_node_string, PrintStyle::Type_t style)
     : parsing_node_string_(true),
       infile_(""),
       defsfile_(nullptr),
       defsParser_(this, true /* only parse nodes */),
       lineNumber_(0),
-      file_type_(PrintStyle::MIGRATE),
+      file_type_(style),
       defs_as_string_(defs_node_string) {
     if (defs_as_string_.empty()) {
         error_ = MESSAGE("DefsStructureParser::DefsStructureParser :  Unable to parse empty string\n\n"
@@ -80,6 +80,8 @@ bool DefsStructureParser::doParse(std::string& errorMsg, std::string& warningMsg
             return false;
         }
     }
+
+    parsed_every_line_ = true;
 
     if (PrintStyle::is_persist_style(file_type_) || parsing_node_string_) {
         warningMsg += faults_;
@@ -246,6 +248,13 @@ void DefsStructureParser::getNextLine(std::string& line) {
         cout << "NULL)\n";
     }
 #endif
+}
+
+void DefsStructureParser::set_node_ptr(node_ptr node) {
+    if (parsing_node_string_ && file_type_ == PrintStyle::DEFS && the_node_ptr_) {
+        throw std::runtime_error("Only one node is expected");
+    }
+    the_node_ptr_ = node;
 }
 
 bool DefsStructureParser::semiColonInEditVariable() {
