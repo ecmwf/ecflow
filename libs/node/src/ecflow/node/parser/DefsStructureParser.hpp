@@ -52,7 +52,19 @@ class DefsStructureParser {
 public:
     DefsStructureParser(Defs* defsfile, const std::string& file_name);
     DefsStructureParser(Defs* defsfile, const std::string& def_str, bool);
-    explicit DefsStructureParser(const std::string& defs_node_string);
+
+    ///
+    /// @brief Prepares the parse of the definition of a node.
+    ///
+    /// The style is either:
+    ///  - MIGRATE: skips an unknown statement, and records it in the faults;
+    ///  - DEFS: reads each line as in a definition file, and fails at an unknown statement or at a second node outside
+    ///    the first one. An extern outside a node is skipped, as it has no effect.
+    ///
+    /// @param[in] defs_node_string The definition of the node.
+    /// @param[in] style The style of the definition.
+    ///
+    explicit DefsStructureParser(const std::string& defs_node_string, PrintStyle::Type_t style = PrintStyle::MIGRATE);
 
     // Disable copy (and move) semantics
     DefsStructureParser(const DefsStructureParser&)            = delete;
@@ -67,7 +79,17 @@ public:
     /// if false is returned, and error message is also returned
     bool doParse(std::string& errorMsg, std::string& warningMsg);
 
-    /// The string passed to the DefsStructureParser is node string, and always in MIGRATE mode
+    ///
+    /// @brief Indicates whether every line was parsed.
+    ///
+    /// This distinguishes the two failures of doParse(): a line that is not valid, or a failed check of the
+    /// expressions and limits, made once every line is parsed.
+    ///
+    /// @return True once doParse() has parsed every line, false otherwise.
+    ///
+    bool parsed_every_line() const { return parsed_every_line_; }
+
+    /// The string passed to the DefsStructureParser is node string
     /// Only used when constructor is DefsStructureParser(const std::string& defs_node_string);
     node_ptr the_node_ptr() const { return the_node_ptr_; }
 
@@ -83,6 +105,7 @@ protected: // allow test code access
 
 private:
     bool parsing_node_string_;
+    bool parsed_every_line_{false};
     ecf::File_r infile_;
     Defs* defsfile_;
     DefsParser defsParser_; // Child parsers will be deleted as well
@@ -105,7 +128,13 @@ private:
     bool do_parse_line(const std::string& line, std::vector<std::string>& lineTokens, std::string& errorMsg);
     bool semiColonInEditVariable();
 
-    void set_node_ptr(node_ptr node) { the_node_ptr_ = node; }
+    ///
+    /// @brief Stores a node that is not inside another one.
+    ///
+    /// @param[in] node The node.
+    /// @throws std::runtime_error When the definition of a node, in the DEFS style, holds more than one such node.
+    ///
+    void set_node_ptr(node_ptr node);
     bool parsing_node_string() const { return parsing_node_string_; }
 
     // store file type read in

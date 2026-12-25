@@ -2712,6 +2712,343 @@ BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
     }
 }
 
+///
+/// @brief Retrieves the definition of a node, as given by the service.
+///
+/// @param[in] path The path of the node.
+/// @return The definition, or an empty string when the node does not exist.
+///
+std::string definition_of(const std::string& path) {
+    const auto r = request("get", "/v1/suites" + path + "/definition");
+    if (!r || r->status != HttpStatusCode::success_ok) {
+        return {};
+    }
+    return ojson::parse(r->body).at("definition").get<std::string>();
+}
+
+///
+/// @brief Removes the indentation of a definition, which depends on the level of each node.
+///
+/// @param[in] definition The definition.
+/// @return The definition, with each line starting at its first character that is not a blank.
+///
+std::string without_indentation(const std::string& definition) {
+    std::string result;
+    std::istringstream lines(definition);
+    for (std::string line; std::getline(lines, line);) {
+        const auto start = line.find_first_not_of(' ');
+        result += (start == std::string::npos ? "" : line.substr(start)) + "\n";
+    }
+    return result;
+}
+
+///
+/// @brief Provides the statements of a node that are valid, each with the text expected in the definition.
+///
+/// @return The pairs of statements and expected text.
+///
+std::vector<std::pair<std::string, std::string>> valid_statements() {
+    std::vector<std::pair<std::string, std::string>> cases{
+        {"  task t\n# note\n\n;\n;; # note\n  task u\n", "task t\n"}};
+    for (const std::string keyword : {"trigger", "complete"}) {
+        const std::string start = "  task t\n    " + keyword + " a == complete";
+        cases.emplace_back(start + " \\\n\n  task u\n", keyword + " a == complete\n");
+        cases.emplace_back(start + "\\\n;\n\n  task u\n", keyword + " a == complete\n");
+        cases.emplace_back(start + " \\\n\\\n and b == complete\n  task u\n",
+                           keyword + " a == complete and b == complete\n");
+    }
+
+    // Several statements on a line, and a ';' at the end of a line
+    cases.emplace_back("  task t;\n    trigger a == complete;\n  task u;\n", "trigger a == complete\n");
+    cases.emplace_back("  task t ;; \n    trigger a == complete; # it's a note\n  task u;# note; with more\n",
+                       "trigger a == complete\n");
+    cases.emplace_back("  task t; trigger a == complete; task u\n", "trigger a == complete\n");
+    cases.emplace_back("  family g; task t; endfamily; task u; # note\n", "family g\n");
+
+    // Each attribute with the form that is then stored
+    const std::vector<std::pair<std::string, std::string>> attributes{
+        {"edit V 'x';", "edit V 'x'\n"},
+        {"edit V 'x';# it's", "edit V 'x'\n"},
+        {"edit V 'x;y'", "edit V 'x;y'\n"},
+        {"edit V 'x'; edit W 'y';", "edit V 'x'\nedit W 'y'\n"},
+        {"edit V a;", "edit V 'a'\n"},
+        {"edit V a; # note", "edit V 'a;'\n"},
+        {"edit V a;b;", "edit V 'a;b;'\n"},
+        {"edit V a;b;# note", "edit V 'a;b;'\n"},
+        {"edit V a=\"1\";b=\"2\";", "edit V 'a=\"1\";b=\"2\";'\n"},
+        {"label l \"x;y\"", "label l \"x;y\"\n"},
+        {"label l \"x\"; # note", "label l \"x\"\n"},
+        {"repeat enumerated R \"x\" \"y\"; # it's", "repeat enumerated R \"x\" \"y\"\n"},
+        {"label l 'x' # it's", "label l \"x\"\n"},
+        {"meter m 0 10 5; event e; # note", "meter m 0 10 5\nevent e\n"},
+        {"meter m 0 10 5 # note", "meter m 0 10 5\n"},
+        {"limit L 5 # note", "limit L 5\n"},
+        {"event e # set", "event e\n"},
+        {"queue q x y # note", "queue q x y\n"},
+        {"repeat integer N 0 10 # note", "repeat integer N 0 10\n"}};
+    for (const auto& [attribute, stored] : attributes) {
+        cases.emplace_back("  task t\n    " + attribute + "\n  task u\n", stored);
+    }
+    return cases;
+}
+
+///
+/// @brief Provides the statements of a node that hold an invalid line, each with that line.
+///
+/// @return The pairs of statements and invalid line.
+///
+std::vector<std::pair<std::string, std::string>> invalid_statements() {
+    std::vector<std::pair<std::string, std::string>> cases{{"  task t\n    unknown x\n  task u\n", "unknown x"},
+                                                           {"  unknown x\n  task t\n", "unknown x"}};
+    for (const std::string keyword : {"trigger", "complete"}) {
+        const std::string start = "  task t\n    " + keyword + " a == complete";
+        cases.emplace_back(start + "\n    b == complete\n  task u\n", "b == complete");
+        cases.emplace_back(start + " \\\n\n    b == complete\n", "b == complete");
+        cases.emplace_back(start + "\\\n   \n    and b == complete\n", "and b == complete");
+    }
+    cases.emplace_back("  task t; unknown x; task u\n", "unknown x");
+    cases.emplace_back("  task t;\n    unknown x;\n  task u;\n", "unknown x");
+    cases.emplace_back("  task t\n    edit V ;\n", "edit V");
+    // A quoted value cannot be followed by a ';' and a blank, nor by a ';' when it holds one itself
+    cases.emplace_back("  task t\n    edit V 'x'; # note\n", "edit V 'x'; ");
+    cases.emplace_back("  task t\n    edit V 'a;b';\n", "edit V 'a;b';");
+    return cases;
+}
+
+///
+/// @brief Checks that the service refuses a definition as a bad request, and names the invalid line.
+///
+/// @param[in] method The method of the request.
+/// @param[in] resource The resource of the request.
+/// @param[in] definition The definition to send.
+/// @param[in] line The invalid line.
+/// @param[in] reason The expected reason.
+///
+void check_definition_is_refused(const std::string& method,
+                                 const std::string& resource,
+                                 const std::string& definition,
+                                 const std::string& line,
+                                 const std::string& reason = "") {
+    BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+        const ojson payload = {{"definition", definition}};
+        const auto r        = request(method, resource, payload.dump(), API_KEY);
+        BOOST_REQUIRE(r);
+        BOOST_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
+        BOOST_CHECK_MESSAGE(r->body.find("Could not parse '") != std::string::npos &&
+                                r->body.find(line + "' around line number") != std::string::npos &&
+                                r->body.find(reason) != std::string::npos,
+                            r->body);
+    }
+}
+
+///
+/// @brief Checks that the service refuses each kind of definition that holds no node, as a bad request.
+///
+/// @param[in] method The method of the request.
+/// @param[in] resource The resource of the request.
+/// @param[in] reason The expected reason, for a definition that has only valid lines.
+///
+void check_definition_without_node_is_refused(const std::string& method,
+                                              const std::string& resource,
+                                              const std::string& reason) {
+    const std::vector<std::pair<std::string, std::string>> definitions{
+        {"# note", reason},
+        {"\n\n", reason},
+        {";\n ;; # note\n", reason},
+        {"extern /elsewhere/x\n", reason},
+        {"", "Unable to parse empty string"},
+        {"edit V 'x'\n", method == "post" ? reason : "Unexpected keyword edit"}};
+    for (const auto& [definition, expected] : definitions) {
+        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+            const ojson payload = {{"definition", definition}};
+            const auto r        = request(method, resource, payload.dump(), API_KEY);
+            BOOST_REQUIRE(r);
+            BOOST_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
+            BOOST_CHECK_MESSAGE(r->body.find(expected) != std::string::npos, r->body);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    std::vector<std::string> refused;
+    for (const auto& [statements, line] : invalid_statements()) {
+        refused.push_back("refused_" + std::to_string(refused.size()));
+        check_definition_is_refused("post",
+                                    "/v1/suites",
+                                    "suite " + refused.back() + "\n  task a\n  task b\n" + statements + "endsuite\n",
+                                    line);
+    }
+
+    refused.emplace_back("refused_family");
+    check_definition_is_refused(
+        "post",
+        "/v1/suites",
+        "suite refused_family\n  family f\n    task a\n    unknown x\n    task b\n  endfamily\nendsuite\n",
+        "unknown x");
+
+    // The valid suite, given before the one that holds the invalid line, is not created either
+    refused.insert(refused.end(), {"refused_first", "refused_second"});
+    check_definition_is_refused(
+        "post",
+        "/v1/suites",
+        "suite refused_first\n  task a\nendsuite\nsuite refused_second\n  unknown x\n  task b\nendsuite\n",
+        "unknown x");
+
+    check_definition_without_node_is_refused("post", "/v1/suites", "no suite found");
+
+    // Once a later suite is visible, an earlier one would be too
+    handle_response(request("post", "/v1/suites", R"({"definition" : "suite after_refused\nendsuite"})", API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/after_refused/definition"); });
+    for (const auto& suite : refused) {
+        BOOST_CHECK_MESSAGE(!check_for_path("/v1/suites/" + suite + "/definition"), "Unexpected suite " << suite);
+    }
+
+    handle_response(request("delete", "/v1/suites/after_refused/definition", "", API_KEY),
+                    HttpStatusCode::success_no_content);
+}
+
+BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    std::vector<std::string> suites;
+    auto create = [&suites](const std::string& before, const std::string& statements, bool add_externs) {
+        suites.push_back("accepted_" + std::to_string(suites.size()));
+        const std::string definition =
+            before + "suite " + suites.back() + "\n  task a\n  task b\n" + statements + "endsuite;\n";
+        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+            ojson payload = {{"definition", definition}};
+            if (add_externs) {
+                payload["auto_add_externs"] = true;
+            }
+            handle_response(request("post", "/v1/suites", payload.dump(), API_KEY), HttpStatusCode::success_created);
+        }
+    };
+
+    std::vector<std::string> expected;
+    for (const auto& [statements, line] : valid_statements()) {
+        create("", statements, false);
+        expected.push_back(line);
+    }
+
+    // A trigger on a node that is not in the definition
+    const std::string external = "trigger /elsewhere/x == complete\n";
+    create("extern /elsewhere/x\n", "  task t\n    " + external + "  task u\n", false);
+    expected.push_back(external);
+    create("", "  task t\n    " + external + "  task u\n", true);
+    expected.push_back(external);
+
+    for (std::size_t i = 0; i < suites.size(); ++i) {
+        wait_until([&] { return check_for_path("/v1/suites/" + suites[i] + "/definition"); });
+        const auto definition = without_indentation(definition_of("/" + suites[i]));
+        BOOST_CHECK_MESSAGE(definition.find(expected[i]) != std::string::npos, definition);
+        BOOST_CHECK_MESSAGE(definition.find("task u\n") != std::string::npos, definition);
+    }
+
+    // Several suites are created together, and the location is the one of the last suite
+    const auto created =
+        handle_response(request("post",
+                                "/v1/suites",
+                                R"({"definition" : "suite accepted_first\nendsuite;\nsuite accepted_last; endsuite"})",
+                                API_KEY),
+                        HttpStatusCode::success_created);
+    BOOST_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/accepted_last/definition");
+    for (const std::string suite : {"accepted_first", "accepted_last"}) {
+        suites.push_back(suite);
+        wait_until([&suite] { return check_for_path("/v1/suites/" + suite + "/definition"); });
+    }
+
+    // Without the extern the server is not reached, and the answer is not the one for an invalid line
+    const ojson payload = {{"definition", "suite no_extern\n  task t\n    " + external + "endsuite\n"}};
+    handle_response(request("post", "/v1/suites", payload.dump(), API_KEY), HttpStatusCode::client_error_not_found);
+
+    for (const auto& suite : suites) {
+        handle_response(request("delete", "/v1/suites/" + suite + "/definition", "", API_KEY),
+                        HttpStatusCode::success_no_content);
+    }
+    wait_until([&] { return !check_for_path("/v1/suites/" + suites.back() + "/definition"); });
+}
+
+BOOST_AUTO_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
+    ECF_NAME_THIS_TEST();
+
+    wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
+
+    handle_response(request("post",
+                            "/v1/suites",
+                            R"({"definition" : "suite update\n  family f\n    task old\n  endfamily\nendsuite"})",
+                            API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/update/f/definition"); });
+    const auto before = definition_of("/update/f");
+
+    const std::string resource = "/v1/suites/update/definition";
+    for (const auto& [statements, line] : invalid_statements()) {
+        check_definition_is_refused(
+            "put", resource, "family f\n  task a\n  task b\n" + statements + "endfamily\n", line);
+    }
+    check_definition_without_node_is_refused("put", resource, "no node found");
+    const std::vector<std::pair<std::string, std::string>> several_nodes{
+        {"task b\ntask c\n", "task c"},
+        {"task b; task c\n", "task c"},
+        {"task b\nendtask\ntask c\n", "task c"},
+        {"family f\nendfamily\nfamily g\nendfamily\n", "family g"},
+        {"family f; endfamily; family g; endfamily\n", "family g"},
+        {"task b\nfamily f\nendfamily\n", "family f"},
+        {"family f\n  task b\nendfamily\ntask c\n", "task c"}};
+    for (const auto& [definition, second] : several_nodes) {
+        check_definition_is_refused("put", resource, definition, second, "Only one node is expected");
+    }
+    handle_response(
+        request("put", resource, R"({"definition" : "suite update\nfamily f\nendfamily\nendsuite"})", API_KEY),
+        HttpStatusCode::client_error_bad_request);
+    handle_response(request("put", "/v1/suites/update/f/old/definition", R"({"definition" : "task t"})", API_KEY),
+                    HttpStatusCode::client_error_bad_request);
+
+    // Once a later suite is visible, an earlier update would be too
+    handle_response(request("post", "/v1/suites", R"({"definition" : "suite after_update\nendsuite"})", API_KEY),
+                    HttpStatusCode::success_created);
+    wait_until([] { return check_for_path("/v1/suites/after_update/definition"); });
+    BOOST_CHECK_EQUAL(definition_of("/update/f"), before);
+    handle_response(request("delete", "/v1/suites/after_update/definition", "", API_KEY),
+                    HttpStatusCode::success_no_content);
+
+    // The same request with valid lines; the label tells each update from the previous one
+    const auto cases = valid_statements();
+    int update       = 0;
+    auto check       = [&](const std::string& first, const std::string& statements, const std::string& expected) {
+        const std::string label = "label update \"" + std::to_string(update++) + "\"\n";
+        const std::string definition =
+            first + "family f\n  task a\n    " + label + "  task b\n" + statements + "endfamily;\n";
+        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+            const ojson payload = {{"definition", definition}};
+            handle_response(request("put", resource, payload.dump(), API_KEY));
+            wait_until([&label] { return definition_of("/update/f").find(label) != std::string::npos; });
+            const auto updated = without_indentation(definition_of("/update/f"));
+            BOOST_CHECK_MESSAGE(updated.find(expected) != std::string::npos, updated);
+            BOOST_CHECK_MESSAGE(updated.find("task u\n") != std::string::npos, updated);
+        }
+    };
+    for (const auto& [statements, expected] : cases) {
+        check("", statements, expected);
+    }
+    // An extern has no effect on a node
+    check("extern /elsewhere/x\n", cases.back().first, cases.back().second);
+
+    // A trigger on a node that does not exist does not give the answer for an invalid line
+    handle_response(
+        request("put", resource, R"({"definition" : "task t\n  trigger /elsewhere/x == complete"})", API_KEY),
+        HttpStatusCode::client_error_not_found);
+
+    handle_response(request("delete", resource, "", API_KEY), HttpStatusCode::success_no_content);
+}
+
 BOOST_AUTO_TEST_CASE(test_definition_line_without_any_statement) {
     ECF_NAME_THIS_TEST();
 

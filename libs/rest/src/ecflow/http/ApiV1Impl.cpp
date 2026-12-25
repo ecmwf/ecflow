@@ -626,25 +626,19 @@ void add_suite(const httplib::Request& request, httplib::Response& response) {
 
     const std::string defs = payload.at("definition");
 
-    DefsStructureParser parser(defs);
-
-    {
-        std::string errorMsg;
-        std::string warningMsg;
-
-        if (parser.doParse(errorMsg, warningMsg) == false) {
-            throw HttpServerException(HttpStatusCode::client_error_bad_request,
-                                      "Invalid definition: " + errorMsg + "/" + warningMsg);
-        }
-    }
-
-    node_ptr node = parser.the_node_ptr();
-
     auto defsptr = Defs::create();
     {
         std::string errorMsg;
         std::string warningMsg;
-        defsptr->restore_from_string(defs, errorMsg, warningMsg);
+        defsptr->clear(); // releases the expressions cached for earlier definitions
+        // A failed check of the expressions is not an error here, as the missing externs can still be added
+        DefsStructureParser suites_parser(defsptr.get(), defs, false);
+        if (!suites_parser.doParse(errorMsg, warningMsg) && !suites_parser.parsed_every_line()) {
+            throw HttpServerException(HttpStatusCode::client_error_bad_request, "Invalid definition: " + errorMsg);
+        }
+    }
+    if (defsptr->suites().empty()) {
+        throw HttpServerException(HttpStatusCode::client_error_bad_request, "Invalid definition: no suite found");
     }
 
     try {
@@ -663,7 +657,7 @@ void add_suite(const httplib::Request& request, httplib::Response& response) {
     j["message"] = "Suite(s) created successfully";
     response.set_content(j.dump(), "application/json");
     response.status = HttpStatusCode::success_created;
-    response.set_header("Location", request.path + "/" + node->name() + "/definition");
+    response.set_header("Location", request.path + "/" + defsptr->suites().back()->name() + "/definition");
 }
 
 ojson update_node_definition(const httplib::Request& request) {
@@ -686,7 +680,7 @@ ojson update_node_definition(const httplib::Request& request) {
         throw HttpServerException(HttpStatusCode::client_error_not_found, "Path not found");
     }
 
-    DefsStructureParser parser(new_defs_str);
+    DefsStructureParser parser(new_defs_str, PrintStyle::DEFS);
 
     {
         std::string errorMsg;
@@ -698,10 +692,14 @@ ojson update_node_definition(const httplib::Request& request) {
         }
     }
 
+    node_ptr node = parser.the_node_ptr();
+    if (!node) {
+        throw HttpServerException(HttpStatusCode::client_error_bad_request, "Invalid definition: no node found");
+    }
+
     // If a child with the same name exists already, it needs to be removed
     // before adding it with this new definition
-    node_ptr node = parser.the_node_ptr();
-    size_t pos    = 0;
+    size_t pos = 0;
     if (auto child = parent->findImmediateChild(node->name(), pos); child) {
         parent->removeChild(child.get());
     }

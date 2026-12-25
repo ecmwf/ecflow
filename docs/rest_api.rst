@@ -616,8 +616,13 @@ Payload to create a new Suite
 
 where
 
-- :code:`definition` is the ecFlow node definition
+- :code:`definition` is the definition of one or more suites, with the same rules as a definition file
 - :code:`auto_add_externs` (optional) indicates whether to automatically add external triggers; default: :code:`false`
+
+The request is refused with the status code 400, and nothing is changed on the server, when the definition has either:
+
+- a line that is not a valid statement
+- no suite, for example only comments
 
 List all Suites
 ~~~~~~~~~~~~~~~
@@ -949,7 +954,7 @@ Update the definition of a Node
    * - Method
      - :code:`PUT`
    * - Description
-     - **Update** the definition of the node at :code:`/{path}`
+     - **Add** or **replace** a family or a task directly inside the node at :code:`/{path}`, which is the parent
    * - Parameters
      - *none*
    * - Payload
@@ -969,10 +974,48 @@ Payload to update the definition of a Node
 
 where
 
-- :code:`definition` is the ecFlow node definition
-- :code:`force` (optional) indicates whether to replace the node even when it (or any of its children) is
+- :code:`definition` is the definition of exactly one family or task, with everything inside it and without the suite
+  around it, with the same rules as a definition file
+- :code:`force` (optional) indicates whether to go on even when a task or alias anywhere inside the parent is
   active or submitted, which might create :term:`zombies <zombie>`; this is the :code:`force` option of
   :code:`ecflow_client --replace`. Default: :code:`false`
+
+The path is the one of the parent, and the name of the node is taken from the definition:
+
+- when the parent has no node with this name, the node is added
+- when the parent has a node with this name, that node is replaced as a whole, with everything inside it
+
+For example, with this definition:
+
+.. code-block:: text
+
+  family f
+    task t
+  endfamily
+
+- :code:`PUT /v1/suites/s/definition` adds the family :code:`/s/f`, or replaces it
+- :code:`PUT /v1/suites/s/f/definition` does **not** replace :code:`/s/f`; it adds, or replaces, the family
+  :code:`/s/f/f` inside it
+
+.. note::
+
+  This differs from :code:`ecflow_client --replace`, where the path is the one of the node to replace, and the
+  definition holds the whole suite.
+
+.. warning::
+
+  The parent is sent to the server as a whole, without any state. The parent, and every node inside it, loses its
+  current state, such as its status and the current value of its labels, except for being suspended.
+
+The request is refused with the status code 400, and nothing is changed on the server, when the definition has either:
+
+- a line that is not a valid statement
+- no node, for example only comments
+- a suite
+- more than one node at the top level, for example two tasks without a family around them; each of these nodes needs
+  its own request
+
+It is also refused with the status code 400 when the parent is a task or an alias.
 
 Delete a Node
 ~~~~~~~~~~~~~
@@ -2036,7 +2079,7 @@ Create a new family
 
 .. code-block:: bash
 
-  curl -X PUT https://localhost:8080/v1/suites/test -H 'content-type: application/json' -H 'authorization: Bearer <MYTOKEN>' -d '{"definition": "family b\nendfamily\n"}'
+  curl -X PUT https://localhost:8080/v1/suites/test/definition -H 'content-type: application/json' -H 'authorization: Bearer <MYTOKEN>' -d '{"definition": "family b\nendfamily\n"}'
 
 Create a new attribute
 ~~~~~~~~~~~~~~~~~~~~~~
