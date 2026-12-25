@@ -4,6 +4,8 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -12,8 +14,10 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
+#include "ecflow/node/Family.hpp"
 #include "ecflow/node/Node.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
+#include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
@@ -277,6 +281,148 @@ void test_node_defs(const std::string& directory, bool pass) {
             std::cout << dir_itr->path().filename() << " " << ex.what() << std::endl;
         }
     }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_node_with_unknown_statement) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string content : {"task t\n  unknown x\n  label l ''\n",
+                                      "unknown x\ntask t\n",
+                                      "family f\n  task t\n  unknown x\n  task u\nendfamily\n",
+                                      "suite s\n  task t\n    extern /a/b\nendsuite\n",
+                                      "suite s\nendsuite\nunknown x\n"}) {
+        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+            std::string error;
+            std::string warning;
+
+            DefsStructureParser tolerant(content);
+            BOOST_CHECK_MESSAGE(tolerant.doParse(error, warning), error);
+            BOOST_CHECK(tolerant.parsed_every_line());
+            BOOST_CHECK(tolerant.the_node_ptr());
+            BOOST_CHECK_MESSAGE(warning.find("Unexpected keyword") != std::string::npos, warning);
+
+            DefsStructureParser strict(content, PrintStyle::DEFS);
+            BOOST_CHECK(!strict.doParse(error, warning));
+            BOOST_CHECK(!strict.parsed_every_line());
+            BOOST_CHECK(!strict.the_node_ptr());
+            BOOST_CHECK_MESSAGE(error.find("Unexpected keyword") != std::string::npos, error);
+        }
+    }
+
+    for (const std::string content : {"task t\n",
+                                      "family f\n;\n  task t\n  ;; # note\n;# note\nendfamily\n",
+                                      "# note\n\nextern /a/b\nfamily f\n  task t # note\nendfamily\n"}) {
+        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+            std::string error;
+            std::string warning;
+            DefsStructureParser strict(content, PrintStyle::DEFS);
+            BOOST_CHECK_MESSAGE(strict.doParse(error, warning), error);
+            BOOST_CHECK(strict.parsed_every_line());
+            BOOST_CHECK(strict.the_node_ptr());
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_node_expects_only_one_node) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string content : {"task a\ntask b\n",
+                                      "task a; task b\n",
+                                      "task a\nendtask\ntask b\n",
+                                      "family f\nendfamily\nfamily b\nendfamily\n",
+                                      "task a\nfamily b\nendfamily\n",
+                                      "family f\n  task a\nendfamily\ntask b\n",
+                                      "suite s\nendsuite\nsuite b\nendsuite\n"}) {
+        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+            std::string error;
+            std::string warning;
+            DefsStructureParser parser(content, PrintStyle::DEFS);
+            BOOST_CHECK(!parser.doParse(error, warning));
+            BOOST_CHECK(!parser.the_node_ptr());
+            BOOST_CHECK_MESSAGE(error.find("Only one node is expected") != std::string::npos, error);
+        }
+    }
+
+    // The tolerant parse keeps the last node
+    std::string error;
+    std::string warning;
+    DefsStructureParser tolerant("task a\ntask b\n");
+    BOOST_CHECK_MESSAGE(tolerant.doParse(error, warning), error);
+    BOOST_REQUIRE(tolerant.the_node_ptr());
+    BOOST_CHECK_EQUAL(tolerant.the_node_ptr()->name(), "b");
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) {
+    ECF_NAME_THIS_TEST();
+
+    auto text_of = [](const node_ptr& node) {
+        return ecf::as_string(dynamic_cast<const Family&>(*node), PrintStyle::DEFS);
+    };
+    // Each result is empty when the parse fails
+    auto parse_node = [&text_of](const std::string& content) {
+        std::string error;
+        std::string warning;
+        DefsStructureParser parser(content, PrintStyle::DEFS);
+        return parser.doParse(error, warning) ? text_of(parser.the_node_ptr()) : "";
+    };
+    auto parse_definition = [&text_of](const std::string& content) {
+        std::string error;
+        std::string warning;
+        Defs defs;
+        DefsStructureParser parser(&defs, content, true);
+        return parser.doParse(error, warning) ? text_of(defs.findAbsNode("/s/f")) : "";
+    };
+
+    using lines_t = std::vector<std::pair<std::string, std::string>>;
+    for (const auto& [lines, expected] :
+         lines_t{{"task t;", "task t\n"},
+                 {"task t; # it's a note; with more", "task t\n"},
+                 {";\n;;\n ; # note\ntask t", "task t\n"},
+                 {"family g;\n task t;\n endfamily; ", "family g\n"},
+                 {"task t; label l 'x'; ", "label l \"x\"\n"},
+                 {"task a; task t; edit V 'x'; trigger a == complete", "trigger a == complete\n"},
+                 {"task a\n task t\n trigger a == complete \\;\n\n edit V 'x'", "trigger a == complete\n"},
+                 {"task t\n edit V a;", "edit V 'a'\n"},
+                 {"task t\n edit V a;b;", "edit V 'a;b;'\n"},
+                 {"task t\n edit V a;b;# note", "edit V 'a;b;'\n"},
+                 {"task t\n edit V a=\"1\";b=\"2\";", "edit V 'a=\"1\";b=\"2\";'\n"},
+                 {"task t\n edit V 'x;y'", "edit V 'x;y'\n"},
+                 {"task t\n edit V 'x'; edit W 'y';", "edit W 'y'\n"},
+                 {"task t\n edit V 'x';# it's", "edit V 'x'\n"},
+                 {"task t\n label l \"x;y\"", "label l \"x;y\"\n"},
+                 {"task t\n repeat enumerated V \"a\" \"b\";# it's", "repeat enumerated V \"a\" \"b\"\n"},
+                 {"task t # note\n meter m 0 10 5 # percent done", "meter m 0 10 5\n"},
+                 {"task t\n limit L 5 # note", "limit L 5\n"},
+                 {"task t\n repeat integer N 0 10 # note", "repeat integer N 0 10\n"},
+                 {"task t\n queue q a b # note", "queue q a b\n"},
+                 {"task t\n label l 'x' # it's", "label l \"x\"\n"},
+                 {"task t\n event e # set", "event e\n"},
+                 {"task t # state:aborted\n edit V 'x' # note", "edit V 'x'\n"},
+                 {"task t; unknown x", ""},
+                 {"task t\n edit V ;", ""}}) {
+        BOOST_TEST_CONTEXT("Lines:\n" << lines) {
+            const auto node = parse_node("family f\n " + lines + "\nendfamily;\n");
+            BOOST_CHECK_EQUAL(node, parse_definition("suite s\nfamily f\n " + lines + "\nendfamily;\nendsuite\n"));
+            BOOST_CHECK_MESSAGE(expected.empty() ? node.empty() : node.find(expected) != std::string::npos, node);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
+    ECF_NAME_THIS_TEST();
+
+    auto parse = [](const std::string& statement) {
+        Defs defs;
+        DefsStructureParser parser(&defs, "suite s\n  task t\n    " + statement + "\nendsuite\n", false);
+        std::string error;
+        std::string warning;
+        const bool parsed = parser.doParse(error, warning);
+        return std::make_pair(parsed, parser.parsed_every_line());
+    };
+
+    BOOST_CHECK(parse("label l ''") == std::make_pair(true, true));
+    BOOST_CHECK(parse("trigger /a/b == complete") == std::make_pair(false, true));
+    BOOST_CHECK(parse("unknown x") == std::make_pair(false, false));
 }
 
 BOOST_AUTO_TEST_CASE(test_parsing_node) {

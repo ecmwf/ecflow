@@ -13,6 +13,10 @@
 using namespace ecf;
 
 static bool hasExtension(const std::string& line, const std::vector<std::string>& lineTokens) {
+    if (lineTokens.empty()) {
+        return false; // a blank line continues nothing
+    }
+
     //    cout << "hasExtension = ";
     if (line[line.size() - 1] == '\\') {
         //       cout << "true\n";

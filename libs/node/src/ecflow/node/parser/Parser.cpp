@@ -87,7 +87,9 @@ bool Parser::doParse(const std::string& line, std::vector<std::string>& lineToke
     }
 
     // in MIGRATE be fault tolerant, ignore unrecognised tokens
-    if (PrintStyle::is_persist_style(rootParser()->get_file_type())) {
+    // an extern has no effect on the definition of a node
+    const bool ignored_extern = rootParser()->parsing_node_string() && nodeStack().empty() && first_token == "extern";
+    if (ignored_extern || PrintStyle::is_persist_style(rootParser()->get_file_type())) {
         rootParser()->faults() += errorMsg + " -> ignoring\n";
         return true;
     }

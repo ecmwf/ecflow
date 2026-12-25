@@ -211,6 +211,11 @@ private:
     void addTask(const std::string& line, std::vector<std::string>& lineTokens) const {
         bool check = (rootParser()->get_file_type() != PrintStyle::NET);
 
+        // end task is optional, so if we get another task, whilst in a task pop the parser
+        if (!nodeStack().empty() && nodeStack_top()->isTask()) {
+            popToContainerNode(); // pop the node stack
+        }
+
         if (nodeStack().empty() && rootParser()->parsing_node_string()) {
             task_ptr task = Task::create(lineTokens[1], check);
             if (rootParser()->get_file_type() != PrintStyle::DEFS) {
@@ -224,11 +229,6 @@ private:
         // bad test data can mean that last node is not a suite family or task, will fail parse
         if (nodeStack().empty()) {
             throw std::runtime_error("Add task failed empty node stack");
-        }
-
-        // end task is optional, so if we get another task, whilst in a task pop the parser
-        if (nodeStack_top()->isTask()) {
-            popToContainerNode(); // pop the node stack
         }
 
         NodeContainer* lastAddedContainer = nodeStack_top()->isNodeContainer();

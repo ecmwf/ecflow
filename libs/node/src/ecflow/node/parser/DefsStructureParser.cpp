@@ -3,8 +3,8 @@
 
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 
-#include <cassert>
 #include <sstream>
+#include <stdexcept>
 
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Version.hpp"
@@ -44,13 +44,13 @@ DefsStructureParser::DefsStructureParser(Defs* defsfile, const std::string& str,
     }
 }
 
-DefsStructureParser::DefsStructureParser(const std::string& defs_node_string)
+DefsStructureParser::DefsStructureParser(const std::string& defs_node_string, PrintStyle::Type_t style)
     : parsing_node_string_(true),
       infile_(""),
       defsfile_(nullptr),
       defsParser_(this, true /* only parse nodes */),
       lineNumber_(0),
-      file_type_(PrintStyle::MIGRATE),
+      file_type_(style),
       defs_as_string_(defs_node_string) {
     if (defs_as_string_.empty()) {
         error_ = MESSAGE("DefsStructureParser::DefsStructureParser :  Unable to parse empty string\n\n"
@@ -80,6 +80,8 @@ bool DefsStructureParser::doParse(std::string& errorMsg, std::string& warningMsg
             return false;
         }
     }
+
+    parsed_every_line_ = true;
 
     if (PrintStyle::is_persist_style(file_type_) || parsing_node_string_) {
         warningMsg += faults_;
@@ -201,7 +203,11 @@ void DefsStructureParser::getNextLine(std::string& line) {
                 }
 
                 ecf::algorithm::split_at(multi_statements_per_line_vec_, line, ";");
-                assert(!multi_statements_per_line_vec_.empty());
+                if (multi_statements_per_line_vec_.empty()) {
+                    // no statement at all, e.g. ';' or ';;' or ';# comment', treat as an empty line
+                    line.clear();
+                    return;
+                }
 
                 if (semiColonInEditVariable()) {
                     // clear multi_statements_per_line_vec_ since we cannot cope with ';' in variable value
@@ -244,6 +250,13 @@ void DefsStructureParser::getNextLine(std::string& line) {
 #endif
 }
 
+void DefsStructureParser::set_node_ptr(node_ptr node) {
+    if (parsing_node_string_ && file_type_ == PrintStyle::DEFS && the_node_ptr_) {
+        throw std::runtime_error("Only one node is expected");
+    }
+    the_node_ptr_ = node;
+}
+
 bool DefsStructureParser::semiColonInEditVariable() {
     if (multi_statements_per_line_vec_[0].find("edit") != std::string::npos) {
         // all statements must start with a edit, else we have a semi colon inside variable
@@ -263,8 +276,10 @@ bool DefsStructureParser::semiColonInEditVariable() {
 DefsString::DefsString(const std::string& defs_as_string)
     : empty_(defs_as_string.empty()) {
     if (!empty_) {
-        lines_.reserve(256);
-        ecf::algorithm::split_at(lines_, defs_as_string, "\n");
+        ecf::algorithm::split_fields_at(lines_, defs_as_string, "\n");
+        if (lines_.back().empty()) {
+            lines_.pop_back(); // the final newline ends the last line, and does not start another
+        }
     }
 }
 
@@ -273,5 +288,9 @@ bool DefsString::good() const {
 }
 
 void DefsString::getline(std::string& line) {
+    if (!good()) {
+        line.clear(); // no line left: provide an empty line
+        return;
+    }
     line = lines_[line_pos_++];
 }
