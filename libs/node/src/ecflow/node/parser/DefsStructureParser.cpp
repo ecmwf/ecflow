@@ -267,8 +267,10 @@ bool DefsStructureParser::semiColonInEditVariable() {
 DefsString::DefsString(const std::string& defs_as_string)
     : empty_(defs_as_string.empty()) {
     if (!empty_) {
-        lines_.reserve(256);
-        ecf::algorithm::split_at(lines_, defs_as_string, "\n");
+        ecf::algorithm::split_fields_at(lines_, defs_as_string, "\n");
+        if (lines_.back().empty()) {
+            lines_.pop_back(); // the final newline ends the last line, and does not start another
+        }
     }
 }
 
