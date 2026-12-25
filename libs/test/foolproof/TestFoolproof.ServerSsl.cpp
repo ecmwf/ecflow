@@ -7,7 +7,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -15,6 +14,7 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 #ifdef ECF_OPENSSL
 
@@ -143,10 +143,10 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(port.value()), "--ssl"}), startup.path());
     server_ssl.reset();
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit process_guard([&] {
         process.terminate();
         process.wait();
-    };
+    });
 
     const auto error = startup_report.wait_for(process, port.value());
     BOOST_REQUIRE_MESSAGE(error.empty(), "SSL server did not start: " << error);

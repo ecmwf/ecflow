@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -18,6 +17,7 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -174,13 +174,13 @@ void check_server_home_failure(const std::string& failure, bool from_environment
     const auto home = root.path() / "unusable home";
     const auto log  = root.path() / "server.log";
 
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         if (fs::is_directory(home)) {
             std::error_code error;
             fs::permissions(home, fs::perms::owner_all, fs::perm_options::replace, error);
             BOOST_CHECK_MESSAGE(!error, "Unable to restore home permissions: " << error.message());
         }
-    };
+    });
 
     ecf::test::foolproof::ClearedServerEnvironment cleared;
 

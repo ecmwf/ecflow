@@ -8,7 +8,6 @@
 #include <unistd.h>
 #include <vector>
 
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -21,6 +20,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 using ecf::Permissions;
 
@@ -178,9 +178,7 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
@@ -213,9 +211,7 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
@@ -248,9 +244,7 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
@@ -289,9 +283,7 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
@@ -355,9 +347,7 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
             ecf::test::foolproof::StartupReport startup_report;
             auto process = ecf::test::foolproof::launch_server(
                 startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-            BOOST_SCOPE_EXIT_ALL(&) {
-                BOOST_CHECK_EQUAL(process.terminate(), 0);
-            };
+            const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
             const auto error = startup_report.wait_for(process, startup.port());
             BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
@@ -420,10 +410,10 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit process_guard([&] {
         fs::permissions(locked, fs::perms::owner_all);
         BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    });
     const auto error = startup_report.wait_for(process, startup.port());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 

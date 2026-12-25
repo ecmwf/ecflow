@@ -25,6 +25,7 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/Naming.hpp
     test/scaffold/ecflow/test/scaffold/Process.hpp
     test/scaffold/ecflow/test/scaffold/Provisioning.hpp
+    test/scaffold/ecflow/test/scaffold/ScopeExit.hpp
     test/scaffold/ecflow/test/scaffold/Serialisation.hpp
     test/scaffold/ecflow/test/scaffold/TestLog.hpp
     test/scaffold/ecflow/test/scaffold/BoundPorts.cpp
@@ -89,6 +90,7 @@ set(test_srcs
   test/TestScaffoldProvisioning.cpp
   test/TestSanitizerAS.cpp
   test/TestSanitizerUB.cpp
+  test/TestScopeExit.cpp
   test/TestSerialisation.cpp
   test/TestSpawn.cpp
   test/TestStr.cpp

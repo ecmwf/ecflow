@@ -13,7 +13,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "TestSupport.hpp"
@@ -22,6 +21,7 @@
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 #include "ecflow/udp/UDPServerOptions.hpp"
 
 namespace ut = boost::unit_test;
@@ -333,9 +333,7 @@ BOOST_AUTO_TEST_CASE(test_udp_server_binds_the_port_of_each_origin) {
             auto directory    = MakeDirectory{}.create();
             const auto output = directory.path() / "ecflow_udp.out";
             Process server(ecf::File::root_build_dir() + "/bin/ecflow_udp", arguments, directory.path(), output);
-            BOOST_SCOPE_EXIT_ALL(&) {
-                server.terminate();
-            };
+            const ScopeExit process_guard([&] { server.terminate(); });
             const bool handled = handles_a_request(server, output, selected);
             std::ifstream in(output);
             BOOST_CHECK_MESSAGE(handled, "No request handled on port " << selected.value() << ": " << in.rdbuf());

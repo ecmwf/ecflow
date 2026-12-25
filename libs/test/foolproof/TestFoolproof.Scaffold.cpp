@@ -16,7 +16,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 #include <sys/wait.h>
 
@@ -24,6 +23,7 @@
 #include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -556,9 +556,7 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_the_report_of_the_child) {
     const auto report = directory.path() / "listen";
 
     Process process("/bin/sh", {"-c", "exec sleep 30"});
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     write_report(report, std::to_string(process.pid()) + " 3141\n");
     const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::seconds(30));
     BOOST_CHECK(outcome == ListenReportOutcome::listening);
@@ -584,9 +582,7 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_accepts_a_report_written_during_the
                      "sh",
                      report.string(),
                      go.string()});
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     BOOST_REQUIRE(!fs::exists(report));
 
     // Created after the wait has started, unless the test is held up for longer than the pause
@@ -611,9 +607,7 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_process) {
     const auto report = directory.path() / "listen";
 
     Process process("/bin/sh", {"-c", "exec sleep 30"});
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     write_report(report, std::to_string(process.pid() + 1) + " 3141\n");
     const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
     BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
@@ -631,9 +625,7 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_ignores_another_port) {
     const auto report = directory.path() / "listen";
 
     Process process("/bin/sh", {"-c", "exec sleep 30"});
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     write_report(report, std::to_string(process.pid()) + " 3142\n");
     const auto outcome = wait_for_listen_report(process, report, 3141, std::chrono::milliseconds(500));
     BOOST_CHECK(outcome == ListenReportOutcome::timed_out);
@@ -650,9 +642,7 @@ BOOST_AUTO_TEST_CASE(test_listen_report_wait_ends_at_the_deadline) {
     auto directory = MakeDirectory{}.create();
 
     Process process("/bin/sh", {"-c", "exec sleep 30"});
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     const auto started = std::chrono::steady_clock::now();
     const auto outcome =
         wait_for_listen_report(process, directory.path() / "listen", 3141, std::chrono::milliseconds(500));

@@ -8,12 +8,12 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -52,14 +52,14 @@ void check_rejected_initialisation(const std::string& content,
     }
 
     std::list<WithTestFile> files;
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         if (config_kind == "unreadable") {
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
             BOOST_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
         }
-    };
+    });
 
     if (config_kind == "directory") {
         fs::create_directories(config_path);

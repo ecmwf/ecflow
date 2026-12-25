@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -18,6 +17,7 @@
 #include "ecflow/node/Node.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -119,9 +119,7 @@ void check_server_recovery(const std::string& primary,
             }
         }
     };
-    BOOST_SCOPE_EXIT_ALL(&) {
-        restore_permissions();
-    };
+    const ScopeExit permissions_guard([&] { restore_permissions(); });
 
     for (size_t i = 0; i < kinds.size(); ++i) {
         const auto path          = home / filenames[i];
@@ -177,11 +175,11 @@ void check_server_recovery(const std::string& primary,
         startup_report.with({"--port=" + std::to_string(port.value()), "--ecfinterval=23", "--dis_job_gen"}),
         startup.path());
     bool stopped = false;
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit process_guard([&] {
         if (!stopped) {
             BOOST_CHECK_EQUAL(process.terminate(), 0);
         }
-    };
+    });
 
     const bool no_checkpoints = primary == "missing" && backup == "missing";
     const bool recoverable    = primary == "valid" || backup == "valid";
@@ -311,9 +309,7 @@ void check_runtime_restore(const std::string& backup) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(port.value()), "--dis_job_gen"}), startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server without checkpoints did not start: " << error);

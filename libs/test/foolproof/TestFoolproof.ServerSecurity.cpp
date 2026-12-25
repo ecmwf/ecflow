@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -18,6 +17,7 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -54,7 +54,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
     std::list<WithTestFile> files;
     std::list<WithTestEnvironmentVariable> overrides;
 
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         for (size_t i = 0; i < kinds.size(); ++i) {
             if (kinds[i] == "unreadable" && fs::exists(selected_paths[i])) {
                 std::error_code error;
@@ -65,7 +65,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
                 BOOST_CHECK_MESSAGE(!error, "Unable to restore security-file permissions: " << error.message());
             }
         }
-    };
+    });
 
     std::string config = "ECF_HOME = " + home.string() + "\nECF_LOG = server.log\nECF_CHECKMODE = CHECK_NEVER\n";
     for (size_t i = 0; i < names.size(); ++i) {
@@ -132,12 +132,12 @@ void check_server_security(const std::array<std::string, 3>& kinds,
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
     bool reaped  = false;
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit process_guard([&] {
         if (!reaped) {
             process.terminate();
             process.wait();
         }
-    };
+    });
 
     if (rejected_index >= 0) {
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);

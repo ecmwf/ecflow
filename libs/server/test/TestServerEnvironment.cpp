@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "MockServer.hpp"
@@ -37,12 +36,14 @@
 #include "ecflow/server/ServerEnvironment.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 using namespace ecf;
 
 // Imported individually, rather than the whole namespace, since the scaffold also declares a Host.
 using ecf::test::scaffold::AutomaticTestFile;
 using ecf::test::scaffold::NamedTestFile;
+using ecf::test::scaffold::ScopeExit;
 using ecf::test::scaffold::WithoutTestEnvironmentVariable;
 using ecf::test::scaffold::WithTestEnvironmentVariable;
 using ecf::test::scaffold::WithTestFile;
@@ -1314,9 +1315,7 @@ BOOST_AUTO_TEST_CASE(test_server_help_describes_configuration_files) {
 
     std::ostringstream output;
     auto* const original = std::cout.rdbuf(output.rdbuf());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        std::cout.rdbuf(original);
-    };
+    const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
     ServerEnvironment serverEnv({"ServerEnvironment", "--help"});
     std::cout.rdbuf(original);
 
@@ -1438,12 +1437,12 @@ BOOST_AUTO_TEST_CASE(test_server_config_file_cannot_be_inspected) {
     const auto config   = locked / "server_environment.cfg";
     const auto log_path = directory.path() / "server.log";
     fs::create_directories(locked);
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         std::error_code error;
         fs::permissions(locked, fs::perms::owner_all, fs::perm_options::replace, error);
         BOOST_CHECK_MESSAGE(!error, "Unable to restore directory permissions: " << error.message());
         Log::destroy();
-    };
+    });
     fs::permissions(locked, fs::perms::none, fs::perm_options::replace);
 
     std::error_code status_error;
@@ -2345,10 +2344,10 @@ BOOST_AUTO_TEST_CASE(test_server_observability_fixture_restores_state) {
     const auto original_path      = fs::current_path();
     const auto original_threshold = JobProfiler::task_threshold();
     const bool original_server    = Ecf::server();
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit settings_guard([&] {
         JobProfiler::set_task_threshold(original_threshold);
         Ecf::set_server(original_server);
-    };
+    });
 
     const std::vector<std::pair<std::string, std::string>> ambient = {{"ECF_HOME", "/nonexistent/outer-home"},
                                                                       {"ECF_PORT", "invalid_outer_port"},
@@ -3264,11 +3263,11 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_cannot_be_inspected) {
     const auto file     = configuration_file("3144");
     fs::create_directories(locked);
     IsolatedServerStartup isolation;
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         std::error_code error;
         fs::permissions(locked, fs::perms::owner_all, fs::perm_options::replace, error);
         BOOST_CHECK_MESSAGE(!error, "Unable to restore directory permissions: " << error.message());
-    };
+    });
 
     // The server starts in a directory it cannot search, so the file in it cannot be inspected
     fs::current_path(locked);
@@ -3424,9 +3423,7 @@ BOOST_AUTO_TEST_CASE(test_server_environment_debug_output_matches_log) {
 
     std::ostringstream output;
     auto* const original = std::cout.rdbuf(output.rdbuf());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        std::cout.rdbuf(original);
-    };
+    const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144", "--debug"});
     std::string error;
     BOOST_REQUIRE_MESSAGE(serverEnv.valid(error), error);
