@@ -92,7 +92,6 @@ set(test_srcs
   test/TestSerialisation.cpp
   test/TestSpawn.cpp
   test/TestStr.cpp
-  test/TestStringSplitPerf.cpp
   test/TestStringSplitter.cpp
   test/TestTimeSeries.cpp
   test/TestTimeSlot.cpp

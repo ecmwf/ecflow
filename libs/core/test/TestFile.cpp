@@ -142,20 +142,6 @@ BOOST_AUTO_TEST_CASE(test_file_tokenizer) {
         BOOST_CHECK_MESSAGE(lines[3] == "", "Expected empty string  but found " << lines[3]);
     }
 
-#ifdef FILE_PERF_CHECK_IMPLEMENTATIONS
-    {
-        size_t openFileNTimes = 100000;
-        boost::timer::cpu_timer timer;
-        for (size_t i = 0; i < openFileNTimes; i++) {
-            std::vector<std::string> lines;
-            BOOST_CHECK_MESSAGE(File::splitFileIntoLines(path, lines),
-                                " Failed to open file " << path << " (" << strerror(errno) << ")");
-        }
-        ECF_TEST_DBG("Time for opening file " << openFileNTimes
-                                              << " times = " << timer.format(3, Str::cpu_timer_format()));
-    }
-#endif
-
     // Remove the file. Comment out for debugging
     fs::remove(path);
 }

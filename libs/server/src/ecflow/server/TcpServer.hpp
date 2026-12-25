@@ -25,6 +25,4 @@ private:
     void handle_read(const boost::system::error_code& e, const connection_ptr& conn);
 
     void start_accept();
-
-    // boost::timer::cpu_timer timer_; // time_cmds for debug
 };

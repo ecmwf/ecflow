@@ -89,9 +89,7 @@ BOOST_AUTO_TEST_CASE(test_NodePath_perf, *boost::unit_test::disabled()) {
     // Timing using:
     //    StringSplitter : 6.35
     //    Str::split     : 8.64
-    // See: Str::split -> define USE_STRINGSPLITTER
 
-    // measures CPU, replace with cpu_timer with boost > 1.51, measures cpu & elapsed
     ecf::ScopedPerformanceTimer timer;
     int n = 10000000;
     std::vector<std::string> thePath;
