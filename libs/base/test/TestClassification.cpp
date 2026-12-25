@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstdlib>
+#include <cxxabi.h>
 #include <map>
 #include <memory>
 #include <string>
 #include <typeinfo>
 #include <vector>
 
-#include <boost/core/demangle.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "MockServer.hpp"
@@ -50,10 +51,24 @@ struct LogFixture
     ecf::test::scaffold::TestLog test_log{"test_classification.log"};
 };
 
+///
+/// @brief Provides a readable name for a type.
+///
+/// @param[in] type The type, as given by typeid.
+/// @return The readable name, or the name given by the compiler when it cannot be converted.
+///
+std::string readable_name(const std::type_info& type) {
+    int status         = 0;
+    const auto release = [](char* buffer) { std::free(buffer); };
+    const std::unique_ptr<char, decltype(release)> name(abi::__cxa_demangle(type.name(), nullptr, nullptr, &status),
+                                                        release);
+    return status == 0 && name ? name.get() : type.name();
+}
+
 template <typename T>
 std::pair<std::string, ReplyFiltering> declared() {
     const T reply;
-    return {boost::core::demangle(typeid(T).name()), reply.filtering()};
+    return {readable_name(typeid(T)), reply.filtering()};
 }
 
 } // namespace
@@ -134,7 +149,7 @@ BOOST_AUTO_TEST_CASE(test_user_commands_have_an_authorisation) {
     for (const auto& command : registry.commands()) {
         auto* cts = dynamic_cast<ClientToServerCmd*>(command.get());
         BOOST_REQUIRE(cts);
-        std::string option = boost::core::demangle(typeid(*cts).name());
+        std::string option = readable_name(typeid(*cts));
         try {
             option = cts->theArg();
         }
