@@ -3,6 +3,7 @@
 
 #include "ecflow/server/SslTcpServer.hpp"
 
+#include <functional>
 #include <iostream>
 #include <utility>
 
@@ -29,7 +30,7 @@ void SslTcpServer::start_accept() {
     }
 
     ssl_connection_ptr new_conn =
-        std::make_shared<ssl_connection>(boost::ref(io_), boost::ref(serverEnv_.openssl().context()));
+        std::make_shared<ssl_connection>(std::ref(io_), std::ref(serverEnv_.openssl().context()));
     new_conn->set_max_inbound_size(serverEnv_.limits().request_size);
 
     acceptor_.async_accept(new_conn->socket_ll(),

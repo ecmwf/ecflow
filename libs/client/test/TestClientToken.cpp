@@ -8,13 +8,13 @@
 #include <system_error>
 #include <unistd.h>
 
-#include <boost/io/ios_state.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 using namespace ecf;
 using namespace ecf::test::scaffold;
@@ -32,7 +32,8 @@ namespace {
 std::string ping_and_capture_errors(const std::string& port, bool debug, int attempts = 1) {
     std::ostringstream errors;
     {
-        boost::io::ios_rdbuf_saver capture(std::cerr, errors.rdbuf());
+        auto* const original = std::cerr.rdbuf(errors.rdbuf());
+        const ScopeExit output_guard([&] { std::cerr.rdbuf(original); });
 
         ClientInvoker client(ecf::string_constants::localhost, port);
         client.set_throw_on_error(false);

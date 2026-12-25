@@ -7,8 +7,6 @@
 #include <type_traits>
 #include <vector>
 
-#include <boost/beast/http/field.hpp>
-
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/base/AbstractServer.hpp"
 #include "ecflow/base/Authorisation.hpp"

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -16,6 +15,7 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -70,9 +70,7 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server configured by its file did not start: " << error);

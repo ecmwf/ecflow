@@ -188,6 +188,47 @@ BOOST_AUTO_TEST_CASE(test_defs_string_provides_every_line) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_parsing_ignores_empty_statements) {
+    ECF_NAME_THIS_TEST();
+
+    Defs expected;
+    std::string errorMsg;
+    BOOST_REQUIRE_MESSAGE(parse_as_string("suite s\n task a\n task b\nendsuite\n", expected, errorMsg), errorMsg);
+
+    for (const std::string content : {"suite s; task a; task b; endsuite",
+                                      "suite s;; task a;;; task b; endsuite;;",
+                                      "; suite s; task a; task b; endsuite",
+                                      "suite s; ; task a; task b; endsuite; ",
+                                      "suite s;task a;task b;endsuite;# task c; task d",
+                                      "# task c; task d\nsuite s; task a; task b; endsuite"}) {
+        Defs from_file;
+        BOOST_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
+        BOOST_CHECK_MESSAGE(from_file == expected, "Unexpected definition, parsed from a file: " << content);
+
+        Defs from_string;
+        BOOST_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
+        BOOST_CHECK_MESSAGE(from_string == expected, "Unexpected definition, parsed from a string: " << content);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_separator_in_variable_value) {
+    ECF_NAME_THIS_TEST();
+
+    // The separator belongs to the value, unless every statement of the line is an 'edit'
+    Defs defs;
+    std::string errorMsg;
+    BOOST_REQUIRE_MESSAGE(
+        parse_as_string("suite s\n edit A 'x;y'\n edit B '1';; edit C '2';\n task t\nendsuite\n", defs, errorMsg),
+        errorMsg);
+
+    auto suite = defs.findAbsNode("/s");
+    BOOST_REQUIRE_MESSAGE(suite, "Expected to find suite /s");
+    BOOST_CHECK_EQUAL(suite->variables().size(), 3u);
+    BOOST_CHECK_EQUAL(suite->findVariable("A").value(), "x;y");
+    BOOST_CHECK_EQUAL(suite->findVariable("B").value(), "1");
+    BOOST_CHECK_EQUAL(suite->findVariable("C").value(), "2");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE_END()

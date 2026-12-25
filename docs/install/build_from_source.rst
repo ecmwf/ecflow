@@ -28,10 +28,13 @@ Build Environment
 
 - Boost
 
-   - Boost 1.69+
-   - mandatory components: system, timer, filesystem, program_options, chrono,
-     date_time, unit_test_framework
-   - optional components: python (required only by ecFlow :ref:`python_api`)
+   - Boost 1.66+, including the header files
+   - mandatory components: program_options
+   - components required only by older versions: system (before Boost 1.69),
+     date_time (before Boost 1.73)
+   - components required only to build the tests (enabled by default; disable with
+     ``ENABLE_TESTS=OFF``): process, and the components it depends on, such as
+     filesystem (from Boost 1.86)
 
 - Python 3 (optional)
 

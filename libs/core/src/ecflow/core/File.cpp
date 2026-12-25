@@ -86,12 +86,7 @@ void File::replaceExt(std::string& file, const std::string& newExt) {
 }
 
 std::vector<std::string> File::splitStreamIntoLines(std::istream& content, bool ignoreEmptyLine) {
-
-    // The current implementation is 2.5 times faster than method 1, and ~4 times faster than method 2
-
     std::vector<std::string> lines;
-#define SPLIT_FASTEST_METHOD
-#if defined(SPLIT_FASTEST_METHOD)
     std::string buffer;
     while (std::getline(content, buffer)) {
         if (ignoreEmptyLine && buffer.empty()) {
@@ -99,45 +94,6 @@ std::vector<std::string> File::splitStreamIntoLines(std::istream& content, bool 
         }
         lines.emplace_back(buffer);
     }
-#elif defined(SPLIT_ALTERNATIVE_METHOD1)
-    //
-    // Note: uch slower than SPLIT_FASTEST_METHOD (~2.5 slower)
-
-    std::ostringstream ss;
-    // Read the whole file into a string
-    ss << ifs.rdbuf();
-    // Take a copy as ss.str() returns a temporary while tokenizer stores a reference
-    std::string theFileAsString = ss.str();
-
-    if (ignoreEmptyLine) {
-        char_separator<char> sep("\n", 0, boost::drop_empty_tokens);
-        using tokenizer = boost::tokenizer<boost::char_separator<char>>;
-        tokenizer tokens(theFileAsString, sep);
-        std::copy(tokens.begin(), tokens.end(), back_inserter(lines));
-    }
-    else {
-        char_separator<char> sep("\n", 0, boost::keep_empty_tokens);
-        using tokenizer = boost::tokenizer<boost::char_separator<char>>;
-        tokenizer tokens(theFileAsString, sep);
-        std::copy(tokens.begin(), tokens.end(), back_inserter(lines));
-    }
-#elif defined(SPLIT_ALTERNATIVE_METHOD2)
-    //
-    // Note: This implementation is 2.5 times slower than SPLIT_FASTEST_METHOD
-    //
-
-    std::istreambuf_iterator<char> file_iter(ifs);
-    std::istreambuf_iterator<char> end_of_stream;
-
-    using tokenizer = boost::tokenizer<boost::char_separator<char>, std::istreambuf_iterator<char>>;
-
-    boost::char_separator<char> sep("\n");
-    tokenizer tokens(file_iter, end_of_stream, sep);
-    std::copy(tokens.begin(), tokens.end(), back_inserter(lines));
-
-#else
-    #error "No split method defined! Please define SPLIT_FASTEST_METHOD or SPLIT_ALTERNATIVE_METHOD1/2"
-#endif
 
     return lines;
 }

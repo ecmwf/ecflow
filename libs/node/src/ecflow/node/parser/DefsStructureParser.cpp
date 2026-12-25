@@ -3,9 +3,8 @@
 
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 
+#include <cassert>
 #include <sstream>
-
-#include <boost/tokenizer.hpp>
 
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Version.hpp"
@@ -201,10 +200,7 @@ void DefsStructureParser::getNextLine(std::string& line) {
                     line = line.substr(0, commentPos);
                 }
 
-                boost::char_separator<char> sep(";");
-                using tokenizer = boost::tokenizer<boost::char_separator<char>>;
-                tokenizer tokens(line, sep);
-                std::copy(tokens.begin(), tokens.end(), back_inserter(multi_statements_per_line_vec_));
+                ecf::algorithm::split_at(multi_statements_per_line_vec_, line, ";");
                 assert(!multi_statements_per_line_vec_.empty());
 
                 if (semiColonInEditVariable()) {

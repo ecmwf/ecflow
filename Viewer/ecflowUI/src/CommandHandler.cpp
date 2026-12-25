@@ -5,7 +5,6 @@
 
 #include <QMessageBox>
 #include <QString>
-#include <boost/program_options/parsers.hpp>
 
 #include "ActionHandler.hpp"
 #include "ServerHandler.hpp"

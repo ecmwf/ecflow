@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -16,6 +15,7 @@
 #include "ecflow/core/ListenReport.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -156,9 +156,7 @@ void check_report_until_terminated(bool http) {
         arguments.emplace_back("--http");
     }
     auto process = ecf::test::foolproof::launch_server(arguments, startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
 
     BOOST_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
                           "no report of the server on port " << port.value());
@@ -207,9 +205,7 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_is_relative_to_the_start_director
 
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", "listen"}, startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
 
     BOOST_REQUIRE_MESSAGE(reported_within(startup.path() / "listen", process, port.value()),
                           "no report of the server in the start directory");
@@ -236,9 +232,7 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_is_kept_on_sigterm) {
 
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", report.string()}, startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
     BOOST_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
                           "no report of the server on port " << port.value());
 
@@ -315,9 +309,7 @@ BOOST_AUTO_TEST_CASE(test_startup_report_accepts_its_own_server) {
 
     auto process =
         ecf::test::foolproof::launch_server(report.with({"--port=" + std::to_string(port.value())}), startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
-    };
+    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = report.wait_for(process, port.value());
     BOOST_REQUIRE_MESSAGE(error.empty(), error);
@@ -341,9 +333,7 @@ BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server
     ecf::test::foolproof::StartupReport first_report;
     auto first = ecf::test::foolproof::launch_server(first_report.with({"--port=" + std::to_string(port.value())}),
                                                      first_startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        BOOST_CHECK_EQUAL(first.terminate(), 0);
-    };
+    const ScopeExit first_guard([&] { BOOST_CHECK_EQUAL(first.terminate(), 0); });
     const auto first_error = first_report.wait_for(first, port.value());
     BOOST_REQUIRE_MESSAGE(first_error.empty(), first_error);
 
@@ -351,9 +341,7 @@ BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server
     ecf::test::foolproof::StartupReport second_report;
     auto second = ecf::test::foolproof::launch_server(second_report.with({"--port=" + std::to_string(port.value())}),
                                                       second_startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        second.terminate();
-    };
+    const ScopeExit second_guard([&] { second.terminate(); });
 
     // The port answers, served by the first server
     BOOST_CHECK(!ecf::test::foolproof::connect_once(port.value()));
@@ -380,9 +368,7 @@ BOOST_AUTO_TEST_CASE(test_startup_report_ends_at_the_deadline) {
 
     // A child that never reports
     Process process("/bin/sh", report.with({"-c", "exec sleep 30"}), startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
 
     const auto started = std::chrono::steady_clock::now();
     const auto error   = report.wait_for(process, 3141, std::chrono::seconds(1));

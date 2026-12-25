@@ -5,7 +5,7 @@
 ## Notice: test_scaffold is an INTERFACE-only test utility library.
 ##
 
-if(${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
+if(HAVE_TESTS AND ${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
   set(ADDITIONAL_BOOST_COMPONENTS Boost::process)
 endif()
 
@@ -25,6 +25,7 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/Naming.hpp
     test/scaffold/ecflow/test/scaffold/Process.hpp
     test/scaffold/ecflow/test/scaffold/Provisioning.hpp
+    test/scaffold/ecflow/test/scaffold/ScopeExit.hpp
     test/scaffold/ecflow/test/scaffold/Serialisation.hpp
     test/scaffold/ecflow/test/scaffold/TestLog.hpp
     test/scaffold/ecflow/test/scaffold/BoundPorts.cpp
@@ -35,6 +36,8 @@ ecflow_add_library(
     Boost::boost
     ${ADDITIONAL_BOOST_COMPONENTS}
     nlohmann::json
+  CONDITION
+    ENABLE_TESTS
   FORMAT
 )
 
@@ -87,10 +90,10 @@ set(test_srcs
   test/TestScaffoldProvisioning.cpp
   test/TestSanitizerAS.cpp
   test/TestSanitizerUB.cpp
+  test/TestScopeExit.cpp
   test/TestSerialisation.cpp
   test/TestSpawn.cpp
   test/TestStr.cpp
-  test/TestStringSplitPerf.cpp
   test/TestStringSplitter.cpp
   test/TestTimeSeries.cpp
   test/TestTimeSlot.cpp

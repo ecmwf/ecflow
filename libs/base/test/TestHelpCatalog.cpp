@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-#include <boost/algorithm/string/trim.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/base/HelpCatalog.hpp"
+#include "ecflow/core/Str.hpp"
 #include "ecflow/node/Flag.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 
@@ -139,7 +139,7 @@ BOOST_AUTO_TEST_CASE(test_alter_help_lists_the_valid_flags) {
     std::vector<std::string> documented;
     std::istringstream flags(match[1].str());
     for (std::string flag; std::getline(flags, flag, '|');) {
-        boost::algorithm::trim(flag);
+        ecf::algorithm::trim(flag);
         documented.push_back(flag);
     }
 

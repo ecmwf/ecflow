@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/scope_exit.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
@@ -21,6 +20,7 @@
 #include "ecflow/test/scaffold/BoundPorts.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 namespace {
 
@@ -118,14 +118,14 @@ void check_server_cli_exit(std::vector<std::string> options,
         overrides.emplace_back("ECF_SSL", "unsupported_ssl_selection");
     }
 
-    BOOST_SCOPE_EXIT_ALL(&) {
+    const ScopeExit permissions_guard([&] {
         if (scenario == "unreadable_config") {
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
             BOOST_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
         }
-    };
+    });
 
     if (scenario == "directory_config") {
         fs::create_directories(config_path);
@@ -205,9 +205,7 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
 
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with(options), startup.path());
-    BOOST_SCOPE_EXIT_ALL(&) {
-        process.terminate();
-    };
+    const ScopeExit process_guard([&] { process.terminate(); });
 
     const auto error = startup_report.wait_for(process, port.value());
     BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start with the selected argument forms: " << error);
@@ -411,9 +409,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
                 options = {"--port", "0"};
             }
             auto process = ecf::test::foolproof::launch_server(options, startup.path());
-            BOOST_SCOPE_EXIT_ALL(&) {
-                process.terminate();
-            };
+            const ScopeExit process_guard([&] { process.terminate(); });
             const auto deadline = std::chrono::steady_clock::now() + server_startup_timeout;
             while (!process.has_exited() && std::chrono::steady_clock::now() < deadline) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -465,9 +461,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
 
             ecf::test::foolproof::StartupReport startup_report;
             auto process = ecf::test::foolproof::launch_server(startup_report.with(options), startup.path());
-            BOOST_SCOPE_EXIT_ALL(&) {
-                process.terminate();
-            };
+            const ScopeExit process_guard([&] { process.terminate(); });
 
             const auto error = startup_report.wait_for(process, selected);
             BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start on port " << selected << ": " << error);

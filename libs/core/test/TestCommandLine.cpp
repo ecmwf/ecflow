@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -140,6 +142,39 @@ BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_single_quotes_in_double
     BOOST_REQUIRE_EQUAL(cl.tokens()[4], "name");
     BOOST_REQUIRE_EQUAL(cl.tokens()[5], "'value'");
     BOOST_REQUIRE_EQUAL(cl.tokens()[6], "/some/path");
+}
+
+BOOST_AUTO_TEST_CASE(test_command_line_ignores_surrounding_separators) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string empty : {"", " ", "\t", " \t  "}) {
+        BOOST_CHECK_EQUAL(CommandLine{empty}.size(), 0ul);
+    }
+
+    const std::vector<std::string> expected{"executable", "--option", "value"};
+    for (const std::string text : {"executable --option value",
+                                   "  executable --option value",
+                                   "executable --option value  ",
+                                   "\texecutable \t --option\tvalue\t"}) {
+        CommandLine cl{text};
+        BOOST_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_escape_sequences) {
+    ECF_NAME_THIS_TEST();
+
+    CommandLine cl{R"(executable a\ b a\nb a\\b \"a\' "a \" b")"};
+
+    const std::vector<std::string> expected{"executable", "a b", "a\nb", "a\\b", "\"a'", "a \" b"};
+    BOOST_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
+}
+
+BOOST_AUTO_TEST_CASE(test_command_line_refuses_invalid_escape_sequences) {
+    ECF_NAME_THIS_TEST();
+
+    BOOST_CHECK_THROW(CommandLine{R"(executable a\xb)"}, std::runtime_error);
+    BOOST_CHECK_THROW(CommandLine{"executable a\\"}, std::runtime_error);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

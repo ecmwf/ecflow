@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -140,20 +141,6 @@ BOOST_AUTO_TEST_CASE(test_file_tokenizer) {
         BOOST_CHECK_MESSAGE(lines[2] == theText, "Expected '" << theText << "' but found " << lines[2]);
         BOOST_CHECK_MESSAGE(lines[3] == "", "Expected empty string  but found " << lines[3]);
     }
-
-#ifdef FILE_PERF_CHECK_IMPLEMENTATIONS
-    {
-        size_t openFileNTimes = 100000;
-        boost::timer::cpu_timer timer;
-        for (size_t i = 0; i < openFileNTimes; i++) {
-            std::vector<std::string> lines;
-            BOOST_CHECK_MESSAGE(File::splitFileIntoLines(path, lines),
-                                " Failed to open file " << path << " (" << strerror(errno) << ")");
-        }
-        ECF_TEST_DBG("Time for opening file " << openFileNTimes
-                                              << " times = " << timer.format(3, Str::cpu_timer_format()));
-    }
-#endif
 
     // Remove the file. Comment out for debugging
     fs::remove(path);
@@ -466,8 +453,8 @@ BOOST_AUTO_TEST_CASE(test_directory_traversal) {
             regular_file++;
         }
         if (is_regular_file(entry)) {
-            boost::uintmax_t entry_size = fs::file_size(entry);
-            boost::uintmax_t path_size  = fs::file_size(entry.path());
+            std::uintmax_t entry_size = fs::file_size(entry);
+            std::uintmax_t path_size  = fs::file_size(entry.path());
             BOOST_REQUIRE_MESSAGE(entry_size == path_size,
                                   "Directory entry file size " << entry_size << " not the same as entry.path() "
                                                                << path_size);
