@@ -8,7 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/io/ios_state.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/base/cts/user/CtsCmd.hpp"
@@ -20,6 +19,7 @@
 #include "ecflow/server/ServerEnvironment.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 // The configurations covered by this file are all concerned with the location and selection of SSL
 // certificates, and are therefore only meaningful when ecFlow is built with SSL support.
@@ -422,7 +422,8 @@ BOOST_AUTO_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate
         for (const bool debug : {false, true}) {
             std::ostringstream output;
             {
-                boost::io::ios_rdbuf_saver capture(std::cout, output.rdbuf());
+                auto* const original = std::cout.rdbuf(output.rdbuf());
+                const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
                 MockServerInvoker server(std::string("ecflow_server") + (flag ? " --ssl" : "") + (debug ? " -d" : ""));
                 BOOST_CHECK_EQUAL(server.environment().openssl().selected_crt(), "server.crt");
             }

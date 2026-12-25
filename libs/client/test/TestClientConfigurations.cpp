@@ -5,7 +5,6 @@
 #include <optional>
 #include <sstream>
 
-#include <boost/io/ios_state.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "ecflow/base/cts/user/CtsCmd.hpp"
@@ -14,6 +13,7 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/ScopeExit.hpp"
 
 // The configurations covered by this file are all concerned with the location and selection of SSL
 // certificates, and are therefore only meaningful when ecFlow is built with SSL support.
@@ -261,7 +261,8 @@ BOOST_AUTO_TEST_CASE(reports_ssl_enable_source_and_requested_strategy) {
         for (const bool debug : {false, true}) {
             std::ostringstream output;
             {
-                boost::io::ios_rdbuf_saver capture(std::cout, output.rdbuf());
+                auto* const original = std::cout.rdbuf(output.rdbuf());
+                const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
                 MockClientInvoker cli("ecflow_client --host " + somehost + " --port " + someport + " --ping" +
                                       (flag ? " --ssl" : "") + (debug ? " -d" : ""));
                 BOOST_CHECK_EQUAL(cli.environment().openssl().selected_crt(), "server.crt");
@@ -303,7 +304,8 @@ BOOST_AUTO_TEST_CASE(reports_selected_certificate_in_debug_output) {
             for (const bool debug : {false, true}) {
                 std::ostringstream output;
                 {
-                    boost::io::ios_rdbuf_saver capture(std::cout, output.rdbuf());
+                    auto* const original = std::cout.rdbuf(output.rdbuf());
+                    const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
                     MockClientInvoker cli("ecflow_client --host " + somehost + " --port " + someport + " --ping" +
                                           (debug ? " -d" : ""));
                     BOOST_CHECK_EQUAL(cli.environment().openssl().selected_crt(), selected);
