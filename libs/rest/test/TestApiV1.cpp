@@ -2725,6 +2725,20 @@ BOOST_AUTO_TEST_CASE(test_definition_line_without_any_statement) {
     }
 }
 
+BOOST_AUTO_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
+    ECF_NAME_THIS_TEST();
+
+    // The request is refused for the lack of credentials, and the service answers the next one
+    for (const std::string rest : {"", "   \nendsuite", ";\nendsuite"}) {
+        BOOST_TEST_CONTEXT("Rest of the definition: '" << rest << "'") {
+            const ojson payload = {
+                {"definition", "suite continued\n  task a\n  task t\n    trigger a == complete \\\n" + rest}};
+            handle_response(request("post", "/v1/suites", payload.dump()), HttpStatusCode::client_error_unauthorized);
+            handle_response(request("get", "/v1/suites"), HttpStatusCode::success_ok);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
     ECF_NAME_THIS_TEST();
 

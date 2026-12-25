@@ -3,6 +3,8 @@
 
 #include <fstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -169,6 +171,71 @@ BOOST_AUTO_TEST_CASE(test_parsing_line_without_any_statement) {
                     Defs from_string;
                     BOOST_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
                     BOOST_CHECK_MESSAGE(from_string == reference, "Unexpected definition, parsed from a string");
+                }
+            }
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_expression_continued_onto_blank_line) {
+    ECF_NAME_THIS_TEST();
+
+    // A trailing '\' joins the next line to the expression. A blank line, or the end of the definition, adds nothing.
+    for (const std::string keyword : {"trigger", "complete"}) {
+        const std::string start = "suite s1\n  task a\n  task b\n  task t\n    " + keyword + " ";
+
+        for (const auto& [continued, joined] : std::vector<std::pair<std::string, std::string>>{
+                 {"a == complete \\\n", "a == complete"},
+                 {"a == complete\\\n", "a == complete"},
+                 {"a == complete \\\n  and b == complete \\\n", "a == complete and b == complete"}}) {
+
+            std::string errorMsg;
+            Defs reference;
+            BOOST_REQUIRE_MESSAGE(parse_as_string(start + joined + "\nendsuite", reference, errorMsg), errorMsg);
+
+            for (const std::string rest :
+                 {"", "\n", "   \nendsuite", "\t\nendsuite", ";\nendsuite", ";# x\nendsuite"}) {
+                const std::string content = start + continued + rest;
+                BOOST_TEST_CONTEXT("Definition:\n" << content) {
+                    Defs from_file;
+                    BOOST_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
+                    BOOST_CHECK_MESSAGE(from_file == reference, "Unexpected definition, parsed from a file");
+
+                    Defs from_string;
+                    BOOST_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
+                    BOOST_CHECK_MESSAGE(from_string == reference, "Unexpected definition, parsed from a string");
+                }
+            }
+
+            // An empty line is only seen in a file, as a definition string is stripped of its empty lines
+            const std::string content = start + continued + "\nendsuite";
+            BOOST_TEST_CONTEXT("Definition:\n" << content) {
+                Defs from_file;
+                BOOST_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
+                BOOST_CHECK_MESSAGE(from_file == reference, "Unexpected definition, parsed from a file");
+            }
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(test_parsing_incomplete_expression_continued_onto_blank_line_fails) {
+    ECF_NAME_THIS_TEST();
+
+    for (const std::string keyword : {"trigger", "complete"}) {
+        for (const auto& [continued, reason] : std::vector<std::pair<std::string, std::string>>{
+                 {" a == complete and \\\n", "Failed to parse " + keyword + " a == complete and"},
+                 {" \\\n", "Invalid trigger"}}) { // the same reason is given for both keywords
+
+            for (const std::string rest :
+                 {"", "\n", "   \nendsuite", "\t\nendsuite", ";\nendsuite", ";# x\nendsuite"}) {
+                const std::string content = "suite s1\n  task a\n  task t\n    " + keyword + continued + rest;
+                BOOST_TEST_CONTEXT("Definition:\n" << content) {
+                    for (auto parse : {parse_as_file, parse_as_string}) {
+                        Defs defs;
+                        std::string errorMsg;
+                        BOOST_CHECK_MESSAGE(!parse(content, defs, errorMsg), "Expected the parsing to fail");
+                        BOOST_CHECK_MESSAGE(errorMsg.find(reason) != std::string::npos, errorMsg);
+                    }
                 }
             }
         }

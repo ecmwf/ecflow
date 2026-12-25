@@ -277,5 +277,9 @@ bool DefsString::good() const {
 }
 
 void DefsString::getline(std::string& line) {
+    if (!good()) {
+        line.clear(); // no line left: provide an empty line
+        return;
+    }
     line = lines_[line_pos_++];
 }
