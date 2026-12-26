@@ -369,43 +369,38 @@ BOOST_AUTO_TEST_CASE(test_locking_known_udp_ports) {
     BOOST_CHECK(fs::exists(port_b.lock_location()));
 }
 
-BOOST_AUTO_TEST_CASE(test_setting_environment_variables) {
+///
+/// @brief Verifies that a variable set by a test has its previous value afterwards, whether undefined, empty or not.
+///
+/// CTest defines ECF_PASSWD and ECF_CUSTOM_PASSWD as empty, so that no client reads the password files of the account
+/// running the tests. A test that sets one of them, and leaves it undefined, exposes the clients of the next tests.
+///
+BOOST_AUTO_TEST_CASE(test_setting_environment_variables_restores_previous_value) {
     ECF_NAME_THIS_TEST();
 
     using namespace ecf::test::scaffold;
 
+    const std::string name = "FOOLPROOF_VARIABLE";
+    auto value_of          = [&name] {
+        const char* value = std::getenv(name.c_str());
+        return value == nullptr ? std::string{"<undefined>"} : std::string{value};
+    };
+
+    WithoutTestEnvironmentVariable undefined(name);
     {
-        std::string name     = "";
-        std::string expected = "value";
-        BOOST_CHECK_EXCEPTION([[maybe_unused]] auto variable = MakeEnvironmentVariable{}.with(name, expected).create(),
-                              MakeEnvironmentVariable::InvalidVariableName,
-                              [](const MakeEnvironmentVariable::InvalidVariableName& e) {
-                                  return std::string(e.what()) == "Environment variable name cannot be empty";
-                              });
+        WithTestEnvironmentVariable variable(name, "value");
+        BOOST_CHECK_EQUAL(value_of(), "value");
     }
+    BOOST_CHECK_EQUAL(value_of(), "<undefined>");
 
-    std::string name = "FOOLPROOF_VARIABLE";
-    {
-        std::string expected = "";
-        auto variable        = MakeEnvironmentVariable{}.with(name, expected).create();
-        auto actual          = EnvironmentVariable::get_environment_variable(name);
-
-        BOOST_CHECK(variable.value() == expected);
-        BOOST_CHECK(actual.has_value() && (actual.value() == expected));
+    for (const std::string previous : {"", "previous"}) {
+        WithTestEnvironmentVariable defined(name, previous);
+        {
+            WithTestEnvironmentVariable variable(name, "value");
+            BOOST_CHECK_EQUAL(value_of(), "value");
+        }
+        BOOST_CHECK_EQUAL(value_of(), previous);
     }
-    auto retrieved = EnvironmentVariable::get_environment_variable(name);
-    BOOST_CHECK(!retrieved.has_value());
-
-    {
-        std::string expected = "value";
-        auto variable        = MakeEnvironmentVariable{}.with(name, expected).create();
-        auto actual          = EnvironmentVariable::get_environment_variable(name);
-
-        BOOST_CHECK(variable.value() == expected);
-        BOOST_CHECK(actual.has_value() && (actual.value() == expected));
-    }
-    retrieved = EnvironmentVariable::get_environment_variable(name);
-    BOOST_CHECK(!retrieved.has_value());
 }
 
 ///
