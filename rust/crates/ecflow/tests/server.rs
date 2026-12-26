@@ -73,26 +73,54 @@ fn rerun_without_password_files(test: &str) -> bool {
     if isolated {
         return false;
     }
-    let mut command = Command::new(std::env::current_exe().expect("test executable"));
-    command.args(["--exact", test, "--test-threads=1"]);
-    for name in PASSWORD_FILE_VARIABLES {
-        command.env(name, "");
+    run_in_child_process(test, &PASSWORD_FILE_VARIABLES.map(|name| (name, "")));
+    true
+}
+
+/// The variable naming the test that runs alone in this process, set by
+/// `rerun_alone` for the child process.
+const ALONE_VARIABLE: &str = "ECFLOW_TEST_RUN_ALONE";
+
+/// Make sure that the calling test runs in a process that runs no other test,
+/// by running it again in a child process unless this process is that child.
+///
+/// A test that expects a port to be free as soon as its listener is closed
+/// needs it. The harness runs the tests in parallel threads, and some of them
+/// start processes: until it executes its program, a process just created holds
+/// a copy of every open socket of this one, close-on-exec or not. A listener
+/// closed here meanwhile still listens there, and its port is still busy.
+///
+/// Returns `false` in the child process, where the test runs, and `true` once
+/// the child has run the test and passed: the caller then returns at once. For
+/// `test`, see `rerun_without_password_files`.
+fn rerun_alone(test: &str) -> bool {
+    if std::env::var_os(ALONE_VARIABLE).is_some_and(|value| value == test) {
+        return false;
     }
-    let output = command
+    run_in_child_process(test, &[(ALONE_VARIABLE, test)]);
+    true
+}
+
+/// Run the given test, alone, in a child process of this test executable with
+/// the given variables set, show its output, and check that the child ran
+/// exactly that one test and passed.
+fn run_in_child_process(test: &str, variables: &[(&str, &str)]) {
+    let output = Command::new(std::env::current_exe().expect("test executable"))
+        .args(["--exact", test, "--test-threads=1"])
+        .envs(variables.iter().copied())
         .output()
-        .expect("run the test in a child process without password files");
+        .expect("run the test in a child process");
     let stdout = String::from_utf8_lossy(&output.stdout);
     print!("{stdout}");
     eprint!("{}", String::from_utf8_lossy(&output.stderr));
     assert!(
         output.status.success(),
-        "{test} failed, run in a child process whose clients read no password file (see its output above)"
+        "{test} failed, run in a child process with {variables:?} (see its output above)"
     );
     assert!(
         stdout.contains("test result: ok. 1 passed;"),
         "{test} names no single test of this executable: the child process ran none"
     );
-    true
 }
 
 /// Check that the clients of this process read no password file, which
@@ -234,6 +262,11 @@ impl Drop for PortLock {
 
 #[test]
 fn port_locks_are_exclusive_and_released() {
+    // Alone: a process started by another test would keep a closed listener open
+    if rerun_alone("port_locks_are_exclusive_and_released") {
+        return;
+    }
+
     // Ports of their own, which no live server takes
     let directory = tempfile::tempdir().expect("lock directory");
     let first = PortLock::reserve_in(directory.path(), RESERVATION_TEST_PORTS);
