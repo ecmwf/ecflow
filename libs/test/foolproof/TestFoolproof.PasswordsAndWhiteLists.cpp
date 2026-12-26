@@ -951,8 +951,8 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_
                                 .with(PasswordsFile{host, port, user}.data())
                                 .create();
 
-    auto passwd_envvar        = MakeEnvironmentVariable{}.with("ECF_PASSWD", default_passwd).create();
-    auto custom_passwd_envvar = MakeEnvironmentVariable{}.with("ECF_CUSTOM_PASSWD", default_custom_passwd).create();
+    WithTestEnvironmentVariable passwd_envvar("ECF_PASSWD", default_passwd);
+    WithTestEnvironmentVariable custom_passwd_envvar("ECF_CUSTOM_PASSWD", default_custom_passwd);
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
@@ -1078,8 +1078,8 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific
                                 .with(PasswordsFile{host, port, user}.data())
                                 .create();
 
-    auto passwd_envvar        = MakeEnvironmentVariable{}.with("ECF_PASSWD", specific_passwd).create();
-    auto custom_passwd_envvar = MakeEnvironmentVariable{}.with("ECF_CUSTOM_PASSWD", specific_custom_passwd).create();
+    WithTestEnvironmentVariable passwd_envvar("ECF_PASSWD", specific_passwd);
+    WithTestEnvironmentVariable custom_passwd_envvar("ECF_CUSTOM_PASSWD", specific_custom_passwd);
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
@@ -1209,8 +1209,8 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_va
                                 .with(PasswordsFile{host, port, user}.data())
                                 .create();
 
-    auto passwd_envvar        = MakeEnvironmentVariable{}.with("ECF_PASSWD", specific_passwd).create();
-    auto custom_passwd_envvar = MakeEnvironmentVariable{}.with("ECF_CUSTOM_PASSWD", specific_custom_passwd).create();
+    WithTestEnvironmentVariable passwd_envvar("ECF_PASSWD", specific_passwd);
+    WithTestEnvironmentVariable custom_passwd_envvar("ECF_CUSTOM_PASSWD", specific_custom_passwd);
 
     auto server_environment_cfg =
         MakeTestFile{}

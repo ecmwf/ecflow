@@ -31,7 +31,7 @@ BOOST_AUTO_TEST_CASE(test_client_help) {
         BOOST_CHECK(c.stdout_contains(commands));
     }
     {
-        auto ecf_ssl = MakeEnvironmentVariable{}.with("ECF_SSL", "1").create();
+        WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
 
         auto client = RunClient{}.execute(command_t{});
         BOOST_CHECK(client.ok());
@@ -43,7 +43,7 @@ BOOST_AUTO_TEST_CASE(test_client_help) {
         BOOST_CHECK(c.stdout_contains(commands));
     }
     {
-        auto ecf_ssl = MakeEnvironmentVariable{}.with("ECF_SSL", "x").create();
+        WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "x");
 
         auto client = RunClient{}.execute(command_t{});
         BOOST_CHECK(client.ok());
@@ -75,7 +75,7 @@ BOOST_AUTO_TEST_CASE(test_client_version) {
         BOOST_CHECK(c.stdout_contains(version));
     }
     {
-        auto ecf_ssl = MakeEnvironmentVariable{}.with("ECF_SSL", "1").create();
+        WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
 
         auto client = RunClient{}.execute(command_t{});
         BOOST_CHECK(client.ok());
@@ -86,7 +86,7 @@ BOOST_AUTO_TEST_CASE(test_client_version) {
         BOOST_CHECK(c.stdout_contains(version));
     }
     {
-        auto ecf_ssl = MakeEnvironmentVariable{}.with("ECF_SSL", "x").create();
+        WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "x");
 
         auto client = RunClient{}.execute(command_t{});
         BOOST_CHECK(client.ok());
