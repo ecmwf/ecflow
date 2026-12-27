@@ -85,6 +85,7 @@ set(srcs
   attribute/src/ecflow/attribute/PersonaAttr.hpp
   attribute/src/ecflow/attribute/QueueAttr.hpp
   attribute/src/ecflow/attribute/RepeatAttr.hpp
+  attribute/src/ecflow/attribute/RepeatInstant.hpp
   attribute/src/ecflow/attribute/RepeatRange.hpp
   attribute/src/ecflow/attribute/TimeAttr.hpp
   attribute/src/ecflow/attribute/TodayAttr.hpp
@@ -106,6 +107,7 @@ set(srcs
   attribute/src/ecflow/attribute/PersonaAttr.cpp
   attribute/src/ecflow/attribute/QueueAttr.cpp
   attribute/src/ecflow/attribute/RepeatAttr.cpp
+  attribute/src/ecflow/attribute/RepeatInstant.cpp
   attribute/src/ecflow/attribute/TimeAttr.cpp
   attribute/src/ecflow/attribute/TodayAttr.cpp
   attribute/src/ecflow/attribute/Variable.cpp
@@ -376,6 +378,8 @@ set(srcs
   core/src/ecflow/core/cereal_boost_time.hpp
   core/src/ecflow/core/cereal_optional_nvp.hpp
   core/src/ecflow/core/chrono/CalendarDate.hpp
+  core/src/ecflow/core/chrono/Chrono.hpp
+  core/src/ecflow/core/chrono/ChronoSerialization.hpp
   core/src/ecflow/core/cfg/CTree.hpp
   core/src/ecflow/core/cfg/Catalogue.hpp
   core/src/ecflow/core/cfg/CfgReader.hpp
@@ -398,8 +402,8 @@ set(srcs
   core/src/ecflow/core/Base64.cpp
   core/src/ecflow/core/Calendar.cpp
   core/src/ecflow/core/Child.cpp
-  core/src/ecflow/core/Chrono.cpp
   core/src/ecflow/core/chrono/CalendarDate.cpp
+  core/src/ecflow/core/chrono/Chrono.cpp
   core/src/ecflow/core/CommandLine.cpp
   core/src/ecflow/core/DState.cpp
   core/src/ecflow/core/Ecf.cpp

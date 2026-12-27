@@ -5,6 +5,7 @@
 
 #include <stdexcept>
 
+#include "ecflow/attribute/RepeatInstant.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Extract.hpp"
 #include "ecflow/core/Str.hpp"
@@ -50,16 +51,16 @@ bool RepeatParser::doParse(const std::string& line, std::vector<std::string>& li
         }
 
         std::string name = lineTokens[2];
-        Instant startYMD = Instant::parse(lineTokens[3]);
-        Instant endYMD   = Instant::parse(lineTokens[4]);
-        Duration delta   = Duration{std::chrono::seconds{86400}}; // by default, consider delta = 24 hours
+        Instant startYMD = ecf::repeat::parse_instant(lineTokens[3]);
+        Instant endYMD   = ecf::repeat::parse_instant(lineTokens[4]);
+        Duration delta   = Duration::of_seconds(86400); // by default, consider delta = 24 hours
         if (line_token_size >= 6) {
-            delta = Duration::parse(lineTokens[5]);
+            delta = ecf::repeat::parse_duration(lineTokens[5]);
         }
         RepeatDateTime rep(name, startYMD, endYMD, delta);
         ecf::Instant value;
         if (get_value(lineTokens, value)) {
-            rep.set_value(coerce_from_instant_into_seconds(value));
+            rep.set_value(ecf::repeat::to_seconds(value));
         }
 
         nodeStack_top()->addRepeat(Repeat(rep));
@@ -127,7 +128,7 @@ bool RepeatParser::doParse(const std::string& line, std::vector<std::string>& li
             ecf::algorithm::remove_single_quotes(token);
 
             try {
-                theList.push_back(Instant::parse(token));
+                theList.push_back(ecf::repeat::parse_instant(token));
             }
             catch (std::exception&) {
                 throw std::runtime_error("RepeatParser::doParse: repeat datetimelist " + name +
@@ -315,7 +316,7 @@ bool RepeatParser::get_value(const std::vector<std::string>& lineTokens, Instant
         for (size_t i = lineTokens.size() - 1; i > 3; i--) {
             if (lineTokens[i] == "#") {
                 // token after comment is the value
-                value = Instant::parse(token_after_comment);
+                value = ecf::repeat::parse_instant(token_after_comment);
                 return true;
             }
             else {

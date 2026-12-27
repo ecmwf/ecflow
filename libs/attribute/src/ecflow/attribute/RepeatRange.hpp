@@ -143,8 +143,8 @@ struct Range<RepeatDateTime>
         auto s = r_.step_duration();
         auto d = (j - i);
 
-        auto idx  = d.as_seconds().count() / s.as_seconds().count();
-        auto last = i + Duration{std::chrono::seconds{s.as_seconds().count() * idx}};
+        auto idx  = d.total_seconds() / s.total_seconds();
+        auto last = i + Duration::of_seconds(s.total_seconds() * idx);
         if (last <= j) {
             idx++;
         }
@@ -154,7 +154,7 @@ struct Range<RepeatDateTime>
         auto i   = r_.start_instant();
         auto s   = r_.step_duration();
         auto v   = r_.value_instant();
-        auto idx = (v - i).as_seconds().count() / s.as_seconds().count();
+        auto idx = (v - i).total_seconds() / s.total_seconds();
         return idx;
     }
 
@@ -163,7 +163,7 @@ struct Range<RepeatDateTime>
     value_type at(iterator i) const {
         auto j = r_.start_instant();
         auto s = r_.step_duration();
-        return j + Duration{std::chrono::seconds{s.as_seconds().count() * i}};
+        return j + Duration::of_seconds(s.total_seconds() * i);
     }
 
     size_type size() const { return end() - begin(); }

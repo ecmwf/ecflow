@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/parser/Parser.hpp"
 
 class RepeatParser : public Parser {

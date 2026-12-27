@@ -18,6 +18,7 @@
 #include <mutex>
 #include <sstream>
 #include <stack>
+#include <stdexcept>
 #include <string>
 
 #include <boost/spirit/include/classic.hpp>
@@ -847,7 +848,7 @@ Ast* createAst(const tree_iter_t& i, const std::map<parser_id, std::string>& rul
     else if (i->value.id() == ExpressionGrammer::datetime_ID) {
 
         std::string thevalue(std::begin(i->value), std::end(i->value));
-        ecf::Instant instant = Instant::parse(thevalue);
+        ecf::Instant instant = ecf::repeat::parse_instant(thevalue);
         return new AstInstant(instant);
     }
     else if (i->value.id() == ExpressionGrammer::integer_ID) {

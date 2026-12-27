@@ -6,6 +6,7 @@
 #include "ecflow/attribute/RepeatAttr.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/chrono/CalendarDate.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 static const std::vector<std::string> stringList = {std::string("a"), std::string("b"), std::string("c")};
@@ -466,9 +467,9 @@ ECF_TEST_SUITE(test_repeat_datetimelist)
 ECF_TEST_CASE(invariants) {
     {
         using ecf::Instant;
-        Instant dt0 = Instant::parse("20240101T000000");
-        Instant dt1 = Instant::parse("20240102T120000");
-        Instant dt2 = Instant::parse("20240103T060000");
+        Instant dt0 = ecf::repeat::parse_instant("20240101T000000");
+        Instant dt1 = ecf::repeat::parse_instant("20240102T120000");
+        Instant dt2 = ecf::repeat::parse_instant("20240103T060000");
 
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
         ECF_CHECKM(!rep.empty(), "Repeat should not be empty");
@@ -502,8 +503,8 @@ ECF_TEST_CASE(invariants) {
 ///
 ECF_TEST_CASE(increment_and_validity) {
     using ecf::Instant;
-    Instant dt0 = Instant::parse("20240101T000000");
-    Instant dt1 = Instant::parse("20240102T120000");
+    Instant dt0 = ecf::repeat::parse_instant("20240101T000000");
+    Instant dt1 = ecf::repeat::parse_instant("20240102T120000");
 
     Repeat rep(RepeatDateTimeList("DT", {dt0, dt1}));
     ECF_CHECKM(rep.valid(), "should be valid");
@@ -534,9 +535,9 @@ ECF_TEST_CASE(increment_and_validity) {
 ///
 ECF_TEST_CASE(change_and_change_value) {
     using ecf::Instant;
-    Instant dt0 = Instant::parse("20240101T000000");
-    Instant dt1 = Instant::parse("20240102T120000");
-    Instant dt2 = Instant::parse("20240103T060000");
+    Instant dt0 = ecf::repeat::parse_instant("20240101T000000");
+    Instant dt1 = ecf::repeat::parse_instant("20240102T120000");
+    Instant dt2 = ecf::repeat::parse_instant("20240103T060000");
 
     {
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
@@ -566,7 +567,7 @@ ECF_TEST_CASE(change_and_change_value) {
 ///
 ECF_TEST_CASE(generated_variables) {
     using ecf::Instant;
-    Instant dt0 = Instant::parse("20240315T103045");
+    Instant dt0 = ecf::repeat::parse_instant("20240315T103045");
 
     Repeat rep(RepeatDateTimeList("DT", {dt0}));
     rep.update_repeat_genvar();
@@ -626,9 +627,9 @@ ECF_TEST_CASE(iterate_over_datetimelist_current_index_current_value) {
     using namespace ecf::repeat;
 
     RepeatDateTimeList r("DTL",
-                         {ecf::Instant::parse("19700101T000000"),
-                          ecf::Instant::parse("19700101T120000"),
-                          ecf::Instant::parse("19700102T000000")});
+                         {ecf::repeat::parse_instant("19700101T000000"),
+                          ecf::repeat::parse_instant("19700101T120000"),
+                          ecf::repeat::parse_instant("19700102T000000")});
     ECF_CHECK_EQUAL(r.current_index(), 0L);
     ECF_CHECK_EQUAL(r.current_value(), "19700101T000000");
     {
@@ -1328,20 +1329,20 @@ ECF_TEST_CASE(iterate_over_date_current_index_negative_delta) {
 }
 
 ///
-/// @brief Verifies that date repeat values match dates computed by Boost from 1980 to 2062 for forward daily steps and
-///        weekly steps in both directions.
+/// @brief Verifies that date repeat values match the dates computed by Date from 1980 to 2062 for forward daily steps
+///        and weekly steps in both directions.
 ///
-ECF_TEST_CASE(convert_xref_to_boost_date) {
+ECF_TEST_CASE(convert_xref_to_date) {
     auto check_date = [](int start, int end, int delta) {
-        auto bdate = boost::gregorian::from_undelimited_string(ecf::convert_to<std::string>(start));
+        auto bdate = ecf::Date::from_iso_string(ecf::convert_to<std::string>(start));
 
         Repeat rep(RepeatDate("YMD", start, end, delta));
         Repeat rep2(RepeatDate("YMD", start, end, delta));
         while (rep.valid()) {
 
-            // xref repeat date with boost date, essentially checking bdate with rep
+            // xref repeat date with date, essentially checking bdate with rep
             std::string str_value = ecf::convert_to<std::string>(rep.value());
-            auto date2            = boost::gregorian::from_undelimited_string(str_value);
+            auto date2            = ecf::Date::from_iso_string(str_value);
             ECF_CHECKM(bdate == date2, {"expected same value, but found ", bdate, "  ", date2});
 
             // check change value
@@ -1349,9 +1350,9 @@ ECF_TEST_CASE(convert_xref_to_boost_date) {
             ECF_CHECKM(rep.value() == rep2.value(),
                        {"expected same value, but found ", rep.value(), "  ", rep2.value()});
 
-            // increment repeat and boost date
+            // increment repeat and date
             rep.increment();
-            bdate += boost::gregorian::days(delta);
+            bdate += delta;
         }
     };
 

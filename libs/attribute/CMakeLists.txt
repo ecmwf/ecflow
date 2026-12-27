@@ -18,6 +18,7 @@ set(test_srcs
   test/TestRepeatAlter.cpp
   test/TestRepeatChange.cpp
   test/TestRepeatEdgeCases.cpp
+  test/TestRepeatInstant.cpp
   test/TestRepeatRange.cpp
   test/TestSizeOf.cpp
   test/TestTimeAttr.cpp

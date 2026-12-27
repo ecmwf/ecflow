@@ -284,7 +284,7 @@ RepeatDateTimeList RepeatDateTimeList_make(const std::string& name, const py::li
     std::vector<ecf::Instant> instants;
     for (auto entry : vec) {
         try {
-            instants.emplace_back(ecf::Instant::parse(entry));
+            instants.emplace_back(ecf::repeat::parse_instant(entry));
         }
         catch (const std::runtime_error& e) {
             throw std::runtime_error("RepeatDateTimeList: list elements must be strings in yyyymmddTHHMMSS format");

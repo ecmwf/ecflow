@@ -158,10 +158,10 @@ ECF_TEST_CASE(change_repeat_datetime) {
 /// @brief Verifies that a change repeat request sets a date-time list repeat to the given member.
 ///
 ECF_TEST_CASE(change_repeat_datetimelist) {
-    using ecf::Instant;
     Defs defs;
     suite_ptr s = defs.add_suite("s");
-    s->addRepeat(RepeatDateTimeList("DTL", {Instant::parse("20240101T000000"), Instant::parse("20240102T120000")}));
+    s->addRepeat(RepeatDateTimeList(
+        "DTL", {ecf::repeat::parse_instant("20240101T000000"), ecf::repeat::parse_instant("20240102T120000")}));
 
     TestHelper::invokeRequest(&defs, change_repeat(s->absNodePath(), "20240102T120000"));
     ECF_CHECK_EQUAL(s->repeat().valueAsString(), "20240102T120000");
@@ -523,15 +523,14 @@ ECF_TEST_CASE(replaced_repeat_reaches_client_through_incremental_sync) {
 ///        expired integer and date repeats.
 ///
 ECF_TEST_CASE(value_change_of_every_kind_reaches_client_through_incremental_sync) {
-    using ecf::Instant;
     auto make_defs = []() {
         auto defs   = Defs::create();
         suite_ptr s = defs->add_suite("s");
         s->add_family("datetime")->addRepeat(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
         s->add_family("datelist")->addRepeat(RepeatDateList("DL", {20260101, 20260102}));
         s->add_family("datetimelist")
-            ->addRepeat(
-                RepeatDateTimeList("DTL", {Instant::parse("20260101T000000"), Instant::parse("20260102T000000")}));
+            ->addRepeat(RepeatDateTimeList(
+                "DTL", {ecf::repeat::parse_instant("20260101T000000"), ecf::repeat::parse_instant("20260102T000000")}));
         s->add_family("enumerated")->addRepeat(RepeatEnumerated("E", {"a", "b"}));
         s->add_family("string")->addRepeat(RepeatString("S", {"a", "b"}));
         s->add_family("integer")->addRepeat(RepeatInteger("N", 0, 2, 1));

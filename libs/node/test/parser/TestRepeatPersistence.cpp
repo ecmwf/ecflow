@@ -89,7 +89,6 @@ ECF_TEST_SUITE(T_RepeatPersistence)
 ///        adds one to day or unchanged repeats.
 ///
 ECF_TEST_CASE(written_lines_carry_the_value_after_the_attributes) {
-    using ecf::Instant;
     Defs defs;
     suite_ptr s = defs.add_suite("s");
     s->add_family("integer")->addRepeat(RepeatInteger("N", 0, 10, 1));
@@ -327,7 +326,7 @@ ECF_TEST_CASE(datetime_steps_in_a_definition) {
     {
         auto loaded = load(suite_with("repeat datetime T 20240102T000000 20240101T000000 -00:30:00"));
         ECF_REQUIREM(loaded.ok, loaded.error);
-        ECF_CHECK_EQUAL(loaded.repeat().as<RepeatDateTime>().step_duration().as_seconds().count(), -1800);
+        ECF_CHECK_EQUAL(loaded.repeat().as<RepeatDateTime>().step_duration().total_seconds(), -1800);
         auto written = ecf::as_string(*loaded.defs, PrintStyle::DEFS);
         ECF_CHECKM(written.find("repeat datetime T 20240102T000000 20240101T000000 00:-30:00\n") != std::string::npos,
                    written);

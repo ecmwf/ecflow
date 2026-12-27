@@ -225,8 +225,7 @@ ECF_TEST_SUITE(repeat_datetime)
 ///        on the step in between.
 ///
 ECF_TEST_CASE(change_within_range_and_on_grid_is_accepted) {
-    using ecf::Instant;
-    auto seconds = [](const char* s) { return ecf::coerce_from_instant_into_seconds(Instant::parse(s)); };
+    auto seconds = [](const char* s) { return ecf::repeat::to_seconds(ecf::repeat::parse_instant(s)); };
 
     Repeat rep(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00"));
     check_changed(rep, "20240102T000000", seconds("20240102T000000"), "20240102T000000"); // end
@@ -246,7 +245,7 @@ ECF_TEST_CASE(change_with_start_equal_to_end) {
     Repeat rep(RepeatDateTime("DT", "20240101T120000", "20240101T120000", "01:00:00"));
     check_changed(rep,
                   "20240101T120000",
-                  ecf::coerce_from_instant_into_seconds(ecf::Instant::parse("20240101T120000")),
+                  ecf::repeat::to_seconds(ecf::repeat::parse_instant("20240101T120000")),
                   "20240101T120000");
     check_refused(rep, "20240101T130000", "should be in the range");
 }
@@ -386,10 +385,10 @@ ECF_TEST_SUITE(repeat_datetimelist)
 ///        that member.
 ///
 ECF_TEST_CASE(change_to_a_member_is_accepted) {
-    using ecf::Instant;
-    Repeat rep(RepeatDateTimeList(
-        "DTL",
-        {Instant::parse("20240101T000000"), Instant::parse("20240102T120000"), Instant::parse("20240103T060000")}));
+    Repeat rep(RepeatDateTimeList("DTL",
+                                  {ecf::repeat::parse_instant("20240101T000000"),
+                                   ecf::repeat::parse_instant("20240102T120000"),
+                                   ecf::repeat::parse_instant("20240103T060000")}));
     check_changed(rep, "20240103T060000", 2, "20240103T060000"); // last
     check_changed(rep, "20240101T000000", 0, "20240101T000000"); // first
 }
@@ -399,8 +398,8 @@ ECF_TEST_CASE(change_to_a_member_is_accepted) {
 ///        list.
 ///
 ECF_TEST_CASE(change_to_a_non_member_is_refused) {
-    using ecf::Instant;
-    Repeat rep(RepeatDateTimeList("DTL", {Instant::parse("20240101T000000"), Instant::parse("20240102T120000")}));
+    Repeat rep(RepeatDateTimeList(
+        "DTL", {ecf::repeat::parse_instant("20240101T000000"), ecf::repeat::parse_instant("20240102T120000")}));
     check_refused(rep, "garbage", "is not a valid datetime");
     check_refused(rep, "1", "is not a valid datetime"); // an index is not a member
     check_refused(rep, "20240101T000001", "is not a valid member of the datetimelist");
