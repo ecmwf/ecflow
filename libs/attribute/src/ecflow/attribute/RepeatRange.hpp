@@ -4,7 +4,7 @@
 #pragma once
 
 #include "ecflow/attribute/RepeatAttr.hpp"
-#include "ecflow/core/Calendar.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 
 namespace ecf {
 

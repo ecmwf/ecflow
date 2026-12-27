@@ -8,7 +8,7 @@
 #include "VAttributeType.hpp"
 #include "VNode.hpp"
 #include "ecflow/attribute/RepeatRange.hpp"
-#include "ecflow/core/Calendar.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 
 std::string VRepeatDateAttr::subType_("date");
 std::string VRepeatDateTimeAttr::subType_("datetime");

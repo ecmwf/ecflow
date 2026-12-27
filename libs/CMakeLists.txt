@@ -375,6 +375,7 @@ set(srcs
   core/src/ecflow/core/ZombieCtrlAction.hpp
   core/src/ecflow/core/cereal_boost_time.hpp
   core/src/ecflow/core/cereal_optional_nvp.hpp
+  core/src/ecflow/core/chrono/CalendarDate.hpp
   core/src/ecflow/core/cfg/CTree.hpp
   core/src/ecflow/core/cfg/Catalogue.hpp
   core/src/ecflow/core/cfg/CfgReader.hpp
@@ -398,6 +399,7 @@ set(srcs
   core/src/ecflow/core/Calendar.cpp
   core/src/ecflow/core/Child.cpp
   core/src/ecflow/core/Chrono.cpp
+  core/src/ecflow/core/chrono/CalendarDate.cpp
   core/src/ecflow/core/CommandLine.cpp
   core/src/ecflow/core/DState.cpp
   core/src/ecflow/core/Ecf.cpp

@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "ecflow/attribute/RepeatAttr.hpp"
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Ecf.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///

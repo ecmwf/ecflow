@@ -4,8 +4,8 @@
 #include <stdexcept>
 
 #include "ecflow/attribute/RepeatAttr.hpp"
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 static const std::vector<std::string> stringList = {std::string("a"), std::string("b"), std::string("c")};
