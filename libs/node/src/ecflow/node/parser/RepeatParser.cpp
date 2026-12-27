@@ -60,7 +60,11 @@ bool RepeatParser::doParse(const std::string& line, std::vector<std::string>& li
         RepeatDateTime rep(name, startYMD, endYMD, delta);
         ecf::Instant value;
         if (get_value(lineTokens, value)) {
-            rep.set_value(ecf::repeat::to_seconds(value));
+            const long seconds = ecf::repeat::to_seconds(value);
+            ecf::repeat::require_savable(seconds,
+                                         "RepeatParser::doParse: repeat datetime " + name + ", the value " +
+                                             ecf::repeat::format(value));
+            rep.set_value(seconds);
         }
 
         nodeStack_top()->addRepeat(Repeat(rep));

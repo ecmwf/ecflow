@@ -578,6 +578,45 @@ ECF_TEST_CASE(test_invalid_repeats_in_a_definition_are_refused) {
 }
 
 ///
+/// @brief Verifies that a definition or a checkpoint is refused when a datetime repeat has a time or a step that cannot
+///        be saved, and that the error of a definition gives the reason.
+///
+ECF_TEST_CASE(test_repeats_that_cannot_be_saved_are_refused) {
+    // The JSON holds a count of nanoseconds since 1970, in 64 bits
+    for (const std::string invalid : {"repeat datetime T 20260101T000000 23000101T000000 24:00:00",
+                                      "repeat datetime T 23000101T000000 23000103T000000 24:00:00",
+                                      "repeat datetime T 16000101T000000 20260101T000000 24:00:00",
+                                      "repeat datetime T 20260101T000000 99991231T000000",
+                                      "repeat datetime T 20260101T000000 22620411T234716 24:00:00",
+                                      "repeat datetime T 20260101T000000 20260103T000000 2562047:47:17",
+                                      R"(repeat datetimelist L "20260101T000000" "22620411T234717")"}) {
+        ECF_CHECKM(is_refused("suite s\n" + invalid + "\nendsuite\n"), {invalid, " is accepted"});
+        ECF_CHECKM(is_refused(checkpoint(invalid)), {invalid, " is accepted in a checkpoint"});
+    }
+    ECF_CHECK(is_refused(checkpoint("repeat datetime T 20260101T000000 20260103T000000 24:00:00 # 23000101T000000")));
+    ECF_CHECK(is_refused(checkpoint("repeat datetime T 20260101T000000 20260103T000000 24:00:00 # 16000101T000000")));
+
+    // The error gives the reason
+    std::string error, warning;
+    Defs defs;
+    const std::string list = R"(repeat datetimelist L "20260101T000000" "22620411T234717")";
+    ECF_CHECK(!defs.restore_from_string("suite s\n" + list + "\nendsuite\n", error, warning));
+    ECF_CHECKM(error.find("22620411T234717 is outside the range") != std::string::npos, error);
+}
+
+///
+/// @brief Verifies that a trigger can compare a datetime repeat with a date that a repeat could not save, and is
+///        written as it was read.
+///
+ECF_TEST_CASE(test_trigger_with_a_date_beyond_the_range_of_the_repeats) {
+    // An expression is saved as text, without a limit
+    const std::string trigger = "trigger /s:T < 99991231T000000";
+    const auto defs =
+        load("suite s\nrepeat datetime T 20260101T000000 20260103T000000\ntask t\n" + trigger + "\nendsuite\n");
+    ECF_CHECK_EQUAL(line_of(*defs, "trigger "), trigger);
+}
+
+///
 /// @brief Verifies the JSON of the messages that send a changed datetime repeat to a client, as a whole and as its
 ///        present value alone, also outside the range of 32-bit seconds.
 ///

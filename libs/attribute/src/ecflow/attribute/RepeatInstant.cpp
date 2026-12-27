@@ -63,6 +63,14 @@ std::string format_duration(DurationIn d) {
 
 } // namespace
 
+void require_savable(long seconds, const std::string& context) {
+    const long largest = largest_saved_seconds.count();
+    if (seconds < -largest || seconds > largest) {
+        throw std::runtime_error(
+            MESSAGE(context << " is outside the range [16770921T001244, 22620411T234716], and cannot be saved"));
+    }
+}
+
 Instant parse_instant(const std::string& text) {
     std::tm tm = {};
     std::istringstream ss(text);

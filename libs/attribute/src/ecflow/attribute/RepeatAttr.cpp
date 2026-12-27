@@ -932,6 +932,17 @@ RepeatDateTime::RepeatDateTime(const std::string& variable, Instant start, Insta
             MESSAGE("Invalid Repeat datetime: The start must be greater than the end date+time, when delta is negative "
                     << definition));
     }
+
+    const std::string context = MESSAGE("Invalid Repeat datetime: " << definition << ": ");
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(start), context + "the start");
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(end), context + "the end");
+    const long step    = delta.total_seconds();
+    const long largest = ecf::repeat::largest_saved_seconds.count();
+    if (step < -largest || step > largest) {
+        throw std::runtime_error(context + "the step is longer than 2562047:47:16, and cannot be saved");
+    }
+    // A completed Repeat has a value past the end, by one step at most
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(end) + step, context + "the value one step after the end");
 }
 
 void RepeatDateTime::gen_variables(std::vector<Variable>& vec) const {
@@ -1167,6 +1178,9 @@ void RepeatDateTime::change(const std::string& value) {
 }
 
 void RepeatDateTime::changeValue(long value) {
+    ecf::repeat::require_savable(value,
+                                 MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new value " << value));
+
     auto new_date = ecf::repeat::from_seconds(value);
     if (!step_range(start_, end_, delta_).contains(new_date)) {
         // n.b. the value is reported as an instant for a positive step, and in seconds for a negative step
@@ -1547,6 +1561,8 @@ RepeatDateTimeList::RepeatDateTimeList(const std::string& variable, const std::v
                 MESSAGE("Invalid Repeat datetimelist : " << variable << " the datetime " << ts
                                                          << " is not valid. Please use yyyymmddTHHMMSS format."));
         }
+        ecf::repeat::require_savable(ecf::repeat::to_seconds(i),
+                                     MESSAGE("Invalid Repeat datetimelist : " << variable << " the datetime " << ts));
     }
 }
 

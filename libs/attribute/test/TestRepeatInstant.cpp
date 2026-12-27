@@ -240,7 +240,8 @@ ECF_TEST_CASE(duration_parsing_limits_minutes_and_seconds_to_59) {
 ECF_TEST_CASE(duration_parsing_refuses_hours_beyond_the_range_of_durations) {
     auto seconds = [](const std::string& value) { return ecf::repeat::parse_duration(value).total_seconds(); };
 
-    // The largest duration has 9223372036854 seconds, i.e. 2562047788 hours and 54 seconds
+    // The largest duration has 9223372036854 seconds, i.e. 2562047788 hours and 54 seconds. The step of a repeat is
+    // limited further, by the count of nanoseconds of the saved form
     ECF_CHECK_EQUAL(seconds("4800:00:00"), 17280000);
     ECF_CHECK_EQUAL(seconds("2562047788:00:54"), 9223372036854L);
     ECF_CHECK_EQUAL(seconds("-2562047788:00:54"), -9223372036854L);

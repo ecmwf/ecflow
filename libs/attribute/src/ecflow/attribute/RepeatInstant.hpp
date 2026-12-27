@@ -17,6 +17,24 @@
 namespace ecf::repeat {
 
 ///
+/// @brief The largest number of seconds, in either direction, that a date and time or a step can hold when it is saved.
+///
+/// Both are saved as a count of nanoseconds in 64 bits. A date and time is counted from 1970, so that it can be saved
+/// from 16770921T001244 to 22620411T234716.
+///
+inline constexpr std::chrono::seconds largest_saved_seconds =
+    std::chrono::duration_cast<std::chrono::seconds>(std::chrono::nanoseconds::max());
+
+///
+/// @brief Checks that a date and time can be saved.
+///
+/// @param[in] seconds The date and time, in seconds since 1970.
+/// @param[in] context The start of the message of the error.
+/// @throws std::runtime_error when the count of nanoseconds used by the saved form cannot hold the date and time
+///
+void require_savable(long seconds, const std::string& context);
+
+///
 /// @brief Creates a date and time from the seconds since 1970.
 ///
 /// @param[in] seconds The number of seconds, negative before 1970.

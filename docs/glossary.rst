@@ -2158,6 +2158,10 @@ Glossary
          repeat datetime VARIABLE <begin> <end> [<delta>]
          repeat datetimelist VARIABLE <instant-1> [<instant-2> [... <instant-N>]]
 
+      The dates and times of a repeat *datetime* or *datetimelist* are in the range from ``16770921T001244`` to
+      ``22620411T234716``. For a repeat *datetime*, this includes the date and time one step after the end, and a step
+      is at most ``2562047:47:16`` long.
+
       There can only be a single repeat per :term:`node`, but several repeats can be used in combination by being
       placed at distinct levels of the suite tree.
 

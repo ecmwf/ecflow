@@ -34,7 +34,9 @@ Constructor::
 Exception:
 
 - Throws a RuntimeError if start/end are not valid date+time instants
-- Throws a RuntimeError if delta is not a valid duration
+- Throws a RuntimeError if start/end, or the instant one step after the end, are not in the range from
+  16770921T001244 to 22620411T234716
+- Throws a RuntimeError if delta is not a valid duration, or is longer than 2562047:47:16
 
 Usage:
 
