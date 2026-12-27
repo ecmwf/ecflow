@@ -75,7 +75,6 @@ libraries = [ 'core' , 'nodeattr', 'node', 'base', 'libsimu', 'libclient',
               'boost_system',
               'boost_filesystem',
               'boost_program_options',
-              'boost_date_time',
               'boost_python36' ]
 
 # Using gcc-4.8 with boost 1.53 linux requires these flags

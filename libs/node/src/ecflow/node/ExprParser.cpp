@@ -21,8 +21,10 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/spirit/include/classic.hpp>
+// Not classic.hpp, which includes Boost.Thread, and with it Boost.Date_Time, in older versions of Boost
 #include <boost/spirit/include/classic_ast.hpp>
+#include <boost/spirit/include/classic_core.hpp>
+#include <boost/spirit/include/classic_loops.hpp>
 #include <boost/spirit/include/classic_tree_to_xml.hpp>
 
 #include "ecflow/attribute/NodeAttr.hpp"
@@ -44,7 +46,6 @@
 ////////////////////////////////////////////////////////////////////////////
 using namespace ecf;
 using namespace boost::spirit;
-using namespace phoenix;
 using namespace BOOST_SPIRIT_CLASSIC_NS;
 
 // ECFLOW-2112:

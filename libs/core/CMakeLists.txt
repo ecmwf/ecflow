@@ -33,6 +33,8 @@ ecflow_add_library(
   PUBLIC_LIBS
     Boost::boost
     nlohmann::json
+  PUBLIC_DEFINITIONS
+    BOOST_ASIO_DISABLE_BOOST_DATE_TIME # as in ecflow_all
   CONDITION
     ENABLE_TESTS
   FORMAT

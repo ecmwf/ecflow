@@ -724,7 +724,6 @@ ecflow_add_library(
     cereal::cereal # this needs to be public as it appears in public header files used downstream
     httplib::httplib
     $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.69.0>:Boost::system>
-    $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.73.0>:Boost::date_time>
     Boost::program_options
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     $<$<BOOL:${Crypt_FOUND}>:crypt::crypt>
@@ -732,6 +731,7 @@ ecflow_add_library(
     $<$<BOOL:${ZLIB_FOUND}>:ZLIB::ZLIB>
   PUBLIC_DEFINITIONS
     CMAKE
+    BOOST_ASIO_DISABLE_BOOST_DATE_TIME # otherwise, older versions of Boost.Asio include Boost.Date_Time
     $<$<BOOL:${ZLIB_FOUND}>:ECF_HTTP_COMPRESSION>
     $<$<VERSION_GREATER_EQUAL:${SELECTED_BOOST_VERSION},1.69.0>:BOOST_ASIO_NO_DEPRECATED>
   FORMAT

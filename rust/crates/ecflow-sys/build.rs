@@ -142,6 +142,7 @@ fn build_bridge(crate_dir: &Path, ecflow: &Path, build_dir: &Path, cache: &CMake
     build
         .define("CMAKE", None)
         .define("BOOST_ASIO_NO_DEPRECATED", None)
+        .define("BOOST_ASIO_DISABLE_BOOST_DATE_TIME", None)
         .define("ECF_HTTP_COMPRESSION", None);
     if cfg!(feature = "ssl") {
         build.define("ECF_OPENSSL", "1");

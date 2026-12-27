@@ -378,11 +378,6 @@ bool Client::handle_server_response(ServerReply& server_reply, bool debug) const
 }
 
 void Client::check_deadline() {
-#ifdef DEBUG_CLIENT
-    std::cout << "   Client::check_deadline stopped_=" << stopped_ << " expires("
-              << to_simple_string(deadline_.expires_at()) << ") time now("
-              << to_simple_string(boost::asio::deadline_timer::traits_type::now()) << ")" << std::endl;
-#endif
     if (stopped_) {
         return;
     }
