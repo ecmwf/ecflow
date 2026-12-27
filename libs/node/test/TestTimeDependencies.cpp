@@ -4,6 +4,7 @@
 #include <iostream>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Jobs.hpp"
@@ -34,8 +35,7 @@ ECF_TEST_CASE(test_day_time_combination) {
     //      time 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     task_ptr t1 = suite->add_task("t1");
     t1->addDay(DayAttr(DayAttr::MONDAY));
@@ -43,9 +43,8 @@ ECF_TEST_CASE(test_day_time_combination) {
 
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                  boost::posix_time::time_duration(10, 0, 0)); // Monday & 10
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(10, 0, 0)); // Monday & 10
     // cout << "expected_time =  " << expected_time << "\n";
 
     int submitted = 0;
@@ -87,17 +86,15 @@ ECF_TEST_CASE(test_date_time_combination) {
     //      time 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     task_ptr t1 = suite->add_task("t1");
     t1->addDate(DateAttr(8, 6, 2015)); // Monday
     t1->addTime(ecf::TimeAttr(ecf::TimeSlot(10, 0)));
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                  boost::posix_time::time_duration(10, 0, 0)); // Monday & 10
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(10, 0, 0)); // Monday & 10
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -140,8 +137,7 @@ ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
     //      time 10:00   # should run ONCE, monday at 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     family_ptr f1 = suite->add_family("f1");
     f1->addDay(DayAttr(DayAttr::MONDAY));
@@ -149,9 +145,8 @@ ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
     t1->addTime(ecf::TimeAttr(ecf::TimeSlot(10, 0)));
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                  boost::posix_time::time_duration(10, 0, 0)); // Monday & 10
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(10, 0, 0)); // Monday & 10
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -205,8 +200,7 @@ ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
     //      day monday
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     family_ptr f1 = suite->add_family("f1");
     f1->addTime(ecf::TimeAttr(ecf::TimeSlot(10, 0)));
@@ -214,9 +208,8 @@ ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
     t1->addDay(DayAttr(DayAttr::MONDAY));
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time1 = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                   boost::posix_time::time_duration(0, 0, 0)); // Monday & 00:00
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time1 = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(0, 0, 0)); // Monday & 00:00
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -269,8 +262,7 @@ ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
     //      time 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     family_ptr f1 = suite->add_family("f1");
     f1->addDate(DateAttr(8, 6, 2015)); // Monday
@@ -278,9 +270,8 @@ ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
     t1->addTime(ecf::TimeAttr(ecf::TimeSlot(10, 0)));
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                  boost::posix_time::time_duration(10, 0, 0)); // Monday & 10
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(10, 0, 0)); // Monday & 10
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -336,8 +327,7 @@ ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
     //
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    auto the_time   = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7),
-                                             boost::posix_time::time_duration(0, 0, 0)); // sunday
+    auto the_time   = ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(0, 0, 0)); // sunday
     suite->addClock(ClockAttr(the_time));
     family_ptr f1 = suite->add_family("f1");
     f1->addTime(ecf::TimeAttr(ecf::TimeSlot(10, 0)));
@@ -345,11 +335,9 @@ ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
     t1->addDate(DateAttr(8, 6, 2015)); // Monday
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
-    auto expected_time1 = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                   boost::posix_time::time_duration(0, 0, 0)); // Monday & 00:00
-    auto expected_time2 = boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8),
-                                                   boost::posix_time::time_duration(10, 0, 0)); // Monday & 10
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
+    auto expected_time1 = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(0, 0, 0));  // Monday & 00:00
+    auto expected_time2 = ecf::Instant(ecf::Date(2015, 6, 8), ecf::Duration(10, 0, 0)); // Monday & 10
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -412,8 +400,7 @@ ECF_TEST_CASE(test_impossible_day_combination) {
     //      time 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    suite->addClock(ClockAttr(boost::posix_time::ptime(boost::gregorian::date(2019, 8, 4),
-                                                       boost::posix_time::time_duration(0, 0, 0)))); // sunday
+    suite->addClock(ClockAttr(ecf::Instant(ecf::Date(2019, 8, 4), ecf::Duration(0, 0, 0)))); // sunday
     family_ptr f1 = suite->add_family("f1");
     f1->addDay(DayAttr(DayAttr::MONDAY));
     task_ptr t1 = f1->add_task("t1");
@@ -421,7 +408,7 @@ ECF_TEST_CASE(test_impossible_day_combination) {
     t1->addDay(DayAttr(DayAttr::TUESDAY));
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
     // cout << defs << "\n";
 
     int submitted = 0;
@@ -466,8 +453,7 @@ ECF_TEST_CASE(test_impossible_date_combination) {
     //      time 10:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
-    suite->addClock(ClockAttr(boost::posix_time::ptime(boost::gregorian::date(2019, 8, 4),
-                                                       boost::posix_time::time_duration(0, 0, 0)))); // sunday
+    suite->addClock(ClockAttr(ecf::Instant(ecf::Date(2019, 8, 4), ecf::Duration(0, 0, 0)))); // sunday
     family_ptr f1 = suite->add_family("f1");
     f1->addDate(DateAttr(5, 8, 2019)); // Monday
     task_ptr t1 = f1->add_task("t1");
@@ -475,7 +461,7 @@ ECF_TEST_CASE(test_impossible_date_combination) {
     t1->addDate(DateAttr(6, 8, 2019)); // Tuesday
     defs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
     // cout << defs << "\n";
 
     int submitted = 0;

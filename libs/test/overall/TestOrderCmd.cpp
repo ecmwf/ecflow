@@ -7,7 +7,6 @@
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/base/cts/ClientToServerCmd.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"

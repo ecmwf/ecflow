@@ -59,9 +59,9 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         suite_ptr suite = defs.add_suite("s1");
         node_ptr t      = suite->add_task("t1");
 
-        std::pair<NState::State, boost::posix_time::time_duration> state;
+        std::pair<NState::State, ecf::Duration> state;
         state.first  = NState::ABORTED;
-        state.second = boost::posix_time::time_duration(1, 1, 1, 0);
+        state.second = ecf::Duration(1, 1, 1);
         NodeStateMemento memento(state);
         t->set_memento(&memento, aspects, aspect_only);
 

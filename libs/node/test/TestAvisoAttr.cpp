@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
 #include "ecflow/node/CmdContext.hpp"
@@ -146,7 +147,7 @@ node_ptr find(const defs_ptr& defs, const std::string& path) {
 ///
 /// @brief Loads a suite with a task `t`, whose clock starts at the given time.
 ///
-defs_ptr load_suite_with_clock(const boost::posix_time::ptime& start) {
+defs_ptr load_suite_with_clock(const ecf::Instant& start) {
     defs_ptr defs = Defs::create();
     auto suite    = defs->add_suite("s");
     suite->addClock(ClockAttr(start));
@@ -156,8 +157,8 @@ defs_ptr load_suite_with_clock(const boost::posix_time::ptime& start) {
     return defs;
 }
 
-boost::posix_time::time_duration hours(int h) {
-    return boost::posix_time::hours(h);
+ecf::Duration hours(int h) {
+    return ecf::Duration::of_hours(h);
 }
 
 ///
@@ -172,12 +173,12 @@ void run_job(Submittable& task) {
 ///
 /// @brief Advances the calendar, hour by hour, until the given time, and returns whether the task was submitted.
 ///
-bool submits_before(const defs_ptr& defs, const std::string& path, const boost::posix_time::ptime& until) {
+bool submits_before(const defs_ptr& defs, const std::string& path, const ecf::Instant& until) {
     while (defs->suites()[0]->calendar().suiteTime() < until) {
         if (submits(defs, path)) {
             return true;
         }
-        defs->updateCalendar(ecf::CalendarUpdateParams(boost::posix_time::hours(1)));
+        defs->updateCalendar(ecf::CalendarUpdateParams(ecf::Duration::of_hours(1)));
     }
     return false;
 }
@@ -581,8 +582,7 @@ ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
 
     defs_ptr defs = Defs::create();
     auto suite    = defs->add_suite("s");
-    suite->addClock(ClockAttr(
-        boost::posix_time::ptime(boost::gregorian::date(2015, 6, 7), boost::posix_time::time_duration(8, 0, 0))));
+    suite->addClock(ClockAttr(ecf::Instant(ecf::Date(2015, 6, 7), ecf::Duration(8, 0, 0))));
     suite->addVariable(Variable("ECF_AVISO_URL", "http://aviso:8000"));
     suite->addVariable(Variable("ECF_AVISO_AUTH", "/path/to/auth"));
     auto t = suite->add_task("t");
@@ -593,7 +593,7 @@ ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
     backend.state->pending = {notification(1)};
 
     // At 08:00 and 09:00, the time holds the task; at 10:00, the notification received earlier releases it
-    CalendarUpdateParams one_hour(boost::posix_time::hours(1));
+    CalendarUpdateParams one_hour(ecf::Duration::of_hours(1));
     ECF_CHECK(!submits(defs, "/s/t"));
     defs->updateCalendar(one_hour);
     ECF_CHECK(!submits(defs, "/s/t"));
@@ -885,7 +885,7 @@ ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_onl
     WithFakeBackend backend;
 
     // Monday, 10:00
-    auto defs = load_suite_with_clock(boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(10)));
+    auto defs = load_suite_with_clock(ecf::Instant(ecf::Date(2015, 6, 8), hours(10)));
     auto t    = find(defs, "/s/t")->isSubmittable();
     t->addDay(DayAttr(DayAttr::MONDAY));
     t->addAviso(AvisoAttr{t, "A", R"({ "event": "mars" })", "%ECF_AVISO_URL%", 0, "%ECF_AVISO_AUTH%", "", false, true});
@@ -904,9 +904,9 @@ ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_onl
     // As for a cron, the day matches only the date fixed when the task was begun, which a completion does not move
     // (only a manual requeue, or the increment of a parent repeat, does): the task is not released on the next Monday,
     // and stays queued
-    ECF_REQUIRE(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(0))));
+    ECF_REQUIRE(!submits_before(defs, "/s/t", ecf::Instant(ecf::Date(2015, 6, 9), hours(0))));
     backend.state->pending = {notification(3)};
-    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 16), hours(0))));
+    ECF_CHECK(!submits_before(defs, "/s/t", ecf::Instant(ecf::Date(2015, 6, 16), hours(0))));
     ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
     ECF_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
 
@@ -923,7 +923,7 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     WithFakeBackend backend;
 
     // Monday, 08:00
-    auto defs = load_suite_with_clock(boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(8)));
+    auto defs = load_suite_with_clock(ecf::Instant(ecf::Date(2015, 6, 8), hours(8)));
     auto t    = find(defs, "/s/t")->isSubmittable();
     t->addTime(TimeAttr(TimeSlot(10, 0)));
     t->addAviso(AvisoAttr{t, "A", R"({ "event": "mars" })", "%ECF_AVISO_URL%", 0, "%ECF_AVISO_AUTH%", "", false, true});
@@ -931,7 +931,7 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
 
     // The notification waits for the time slot, at 10:00
     backend.state->pending = {notification(1)};
-    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(10))));
+    ECF_CHECK(!submits_before(defs, "/s/t", ecf::Instant(ecf::Date(2015, 6, 8), hours(10))));
     ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 1 to release the task at 10:00");
     run_job(*t);
     ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
@@ -941,7 +941,7 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     // task
     backend.state->pending = {notification(2), notification(3)};
     defs->updateCalendar(CalendarUpdateParams(hours(1)));
-    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(10))));
+    ECF_CHECK(!submits_before(defs, "/s/t", ecf::Instant(ecf::Date(2015, 6, 9), hours(10))));
     ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 2 to release the task at 10:00 on the next day");
     ECF_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
 

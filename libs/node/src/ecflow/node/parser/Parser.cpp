@@ -3,6 +3,7 @@
 
 #include "ecflow/node/parser/Parser.hpp"
 
+#include <iterator>
 #include <stdexcept>
 
 #include "ecflow/core/Stl.hpp"

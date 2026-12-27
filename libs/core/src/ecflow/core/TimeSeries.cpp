@@ -3,15 +3,16 @@
 
 #include "ecflow/core/TimeSeries.hpp"
 
+#include <cassert>
 #include <stdexcept>
 
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Extract.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 #ifdef DEBUG
     #include "ecflow/core/Ecf.hpp"
 #endif
@@ -116,7 +117,7 @@ bool TimeSeries::calendarChanged(const ecf::Calendar& c) {
 
 bool TimeSeries::resetRelativeDuration() {
     if (relativeToSuiteStart_) {
-        relativeDuration_ = boost::posix_time::time_duration(0, 0, 0, 0);
+        relativeDuration_ = ecf::Duration(0, 0, 0);
 
 #ifdef DEBUG_TIME_SERIES
         log(Log::DBG, "TimeSeries::resetRelativeDuration " + dump());
@@ -321,7 +322,7 @@ bool TimeSeries::isFree(const ecf::Calendar& calendar) const {
     return match_duration_with_time_series(duration(calendar));
 }
 
-bool TimeSeries::match_duration_with_time_series(const boost::posix_time::time_duration& relative_or_real_td) const {
+bool TimeSeries::match_duration_with_time_series(const ecf::Duration& relative_or_real_td) const {
 #ifdef DEBUG_TIME_SERIES_IS_FREE
     Indentor ident;
 #endif
@@ -587,20 +588,20 @@ void TimeSeries::why(const ecf::Calendar& c, std::string& theReasonWhy) const {
     theReasonWhy += ss.str();
 }
 
-boost::posix_time::time_duration TimeSeries::duration(const ecf::Calendar& c) const {
+ecf::Duration TimeSeries::duration(const ecf::Calendar& c) const {
     // return with a minute resolution
     if (relativeToSuiteStart_) {
 
         // relative to suite start only
-        return {relativeDuration_.hours(), relativeDuration_.minutes(), 0, 0};
+        return {relativeDuration_.hours(), relativeDuration_.minutes(), 0};
     }
 
-    LOG_ASSERT(!c.suiteTime().is_special(), "init has not been called on calendar. TimeSeries::duration");
+    LOG_ASSERT(!c.suiteTime().is_unset(), "init has not been called on calendar. TimeSeries::duration");
     auto time_of_day = c.suiteTime().time_of_day();
-    return {time_of_day.hours(), time_of_day.minutes(), 0, 0};
+    return {time_of_day.hours(), time_of_day.minutes(), 0};
 }
 
-void TimeSeries::free_slots(std::vector<boost::posix_time::time_duration>& vec) const {
+void TimeSeries::free_slots(std::vector<ecf::Duration>& vec) const {
     if (hasIncrement()) {
 
         auto i            = start_.duration();
@@ -722,8 +723,8 @@ bool TimeSeries::checkInvariants(std::string& errormsg) const {
             return false;
         }
     }
-    if (relativeDuration_.is_special()) {
-        errormsg += "TimeSeries::checkInvariants relativeDuration_ should not be special";
+    if (relativeDuration_.is_unset()) {
+        errormsg += "TimeSeries::checkInvariants relativeDuration_ should not be unset";
         std::cout << errormsg << "  " << toString() << "\n";
         return false;
     }
@@ -778,7 +779,7 @@ void TimeSeries::write_state(std::string& ret, bool isFree) const {
     //             Hence use of '/' character
     // time 10:30 # free isValid:false nextTimeSlot/10:30 relativeDuration/00:00:00
     bool next_time_slot_changed    = (nextTimeSlot_ != start_);
-    bool relative_duration_changed = (!relativeDuration_.is_special() && relativeDuration_.total_seconds() != 0);
+    bool relative_duration_changed = (!relativeDuration_.is_unset() && relativeDuration_.total_seconds() != 0);
     if (isFree || !isValid_ || next_time_slot_changed || relative_duration_changed) {
         ret += " #";
         if (isFree) {
@@ -800,7 +801,7 @@ void TimeSeries::write_state(std::string& ret, bool isFree) const {
 
 void TimeSeries::write_state_for_gui(std::string& ret, bool isFree) const {
     bool next_time_slot_changed    = (nextTimeSlot_ != start_);
-    bool relative_duration_changed = (!relativeDuration_.is_special() && relativeDuration_.total_seconds() != 0);
+    bool relative_duration_changed = (!relativeDuration_.is_unset() && relativeDuration_.total_seconds() != 0);
     if (isFree || !isValid_ || next_time_slot_changed || relative_duration_changed) {
         ret += " #";
         if (isFree) {
@@ -854,7 +855,7 @@ void TimeSeries::parse_state(size_t index, const std::vector<std::string>& lineT
             if (lineTokens[i].find("relativeDuration") != std::string::npos) {
                 std::string relativeDuration;
                 if (Extract::split_get_second(lineTokens[i], relativeDuration, '/')) {
-                    ts.relativeDuration_ = boost::posix_time::duration_from_string(relativeDuration);
+                    ts.relativeDuration_ = ecf::Duration::from_simple_string(relativeDuration);
                 }
                 else {
                     throw std::runtime_error("TimeSeries::parse_state: could not extract state.");
@@ -977,8 +978,7 @@ void TimeSeries::serialize(Archive& ar, std::uint32_t const /*version*/) {
     CEREAL_OPTIONAL_NVP(ar, finish_, [this]() { return !finish_.isNULL(); });
     CEREAL_OPTIONAL_NVP(ar, incr_, [this]() { return !incr_.isNULL(); });
     CEREAL_OPTIONAL_NVP(ar, nextTimeSlot_, [this]() { return !nextTimeSlot_.isNULL() && nextTimeSlot_ != start_; });
-    CEREAL_OPTIONAL_NVP(
-        ar, relativeDuration_, [this]() { return relativeDuration_ != boost::posix_time::time_duration(0, 0, 0, 0); });
+    CEREAL_OPTIONAL_NVP(ar, relativeDuration_, [this]() { return relativeDuration_ != ecf::Duration(0, 0, 0); });
     CEREAL_OPTIONAL_NVP(ar, relativeToSuiteStart_, [this]() { return relativeToSuiteStart_; });
     CEREAL_OPTIONAL_NVP(ar, isValid_, [this]() { return !isValid_; });
 

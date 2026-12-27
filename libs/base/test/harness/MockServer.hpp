@@ -7,6 +7,7 @@
 #include "ecflow/base/RequestContext.hpp"
 #include "ecflow/core/Ecf.hpp" // In server we increment modify and state change numbers,
 #include "ecflow/core/Log.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Jobs.hpp"
 #include "ecflow/node/JobsParam.hpp"
@@ -188,8 +189,7 @@ public:
     }
     const std::string& lockedUser() const override { return userWhoHasLock_; }
 
-    void traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now,
-                                             bool user_cmd_context) const override {
+    void traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool user_cmd_context) const override {
         if (state() == SState::RUNNING && defs_.get()) {
             JobsParam jobsParam(poll_interval(), false /* as->allow_job_creation_during_tree_walk() */);
             Jobs jobs(defs_);

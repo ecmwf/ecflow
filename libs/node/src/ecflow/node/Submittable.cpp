@@ -22,6 +22,7 @@
 #include "ecflow/core/Passwd.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/DefsDelta.hpp"
 #include "ecflow/node/EcfFile.hpp"
 #include "ecflow/node/JobCreationCtrl.hpp"
@@ -800,7 +801,7 @@ private:
     bool enabled_{false};
     bool failed_{false};
     Submittable* sub_{nullptr};
-    boost::posix_time::ptime start_{};
+    ecf::Instant start_{};
 };
 
 void Submittable::check_job_creation(job_creation_ctrl_ptr jobCtrl) {

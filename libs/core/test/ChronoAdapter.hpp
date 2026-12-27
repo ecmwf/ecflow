@@ -6,8 +6,7 @@
 #include <cstdint>
 #include <string>
 
-#include "ecflow/core/Chrono.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 
 //
 // The operations on dates and times that ecFlow requires, each one as a function on three types, used by the contract
@@ -22,17 +21,17 @@ namespace ecf::test::contract {
 ///
 /// @brief A point in time, without a time zone; unset by default.
 ///
-using Instant = boost::posix_time::ptime;
+using Instant = ecf::Instant;
 
 ///
 /// @brief A calendar date; unset by default.
 ///
-using Date = boost::gregorian::date;
+using Date = ecf::Date;
 
 ///
 /// @brief A length of time, possibly negative; zero by default.
 ///
-using Duration = boost::posix_time::time_duration;
+using Duration = ecf::Duration;
 
 // The creation of values
 
@@ -43,7 +42,7 @@ using Duration = boost::posix_time::time_duration;
 /// @param[in] month The month, from 1.
 /// @param[in] day The day of the month, from 1.
 /// @return The date.
-/// @throws std::out_of_range when the date does not exist, or is out of the years 1400 to 9999 (10000 in Boost 1.66).
+/// @throws std::out_of_range when the date does not exist, or is out of the years 1400 to 9999.
 ///
 inline Date make_date(int year, int month, int day) {
     return Date(year, month, day);
@@ -68,7 +67,7 @@ inline Duration make_duration(long hours, long minutes, long seconds) {
 /// @return The duration.
 ///
 inline Duration hours(long count) {
-    return boost::posix_time::hours(count);
+    return ecf::Duration::of_hours(count);
 }
 
 ///
@@ -78,7 +77,7 @@ inline Duration hours(long count) {
 /// @return The duration.
 ///
 inline Duration minutes(long count) {
-    return boost::posix_time::minutes(count);
+    return ecf::Duration::of_minutes(count);
 }
 
 ///
@@ -88,7 +87,7 @@ inline Duration minutes(long count) {
 /// @return The duration.
 ///
 inline Duration seconds(long count) {
-    return boost::posix_time::seconds(count);
+    return ecf::Duration::of_seconds(count);
 }
 
 ///
@@ -118,7 +117,7 @@ inline Instant make_instant(const Date& date) {
 /// @return The instant.
 ///
 inline Instant now_in_seconds() {
-    return boost::posix_time::second_clock::universal_time();
+    return ecf::Instant::utc_now_seconds();
 }
 
 ///
@@ -127,7 +126,7 @@ inline Instant now_in_seconds() {
 /// @return The instant.
 ///
 inline Instant now_in_microseconds() {
-    return boost::posix_time::microsec_clock::universal_time();
+    return ecf::Instant::utc_now_microseconds();
 }
 
 ///
@@ -136,7 +135,7 @@ inline Instant now_in_microseconds() {
 /// @return The date.
 ///
 inline Date today() {
-    return boost::gregorian::day_clock::universal_day();
+    return ecf::Date::utc_today();
 }
 
 // The unset values
@@ -148,7 +147,7 @@ inline Date today() {
 /// @return true when it is so, and false otherwise.
 ///
 inline bool is_unset(const Instant& value) {
-    return value.is_special();
+    return value.is_unset();
 }
 
 ///
@@ -158,7 +157,7 @@ inline bool is_unset(const Instant& value) {
 /// @return true when it is so, and false otherwise.
 ///
 inline bool is_unset(const Date& value) {
-    return value.is_special();
+    return value.is_unset();
 }
 
 ///
@@ -168,7 +167,7 @@ inline bool is_unset(const Date& value) {
 /// @return true when it is so, and false otherwise.
 ///
 inline bool is_unset(const Duration& value) {
-    return value.is_special();
+    return value.is_unset();
 }
 
 // The parts of a value
@@ -230,7 +229,7 @@ inline int day(const Date& value) {
 /// @return The number.
 ///
 inline int day_of_week(const Date& value) {
-    return value.day_of_week().as_number();
+    return value.day_of_week();
 }
 
 ///
@@ -343,7 +342,7 @@ inline bool is_negative(const Duration& value) {
 /// @return The date.
 ///
 inline Date add_days(Date value, int count) {
-    value += boost::gregorian::date_duration(count);
+    value += count;
     return value;
 }
 
@@ -355,7 +354,7 @@ inline Date add_days(Date value, int count) {
 /// @return The date.
 ///
 inline Date subtract_days(Date value, int count) {
-    value -= boost::gregorian::date_duration(count);
+    value -= count;
     return value;
 }
 
@@ -367,7 +366,7 @@ inline Date subtract_days(Date value, int count) {
 /// @return The number.
 ///
 inline long days_between(const Date& from, const Date& to) {
-    return static_cast<long>((to - from).days());
+    return static_cast<long>(to - from);
 }
 
 // The texts
@@ -379,7 +378,7 @@ inline long days_between(const Date& from, const Date& to) {
 /// @return The text.
 ///
 inline std::string to_text(const Instant& value) {
-    return boost::posix_time::to_simple_string(value);
+    return ecf::to_simple_string(value);
 }
 
 ///
@@ -389,7 +388,7 @@ inline std::string to_text(const Instant& value) {
 /// @return The text.
 ///
 inline std::string to_text(const Date& value) {
-    return boost::gregorian::to_simple_string(value);
+    return ecf::to_simple_string(value);
 }
 
 ///
@@ -399,7 +398,7 @@ inline std::string to_text(const Date& value) {
 /// @return The text.
 ///
 inline std::string to_text(const Duration& value) {
-    return boost::posix_time::to_simple_string(value);
+    return ecf::to_simple_string(value);
 }
 
 ///
@@ -409,7 +408,7 @@ inline std::string to_text(const Duration& value) {
 /// @return The text.
 ///
 inline std::string to_iso(const Instant& value) {
-    return boost::posix_time::to_iso_string(value);
+    return ecf::to_iso_string(value);
 }
 
 ///
@@ -419,7 +418,7 @@ inline std::string to_iso(const Instant& value) {
 /// @return The text.
 ///
 inline std::string to_iso(const Date& value) {
-    return boost::gregorian::to_iso_string(value);
+    return ecf::to_iso_string(value);
 }
 
 ///
@@ -429,7 +428,7 @@ inline std::string to_iso(const Date& value) {
 /// @return The text.
 ///
 inline std::string to_iso(const Duration& value) {
-    return boost::posix_time::to_iso_string(value);
+    return ecf::to_iso_string(value);
 }
 
 ///
@@ -439,7 +438,7 @@ inline std::string to_iso(const Duration& value) {
 /// @return The text.
 ///
 inline std::string to_iso_extended(const Instant& value) {
-    return boost::posix_time::to_iso_extended_string(value);
+    return ecf::to_iso_extended_string(value);
 }
 
 ///
@@ -450,7 +449,7 @@ inline std::string to_iso_extended(const Instant& value) {
 /// @throws std::exception when the text is not valid.
 ///
 inline Instant instant_from_text(const std::string& text) {
-    return boost::posix_time::time_from_string(text);
+    return ecf::Instant::from_simple_string(text);
 }
 
 ///
@@ -461,7 +460,7 @@ inline Instant instant_from_text(const std::string& text) {
 /// @throws std::exception when the text is not valid.
 ///
 inline Date date_from_text(const std::string& text) {
-    return boost::gregorian::from_simple_string(text);
+    return ecf::Date::from_simple_string(text);
 }
 
 ///
@@ -472,7 +471,7 @@ inline Date date_from_text(const std::string& text) {
 /// @throws std::exception when the text is not valid.
 ///
 inline Duration duration_from_text(const std::string& text) {
-    return boost::posix_time::duration_from_string(text);
+    return ecf::Duration::from_simple_string(text);
 }
 
 ///
@@ -483,7 +482,7 @@ inline Duration duration_from_text(const std::string& text) {
 /// @throws std::exception when the text is not valid.
 ///
 inline Instant instant_from_iso(const std::string& text) {
-    return boost::posix_time::from_iso_string(text);
+    return ecf::Instant::from_iso_string(text);
 }
 
 ///
@@ -494,7 +493,7 @@ inline Instant instant_from_iso(const std::string& text) {
 /// @throws std::exception when the text is not valid.
 ///
 inline Date date_from_iso(const std::string& text) {
-    return boost::gregorian::from_undelimited_string(text);
+    return ecf::Date::from_iso_string(text);
 }
 
 } // namespace ecf::test::contract

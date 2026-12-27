@@ -3,11 +3,13 @@
 
 #include "ecflow/core/TimeSlot.hpp"
 
+#include <cassert>
 #include <ostream>
 
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -71,9 +73,9 @@ void TimeSlot::write(std::string& ret) const {
     ret += ecf::convert_to<std::string>(m_);
 }
 
-boost::posix_time::time_duration TimeSlot::duration() const {
+ecf::Duration TimeSlot::duration() const {
     assert(!isNULL());
-    return boost::posix_time::hours(h_) + boost::posix_time::minutes(m_);
+    return ecf::Duration::of_hours(h_) + ecf::Duration::of_minutes(m_);
 }
 
 std::ostream& operator<<(std::ostream& os, const TimeSlot* d) {

@@ -4,6 +4,7 @@
 #include "ecflow/http/ApiV1.hpp"
 
 #include <atomic>
+#include <ctime>
 #include <mutex>
 #include <string>
 #include <string_view>

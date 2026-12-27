@@ -10,7 +10,6 @@
 
 #include "ecflow/core/Base64.hpp"
 #include "ecflow/core/CalendarUpdateParams.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Extract.hpp"
@@ -20,6 +19,7 @@
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/StringSplitter.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/AbstractObserver.hpp"
 #include "ecflow/node/DefsDelta.hpp"
 #include "ecflow/node/ExprDuplicate.hpp"
@@ -324,12 +324,12 @@ bool Defs::catch_up_to_real_time() {
     //   for(const auto& suite : suiteVec_)  cout << suite->calendar().toString() << "\n";
     //   cout << "===================================================================\n";
     bool updated            = false;
-    auto schedule_increment = boost::posix_time::time_duration(0, 0, server_.jobSubmissionInterval(), 0);
+    auto schedule_increment = ecf::Duration(0, 0, server_.jobSubmissionInterval());
     for (const auto& suite : suiteVec_) {
         // Check if suite has time,today,date,day,cron,late,autocancel,autoarchive attributes
         if (suite->has_time_based_attributes()) {
             auto suite_time = suite->calendar().suiteTime();
-            if (time_now - suite_time <= boost::posix_time::hours(1)) {
+            if (time_now - suite_time <= ecf::Duration::of_hours(1)) {
                 suite_time += schedule_increment;
                 while (suite_time <= time_now) {
 
@@ -803,7 +803,7 @@ void Defs::read_history(const std::string& line, const std::vector<std::string>&
     }
     else {
         std::vector<std::string> vec;
-        auto todays_date_in_utc = boost::gregorian::day_clock::universal_day();
+        auto todays_date_in_utc = ecf::Date::utc_today();
 
         for (const auto& parsed_message : parsed_messages) {
             // extract the date, expecting MSG:[HH:MM:SS D.M.YYYY]
@@ -820,9 +820,9 @@ void Defs::read_history(const std::string& line, const std::vector<std::string>&
                         int month = ecf::convert_to<int>(vec[1]);
                         int year  = ecf::convert_to<int>(vec[2]);
 
-                        auto node_log_date = boost::gregorian::date(year, month, day);
+                        auto node_log_date = ecf::Date(year, month, day);
                         auto duration      = todays_date_in_utc - node_log_date;
-                        if (duration.days() > ecf_prune_node_log_) {
+                        if (duration > ecf_prune_node_log_) {
                             continue;
                         }
                     }
@@ -1210,7 +1210,7 @@ node_ptr Defs::replaceChild(const std::string& path,
 
         // preserve begun status. Note: we should't call begin() on the client side. As the suites will not have
         // been begun. This can cause assert, because begin time attributes assumes that calendar has been
-        // initialised. This is not the case for client ASSERT failure: !c.suiteTime().is_special() at
+        // initialised. This is not the case for client ASSERT failure: !c.suiteTime().is_unset() at
         // ../core/src/TimeSeries.cpp:526 init has not been called on calendar. TimeSeries::duration ECFLOW-1612
         if (begin_node) {
             client_node_to_add->begin();
@@ -1288,7 +1288,7 @@ node_ptr Defs::replaceChild(const std::string& path,
 
     // preserve begun status. Note: we should't call begin() on the client side. As the suites will not have been
     // begun. This can cause assert, because begin time attributes assumes that calendar has been initialised. This
-    // is not the case for client ASSERT failure: !c.suiteTime().is_special() at ../core/src/TimeSeries.cpp:526 init
+    // is not the case for client ASSERT failure: !c.suiteTime().is_unset() at ../core/src/TimeSeries.cpp:526 init
     // has not been called on calendar. TimeSeries::duration ECFLOW-1612
     if (begin_node) {
         client_node_to_add->begin();

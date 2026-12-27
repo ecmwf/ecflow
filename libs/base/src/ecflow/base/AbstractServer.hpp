@@ -10,6 +10,7 @@
 #include "ecflow/core/CheckPt.hpp"
 #include "ecflow/core/SState.hpp"
 #include "ecflow/core/ServerLimits.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/server/AuthenticationService.hpp"
 #include "ecflow/server/AuthorisationService.hpp"
 
@@ -208,8 +209,7 @@ public:
     /// This job generation is special, in that it will time out, job generation time >= next poll.
     /// This can be called at the end of a *USER* command(force, alter, requeue, etc.).
     /// Hence, time_now may be >= next_poll_time and if this is the case we will defer job generation
-    virtual void traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now,
-                                                     bool user_cmd_context) const = 0;
+    virtual void traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool user_cmd_context) const = 0;
 
     /// returns the number of seconds at which we should check time dependencies
     /// this includes evaluating trigger dependencies and submit the corresponding jobs.

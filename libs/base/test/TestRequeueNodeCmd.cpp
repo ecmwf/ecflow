@@ -12,6 +12,7 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Pid.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -317,13 +318,13 @@ ECF_TEST_CASE(test_repeat_based_requeue_resets_relative_duration) {
     auto time_now = Calendar::second_clock_time();
     {
         CalendarUpdateParams cal(
-            time_now, boost::posix_time::minutes(1), true /* server running */, false /* for Test*/);
+            time_now, ecf::Duration::of_minutes(1), true /* server running */, false /* for Test*/);
         the_defs->updateCalendar(cal); // cout << suite->calendar().toString() << "\n";
-        time_now += boost::posix_time::minutes(1);
+        time_now += ecf::Duration::of_minutes(1);
     }
     {
         CalendarUpdateParams cal(
-            time_now, boost::posix_time::minutes(1), true /* server running */, false /* for Test*/);
+            time_now, ecf::Duration::of_minutes(1), true /* server running */, false /* for Test*/);
         the_defs->updateCalendar(cal); // cout << suite->calendar().toString() << "\n";
     }
     theTime.requeue(suite->calendar(), true); // will expire time

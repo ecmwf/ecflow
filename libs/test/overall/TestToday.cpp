@@ -8,9 +8,9 @@
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -61,9 +61,8 @@ ECF_TEST_CASE(test_today_single_slot) {
     {
         // Initialise clock with todays date and time, then create a today attribute
         // one hour past the clock todays time. The node should be free to run.
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time_minus_hour = theLocalTime - boost::posix_time::hours(1);
+        auto theLocalTime    = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time_minus_hour = theLocalTime - ecf::Duration::of_hours(1);
 
         suite_ptr suite = theDefs.add_suite("test_today_single_slot");
         ClockAttr clockAttr(theLocalTime, false, true /*positive gain*/);
@@ -159,10 +158,9 @@ ECF_TEST_CASE(test_today_real_time_series) {
     {
         // Initialise clock with a fixed date and time, then create a today attribute
         // with a time series, so that task runs 3 times
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(1);
-        auto time2 = theLocalTime + boost::posix_time::minutes(7);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(1);
+        auto time2        = theLocalTime + ecf::Duration::of_minutes(7);
 
         suite_ptr suite = theDefs.add_suite("test_today_real_time_series");
         ClockAttr clockAttr(theLocalTime, false);

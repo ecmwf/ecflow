@@ -327,7 +327,6 @@ set(srcs
   core/src/ecflow/core/CalendarUpdateParams.hpp
   core/src/ecflow/core/CheckPt.hpp
   core/src/ecflow/core/Child.hpp
-  core/src/ecflow/core/Chrono.hpp
   core/src/ecflow/core/CommandLine.hpp
   core/src/ecflow/core/Converter.hpp
   core/src/ecflow/core/DState.hpp
@@ -375,7 +374,6 @@ set(srcs
   core/src/ecflow/core/Version.hpp
   core/src/ecflow/core/WhiteListFile.hpp
   core/src/ecflow/core/ZombieCtrlAction.hpp
-  core/src/ecflow/core/cereal_boost_time.hpp
   core/src/ecflow/core/cereal_optional_nvp.hpp
   core/src/ecflow/core/chrono/CalendarDate.hpp
   core/src/ecflow/core/chrono/Chrono.hpp

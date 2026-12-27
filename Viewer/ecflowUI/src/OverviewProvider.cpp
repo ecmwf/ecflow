@@ -308,8 +308,8 @@ void OverviewProvider::nodeText(VNode* node, const std::optional<std::string>& p
     }
 
     auto state_change_time = nn->state_change_time();
-    if (!state_change_time.is_special()) {
-        f << headerKey("at", withPermissions) << boost::posix_time::to_simple_string(state_change_time) << "\n";
+    if (!state_change_time.is_unset()) {
+        f << headerKey("at", withPermissions) << ecf::to_simple_string(state_change_time) << "\n";
     }
 
     if (permissions) {

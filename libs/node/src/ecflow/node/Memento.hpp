@@ -37,6 +37,7 @@
 #include "ecflow/attribute/QueueAttr.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/attribute/ZombieAttr.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -139,7 +140,7 @@ private:
  */
 class NodeStateMemento : public Memento {
 public:
-    explicit NodeStateMemento(std::pair<NState::State, boost::posix_time::time_duration> state)
+    explicit NodeStateMemento(std::pair<NState::State, ecf::Duration> state)
         : state_(state) {}
     NodeStateMemento() = default;
 
@@ -148,7 +149,7 @@ private:
         n->set_memento(this, aspects, f);
     }
 
-    std::pair<NState::State, boost::posix_time::time_duration> state_;
+    std::pair<NState::State, ecf::Duration> state_;
     friend class Node;
 
     friend class cereal::access;

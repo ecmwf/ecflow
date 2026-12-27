@@ -5,7 +5,7 @@
 
 #include "ecflow/attribute/Zombie.hpp"
 #include "ecflow/base/Cmd.hpp"
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/NodeFwd.hpp"
 
 class TaskCmd;
@@ -70,7 +70,7 @@ public:
 
     /// remove all zombies, older than their allowed age
     /// Server typically checks every 60 seconds
-    void remove_stale_zombies(const boost::posix_time::ptime& time_now);
+    void remove_stale_zombies(const ecf::Instant& time_now);
 
     /// Will ask the child command to terminate, *without* the child command raising any errors
     /// Since we can have many child commands(init,event,meter, label,complete) in a job

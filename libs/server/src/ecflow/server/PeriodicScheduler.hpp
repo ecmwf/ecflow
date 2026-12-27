@@ -9,7 +9,6 @@
 #include <boost/asio.hpp>
 #include <boost/asio/bind_executor.hpp>
 
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Log.hpp"
 
 namespace ecf {

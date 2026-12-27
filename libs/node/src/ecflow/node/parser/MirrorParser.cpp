@@ -3,6 +3,7 @@
 
 #include "ecflow/node/parser/MirrorParser.hpp"
 
+#include <iterator>
 #include <stdexcept>
 
 #include <boost/program_options.hpp>

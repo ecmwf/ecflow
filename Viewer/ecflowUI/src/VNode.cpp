@@ -35,6 +35,7 @@
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Expression.hpp"
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Submittable.hpp"
@@ -917,17 +918,17 @@ const std::string& VNode::abortedReason() const {
 void VNode::statusChangeTime(QString& sct) const {
     if (node_) {
         auto t        = node_->state_change_time();
-        std::string s = boost::posix_time::to_simple_string(t);
+        std::string s = ecf::to_simple_string(t);
         sct           = QString::fromStdString(s);
     }
 }
 
 unsigned int VNode::statusChangeTime() const {
     if (node_) {
-        static auto epoch = boost::posix_time::ptime(boost::gregorian::date(1970, 1, 1));
+        static auto epoch = ecf::Instant(ecf::Date(1970, 1, 1));
         auto t            = node_->state_change_time();
         auto diff(t - epoch);
-        return diff.ticks() / diff.ticks_per_second();
+        return diff.total_seconds();
     }
     return 0;
 }

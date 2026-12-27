@@ -7,6 +7,7 @@
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Jobs.hpp"
 #include "ecflow/node/JobsParam.hpp"
@@ -123,7 +124,7 @@ bool Simulator::run(Defs& theDefs, const std::string& defs_filename, std::string
     // Assume: User has taken into account autocancel end time.
     // ==================================================================================
     CalendarUpdateParams calUpdateParams(calendarIncrement);
-    auto duration = boost::posix_time::time_duration(0, 0, 0, 0);
+    auto duration = ecf::Duration(0, 0, 0);
     while (duration <= max_simulation_period) {
 
 #ifdef DEBUG_LONG_RUNNING_SUITES
@@ -133,8 +134,8 @@ bool Simulator::run(Defs& theDefs, const std::string& defs_filename, std::string
 
             // use following to snapshot definition state at a given point in time
             //   {
-            //     auto debug_date = boost::gregorian::date(2019,8,5);
-            //     ptime debug_time(debug_date, hours(10) );
+            //     auto debug_date = ecf::Date(2019,8,5);
+            //     ecf::Instant debug_time(debug_date, ecf::Duration::of_hours(10));
             //     if (my_suite->calendar().suiteTime() == debug_time) {
             //       cout << theDefs.print(PrintStyle::MIGRATE) << endl;
             //     }
@@ -150,7 +151,7 @@ bool Simulator::run(Defs& theDefs, const std::string& defs_filename, std::string
         // Increment calendar per suite. *MUST* use *COPY* as update_calendar() can remove suites (auto-cancel)
         auto suites = theDefs.suites();
         for (suite_ptr suite : suites) {
-            boost::posix_time::time_duration max_duration_for_suite = simiVisitor.max_simulation_period(suite.get());
+            ecf::Duration max_duration_for_suite = simiVisitor.max_simulation_period(suite.get());
             if (duration < max_duration_for_suite) {
                 theDefs.update_calendar(suite.get(), calUpdateParams);
             }

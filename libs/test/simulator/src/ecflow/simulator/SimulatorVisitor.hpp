@@ -5,7 +5,7 @@
 
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/NodeTreeVisitor.hpp"
 
 class Defs;
@@ -32,15 +32,15 @@ public:
     /// Determine the max simulation period in hours over all the suites.
     /// We will default to a year( 8784 =  366 X 24)
     /// However by going through and looking at the repeats, we can get a better idea
-    boost::posix_time::time_duration maxSimulationPeriod() const { return max_sim_duration_; }
+    ecf::Duration maxSimulationPeriod() const { return max_sim_duration_; }
 
     /// return the max simulation period for the given suite.
     /// Allow definition with multiple suite with different simulation periods
-    boost::posix_time::time_duration max_simulation_period(Suite* s) const;
+    ecf::Duration max_simulation_period(Suite* s) const;
 
     // default calendar increment is one minute, however if we have no time dependencies,
     // then simulation can be speeded up, i.e by using hour increment
-    const boost::posix_time::time_duration& calendarIncrement() const { return ci_; }
+    const ecf::Duration& calendarIncrement() const { return ci_; }
 
     bool traverseObjectStructureViaVisitors() const override { return true; }
     void visitDefs(Defs*) override;
@@ -62,10 +62,10 @@ private:
     bool foundTime_;
     bool hasTimeDependencies_;
     bool has_end_clock_;
-    boost::posix_time::time_duration max_sim_duration_;
-    boost::posix_time::time_duration max_suite_duration_;
-    boost::posix_time::time_duration ci_;
-    std::vector<std::pair<Suite*, boost::posix_time::time_duration>> suite_duration_vec_;
+    ecf::Duration max_sim_duration_;
+    ecf::Duration max_suite_duration_;
+    ecf::Duration ci_;
+    std::vector<std::pair<Suite*, ecf::Duration>> suite_duration_vec_;
 };
 
 } // namespace ecf

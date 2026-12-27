@@ -3,6 +3,7 @@
 
 #include "ecflow/node/parser/TriggerParser.hpp"
 
+#include <iterator>
 #include <stdexcept>
 
 #include "ecflow/core/Str.hpp"

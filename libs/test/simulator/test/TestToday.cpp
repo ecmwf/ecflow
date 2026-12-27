@@ -5,8 +5,8 @@
 
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -43,10 +43,9 @@ ECF_TEST_CASE(test_today) {
     {
         // Initialise clock   then create a today attribute + minutes
         // such that the task should only run once, in the next minute
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(1, 2, 0));
-        auto time_plus_minute    = theLocalTime + boost::posix_time::minutes(1);
-        auto time_plus_10_minute = theLocalTime + boost::posix_time::minutes(10);
+        auto theLocalTime        = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(1, 2, 0));
+        auto time_plus_minute    = theLocalTime + ecf::Duration::of_minutes(1);
+        auto time_plus_10_minute = theLocalTime + ecf::Duration::of_minutes(10);
 
         suite_ptr suite = theDefs.add_suite("test_today");
         ClockAttr clockAttr(theLocalTime, false /*false means use real clock*/);
@@ -129,9 +128,9 @@ ECF_TEST_CASE(test_today_time_and_date) {
         // To speed up simulation: start calendar with hour increment AND time attributes with hours only
         //
         // Task will only run if all time dependencies are satisfied
-        auto theLocalTime = boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::hours(15));
-        auto todaysDate   = theLocalTime.date();
-        auto time_plus_hour = theLocalTime + boost::posix_time::hours(1);
+        auto theLocalTime   = ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_hours(15));
+        auto todaysDate     = theLocalTime.date();
+        auto time_plus_hour = theLocalTime + ecf::Duration::of_hours(1);
 
         suite_ptr suite = theDefs.add_suite("test_today_time_and_date");
         ClockAttr clockAttr(theLocalTime, false /*false means use real clock*/);

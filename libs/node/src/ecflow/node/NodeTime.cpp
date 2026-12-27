@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
 #include "ecflow/node/CmdContext.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -970,20 +971,20 @@ bool Node::time_today_cron_is_free() const {
     return false;
 }
 
-void Node::get_time_resolution_for_simulation(boost::posix_time::time_duration& resol) const {
+void Node::get_time_resolution_for_simulation(ecf::Duration& resol) const {
     for (const auto& time : times_) {
         const TimeSeries& time_series = time.time_series();
         if (time_series.start().minute() != 0) {
-            resol = boost::posix_time::minutes(1);
+            resol = ecf::Duration::of_minutes(1);
             return;
         }
         if (time_series.hasIncrement()) {
             if (time_series.finish().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
             if (time_series.incr().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
         }
@@ -992,16 +993,16 @@ void Node::get_time_resolution_for_simulation(boost::posix_time::time_duration& 
     for (const auto& today : todays_) {
         const TimeSeries& time_series = today.time_series();
         if (time_series.start().minute() != 0) {
-            resol = boost::posix_time::minutes(1);
+            resol = ecf::Duration::of_minutes(1);
             return;
         }
         if (time_series.hasIncrement()) {
             if (time_series.finish().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
             if (time_series.incr().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
         }
@@ -1010,37 +1011,37 @@ void Node::get_time_resolution_for_simulation(boost::posix_time::time_duration& 
     for (const auto& cron : crons_) {
         const TimeSeries& time_series = cron.time_series();
         if (time_series.start().minute() != 0) {
-            resol = boost::posix_time::minutes(1);
+            resol = ecf::Duration::of_minutes(1);
             return;
         }
         if (time_series.hasIncrement()) {
             if (time_series.finish().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
             if (time_series.incr().minute() != 0) {
-                resol = boost::posix_time::minutes(1);
+                resol = ecf::Duration::of_minutes(1);
                 return;
             }
         }
     }
 }
 
-void Node::get_max_simulation_duration(boost::posix_time::time_duration& duration) const {
+void Node::get_max_simulation_duration(ecf::Duration& duration) const {
     // do not override a higher value of duration
-    if ((!times_.empty() || !todays_.empty()) && duration < boost::posix_time::hours(24)) {
-        duration = boost::posix_time::hours(24); // day
+    if ((!times_.empty() || !todays_.empty()) && duration < ecf::Duration::of_hours(24)) {
+        duration = ecf::Duration::of_hours(24); // day
     }
-    if (!days_.empty() && duration < boost::posix_time::hours(168)) {
-        duration = boost::posix_time::hours(168); // week
+    if (!days_.empty() && duration < ecf::Duration::of_hours(168)) {
+        duration = ecf::Duration::of_hours(168); // week
     }
-    if (!dates_.empty() && duration < boost::posix_time::hours(24 * 7 * 31)) {
-        duration = boost::posix_time::hours(24 * 7 * 31); // month
+    if (!dates_.empty() && duration < ecf::Duration::of_hours(24 * 7 * 31)) {
+        duration = ecf::Duration::of_hours(24 * 7 * 31); // month
     }
     if (!crons_.empty()) {
-        duration = boost::posix_time::hours(8760); // year
+        duration = ecf::Duration::of_hours(8760); // year
     }
     if (!repeat_.empty()) {
-        duration = boost::posix_time::hours(8760); // year
+        duration = ecf::Duration::of_hours(8760); // year
     }
 }

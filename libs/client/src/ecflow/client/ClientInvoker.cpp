@@ -47,7 +47,6 @@
 #include "ecflow/base/cts/user/ServerVersionCmd.hpp"
 #include "ecflow/base/cts/user/UserCmd.hpp"
 #include "ecflow/base/cts/user/ZombieCmd.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/ErrorCode.hpp"
@@ -71,6 +70,7 @@
 #endif
 
 #include "ecflow/base/HttpClient.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 #if defined(ADD)
 // undefine to avoid conflict with /usr/include/arpa/nameser_compat.h #define ADD ns_uop_add
@@ -895,7 +895,7 @@ int ClientInvoker::do_invoke_cmd(Cmd_ptr cts_cmd) const {
                 return 1;
             }
 
-            auto duration = boost::posix_time::microsec_clock::universal_time() - start_time_;
+            auto duration = ecf::Instant::utc_now_microseconds() - start_time_;
             if (clientEnv_.debug()) {
                 std::cout << "ClientInvoker: Time duration = " << duration.total_seconds()
                           << " clientEnv_.max_child_cmd_timeout() = " << clientEnv_.max_child_cmd_timeout()
@@ -2284,10 +2284,10 @@ RequestLogger::~RequestLogger() {
 RoundTripRecorder::RoundTripRecorder(const ClientInvoker* ci)
     : ci_(ci) {
     // get the current time from the clock -- one second resolution
-    ci_->start_time_ = boost::posix_time::microsec_clock::universal_time();
-    ci_->rtt_        = boost::posix_time::time_duration();
+    ci_->start_time_ = ecf::Instant::utc_now_microseconds();
+    ci_->rtt_        = ecf::Duration();
 }
 
 RoundTripRecorder::~RoundTripRecorder() {
-    ci_->rtt_ = boost::posix_time::microsec_clock::universal_time() - ci_->start_time_;
+    ci_->rtt_ = ecf::Instant::utc_now_microseconds() - ci_->start_time_;
 }

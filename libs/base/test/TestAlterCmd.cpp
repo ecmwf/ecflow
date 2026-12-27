@@ -560,9 +560,9 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_gain) {
         // Check that calendar is updated by the alter
         {
             // add one day, to current date, to simulate a gain of 24 hours
-            auto date_now = Calendar::second_clock_time();
-            auto newDate  = date_now.date();
-            auto one_day  = boost::gregorian::date_duration(1);
+            auto date_now         = Calendar::second_clock_time();
+            auto newDate          = date_now.date();
+            constexpr int one_day = 1;
             newDate += one_day;
             int day_of_month = newDate.day();
             int month        = newDate.month();

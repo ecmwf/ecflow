@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace cereal {
 class access;
@@ -27,7 +27,7 @@ public:
     DateAttr(int day, int month, int year); // will throw std::out_of_range for if invalid date
     explicit DateAttr(const std::string&);  // will throw std::runtime_error for if invalid date
     DateAttr() = default;                   // for serialisation
-    explicit DateAttr(const boost::gregorian::date& date)
+    explicit DateAttr(const ecf::Date& date)
         : day_(date.day()),
           month_(date.month()),
           year_(date.year()) {} // for test
@@ -91,7 +91,7 @@ public:
     static DateAttr create(const std::string& dateString);
     static DateAttr create(const std::vector<std::string>& lineTokens, bool read_state);
 
-    boost::gregorian::date next_matching_date(const ecf::Calendar&) const;
+    ecf::Date next_matching_date(const ecf::Calendar&) const;
 
     // access
     int day() const { return day_; }

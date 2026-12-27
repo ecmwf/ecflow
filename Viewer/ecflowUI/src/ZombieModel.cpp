@@ -4,7 +4,7 @@
 #include "ZombieModel.hpp"
 
 #include "ModelColumn.hpp"
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 ZombieModel::ZombieModel(QObject* parent)
     : QAbstractItemModel(parent) {
@@ -119,8 +119,8 @@ QVariant ZombieModel::data(const QModelIndex& index, int role) const {
             }
         }
         else if (id == "creation") {
-            const boost::posix_time::ptime& t = data_[row].creation_time();
-            return QString::fromStdString(boost::posix_time::to_simple_string(t));
+            const ecf::Instant& t = data_[row].creation_time();
+            return QString::fromStdString(ecf::to_simple_string(t));
         }
         else if (id == "allowed") {
             if (role == Qt::DisplayRole) {

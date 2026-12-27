@@ -7,7 +7,7 @@
 
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 
 using namespace ecf;
 

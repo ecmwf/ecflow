@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace cereal {
 class access;
@@ -31,7 +31,7 @@ class ClockAttr {
 public:
     /// The following constructor is used for test only. It allows us to
     /// create a clock attribute initialised with given date and time
-    explicit ClockAttr(const boost::posix_time::ptime&, bool hybrid = false, bool positiveGain = true);
+    explicit ClockAttr(const ecf::Instant&, bool hybrid = false, bool positiveGain = true);
     ClockAttr(int day, int month, int year, bool hybrid = false);
     explicit ClockAttr(bool hybrid = false);
 
@@ -61,7 +61,14 @@ public:
     bool positive_gain() const { return positiveGain_; }
     bool hybrid() const { return hybrid_; }
     std::string toString() const;
-    boost::posix_time::ptime ptime() const;
+
+    ///
+    /// @brief Returns the time at which the clock starts.
+    ///
+    /// @return The midnight that starts the date of the clock, or the current time in UTC when the clock has no date;
+    /// the gain is added to either.
+    ///
+    ecf::Instant instant() const;
 
 public:
     void write(std::string& os) const;

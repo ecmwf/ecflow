@@ -11,7 +11,6 @@
 #include "ecflow/base/ConnectionFailureMapping.hpp"
 #include "ecflow/base/SocketRegistration.hpp"
 #include "ecflow/base/stc/StcCmd.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Message.hpp"
 
 #ifdef DEBUG_PERF

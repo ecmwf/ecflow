@@ -4,12 +4,12 @@
 #include "ecflow/server/CheckPtSaver.hpp"
 
 #include "ecflow/base/cts/user/CtsApi.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/server/BaseServer.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
@@ -43,7 +43,7 @@ void CheckPtSaver::start() {
 #ifdef DEBUG_CHECKPT
     std::cout << "      CheckPtSaver::start() check_mode: " << serverEnv_->check_mode_str()
               << " interval = " << serverEnv_->checkPtInterval()
-              << " time = " << to_simple_string(boost::posix_time::second_clock::universal_time()) << "\n";
+              << " time = " << to_simple_string(ecf::Instant::utc_now_seconds()) << "\n";
 #endif
 
     // Only save check pt periodically if configuration allows it
@@ -135,7 +135,7 @@ bool CheckPtSaver::explicitSave(bool from_server) const {
 void CheckPtSaver::periodicSaveCheckPt(const boost::system::error_code& error) {
 #ifdef DEBUG_CHECKPT
     std::cout << "      CheckPtSaver::periodicSaveCheckPt() interval = " << serverEnv_->checkPtInterval()
-              << "  time: " << to_simple_string(boost::posix_time::second_clock::universal_time()) << "\n";
+              << "  time: " << to_simple_string(ecf::Instant::utc_now_seconds()) << "\n";
 #endif
     if (error == boost::asio::error::operation_aborted) {
 #ifdef DEBUG_CHECKPT

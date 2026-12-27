@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 class Calendar;
@@ -132,7 +133,7 @@ private:
     bool day_of_month_matches(int, const ecf::Calendar& c) const;
     bool month_matches(int) const;
 
-    boost::gregorian::date next_date(const ecf::Calendar& calendar) const;
+    ecf::Date next_date(const ecf::Calendar& calendar) const;
 
     TimeSeries timeSeries_;
     std::vector<int> weekDays_;

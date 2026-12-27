@@ -5,9 +5,9 @@
 
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
@@ -367,9 +367,9 @@ ECF_TEST_CASE(test_repeat_with_cron) {
     Defs theDefs;
     {
         auto theLocalTime       = Calendar::second_clock_time();
-        auto time_plus_2_minute = theLocalTime + boost::posix_time::minutes(2);
+        auto time_plus_2_minute = theLocalTime + ecf::Duration::of_minutes(2);
         ClockAttr clockAttr(theLocalTime, false /* real clock*/);
-        ClockAttr end_clock(theLocalTime + boost::posix_time::hours(24 * 7), false /* real clock*/);
+        ClockAttr end_clock(theLocalTime + ecf::Duration::of_hours(24 * 7), false /* real clock*/);
 
         suite_ptr suite = theDefs.add_suite("test_repeat_with_cron");
         suite->addClock(clockAttr);

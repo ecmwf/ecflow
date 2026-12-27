@@ -11,6 +11,7 @@
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/DefsDelta.hpp"
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Memento.hpp"
@@ -216,9 +217,9 @@ void Suite::requeue_calendar() {
 
         // Get the current time, but with the *existing* date of the suite
         auto suite_date = cal_.suiteTime().date();
-        suite_date += boost::gregorian::date_duration(repeat().step());
+        suite_date += repeat().step();
 
-        auto suiteTime = boost::posix_time::ptime(suite_date, Calendar::second_clock_time().time_of_day());
+        auto suiteTime = ecf::Instant(suite_date, Calendar::second_clock_time().time_of_day());
         cal_.begin(suiteTime);
 
         // make sure update variable regenerates all suite variables, i.e like ECF_DATE, etc
@@ -339,7 +340,7 @@ void Suite::addClock(const ClockAttr& c, bool initialize_calendar) {
         throw std::runtime_error("Add Clock failed: Suite can only have one clock " + absNodePath());
     }
     if (clock_end_attr_.get()) {
-        if (clock_end_attr_->ptime() <= c.ptime()) {
+        if (clock_end_attr_->instant() <= c.instant()) {
             throw std::runtime_error("Add Clock failed:: End time must be greater than start time " + absNodePath());
         }
     }
@@ -367,7 +368,7 @@ void Suite::add_end_clock(const ClockAttr& c) {
         throw std::runtime_error("Add end Clock failed: Suite can only have one end clock " + absNodePath());
     }
     if (clockAttr_.get()) {
-        if (c.ptime() <= clockAttr_->ptime()) {
+        if (c.instant() <= clockAttr_->instant()) {
             throw std::runtime_error("Add end Clock failed: End time must be greater than start time " + absNodePath());
         }
     }
@@ -436,8 +437,8 @@ void Suite::changeClockDate(const std::string& theDate) {
     // This will update calendar by repeat days.
     // Hence, take this into account by decrementing by number of days
     if (clockAttr_.get() && clockAttr_->hybrid() && repeat().is_repeat_day()) {
-        auto the_date = boost::gregorian::date(year, month, dayy);
-        the_date -= boost::gregorian::date_duration(repeat().step());
+        auto the_date = ecf::Date(year, month, dayy);
+        the_date -= repeat().step();
         dayy  = the_date.day();
         month = the_date.month();
         year  = the_date.year();

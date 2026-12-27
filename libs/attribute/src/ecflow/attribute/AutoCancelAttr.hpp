@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "ecflow/core/TimeSlot.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 class Calendar;
@@ -29,7 +30,7 @@ public:
 
     bool operator==(const AutoCancelAttr& rhs) const;
     bool operator<(const AutoCancelAttr& rhs) const { return time_ < rhs.time(); }
-    bool isFree(const ecf::Calendar&, const boost::posix_time::time_duration& suiteDurationAtComplete) const;
+    bool isFree(const ecf::Calendar&, const ecf::Duration& suiteDurationAtComplete) const;
 
     std::string toString() const;
 

@@ -11,6 +11,8 @@
 /// not the Client project
 ///
 
+#include <chrono>
+
 #include "ecflow/base/ClientToServerRequest.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
 #include "ecflow/base/ServerToClientResponse.hpp"

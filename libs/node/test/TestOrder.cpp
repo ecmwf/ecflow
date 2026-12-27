@@ -5,6 +5,7 @@
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -453,7 +454,7 @@ ECF_TEST_CASE(test_order_by_runtime) {
     defs.beginAll();
     expectedDefs.beginAll();
 
-    CalendarUpdateParams calUpdateParams(boost::posix_time::hours(1));
+    CalendarUpdateParams calUpdateParams(ecf::Duration::of_hours(1));
 
     Jobs jobs(&defs);
     JobsParam jobsParam;

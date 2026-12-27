@@ -15,7 +15,7 @@
 
 #include <boost/asio.hpp>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 class BaseServer;
 class ServerEnvironment;
@@ -62,20 +62,20 @@ public:
 
     /// This can be called at the end of a *USER* command(force,alter,requeue,etc), hence time_now may be >= poll_time
     /// If this is the case, we will defer job generation
-    void traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now, bool user_cmd_context) const;
+    void traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool user_cmd_context) const;
 
 private:
     void traverse(const boost::system::error_code& error);
     void do_traverse();
     void start_timer();
-    void update_suite_calendar_and_traverse_node_tree(const boost::posix_time::ptime& time_now);
+    void update_suite_calendar_and_traverse_node_tree(const ecf::Instant& time_now);
 
     BaseServer* server_;
     const ServerEnvironment& serverEnv_;
     boost::asio::system_timer timer_;
-    boost::posix_time::ptime last_time_;        // ensure poll is in sync
-    boost::posix_time::ptime next_poll_time_;   // Keep as sync as possible with hard real times
-    boost::posix_time::time_duration interval_; // Job submission interval
+    ecf::Instant last_time_;      // ensure poll is in sync
+    ecf::Instant next_poll_time_; // Keep as sync as possible with hard real times
+    ecf::Duration interval_;      // Job submission interval
 #ifdef DEBUG_TRAVERSER
     int count_;
 #endif

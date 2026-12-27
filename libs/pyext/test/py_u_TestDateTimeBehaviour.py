@@ -97,13 +97,10 @@ def test_state_change_time_of_a_suite_that_has_not_begun():
 
 @pytest.mark.parametrize(
     "day, month, year",
-    [(29, 2, 2011), (30, 2, 2012), (31, 4, 2012), (29, 2, 1900), (1, 1, 1399), (1, 1, 10001)],
+    [(29, 2, 2011), (30, 2, 2012), (31, 4, 2012), (29, 2, 1900), (1, 1, 1399), (1, 1, 10000)],
 )
 def test_impossible_date_is_an_index_error(day, month, year):
-    """A date that does not exist raises IndexError, and not another exception.
-
-    The year 10000 is not tried, because Boost 1.66 accepts it.
-    """
+    """A date that does not exist raises IndexError, and not another exception."""
     with pytest.raises(IndexError):
         ecflow.Date(day, month, year)
     with pytest.raises(IndexError):

@@ -6,8 +6,8 @@
 #include <string>
 #include <string_view>
 
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 /*
@@ -101,12 +101,10 @@ ECF_TEST_CASE(can_convert_from_string_to_numeric) {
 }
 
 ///
-/// @brief Verifies that the Boost types for day, month and year convert to text, with the month as its short name.
+/// @brief Verifies that a date is converted to the text written by its stream insertion operator.
 ///
-ECF_TEST_CASE(can_convert_from_boost_object_to_string) {
-    ECF_CHECK_EQUAL(ecf::convert_to<std::string>(boost::gregorian::greg_day{23}), "23");
-    ECF_CHECK_EQUAL(ecf::convert_to<std::string>(boost::gregorian::greg_month{2}), "Feb");
-    ECF_CHECK_EQUAL(ecf::convert_to<std::string>(boost::gregorian::greg_year{2000}), "2000");
+ECF_TEST_CASE(can_convert_from_date_to_string) {
+    ECF_CHECK_EQUAL(ecf::convert_to<std::string>(ecf::Date(2000, 2, 23)), "2000-Feb-23");
 }
 
 ///

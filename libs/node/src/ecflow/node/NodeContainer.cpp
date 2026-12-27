@@ -16,6 +16,7 @@
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/DefsDelta.hpp"
 #include "ecflow/node/Family.hpp"
@@ -429,8 +430,8 @@ void NodeContainer::move_peer(Node* src, Node* dest) {
     order_state_change_no_ = Ecf::incr_state_change_no();
 }
 
-boost::posix_time::time_duration NodeContainer::sum_runtime() {
-    boost::posix_time::time_duration rt;
+ecf::Duration NodeContainer::sum_runtime() {
+    ecf::Duration rt;
     for (const auto& n : nodes_) {
         rt += n->sum_runtime();
     }

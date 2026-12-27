@@ -13,7 +13,7 @@
 /// on virtual machines
 ///
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 class JobsParam;
 class Task;
@@ -40,7 +40,7 @@ public:
 private:
     Task* node_;
     JobsParam& jobsParam_;
-    boost::posix_time::ptime start_time_;
+    ecf::Instant start_time_;
     size_t threshold_;
 };
 

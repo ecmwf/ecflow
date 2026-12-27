@@ -13,12 +13,12 @@
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/base/Authorisation.hpp"
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Version.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
 #include "ecflow/core/os/PersonaEligibility.hpp"
 #include "ecflow/core/os/Privileges.hpp"
@@ -662,8 +662,7 @@ bool BaseServer::reloadCustomPasswdFile(std::string& errorMsg) {
     return true;
 }
 
-void BaseServer::traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now,
-                                                     bool user_cmd_context) const {
+void BaseServer::traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool user_cmd_context) const {
     traverser_.traverse_node_tree_and_job_generate(time_now, user_cmd_context);
 }
 

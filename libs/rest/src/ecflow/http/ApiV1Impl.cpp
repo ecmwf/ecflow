@@ -21,6 +21,7 @@
     #include "ecflow/http/TokenStorage.hpp"
 #endif
 #include "ecflow/core/HttpLibrary.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/http/DefsStorage.hpp"
 #include "ecflow/http/TreeGeneration.hpp"
 #include "ecflow/http/TypeToJson.hpp"
@@ -119,12 +120,12 @@ static ojson make_node_info_entry(const node_ptr& node) {
     entry["path"]  = node->absNodePath();
     entry["state"] = NState::toString(node->state());
 
-    const boost::posix_time::ptime t = node->state_change_time();
-    if (t.is_not_a_date_time()) {
+    const ecf::Instant t = node->state_change_time();
+    if (t.is_unset()) {
         entry["state_change_time"] = nullptr;
     }
     else {
-        entry["state_change_time"] = boost::posix_time::to_iso_extended_string(t);
+        entry["state_change_time"] = ecf::to_iso_extended_string(t);
     }
 
     return entry;

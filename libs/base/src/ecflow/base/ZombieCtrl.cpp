@@ -8,6 +8,7 @@
 #include "ecflow/base/AbstractServer.hpp"
 #include "ecflow/base/cts/task/TaskCmd.hpp"
 #include "ecflow/base/stc/PreAllocatedReply.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Submittable.hpp"
@@ -466,7 +467,7 @@ void ZombieCtrl::get(std::vector<Zombie>& ret) {
     }
 }
 
-void ZombieCtrl::remove_stale_zombies(const boost::posix_time::ptime& time_now) {
+void ZombieCtrl::remove_stale_zombies(const ecf::Instant& time_now) {
     for (auto i = zombies_.begin(); i != zombies_.end(); ++i) {
         auto duration = time_now - (*i).creation_time();
         if (duration.total_seconds() > (*i).allowed_age()) {

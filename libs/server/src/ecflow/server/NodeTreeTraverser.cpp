@@ -6,6 +6,7 @@
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/core/Log.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Jobs.hpp"
 #include "ecflow/node/JobsParam.hpp"
@@ -31,7 +32,7 @@ NodeTreeTraverser::NodeTreeTraverser(BaseServer* s, boost::asio::io_context& io,
     : server_(s),
       serverEnv_(serverEnv),
       timer_(io, std::chrono::seconds(0)),
-      interval_(0, 0, serverEnv_.submitJobsInterval(), 0),
+      interval_(0, 0, serverEnv_.submitJobsInterval()),
 #ifdef DEBUG_TRAVERSER
       count_(0),
 #endif
@@ -88,7 +89,7 @@ void NodeTreeTraverser::start() {
                 if (seconds_to_minute_boundary != 0) {
 
                     // Make sure subsequent polls are *ALIGNED* to minute boundary
-                    next_poll_time_ = last_time_ + boost::posix_time::seconds(seconds_to_minute_boundary);
+                    next_poll_time_ = last_time_ + ecf::Duration::of_seconds(seconds_to_minute_boundary);
 #ifdef DEBUG_TRAVERSER
                     std::cout << "  NodeTreeTraverser::start: next_poll_time_(" << to_simple_string(next_poll_time_)
                               << ")\n";
@@ -189,7 +190,7 @@ void NodeTreeTraverser::do_traverse() {
     server_->zombie_ctrl().remove_stale_zombies(time_now);
 
 #ifdef DEBUG_TRAVERSER
-    boost::posix_time::time_duration traverse_duration = Calendar::second_clock_time() - time_now;
+    ecf::Duration traverse_duration = Calendar::second_clock_time() - time_now;
     ss << " Traverse duration:" << traverse_duration.total_seconds();
 #endif
 
@@ -220,7 +221,7 @@ void NodeTreeTraverser::do_traverse() {
         {
             ss << ": Shorten the poll time : Current time(" << to_simple_string(time_now) << ") > current poll_time("
                << to_simple_string(next_poll_time_) << ")";
-            boost::posix_time::time_duration diff = time_now - next_poll_time_;
+            ecf::Duration diff = time_now - next_poll_time_;
             ss << " by " << diff.total_seconds() << " seconds: ";
         }
 #endif
@@ -275,7 +276,7 @@ void NodeTreeTraverser::do_traverse() {
 
 void NodeTreeTraverser::start_timer() {
     /// Appears that expires_from_now is more accurate then expires_at i.e timer_.expires_at( timer_.expires_at() +
-    /// boost::posix_time::seconds( poll_at ) );
+    /// std::chrono::seconds( poll_at ) );
     timer_.expires_after(std::chrono::seconds(1));
     timer_.async_wait(
         boost::asio::bind_executor(server_->io_, [this](const boost::system::error_code& error) { traverse(error); }));
@@ -302,7 +303,7 @@ void NodeTreeTraverser::traverse(const boost::system::error_code& error) {
     do_traverse();
 }
 
-void NodeTreeTraverser::update_suite_calendar_and_traverse_node_tree(const boost::posix_time::ptime& time_now) {
+void NodeTreeTraverser::update_suite_calendar_and_traverse_node_tree(const ecf::Instant& time_now) {
     // *****************************************************************************
     // JOB SUBMISSION SEEMS TO WORK BEST IF THE CALENDAR INCREMENT HAPPENS FIRST
     // HOWEVER THIS MEANS WE MAY MISS THE VERY FIRST JOB SUBMISSION. ??
@@ -334,7 +335,7 @@ void NodeTreeTraverser::update_suite_calendar_and_traverse_node_tree(const boost
     traverse_node_tree_and_job_generate(time_now, false /* not in command context */);
 }
 
-void NodeTreeTraverser::traverse_node_tree_and_job_generate(const boost::posix_time::ptime& start_time,
+void NodeTreeTraverser::traverse_node_tree_and_job_generate(const ecf::Instant& start_time,
                                                             bool user_cmd_context) const {
     // **************************************************************************************
     // This can be called at the end of a user command (force, alter, requeue, etc.).
@@ -380,7 +381,7 @@ void NodeTreeTraverser::traverse_node_tree_and_job_generate(const boost::posix_t
             // Timeout could occur because job generation started just a few seconds before the poll time.
             // Excessive warnings are avoided by issuing warnings only if `time_out_time > next_poll_time_`.
             // Notice: the following implementation considers 5 seconds of leeway.
-            if (!time_out_time.is_special() && time_out_time > next_poll_time_) {
+            if (!time_out_time.is_unset() && time_out_time > next_poll_time_) {
                 const int leeway = 5;
                 auto duration    = time_out_time - next_poll_time_;
                 if (duration.total_seconds() >= leeway || serverEnv_.submitJobsInterval() != 60) {

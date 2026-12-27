@@ -7,8 +7,8 @@
 
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -52,9 +52,8 @@ ECF_TEST_CASE(test_day_at_midnight) {
     Defs theDefs;
     {
         suite_ptr suite = theDefs.add_suite("test_day_at_midnight");
-        ClockAttr clockAttr(
-            boost::posix_time::ptime(boost::gregorian::date(2019, 9, 9), boost::posix_time::time_duration(23, 58, 0)),
-            false); // Monday @ 23:58
+        ClockAttr clockAttr(ecf::Instant(ecf::Date(2019, 9, 9), ecf::Duration(23, 58, 0)),
+                            false); // Monday @ 23:58
         suite->addClock(clockAttr);
 
         family_ptr fam = suite->add_family("family");
@@ -106,9 +105,8 @@ ECF_TEST_CASE(test_date_at_midnight) {
     Defs theDefs;
     {
         suite_ptr suite = theDefs.add_suite("test_date_at_midnight");
-        ClockAttr clockAttr(
-            boost::posix_time::ptime(boost::gregorian::date(2019, 9, 9), boost::posix_time::time_duration(23, 58, 0)),
-            false); // Monday @ 23:58
+        ClockAttr clockAttr(ecf::Instant(ecf::Date(2019, 9, 9), ecf::Duration(23, 58, 0)),
+                            false); // Monday @ 23:58
         suite->addClock(clockAttr);
 
         family_ptr fam = suite->add_family("family");

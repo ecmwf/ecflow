@@ -5,8 +5,8 @@
 
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Filesystem.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -44,7 +44,7 @@ ECF_TEST_CASE(test_time) {
     // Initialise clock with todays date  then create a time attribute + minutes
     // such that the task should only run once, in the next minute
     auto theLocalTime     = Calendar::second_clock_time();
-    auto time_plus_minute = theLocalTime + boost::posix_time::minutes(1);
+    auto time_plus_minute = theLocalTime + ecf::Duration::of_minutes(1);
 
     Defs theDefs;
     {
@@ -131,7 +131,7 @@ ECF_TEST_CASE(test_time_and_date) {
         // such that the task should only run once, in the next minute
         auto theLocalTime     = Calendar::second_clock_time();
         auto todaysDate       = theLocalTime.date();
-        auto time_plus_minute = theLocalTime + boost::posix_time::minutes(1);
+        auto time_plus_minute = theLocalTime + ecf::Duration::of_minutes(1);
 
         ClockAttr clockAttr(theLocalTime, false /*false means use real clock*/);
         suite_ptr suite = theDefs.add_suite("test_time_and_date");
@@ -177,8 +177,8 @@ ECF_TEST_CASE(test_time_and_tomorrows_date) {
         // such that the task should only run once, in the next minute
         auto theLocalTime   = Calendar::second_clock_time();
         auto tomorrows_date = theLocalTime.date();
-        tomorrows_date += boost::gregorian::days(1);
-        auto time_plus_minute = theLocalTime + boost::posix_time::minutes(1);
+        tomorrows_date += 1;
+        auto time_plus_minute = theLocalTime + ecf::Duration::of_minutes(1);
 
         ClockAttr clockAttr(theLocalTime, false /*false means use real clock*/);
         suite_ptr suite = theDefs.add_suite("test_time_and_tomorrows_date");
@@ -225,11 +225,11 @@ ECF_TEST_CASE(test_multiple_times_and_dates) {
         //    auto theLocalTime = Calendar::second_clock_time();
         // because if run at late we can end up with illegal for the hour, i.e., > 24
 
-        auto todaysDate     = boost::gregorian::date(2009, 2, 10);
-        auto theLocalTime   = boost::posix_time::ptime(todaysDate, boost::posix_time::hours(3));
-        auto tomarrows_date = todaysDate + boost::gregorian::date_duration(1);
-        auto td_plus_minute = theLocalTime.time_of_day() + boost::posix_time::minutes(1);
-        auto td_plus_hour   = theLocalTime.time_of_day() + boost::posix_time::hours(1);
+        auto todaysDate     = ecf::Date(2009, 2, 10);
+        auto theLocalTime   = ecf::Instant(todaysDate, ecf::Duration::of_hours(3));
+        auto tomarrows_date = todaysDate + 1;
+        auto td_plus_minute = theLocalTime.time_of_day() + ecf::Duration::of_minutes(1);
+        auto td_plus_hour   = theLocalTime.time_of_day() + ecf::Duration::of_hours(1);
 
         ClockAttr clockAttr(theLocalTime, false /*false means use real clock*/);
         suite_ptr suite = theDefs.add_suite("test_multiple_times_and_dates");
@@ -276,12 +276,11 @@ ECF_TEST_CASE(test_multiple_times_and_dates_hybrid) {
     {
         // Initialise clock with todays date  then create a time attribute + minutes
         // such that the task should only run once, in the next minute
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2012, 2, 22), boost::posix_time::time_duration(10, 20, 0));
+        auto theLocalTime      = ecf::Instant(ecf::Date(2012, 2, 22), ecf::Duration(10, 20, 0));
         auto todaysDate        = theLocalTime.date();
-        auto tomorrows_date    = todaysDate + boost::gregorian::date_duration(1);
-        auto td_plus_minute    = theLocalTime.time_of_day() + boost::posix_time::minutes(1);
-        auto td_plus_10_minute = theLocalTime.time_of_day() + boost::posix_time::minutes(10);
+        auto tomorrows_date    = todaysDate + 1;
+        auto td_plus_minute    = theLocalTime.time_of_day() + ecf::Duration::of_minutes(1);
+        auto td_plus_10_minute = theLocalTime.time_of_day() + ecf::Duration::of_minutes(10);
 
         suite_ptr suite = theDefs.add_suite("test_multiple_times_and_dates_hybrid");
         suite->addClock(ClockAttr(theLocalTime, true)); // true means use hybrid clock
@@ -376,7 +375,7 @@ ECF_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
     // endsuite
     Defs theDefs;
     {
-        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        auto clock_start = ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(10));
         suite_ptr suite  = theDefs.add_suite("test_time_series_and_day_begun_later_in_the_day");
         suite->addClock(ClockAttr(clock_start, false /* real clock */));
 
@@ -417,7 +416,7 @@ ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
     // endsuite
     Defs theDefs;
     {
-        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        auto clock_start = ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(10));
         suite_ptr suite  = theDefs.add_suite("test_time_series_and_date_begun_later_in_the_day");
         suite->addClock(ClockAttr(clock_start, false /* real clock */));
 
@@ -458,7 +457,7 @@ ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
     // endsuite
     Defs theDefs;
     {
-        auto clock_start = boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10));
+        auto clock_start = ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(10));
         suite_ptr suite  = theDefs.add_suite("test_time_series_begun_after_last_slot");
         suite->addClock(ClockAttr(clock_start, false /* real clock */));
 

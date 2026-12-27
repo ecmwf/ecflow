@@ -14,6 +14,7 @@
 #include "ecflow/base/stc/SSyncCmd.hpp"
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/core/Ecf.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Limit.hpp"
@@ -351,7 +352,7 @@ void update_calendar(defs_ptr defs) {
     // The calendar is *only* updated if the suite have been begun. Hence make sure this test scaffold
     // starts the test, with all the suites in a begun state
     CalendarUpdateParams p(
-        Calendar::second_clock_time(), boost::posix_time::minutes(1), true /* server running */, false /* for Test*/);
+        Calendar::second_clock_time(), ecf::Duration::of_minutes(1), true /* server running */, false /* for Test*/);
     defs->updateCalendar(p);
 
     // Currently updating the calendar, does not cause change, Hence force a change

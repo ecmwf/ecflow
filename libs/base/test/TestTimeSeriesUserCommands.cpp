@@ -7,13 +7,12 @@
 #include <string>
 #include <vector>
 
-#include <boost/date_time/posix_time/posix_time.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/ForceCmd.hpp"
 #include "ecflow/base/cts/user/RequeueNodeCmd.hpp"
 #include "ecflow/base/cts/user/RunNodeCmd.hpp"
 #include "ecflow/core/CalendarUpdateParams.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/CmdContext.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -27,15 +26,14 @@
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
-using boost::posix_time::hours;
-using boost::posix_time::minutes;
-using boost::posix_time::ptime;
+constexpr auto hours   = &Duration::of_hours;   ///< A short name for Duration::of_hours.
+constexpr auto minutes = &Duration::of_minutes; ///< A short name for Duration::of_minutes.
 using ecf::test::scaffold::TestLog;
 
 namespace {
 
-const auto friday   = boost::gregorian::date(2009, 10, 16);
-const auto saturday = boost::gregorian::date(2009, 10, 17);
+const auto friday   = ecf::Date(2009, 10, 16);
+const auto saturday = ecf::Date(2009, 10, 17);
 
 ///
 /// @brief How the job of a task ends at the current suite time.
@@ -49,12 +47,12 @@ enum class JobEnd {
 ///
 /// @brief Decides how the job of a task ends, given the task, the current suite time and the start of the job.
 ///
-using EndsAt = std::function<JobEnd(const Submittable&, const ptime&, const ptime&)>;
+using EndsAt = std::function<JobEnd(const Submittable&, const Instant&, const Instant&)>;
 
 ///
 /// @brief Applies the commands of the user at the current suite time, before the jobs are generated.
 ///
-using OnTick = std::function<void(const ptime&)>;
+using OnTick = std::function<void(const Instant&)>;
 
 ///
 /// @brief Suite times at which a job of each task started, keyed by the absolute path of the task.
@@ -62,7 +60,7 @@ using OnTick = std::function<void(const ptime&)>;
 /// A job starts when the task becomes submitted or active, whether the server submits it on schedule, on a retry or
 /// during a command (e.g. --run, or the job generation that --force triggers).
 ///
-using Submissions = std::map<std::string, std::vector<ptime>>;
+using Submissions = std::map<std::string, std::vector<Instant>>;
 
 ///
 /// @brief Tasks whose job was replaced by a new one during a command (--run force), not seen by run_until() as a
@@ -85,15 +83,15 @@ std::set<Submittable*> restarted_tasks;
 /// @param[in]     on_tick Commands of the user, applied at each minute.
 /// @return The suite times at which a job of each task started.
 ///
-Submissions run_until(Defs& defs, const ptime& until, const EndsAt& ends_at, const OnTick& on_tick) {
+Submissions run_until(Defs& defs, const Instant& until, const EndsAt& ends_at, const OnTick& on_tick) {
     Submissions submissions;
-    std::map<Submittable*, ptime> started;
+    std::map<Submittable*, Instant> started;
     std::map<Submittable*, bool> in_flight; // whether the task was submitted or active at the previous minute
     CalendarUpdateParams params(minutes(1));
     const Calendar& calendar = defs.suites().front()->calendar();
 
     while (calendar.suiteTime() <= until) {
-        const ptime now = calendar.suiteTime();
+        const Instant now = calendar.suiteTime();
         on_tick(now);
 
         Jobs jobs(&defs);
@@ -174,8 +172,8 @@ void run_command(Defs& defs, const std::string& path, bool force = false) {
 /// @param[in] increment_minutes Minutes between two consecutive slots.
 /// @return The suite times of the slots, in increasing order.
 ///
-std::vector<ptime> slots(boost::gregorian::date day, int first_hour, int count, int increment_minutes) {
-    std::vector<ptime> result;
+std::vector<Instant> slots(ecf::Date day, int first_hour, int count, int increment_minutes) {
+    std::vector<Instant> result;
     for (int i = 0; i < count; ++i) {
         result.emplace_back(day, hours(first_hour) + minutes(i * increment_minutes));
     }
@@ -189,8 +187,8 @@ std::vector<ptime> slots(boost::gregorian::date day, int first_hour, int count, 
 /// @param[in] path        Absolute path of the task.
 /// @param[in] expected    Expected suite times; empty when no job of the task is expected to start.
 ///
-void check_submissions(const Submissions& submissions, const std::string& path, const std::vector<ptime>& expected) {
-    std::vector<ptime> actual;
+void check_submissions(const Submissions& submissions, const std::string& path, const std::vector<Instant>& expected) {
+    std::vector<Instant> actual;
     if (auto found = submissions.find(path); found != submissions.end()) {
         actual = found->second;
     }
@@ -211,7 +209,7 @@ void check_submissions(const Submissions& submissions, const std::string& path, 
 ///
 void make_hourly_series(Defs& defs, bool series_on_family) {
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(9))));
+    suite->addClock(ClockAttr(Instant(friday, hours(9))));
     suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
     TimeAttr series(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0));
     if (series_on_family) {
@@ -233,9 +231,9 @@ void make_hourly_series(Defs& defs, bool series_on_family) {
 /// @param[in] start The suite time at which the job started.
 /// @return How the job ends at @p now.
 ///
-JobEnd friday_noon_job_aborts(const Submittable&, const ptime& now, const ptime& start) {
-    if (start == ptime(friday, hours(12))) {
-        return now == ptime(friday, hours(12) + minutes(1)) ? JobEnd::Abort : JobEnd::Running;
+JobEnd friday_noon_job_aborts(const Submittable&, const Instant& now, const Instant& start) {
+    if (start == Instant(friday, hours(12))) {
+        return now == Instant(friday, hours(12) + minutes(1)) ? JobEnd::Abort : JobEnd::Running;
     }
     return JobEnd::Complete;
 }
@@ -265,7 +263,7 @@ void check_complete(const Node& node) {
 ///
 void make_family_with_task_series(Defs& defs, bool today) {
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     task_ptr t = suite->add_family("f")->add_task("t");
     if (today) {
         t->addToday(TodayAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
@@ -284,9 +282,9 @@ void make_family_with_task_series(Defs& defs, bool today) {
 /// @param[in] start The suite time at which the job started.
 /// @return How the job ends at @p now.
 ///
-JobEnd late_job_completes_after_midnight(const Submittable&, const ptime& now, const ptime& start) {
-    if (start == ptime(friday, hours(23) + minutes(30))) {
-        return now == ptime(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
+JobEnd late_job_completes_after_midnight(const Submittable&, const Instant& now, const Instant& start) {
+    if (start == Instant(friday, hours(23) + minutes(30))) {
+        return now == Instant(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
     }
     return JobEnd::Complete;
 }
@@ -297,8 +295,8 @@ JobEnd late_job_completes_after_midnight(const Submittable&, const ptime& now, c
 /// @return The suite times of the jobs of Friday at 23:00 and 23:30; the task is then held after its run across
 /// midnight.
 ///
-std::vector<ptime> held_task_jobs() {
-    return {ptime(friday, hours(23)), ptime(friday, hours(23) + minutes(30))};
+std::vector<Instant> held_task_jobs() {
+    return {Instant(friday, hours(23)), Instant(friday, hours(23) + minutes(30))};
 }
 
 } // namespace
@@ -328,12 +326,12 @@ ECF_TEST_CASE(test_overnight_abort_then_run) {
     // at 11:00
     Defs defs;
     make_hourly_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             run_command(defs, "/s/t");
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     expected.emplace_back(saturday, hours(9));
@@ -352,12 +350,12 @@ ECF_TEST_CASE(test_overnight_abort_then_force_complete) {
     // (10:00), and the series resumes at 11:00
     Defs defs;
     make_hourly_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/t", "complete", false, false));
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     auto resumed  = slots(saturday, 11, 10, 60);
@@ -375,12 +373,12 @@ ECF_TEST_CASE(test_overnight_abort_then_force_queued) {
     // is still free, so a job starts at once; it is then requeued to the slots of Saturday, from 10:00
     Defs defs;
     make_hourly_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/t", "queued", false, false));
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     expected.emplace_back(saturday, hours(9));
@@ -398,12 +396,12 @@ ECF_TEST_CASE(test_overnight_abort_then_requeue) {
     // --requeue at 09:00 on Saturday: the series restarts, and runs every slot of the day
     Defs defs;
     make_hourly_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             TestHelper::invokeRequest(&defs, std::make_shared<RequeueNodeCmd>("/s/t"));
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     auto resumed  = slots(saturday, 10, 11, 60);
@@ -420,12 +418,12 @@ ECF_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
     // With the series on the family, --run on the family resets its series, and the series resumes at 11:00
     Defs defs;
     make_hourly_series(defs, true);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             run_command(defs, "/s/f");
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     expected.emplace_back(saturday, hours(9));
@@ -444,12 +442,12 @@ ECF_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
     // by the time of day of its last requeue (11:00 on Friday), and stays complete for the day
     Defs defs;
     make_hourly_series(defs, true);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, hours(9))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, hours(9))) {
             run_command(defs, "/s/f/t");
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(20) + minutes(30)), friday_noon_job_aborts, on_tick);
 
     auto expected = slots(friday, 10, 3, 60);
     expected.emplace_back(saturday, hours(9));
@@ -475,21 +473,21 @@ ECF_TEST_CASE(test_run_across_midnight_does_not_requeue) {
     //     time 00:00 23:30 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23) + minutes(40))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23) + minutes(40))));
     suite->add_task("t")->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     defs.beginAll();
 
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(friday, hours(23) + minutes(50))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(friday, hours(23) + minutes(50))) {
             run_command(defs, "/s/t");
         }
     };
-    auto ends_at = [](const Submittable&, const ptime& now, const ptime&) {
-        return now == ptime(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
+    auto ends_at = [](const Submittable&, const Instant& now, const Instant&) {
+        return now == Instant(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), ends_at, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), ends_at, on_tick);
 
-    check_submissions(submissions, "/s/t", {ptime(friday, hours(23) + minutes(50))});
+    check_submissions(submissions, "/s/t", {Instant(friday, hours(23) + minutes(50))});
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
@@ -508,25 +506,26 @@ ECF_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
     //     time 00:00 23:30 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     suite->add_variable("ECF_TRIES", "2");
     suite->add_task("t")->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     defs.beginAll();
 
-    auto ends_at = [](const Submittable&, const ptime& now, const ptime& start) {
-        if (start == ptime(friday, hours(23) + minutes(30))) {
-            return now == ptime(friday, hours(23) + minutes(59)) ? JobEnd::Abort : JobEnd::Running;
+    auto ends_at = [](const Submittable&, const Instant& now, const Instant& start) {
+        if (start == Instant(friday, hours(23) + minutes(30))) {
+            return now == Instant(friday, hours(23) + minutes(59)) ? JobEnd::Abort : JobEnd::Running;
         }
-        if (start == ptime(saturday, hours(0))) {
-            return now == ptime(saturday, minutes(20)) ? JobEnd::Complete : JobEnd::Running;
+        if (start == Instant(saturday, hours(0))) {
+            return now == Instant(saturday, minutes(20)) ? JobEnd::Complete : JobEnd::Running;
         }
         return JobEnd::Complete;
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1) + minutes(30)), ends_at, [](const ptime&) {});
+    auto submissions = run_until(defs, Instant(saturday, hours(1) + minutes(30)), ends_at, [](const Instant&) {});
 
-    check_submissions(submissions,
-                      "/s/t",
-                      {ptime(friday, hours(23)), ptime(friday, hours(23) + minutes(30)), ptime(saturday, hours(0))});
+    check_submissions(
+        submissions,
+        "/s/t",
+        {Instant(friday, hours(23)), Instant(friday, hours(23) + minutes(30)), Instant(saturday, hours(0))});
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
@@ -544,26 +543,26 @@ ECF_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
     //     time 00:00 23:30 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     suite->add_task("t")->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     defs.beginAll();
 
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, minutes(10))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, minutes(10))) {
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/t", "complete", false, false));
         }
     };
-    auto ends_at = [](const Submittable&, const ptime&, const ptime& start) {
-        return start == ptime(friday, hours(23) + minutes(30)) ? JobEnd::Running : JobEnd::Complete;
+    auto ends_at = [](const Submittable&, const Instant&, const Instant& start) {
+        return start == Instant(friday, hours(23) + minutes(30)) ? JobEnd::Running : JobEnd::Complete;
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), ends_at, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), ends_at, on_tick);
 
     check_submissions(submissions,
                       "/s/t",
-                      {ptime(friday, hours(23)),
-                       ptime(friday, hours(23) + minutes(30)),
-                       ptime(saturday, minutes(30)),
-                       ptime(saturday, hours(1))});
+                      {Instant(friday, hours(23)),
+                       Instant(friday, hours(23) + minutes(30)),
+                       Instant(saturday, minutes(30)),
+                       Instant(saturday, hours(1))});
 }
 
 //
@@ -580,16 +579,17 @@ ECF_TEST_CASE(test_run_family_resets_task_below) {
         ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             make_family_with_task_series(defs, today);
-            auto on_tick = [&defs](const ptime& now) {
-                if (now == ptime(saturday, minutes(20))) {
+            auto on_tick = [&defs](const Instant& now) {
+                if (now == Instant(saturday, minutes(20))) {
                     run_command(defs, "/s/f");
                 }
             };
-            auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
+            auto submissions = run_until(defs, Instant(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
 
             auto expected = held_task_jobs();
-            expected.insert(expected.end(),
-                            {ptime(saturday, minutes(20)), ptime(saturday, minutes(30)), ptime(saturday, hours(1))});
+            expected.insert(
+                expected.end(),
+                {Instant(saturday, minutes(20)), Instant(saturday, minutes(30)), Instant(saturday, hours(1))});
             check_submissions(submissions, "/s/f/t", expected);
         }
     }
@@ -604,16 +604,16 @@ ECF_TEST_CASE(test_force_queued_recursive_resets_task_below) {
     // freed by the 23:30 slot, starts a job at once, and the series continues from 00:30
     Defs defs;
     make_family_with_task_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, minutes(20))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, minutes(20))) {
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/f", "queued", true /* recursive */, false));
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
 
     auto expected = held_task_jobs();
     expected.insert(expected.end(),
-                    {ptime(saturday, minutes(20)), ptime(saturday, minutes(30)), ptime(saturday, hours(1))});
+                    {Instant(saturday, minutes(20)), Instant(saturday, minutes(30)), Instant(saturday, hours(1))});
     check_submissions(submissions, "/s/f/t", expected);
 }
 
@@ -627,14 +627,14 @@ ECF_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     make_family_with_task_series(defs, false);
     node_ptr t               = defs.findAbsNode("/s/f/t");
     const TimeSeries& series = t->timeVec().front().time_series();
-    auto on_tick             = [&defs, &series](const ptime& now) {
-        if (now == ptime(saturday, minutes(20))) {
+    auto on_tick             = [&defs, &series](const Instant& now) {
+        if (now == Instant(saturday, minutes(20))) {
             ECF_REQUIRE(series.held_across_midnight());
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/f", "queued", false, false));
             ECF_CHECKM(series.held_across_midnight(), "Expected the series of the task to remain held");
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
 
     check_submissions(submissions, "/s/f/t", held_task_jobs());
     check_complete(*defs.findAbsNode("/s/f/t"));
@@ -649,13 +649,13 @@ ECF_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
     // completes at 00:10, remains a run across midnight, and is held
     Defs defs;
     make_family_with_task_series(defs, false);
-    auto on_tick = [&defs](const ptime& now) {
-        if (now == ptime(saturday, minutes(5))) {
+    auto on_tick = [&defs](const Instant& now) {
+        if (now == Instant(saturday, minutes(5))) {
             run_command(defs, "/s/f/t");
             run_command(defs, "/s/f");
         }
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
 
     check_submissions(submissions, "/s/f/t", held_task_jobs());
     check_complete(*defs.findAbsNode("/s/f/t"));
@@ -677,7 +677,7 @@ ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     //     task b
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     f->add_task("a");
@@ -685,25 +685,26 @@ ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     defs.beginAll();
 
     const TimeSeries& series = f->timeVec().front().time_series();
-    auto on_tick             = [&defs, &series](const ptime& now) {
-        if (now == ptime(saturday, minutes(5))) {
+    auto on_tick             = [&defs, &series](const Instant& now) {
+        if (now == Instant(saturday, minutes(5))) {
             ECF_REQUIRE(series.held_across_midnight());
             run_command(defs, "/s/f");
             ECF_CHECKM(series.held_across_midnight(), "Expected the series of the family to remain held");
         }
     };
-    auto ends_at = [](const Submittable& task, const ptime& now, const ptime& start) {
-        if (task.name() == "a" && start == ptime(friday, hours(23) + minutes(30))) {
-            return now == ptime(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
+    auto ends_at = [](const Submittable& task, const Instant& now, const Instant& start) {
+        if (task.name() == "a" && start == Instant(friday, hours(23) + minutes(30))) {
+            return now == Instant(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
         }
         return JobEnd::Complete;
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), ends_at, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), ends_at, on_tick);
 
     check_submissions(submissions, "/s/f/a", held_task_jobs());
-    check_submissions(submissions,
-                      "/s/f/b",
-                      {ptime(friday, hours(23)), ptime(friday, hours(23) + minutes(30)), ptime(saturday, minutes(5))});
+    check_submissions(
+        submissions,
+        "/s/f/b",
+        {Instant(friday, hours(23)), Instant(friday, hours(23) + minutes(30)), Instant(saturday, minutes(5))});
     check_complete(*f);
 }
 
@@ -717,24 +718,24 @@ ECF_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
     Defs defs;
     make_family_with_task_series(defs, false);
     const TimeSeries& series = defs.findAbsNode("/s/f/t")->timeVec().front().time_series();
-    auto on_tick             = [&defs, &series](const ptime& now) {
-        if (now == ptime(saturday, minutes(5))) {
+    auto on_tick             = [&defs, &series](const Instant& now) {
+        if (now == Instant(saturday, minutes(5))) {
             ECF_REQUIRE(series.held_across_midnight());
             run_command(defs, "/s/f/t", true /* force */);
             ECF_CHECK(!series.held_across_midnight());
         }
     };
-    auto ends_at = [](const Submittable&, const ptime& now, const ptime& start) {
-        if (start == ptime(friday, hours(23) + minutes(30))) {
-            return now == ptime(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
+    auto ends_at = [](const Submittable&, const Instant& now, const Instant& start) {
+        if (start == Instant(friday, hours(23) + minutes(30))) {
+            return now == Instant(saturday, minutes(10)) ? JobEnd::Complete : JobEnd::Running;
         }
         return JobEnd::Complete;
     };
-    auto submissions = run_until(defs, ptime(saturday, hours(1)), ends_at, on_tick);
+    auto submissions = run_until(defs, Instant(saturday, hours(1)), ends_at, on_tick);
 
     auto expected = held_task_jobs();
     expected.insert(expected.end(),
-                    {ptime(saturday, minutes(5)), ptime(saturday, minutes(30)), ptime(saturday, hours(1))});
+                    {Instant(saturday, minutes(5)), Instant(saturday, minutes(30)), Instant(saturday, hours(1))});
     check_submissions(submissions, "/s/f/t", expected);
 }
 

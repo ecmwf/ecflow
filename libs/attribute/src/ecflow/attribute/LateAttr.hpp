@@ -7,8 +7,8 @@
 #include <utility> // for pair
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/TimeSlot.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 class NState;
 
@@ -67,9 +67,8 @@ public:
 
     /// Given the state and time of state change, and calendar work out if we are late
     /// if we are sets the late flag
-    void checkForLateness(const std::pair<NState, boost::posix_time::time_duration>& state, const ecf::Calendar& c);
-    bool check_for_lateness(const std::pair<NState, boost::posix_time::time_duration>& state,
-                            const ecf::Calendar& c) const;
+    void checkForLateness(const std::pair<NState, ecf::Duration>& state, const ecf::Calendar& c);
+    bool check_for_lateness(const std::pair<NState, ecf::Duration>& state, const ecf::Calendar& c) const;
 
     ///  To be used by GUI to inform used that a node is late
     bool isLate() const { return isLate_; }

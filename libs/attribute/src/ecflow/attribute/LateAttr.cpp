@@ -3,6 +3,7 @@
 
 #include "ecflow/attribute/LateAttr.hpp"
 
+#include <cassert>
 #include <stdexcept>
 
 #include "ecflow/core/Calendar.hpp"
@@ -11,6 +12,7 @@
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -64,8 +66,7 @@ bool LateAttr::isNull() const {
     return (s_.isNULL() && a_.isNULL() && c_.isNULL());
 }
 
-void LateAttr::checkForLateness(const std::pair<NState, boost::posix_time::time_duration>& state,
-                                const ecf::Calendar& calendar) {
+void LateAttr::checkForLateness(const std::pair<NState, ecf::Duration>& state, const ecf::Calendar& calendar) {
     if (isLate_ || isNull()) {
         return;
     }
@@ -74,8 +75,7 @@ void LateAttr::checkForLateness(const std::pair<NState, boost::posix_time::time_
     }
 }
 
-bool LateAttr::check_for_lateness(const std::pair<NState, boost::posix_time::time_duration>& state,
-                                  const ecf::Calendar& calendar) const {
+bool LateAttr::check_for_lateness(const std::pair<NState, ecf::Duration>& state, const ecf::Calendar& calendar) const {
     if (isNull()) {
         return false;
     }

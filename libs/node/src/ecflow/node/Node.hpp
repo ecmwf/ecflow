@@ -33,6 +33,7 @@
 #include "ecflow/core/Child.hpp"
 #include "ecflow/core/DState.hpp"
 #include "ecflow/core/NOrder.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Aspect.hpp"
 #include "ecflow/node/Attr.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
@@ -371,12 +372,12 @@ public:
     /// This state added as an convenience, it includes Suspended attribute returned as enum
     DState::State dstate() const;
 
-    /// This represents the persisted/saved state // First = NState, Second = time_duration
+    /// This represents the persisted/saved state // First = NState, Second = Duration
     /// The State represent the life cycle changes of a node.
     NState::State state() const { return st_.first.state(); }
 
     /// return the state and duration time(relative to when suite was begun) when the state change happened
-    std::pair<NState, boost::posix_time::time_duration> get_state() const { return st_; }
+    std::pair<NState, ecf::Duration> get_state() const { return st_; }
 
     /// Set the state, this can have side affects. To handle state changes
     ///	  Should family triggers use saved state, or computed state.
@@ -415,11 +416,11 @@ public:
 
     /// This returns the time of state change: (relative to real time when the suite calendar was begun)
     /// The returned time is *real time/computer UTC time* and *not* suite real time.
-    boost::posix_time::ptime state_change_time() const;
+    ecf::Instant state_change_time() const;
 
     /// Returns the difference between last two state changes, effectively state change runtime.
     /// queued    -> submitted : 1hr 30s,  submitted -> active    : 30s, active    -> complete  : 59m  etc
-    const boost::posix_time::time_duration& state_change_runtime() const { return sc_rt_; }
+    const ecf::Duration& state_change_runtime() const { return sc_rt_; }
 
     /// Sets the default status the node should have when the begin/re-queue is called
     /// *Distinguish* between adding a def status and changing it.
@@ -461,8 +462,8 @@ public:
     /// If no time dependencies then we have a resolution of 1 hour.
     /// If we have just day/date then we have a resolution of 1 hour
     /// Otherwise if we have time/today/cron with minutes, then resolution is 1 minute
-    void get_time_resolution_for_simulation(boost::posix_time::time_duration& resol) const;
-    void get_max_simulation_duration(boost::posix_time::time_duration& resol) const;
+    void get_time_resolution_for_simulation(ecf::Duration& resol) const;
+    void get_max_simulation_duration(ecf::Duration& resol) const;
 
     /// hierarchical function
     virtual bool hasAutoCancel() const { return (auto_cancel_) ? true : false; }
@@ -997,13 +998,13 @@ public:
     std::unique_ptr<AstTop>
     parse_and_check_expressions(const std::string& expr, bool trigger, const std::string& context) const;
 
-    virtual boost::posix_time::time_duration sum_runtime() { return sc_rt_; }
+    virtual ecf::Duration sum_runtime() { return sc_rt_; }
 
     void set_state_change_no(unsigned int x) { state_change_no_ = x; }
     unsigned int state_change_no() const { return state_change_no_; }
 
 protected:
-    void set_runtime(const boost::posix_time::time_duration& rt) { sc_rt_ = rt; }
+    void set_runtime(const ecf::Duration& rt) { sc_rt_ = rt; }
 
     /// Used in conjunction with Node::position()
     /// returns std::numeric_limits<std::size_t>::max() if child not found
@@ -1211,12 +1212,11 @@ private: // All mementos access
 private:
     Node* parent_{nullptr}; // *NOT* persisted must be set by the parent class
     std::string n_;
-    boost::posix_time::time_duration
-        sc_rt_; // state change runtime, Used to order peers, no persistence in cereal only defs.
-    std::pair<NState, boost::posix_time::time_duration> st_{
+    ecf::Duration sc_rt_; // state change runtime, Used to order peers, no persistence in cereal only defs.
+    std::pair<NState, ecf::Duration> st_{
         NState(),
-        boost::posix_time::time_duration(0, 0, 0, 0)}; // state and duration since suite start when state changed
-    DState d_st_;                                      // default value is QUEUED
+        ecf::Duration(0, 0, 0)}; // state and duration since suite start when state changed
+    DState d_st_;                // default value is QUEUED
 
     std::vector<Variable> vars_;
     mutable std::unique_ptr<Expression> c_expr_; // can only have one complete expression
@@ -1258,7 +1258,7 @@ private:
     unsigned int suspended_change_no_{0}; // *not* persisted,
 
 #ifdef DEBUG_JOB_SUBMISSION_INTERVAL
-    boost::posix_time::ptime submit_to_complete_duration_; // *not* persisted
+    ecf::Instant submit_to_complete_duration_; // *not* persisted
 #endif
 
     bool suspended_{false};

@@ -19,7 +19,8 @@
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Stl.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 #include "ecflow/node/AbstractObserver.hpp"
 #include "ecflow/node/AutoRestoreAttr.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
@@ -1076,13 +1077,13 @@ void Node::setStateOnly(NState::State newState,
         if (newState == NState::SUBMITTED) {
             submit_to_complete_duration_ = Calendar::second_clock_time();
         }
-        else if (newState == NState::COMPLETE && !submit_to_complete_duration_.is_special()) {
+        else if (newState == NState::COMPLETE && !submit_to_complete_duration_.is_unset()) {
 
             // Under HYBRID we can go from UNKNOWN->COMPLETE, missing out SUBMITTED
             // hence: submit_to_complete_duration_ is never initialised
             // i.e., when we have a,date,cron dependency that relies on a day change
 
-            time_duration td = (Calendar::second_clock_time() - submit_to_complete_duration_);
+            ecf::Duration td = (Calendar::second_clock_time() - submit_to_complete_duration_);
             // cout << debugNodePath() << " submit->active->complete time = " << td.total_seconds()  << " seconds.\n";
 
             // Avoid this check if we have meters. as we wait a second between each meter update
@@ -1207,7 +1208,7 @@ void Node::setStateOnly(NState::State newState,
         }
     }
     if (newState == NState::QUEUED) {
-        sc_rt_ = boost::posix_time::time_duration(0, 0, 0, 0);
+        sc_rt_ = ecf::Duration(0, 0, 0);
     }
     else {
         sc_rt_ = calendar.duration() - st_.second;
@@ -1224,7 +1225,7 @@ void Node::setStateOnly(NState::State newState,
     }
 }
 
-boost::posix_time::ptime Node::state_change_time() const {
+ecf::Instant Node::state_change_time() const {
     const Calendar& calendar   = suite()->calendar();
     auto the_state_change_time = calendar.begin_time();
     the_state_change_time += st_.second; // st_.second is calendar duration relative to calendar begin_time
@@ -1869,7 +1870,7 @@ void Node::write_state(std::string& ret, bool& added_comment_char) const {
         add_comment_char(ret, added_comment_char);
         ret += " suspended:1";
     }
-    if (!sc_rt_.is_special() && (sc_rt_.hours() != 0 || sc_rt_.minutes() != 0 || sc_rt_.seconds() != 0)) {
+    if (!sc_rt_.is_unset() && (sc_rt_.hours() != 0 || sc_rt_.minutes() != 0 || sc_rt_.seconds() != 0)) {
         add_comment_char(ret, added_comment_char);
         ret += " rt:";
         ret += to_simple_string(sc_rt_);
@@ -1904,13 +1905,13 @@ void Node::read_state(const std::string& line, const std::vector<std::string>& l
             if (!Extract::split_get_second(line_token_i, token)) {
                 throw std::runtime_error("Node::read_state invalid duration for node: " + name());
             }
-            st_.second = boost::posix_time::duration_from_string(token);
+            st_.second = ecf::Duration::from_simple_string(token);
         }
         else if (line_token_i.find("rt:") != std::string::npos) {
             if (!Extract::split_get_second(line_token_i, token)) {
                 throw std::runtime_error("Node::read_state invalid runtime duration for node: " + name());
             }
-            sc_rt_ = boost::posix_time::duration_from_string(token);
+            sc_rt_ = ecf::Duration::from_simple_string(token);
         }
         else if (line_token_i == "suspended:1") {
             suspend();

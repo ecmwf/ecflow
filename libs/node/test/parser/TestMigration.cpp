@@ -8,6 +8,7 @@
 #include "MyDefsFixture.hpp"
 #include "PersistHelper.hpp"
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Flag.hpp"
@@ -542,7 +543,7 @@ ECF_TEST_CASE(test_state_edit_history_pruning) {
 ///
 ECF_TEST_CASE(test_state_edit_history_pruning2) {
     // Create edit history for today, this should not be affected by pruning
-    auto todays_date_in_utc = boost::gregorian::day_clock::universal_day();
+    auto todays_date_in_utc = ecf::Date::utc_today();
     std::string history     = "MSG:[07:36:05 ";
     history += ecf::convert_to<std::string>(todays_date_in_utc.day());
     history += ".";

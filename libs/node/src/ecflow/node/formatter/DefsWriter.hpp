@@ -2236,7 +2236,7 @@ struct Writer<Suite, Stream>
 
         // Write Calendar attribute
         if (ctx.style.is_not_one_of<PrintStyle::DEFS, PrintStyle::NOTHING>()) {
-            if (!item.calendar().is_special()) {
+            if (!item.calendar().is_unset()) {
                 Indent l2(ctx);
                 l2.write(output);
                 output << "calendar";

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/EcfFile.hpp"
 #include "ecflow/node/NodeFwd.hpp"
 
@@ -61,14 +61,14 @@ public:
     const std::vector<std::string>& user_edit_file() const { return user_edit_file_; }
 
     // Functions to aid timing of job generation
-    void set_next_poll_time(const boost::posix_time::ptime& next_poll_time) { next_poll_time_ = next_poll_time; }
-    const boost::posix_time::ptime& next_poll_time() const { return next_poll_time_; }
-    const boost::posix_time::ptime& time_out_time() const { return time_out_time_; }
+    void set_next_poll_time(const ecf::Instant& next_poll_time) { next_poll_time_ = next_poll_time; }
+    const ecf::Instant& next_poll_time() const { return next_poll_time_; }
+    const ecf::Instant& time_out_time() const { return time_out_time_; }
 
     // If job generation takes longer than the time to *reach* next_poll_time_, then time out.
     // Hence we start out with 60 seconds, and time for job generation should decrease. Until reset back to 60
     // Should allow greater child/user command communication.
-    void set_timed_out_of_job_generation(const boost::posix_time::ptime& t) {
+    void set_timed_out_of_job_generation(const ecf::Instant& t) {
         time_out_time_               = t;
         timed_out_of_job_generation_ = true;
     }
@@ -76,7 +76,7 @@ public:
 
     // ensure that we avoid job generation close the server poll time.
     bool check_for_job_generation_timeout();
-    bool check_for_job_generation_timeout(const boost::posix_time::ptime& time_now);
+    bool check_for_job_generation_timeout(const ecf::Instant& time_now);
 
     void set_ecf_file(const EcfFile& ecf_file) { ecf_file_ = ecf_file; }
     EcfFile& ecf_file() { return ecf_file_; }
@@ -90,8 +90,8 @@ private:
     std::string debugMsg_;
     std::vector<Submittable*> submitted_;
     std::vector<std::string> user_edit_file_;
-    NameValueMap user_edit_variables_;        // Used for User edit
-    boost::posix_time::ptime next_poll_time_; // Aid early exit from job generation, if it takes to long
-    boost::posix_time::ptime time_out_time_;  // When we actually timed out must >= next_poll_time_
-    EcfFile ecf_file_;                        // keep for lifetime, to optimise memory and cache include file
+    NameValueMap user_edit_variables_; // Used for User edit
+    ecf::Instant next_poll_time_;      // Aid early exit from job generation, if it takes to long
+    ecf::Instant time_out_time_;       // When we actually timed out must >= next_poll_time_
+    EcfFile ecf_file_;                 // keep for lifetime, to optimise memory and cache include file
 };

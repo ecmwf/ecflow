@@ -7,8 +7,8 @@
 
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/NState.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
@@ -23,7 +23,7 @@ ECF_TEST_SUITE(T_LateAttr)
 ECF_TEST_CASE(test_late_attr_submitted) {
     // REF: ECFLOW-322
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
+    calendar.init(ecf::Instant(ecf::Date(2013, 7, 9), ecf::Duration::of_minutes(0)),
                   Calendar::REAL); // tuesday
 
     /// -s submitted: The time node can stay submitted (format [+]hh:mm). submitted is always
@@ -37,19 +37,18 @@ ECF_TEST_CASE(test_late_attr_submitted) {
     ecf::LateAttr lateAttr;
     lateAttr.addSubmitted(ecf::TimeSlot(0, 4));
 
-    calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
-    calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
-    calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
-    calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
-    calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
+    calendar.update(ecf::Duration::of_minutes(1));
+    calendar.update(ecf::Duration::of_minutes(1));
+    calendar.update(ecf::Duration::of_minutes(1));
+    calendar.update(ecf::Duration::of_minutes(1));
+    calendar.update(ecf::Duration::of_minutes(1));
 
     // set submitted state at 00:05:00
-    std::pair<NState, boost::posix_time::time_duration> state =
-        std::make_pair(NState(NState::SUBMITTED), calendar.duration());
+    std::pair<NState, ecf::Duration> state = std::make_pair(NState(NState::SUBMITTED), calendar.duration());
 
     // after four minutes in submitted state, we should be late
     for (int m = 1; m < 10; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
+        calendar.update(ecf::Duration::of_minutes(1));
 
         lateAttr.checkForLateness(state, calendar);
 
@@ -64,7 +63,7 @@ ECF_TEST_CASE(test_late_attr_submitted) {
 ///
 ECF_TEST_CASE(test_late_attr_active) {
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
+    calendar.init(ecf::Instant(ecf::Date(2013, 7, 9), ecf::Duration::of_minutes(0)),
                   Calendar::REAL); // tuesday
 
     /// -s submitted: The time node can stay submitted (format [+]hh:mm). submitted is always
@@ -80,12 +79,11 @@ ECF_TEST_CASE(test_late_attr_active) {
     lateAttr.addActive(ecf::TimeSlot(10, 0));
 
     // set submitted state at 00:00:00
-    std::pair<NState, boost::posix_time::time_duration> state =
-        std::make_pair(NState(NState::SUBMITTED), calendar.duration());
+    std::pair<NState, ecf::Duration> state = std::make_pair(NState(NState::SUBMITTED), calendar.duration());
 
     // after 10 hours we, if we are not active, we should be late
     for (int m = 1; m < 23; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        calendar.update(ecf::Duration::of_hours(1));
 
         lateAttr.checkForLateness(state, calendar);
 
@@ -101,7 +99,7 @@ ECF_TEST_CASE(test_late_attr_active) {
 ///
 ECF_TEST_CASE(test_late_attr_complete_relative) {
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
+    calendar.init(ecf::Instant(ecf::Date(2013, 7, 9), ecf::Duration::of_minutes(0)),
                   Calendar::REAL); // tuesday
 
     /// -s submitted: The time node can stay submitted (format [+]hh:mm). submitted is always
@@ -117,12 +115,11 @@ ECF_TEST_CASE(test_late_attr_complete_relative) {
     lateAttr.addComplete(ecf::TimeSlot(0, 15), true);
 
     // set active state at 00:00:00
-    std::pair<NState, boost::posix_time::time_duration> state =
-        std::make_pair(NState(NState::ACTIVE), calendar.duration());
+    std::pair<NState, ecf::Duration> state = std::make_pair(NState(NState::ACTIVE), calendar.duration());
 
     // after 15 minutes relative, if we are not complete, we should be late
     for (int m = 1; m < 23; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(1)));
+        calendar.update(ecf::Duration::of_minutes(1));
 
         lateAttr.checkForLateness(state, calendar);
 
@@ -137,7 +134,7 @@ ECF_TEST_CASE(test_late_attr_complete_relative) {
 ///
 ECF_TEST_CASE(test_late_attr_complete_real) {
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
+    calendar.init(ecf::Instant(ecf::Date(2013, 7, 9), ecf::Duration::of_minutes(0)),
                   Calendar::REAL); // tuesday
 
     /// -s submitted: The time node can stay submitted (format [+]hh:mm). submitted is always
@@ -153,13 +150,12 @@ ECF_TEST_CASE(test_late_attr_complete_real) {
     lateAttr.addComplete(ecf::TimeSlot(3, 0), false);
 
     // set active state at 00:00:00
-    std::pair<NState, boost::posix_time::time_duration> state =
-        std::make_pair(NState(NState::ACTIVE), calendar.duration());
+    std::pair<NState, ecf::Duration> state = std::make_pair(NState(NState::ACTIVE), calendar.duration());
 
     // after 3 hours we, if we are not complete, we should be late
     for (int m = 1; m < 7; m++) {
 
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        calendar.update(ecf::Duration::of_hours(1));
 
         lateAttr.checkForLateness(state, calendar);
 

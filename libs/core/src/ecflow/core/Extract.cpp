@@ -5,7 +5,7 @@
 
 #include <stdexcept>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 bool Extract::pathAndName(const std::string& token, std::string& path, std::string& name) {
     if (token.empty()) {
@@ -48,7 +48,7 @@ int Extract::ymd(const std::string& ymdToken, std::string& errorMsg) {
 
     // Use date lib to check YMD
     try {
-        (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(ymdToken));
+        (void)ecf::Date::from_iso_string(ymdToken);
     }
     catch (std::exception& e) {
         errorMsg += "\n";

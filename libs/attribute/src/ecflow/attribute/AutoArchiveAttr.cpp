@@ -4,10 +4,10 @@
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -48,9 +48,8 @@ bool AutoArchiveAttr::operator==(const AutoArchiveAttr& rhs) const {
     return time_.operator==(rhs.time_);
 }
 
-bool AutoArchiveAttr::isFree(
-    const ecf::Calendar& calendar,
-    const std::pair<NState, boost::posix_time::time_duration>& last_state_and_change_duration) const {
+bool AutoArchiveAttr::isFree(const ecf::Calendar& calendar,
+                             const std::pair<NState, ecf::Duration>& last_state_and_change_duration) const {
     //                                                               suiteTime()
     //  suiteDurationAtComplete        autoarchive time              calendar duration
     //        |                             |                             |
@@ -78,7 +77,7 @@ bool AutoArchiveAttr::isFree(
     }
 
     if (relative_) {
-        boost::posix_time::time_duration time_elapsed = calendar.duration() - last_state_and_change_duration.second;
+        ecf::Duration time_elapsed = calendar.duration() - last_state_and_change_duration.second;
         LOG_ASSERT(!time_elapsed.is_negative(), "should always be positive or some things gone wrong");
         if (time_elapsed >= time_.duration()) {
             return true;

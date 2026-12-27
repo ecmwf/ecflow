@@ -3,9 +3,10 @@
 
 #pragma once
 
+#include <cassert>
 #include <iosfwd>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace cereal {
 class access;
@@ -28,7 +29,7 @@ public:
           m_(min) {
         assert(hour >= 0 && min >= 0);
     }
-    explicit TimeSlot(const boost::posix_time::time_duration& td)
+    explicit TimeSlot(const ecf::Duration& td)
         : h_(td.hours()),
           m_(td.minutes()) {
         assert(h_ < 60 && m_ < 60);
@@ -48,7 +49,7 @@ public:
     void print(std::string& os) const { write(os); }
 
     /// returns the corresponding duration.
-    boost::posix_time::time_duration duration() const;
+    ecf::Duration duration() const;
 
     // returns  struct in the format hh:mm
     std::string toString() const;

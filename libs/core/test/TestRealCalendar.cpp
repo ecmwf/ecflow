@@ -4,8 +4,8 @@
 #include <string>
 
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -21,8 +21,8 @@ ECF_TEST_SUITE(T_RealCalendar)
 ///
 ECF_TEST_CASE(test_REAL_calendar) {
     // init the calendar to 2009, Feb, 10th,
-    auto theDate = boost::gregorian::date(2009, 2, 10);
-    auto time    = boost::posix_time::ptime(theDate, boost::posix_time::hours(22) + boost::posix_time::minutes(10));
+    auto theDate = ecf::Date(2009, 2, 10);
+    auto time    = ecf::Instant(theDate, ecf::Duration::of_hours(22) + ecf::Duration::of_minutes(10));
 
     Calendar calendar;
     calendar.init(time, Calendar::REAL);
@@ -33,9 +33,9 @@ ECF_TEST_CASE(test_REAL_calendar) {
 
     // Take time now and add 2 minutes, use this to update calendar by 2 minutes
     auto time_now = Calendar::second_clock_time();
-    time_now += boost::posix_time::minutes(2);
-    theSuiteTime += boost::posix_time::minutes(2);
-    theDuration += boost::posix_time::minutes(2);
+    time_now += ecf::Duration::of_minutes(2);
+    theSuiteTime += ecf::Duration::of_minutes(2);
+    theDuration += ecf::Duration::of_minutes(2);
 
     calendar.update(time_now);
 
@@ -44,9 +44,9 @@ ECF_TEST_CASE(test_REAL_calendar) {
     ECF_CHECKM(calendar.duration() == theDuration,
                {" Expected ", to_simple_string(theDuration), " but found ", to_simple_string(calendar.duration())});
 
-    time_now += boost::posix_time::hours(24);
-    theSuiteTime += boost::posix_time::hours(24);
-    theDuration += boost::posix_time::hours(24);
+    time_now += ecf::Duration::of_hours(24);
+    theSuiteTime += ecf::Duration::of_hours(24);
+    theDuration += ecf::Duration::of_hours(24);
 
     calendar.update(time_now);
 
@@ -63,8 +63,7 @@ ECF_TEST_CASE(test_REAL_calendar) {
 ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::HYBRID);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::HYBRID);
 
     // Create a test when we can match a time series
     // Create the time series: start  10:00
@@ -78,13 +77,15 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
         for (int minute = 0; minute < 60; minute++) {
 
             // Update calendar every hour, then see we can match time series, *RELATIVE* to suite start
-            time_now += boost::posix_time::minutes(1);
+            time_now += ecf::Duration::of_minutes(1);
 
             calendar.update(time_now);
 
             timeSeries.calendarChanged(calendar);
 
-            tm suiteTm = to_tm(calendar.suiteTime());
+            tm suiteTm{};
+            suiteTm.tm_hour = static_cast<int>(calendar.suiteTime().time_of_day().hours());
+            suiteTm.tm_min  = calendar.suiteTime().time_of_day().minutes();
 
             bool matches = timeSeries.isFree(calendar);
 
@@ -143,8 +144,7 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
 ECF_TEST_CASE(test_REAL_calendar_time_series) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     // Create a test when we can match a time series
     // Create the time series: start  10:00
@@ -159,7 +159,7 @@ ECF_TEST_CASE(test_REAL_calendar_time_series) {
         // Update will set the local time from the computers system clock, however
         // for testing this will need to be overridden below.
 
-        time_now += boost::posix_time::hours(1);
+        time_now += ecf::Duration::of_hours(1);
 
         calendar.update(time_now);
 
@@ -179,8 +179,7 @@ ECF_TEST_CASE(test_REAL_calendar_time_series) {
 ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     // Create a test when we can match a time series
     // Create the time series: start  10:00
@@ -194,10 +193,12 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
         for (int minute = 0; minute < 60; minute++) {
 
             // Update calendar every minute, then see we can match time series, *RELATIVE* to suite start
-            time_now += boost::posix_time::minutes(1);
+            time_now += ecf::Duration::of_minutes(1);
             calendar.update(time_now);
 
-            tm suiteTm = to_tm(calendar.suiteTime());
+            tm suiteTm{};
+            suiteTm.tm_hour = static_cast<int>(calendar.suiteTime().time_of_day().hours());
+            suiteTm.tm_min  = calendar.suiteTime().time_of_day().minutes();
 
             bool matches = timeSeries.isFree(calendar);
 
@@ -259,8 +260,7 @@ ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
 
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::HYBRID);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::HYBRID);
 
     std::string expectedDate = "2010-Feb-10";
     auto time_now            = Calendar::second_clock_time();
@@ -271,15 +271,14 @@ ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
 
         auto timeBeforeUpdate = calendar.suiteTime();
 
-        time_now += boost::posix_time::hours(1);
+        time_now += ecf::Duration::of_hours(1);
 
         calendar.update(time_now);
 
         auto timeAfterUpdate = calendar.suiteTime();
 
         if (hour != 24 && hour != 48) {
-            auto diff = boost::posix_time::time_period(timeBeforeUpdate, timeAfterUpdate);
-            auto gap  = diff.length();
+            auto gap = timeAfterUpdate - timeBeforeUpdate;
             ECF_CHECKM(gap.hours() == 1, {"Expected one hour difference but found ", gap.hours(), " at hour ", hour});
         }
 
@@ -296,8 +295,7 @@ ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
 ECF_TEST_CASE(test_REAL_day_changed) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
     ECF_CHECKM(!calendar.hybrid(), "calendar type should be real");
 
     auto time_now = Calendar::second_clock_time();
@@ -305,7 +303,7 @@ ECF_TEST_CASE(test_REAL_day_changed) {
     for (int hour = 1; hour < 73; hour++) {
         // Update calendar every hour, for 72 hours
 
-        time_now += boost::posix_time::hours(1);
+        time_now += ecf::Duration::of_hours(1);
 
         calendar.update(time_now);
 
@@ -327,8 +325,7 @@ ECF_TEST_CASE(test_REAL_day_changed) {
 ECF_TEST_CASE(test_REAL_day_changed_for_hybrid) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::HYBRID);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::HYBRID);
     ECF_CHECKM(calendar.hybrid(), "calendar type should be real");
 
     // HYBRID calendars allow for day change but not date.
@@ -339,7 +336,7 @@ ECF_TEST_CASE(test_REAL_day_changed_for_hybrid) {
     for (int hour = 1; hour < 73; hour++) {
         // Update calendar every hour, for 72 hours
 
-        time_now += boost::posix_time::hours(1);
+        time_now += ecf::Duration::of_hours(1);
         calendar.update(time_now);
 
         ECF_CHECKM(expected_date == to_simple_string(calendar.date()),

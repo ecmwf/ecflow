@@ -266,7 +266,7 @@ ECF_TEST_CASE(test_invalid_dates_are_refused) {
     ECF_CHECK_EQUAL(error_of([] { make_date(0, 1, 1); }), "out_of_range");
 
     // A search for a date that never comes ends at the end of the range: the addition is accepted, and the result
-    // cannot be read. The last valid year is 9999 or 10000, according to the version of Boost.
+    // cannot be read. The last valid year is 9999.
     const Date beyond = add_days(make_date(9999, 12, 31), 367);
     ECF_CHECK_EQUAL(error_of([&] { year(beyond); }), "out_of_range");
     ECF_CHECK_EQUAL(error_of([&] { month(beyond); }), "out_of_range");

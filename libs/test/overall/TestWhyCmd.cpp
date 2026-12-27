@@ -9,9 +9,9 @@
 #include "ecflow/base/WhyCmd.hpp"
 #include "ecflow/base/cts/ClientToServerCmd.hpp"
 #include "ecflow/core/AssertTimer.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Limit.hpp"
@@ -84,7 +84,7 @@ ECF_TEST_CASE(test_why_day) {
         suite->addClock(clockAttr);
 
         // ** add tomorrow days so that node stays queued **
-        task->addDay(DayAttr(today.date() + boost::gregorian::date_duration(1)));
+        task->addDay(DayAttr(today.date() + 1));
 
         fam->addTask(task);
         suite->addFamily(fam);
@@ -122,7 +122,7 @@ ECF_TEST_CASE(test_why_date) {
         suite->addClock(clockAttr);
 
         // ** add tomorrow date so that node stays queued **
-        task->addDate(DateAttr(today.date() + boost::gregorian::date_duration(1)));
+        task->addDate(DateAttr(today.date() + 1));
         fam->addTask(task);
         suite->addFamily(fam);
         theDefs.addSuite(suite);
@@ -150,7 +150,7 @@ ECF_TEST_CASE(test_why_time) {
     Defs theDefs;
     {
         auto theLocalTime = Calendar::second_clock_time();
-        auto time1        = theLocalTime - boost::posix_time::hours(1);
+        auto time1        = theLocalTime - ecf::Duration::of_hours(1);
 
         suite_ptr suite = Suite::create("test_why_time");
         family_ptr fam  = Family::create("family");
@@ -199,8 +199,8 @@ ECF_TEST_CASE(test_why_today) {
         //   auto time1 =  theLocalTime + hours(1);
 
         // Use a hard coded a time, to avoid failure if test is run just before midnight
-        auto theLocalTime = boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::hours(1));
-        auto time1        = theLocalTime + boost::posix_time::hours(1);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_hours(1));
+        auto time1        = theLocalTime + ecf::Duration::of_hours(1);
 
         suite_ptr suite = theDefs.add_suite("test_why_today");
         ClockAttr clockAttr(theLocalTime);
@@ -233,11 +233,10 @@ ECF_TEST_CASE(test_why_cron) {
 
     Defs theDefs;
     {
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(11, 0, 0));
-        auto time1      = theLocalTime - boost::posix_time::hours(3);
-        auto time2      = theLocalTime - boost::posix_time::hours(1);
-        auto todaysDate = theLocalTime.date();
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(11, 0, 0));
+        auto time1        = theLocalTime - ecf::Duration::of_hours(3);
+        auto time2        = theLocalTime - ecf::Duration::of_hours(1);
+        auto todaysDate   = theLocalTime.date();
 
         suite_ptr suite = Suite::create("test_why_cron");
         family_ptr fam  = Family::create("family");
@@ -257,7 +256,7 @@ ECF_TEST_CASE(test_why_cron) {
         cronAttr.addTimeSeries(start, finish, incr);
 
         std::vector<int> weekDays;
-        weekDays.push_back(todaysDate.day_of_week().as_number());
+        weekDays.push_back(todaysDate.day_of_week());
         std::vector<int> daysOfMonth;
         daysOfMonth.push_back(todaysDate.day());
         std::vector<int> months;

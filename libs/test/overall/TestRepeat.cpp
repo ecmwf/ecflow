@@ -9,11 +9,11 @@
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/base/WhyCmd.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -288,9 +288,8 @@ ECF_TEST_CASE(test_repeat_clears_user_edit) {
     Defs theDefs;
     task_ptr task;
     {
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(3);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(3);
 
         suite_ptr suite = theDefs.add_suite("test_repeat_clears_user_edit");
         ClockAttr clockAttr(theLocalTime, false);
