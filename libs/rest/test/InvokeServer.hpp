@@ -93,7 +93,7 @@ public:
         process_ = std::make_unique<ecf::test::scaffold::Process>(
             command.executable, command.arguments, fs::current_path(), output_);
 
-        // The destructor does not run when the constructor throws, and the process object leaves its child running
+        // The destructor, which stops the server and removes its files, does not run when the constructor throws
         try {
             ClientInvoker theClient("localhost", port);
             if (use_http_backend_) {

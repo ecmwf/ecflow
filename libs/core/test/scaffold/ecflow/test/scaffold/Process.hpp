@@ -33,6 +33,13 @@ public:
     /// The output is read while the child runs and this object exists, so that the child never blocks on a full pipe,
     /// and is held in memory until read_stdout() and read_stderr() return it.
     ///
+    /// The child inherits the environment, but no open file: it reads an empty standard input. It is started in the
+    /// given working directory, which also resolves a relative path of the executable.
+    ///
+    /// @note Where the system cannot close a range of descriptors (macOS, and Linux before 5.9), a descriptor that
+    /// other code opens without close-on-exec during the launch can stay open in the child. When the open descriptors
+    /// cannot be listed either, so can one above the limit of the program.
+    ///
     /// @param[in] executable Path of the program to run
     /// @param[in] args Command-line arguments, without the program name
     /// @param[in] cwd Working directory of the child
@@ -45,6 +52,13 @@ public:
     ///
     /// Use it for a long-lived child whose output is kept for diagnosis, rather than held in memory until the child
     /// exits.
+    ///
+    /// The child inherits the environment, but no open file: it reads an empty standard input. It is started in the
+    /// given working directory, which also resolves a relative path of the executable.
+    ///
+    /// @note Where the system cannot close a range of descriptors (macOS, and Linux before 5.9), a descriptor that
+    /// other code opens without close-on-exec during the launch can stay open in the child. When the open descriptors
+    /// cannot be listed either, so can one above the limit of the program.
     ///
     /// @param[in] executable Path of the program to run
     /// @param[in] args Command-line arguments, without the program name
@@ -67,7 +81,7 @@ public:
     ///
     /// @brief Takes over the child owned by another object, which then owns none.
     ///
-    /// A child previously owned by this object is released without being terminated or reaped.
+    /// A child previously owned by this object is killed, if it still runs, and reaped.
     ///
     /// @param[in,out] rhs Object whose child is taken over
     /// @return This object.
@@ -141,8 +155,7 @@ public:
     std::string read_stderr() const;
 
     ///
-    /// @brief Releases the object without terminating or reaping the child, and stops reading its captured output,
-    /// so that a child still writing to it fails with a broken pipe; call terminate() or wait() first.
+    /// @brief Kills the owned child, if it still runs, and reaps it; its captured output not yet read is lost.
     ///
     ~Process();
 

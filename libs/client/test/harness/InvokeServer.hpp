@@ -153,6 +153,21 @@ public:
     void keep_log_file_after_server_exit() { remove_log_file_after_server_exit_ = false; }
 
 private:
+    ///
+    /// @brief Starts a local server on the port of this object, and waits until it reports that it listens.
+    ///
+    /// The log file of the port is removed before, unless another server of this directory uses it. When the server
+    /// exits, or does not report in time, the failure is printed, the server is killed, and server_started() stays
+    /// false.
+    ///
+    ///
+    /// @param[in] msg The message to write to the log of the server; none when empty
+    /// @param[in] disable_job_generation Whether the server is started without generating jobs
+    /// @param[in] remove_checkpt_file_before_server_start Whether the checkpoint files of the port are removed with its
+    ///            log file, instead of being loaded by the server
+    /// @throws std::exception if the lock of the port cannot be created, the server cannot be launched, or the message
+    ///         cannot be sent; a server already started is killed, and its files are removed.
+    ///
     void doStart(const std::string& msg,
                  bool disable_job_generation                  = false,
                  bool remove_checkpt_file_before_server_start = true) {
@@ -228,7 +243,7 @@ private:
             }
         }
         catch (...) {
-            // The destructor does not run when the constructor throws, and the process object leaves its child running
+            // The destructor, which stops the server and removes its files, does not run when the constructor throws
             discard_failed_start();
             throw;
         }
