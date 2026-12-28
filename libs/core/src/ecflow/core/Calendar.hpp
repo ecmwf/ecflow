@@ -72,7 +72,6 @@
 ///
 
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 #include "ecflow/core/chrono/Chrono.hpp"

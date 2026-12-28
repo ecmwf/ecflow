@@ -4,6 +4,7 @@
 #include "ecflow/core/Calendar.hpp"
 
 #include <cassert>
+#include <iostream>
 #include <stdexcept>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
