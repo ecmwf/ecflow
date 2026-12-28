@@ -26,7 +26,6 @@ ecflow_add_test(
     ecflow_all
     test_scaffold
     Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
-    ${ADDITIONAL_BOOST_COMPONENTS}
   DEPENDS
     ecflow_server
     ecflow_client
@@ -36,6 +35,14 @@ ecflow_add_test(
     ENABLE_TESTS
   FORMAT
 )
+
+if (TARGET s_foolproof)
+  # Some test cases run in a new process of the test program
+  target_compile_definitions(s_foolproof
+    PRIVATE
+      ECF_TEST_FOOLPROOF_PROGRAM="$<TARGET_FILE:s_foolproof>"
+  )
+endif ()
 
 ecflow_add_test(
   TARGET
@@ -65,7 +72,6 @@ ecflow_add_test(
     test_scaffold
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL> # The SSL tests generate their certificates
     Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
-    ${ADDITIONAL_BOOST_COMPONENTS}
   DEPENDS
     ecflow_server
     ecflow_client

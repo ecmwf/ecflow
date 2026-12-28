@@ -215,22 +215,11 @@ endif ()
 
 list(APPEND _boost_needed_libs program_options )
 
-# Boost.Process is used only by the tests, and is a compiled library from 1.86.0
-# (HAVE_TESTS is defined if ecbuild ENABLE_TESTS is set, by default this is set)
-if ( HAVE_TESTS AND Boost_VERSION_STRING VERSION_GREATER_EQUAL "1.86.0" )
-  message(STATUS "Using Boost::process, since using ${Boost_VERSION}" )
-  list(APPEND _boost_needed_libs process)
-endif()
-
 # Boost.Test is used only through its headers, thus no component is necessary
 
 find_package( Boost ${ECFLOW_BOOST_VERSION} QUIET REQUIRED COMPONENTS ${_boost_needed_libs})
 
 set(SELECTED_BOOST_VERSION "${Boost_MAJOR_VERSION}.${Boost_MINOR_VERSION}.${Boost_SUBMINOR_VERSION}")
-
-if(HAVE_TESTS AND ${SELECTED_BOOST_VERSION} VERSION_GREATER_EQUAL 1.86.0)
-  set(ADDITIONAL_BOOST_COMPONENTS Boost::process)
-endif()
 
 ecbuild_info( " * Boost_FOUND                : ${Boost_FOUND}" )
 ecbuild_info( " * Boost_NO_BOOST_CMAKE       : ${Boost_NO_BOOST_CMAKE}" )

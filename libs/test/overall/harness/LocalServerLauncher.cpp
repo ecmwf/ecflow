@@ -81,7 +81,7 @@ LocalServer LocalServerLauncher::launch() {
         outcome = ecf::test::scaffold::wait_for_listen_report(*process, report, std::stoi(port_), startup_timeout);
     }
     catch (...) {
-        // The process object leaves its child running
+        // The server has to end before its output is removed
         process->terminate();
         discard(output, report);
         throw;

@@ -1,23 +1,37 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
+#include <fcntl.h>
 #include <fstream>
 #include <functional>
 #include <future>
+#include <iostream>
 #include <iterator>
 #include <memory>
+#include <optional>
+#include <poll.h>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
+#include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include <boost/asio.hpp>
 #include <boost/test/unit_test.hpp>
+#include <sys/stat.h>
 #include <sys/wait.h>
+
+#if defined(__linux__)
+    #include <sys/ptrace.h>
+    #include <sys/syscall.h>
+#endif
 
 #include "ServerStartup.hpp"
 #include "ecflow/test/scaffold/ListenReportWait.hpp"
@@ -54,6 +68,175 @@ void write_report(const fs::path& file, const std::string& content) {
     std::ofstream output(file, std::ios::binary | std::ios::trunc);
     output << content;
     BOOST_REQUIRE_MESSAGE(output.good(), "Unable to write the report " << file);
+}
+
+///
+/// @brief The argument that tells a test case that it runs in a supervised process, given after the options of
+///        Boost.Test.
+///
+///
+/// @see check_passes_in_supervised_process, end_with_supervisor
+///
+constexpr const char* supervised_argument = "supervised";
+
+///
+/// @brief Runs a disabled test case of this suite in a new process of this test program, and checks that it passes.
+///
+/// A defect of the launcher can block the test case, or make it leave threads and children behind. The process runs in
+/// a process group of its own, together with every child it starts: the whole group is killed at the end, or when the
+/// time is up. The test case calls end_with_supervisor() first, for the group to end also when this program is stopped.
+/// Neither the launch nor the supervision uses the launcher under test.
+///
+/// @param[in] name Name of the test case, in the suite S_Foolproof/T_Scaffold
+///
+void check_passes_in_supervised_process(const std::string& name) {
+    const std::string program = ECF_TEST_FOOLPROOF_PROGRAM;
+    const std::string filter  = "--run_test=S_Foolproof/T_Scaffold/" + name;
+    std::array<char*, 5> argv{const_cast<char*>(program.c_str()),
+                              const_cast<char*>(filter.c_str()),
+                              const_cast<char*>("--"),
+                              const_cast<char*>(supervised_argument),
+                              nullptr};
+
+    // The process reads the pipe, which ends when this program does: only this program holds the write end
+    std::array<int, 2> lifeline{-1, -1};
+    BOOST_REQUIRE_EQUAL(::pipe(lifeline.data()), 0);
+    const auto close_lifeline = ecf::test::scaffold::ScopeExit([lifeline] {
+        ::close(lifeline[0]);
+        ::close(lifeline[1]);
+    });
+    BOOST_REQUIRE_NE(::fcntl(lifeline[1], F_SETFD, FD_CLOEXEC), -1);
+
+    std::cout.flush();
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        // Only async-signal-safe calls: another thread can have held a lock at the time of the fork
+        if (::setpgid(0, 0) == 0 && ::dup2(lifeline[0], STDIN_FILENO) == STDIN_FILENO) {
+            ::execv(argv[0], argv.data());
+        }
+        ::_exit(127);
+    }
+    BOOST_REQUIRE_NE(pid, -1);
+    ::setpgid(pid, pid); // Set by both, so that the group exists whichever runs first
+
+    // The process is left unreaped until its group is killed, so that the id of the group stays reserved
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    siginfo_t info{};
+    int queried = 0;
+    do {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        info    = siginfo_t{};
+        queried = ::waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOHANG | WNOWAIT);
+    } while ((queried == 0 ? info.si_pid == 0 : errno == EINTR) && std::chrono::steady_clock::now() < deadline);
+    const bool ended = queried == 0 && info.si_pid == pid;
+
+    ::kill(-pid, SIGKILL);
+    int status = 0;
+    pid_t ret  = 0;
+    do {
+        ret = ::waitpid(pid, &status, 0);
+    } while (ret == -1 && errno == EINTR);
+
+    BOOST_REQUIRE_EQUAL(ret, pid);
+    BOOST_REQUIRE_MESSAGE(ended, name << " did not end in time, and was killed");
+    BOOST_CHECK_MESSAGE(WIFEXITED(status) && WEXITSTATUS(status) == 0,
+                        name << " failed, with the raw status " << status << "; its output is above");
+}
+
+///
+/// @brief Restores a standard stream of this program on destruction, as it was on construction: open or closed.
+///
+class PreservedStream {
+public:
+    ///
+    /// @brief Saves the stream.
+    ///
+    /// @param[in] fd The descriptor of the stream; it can be closed
+    /// @throws std::system_error if the stream is open, and cannot be saved.
+    ///
+    explicit PreservedStream(int fd)
+        : fd_{fd},
+          saved_{::fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1)} {
+        if (saved_ == -1 && errno != EBADF) {
+            throw std::system_error(errno, std::generic_category(), "Unable to save a standard stream");
+        }
+    }
+
+    PreservedStream(const PreservedStream&)            = delete;
+    PreservedStream& operator=(const PreservedStream&) = delete;
+
+    ///
+    /// @brief Restores the stream: open on the same file as on construction, or closed.
+    ///
+    ~PreservedStream() {
+        if (saved_ == -1) {
+            ::close(fd_);
+            return;
+        }
+        ::dup2(saved_, fd_);
+        ::close(saved_);
+    }
+
+private:
+    int fd_;    ///< The descriptor of the stream
+    int saved_; ///< A duplicate of the stream as it was on construction, or -1 when it was closed
+};
+
+///
+/// @brief Kills the process group of this program as soon as its supervisor ends, for whatever reason.
+///
+/// @return False when the test case runs without check_passes_in_supervised_process(), for example because the whole
+///         suite is selected by name: it must then return at once, as nothing limits its time.
+///
+bool end_with_supervisor() {
+    const auto& suite = boost::unit_test::framework::master_test_suite();
+    if (suite.argc < 2 || std::string(suite.argv[suite.argc - 1]) != supervised_argument) {
+        std::cout << "Skipped: this scenario runs only in the process started by its test_process_* case" << std::endl;
+        return false;
+    }
+
+    // The same command, given by hand, can share its group with other programs, and have no supervisor
+    struct stat input{};
+    BOOST_REQUIRE_EQUAL(::getpgrp(), ::getpid());
+    BOOST_REQUIRE_EQUAL(::fstat(STDIN_FILENO, &input), 0);
+    BOOST_REQUIRE_MESSAGE(S_ISFIFO(input.st_mode), "The standard input is not the pipe of a supervisor");
+
+    // The supervisor writes nothing: a read returns when the pipe is closed
+    std::thread([] {
+        char byte = 0;
+        while (::read(STDIN_FILENO, &byte, 1) == -1 && errno == EINTR) {}
+        ::kill(0, SIGKILL);
+    }).detach();
+    return true;
+}
+
+///
+/// @brief Reports whether a process exists, running or not yet reaped.
+///
+/// @param[in] pid The process id
+/// @return True when the process id is in use.
+///
+bool process_exists(int pid) {
+    return ::kill(pid, 0) == 0 || errno != ESRCH;
+}
+
+///
+/// @brief Checks that a launch fails with the given reason.
+///
+/// @param[in] executable The program to launch
+/// @param[in] cwd The working directory of the child
+/// @param[in] reason The expected reason
+///
+void check_launch_fails(const fs::path& executable, const fs::path& cwd, std::errc reason) {
+    BOOST_CHECK_EXCEPTION(ecf::test::scaffold::Process(executable, {"-c", "exit 0"}, cwd),
+                          std::system_error,
+                          [reason](const std::system_error& e) { return e.code() == reason; });
+    // The test program has no other child at this point: neither a running nor an unreaped one is left
+    siginfo_t info{};
+    const int found = ::waitid(P_ALL, 0, &info, WEXITED | WNOHANG | WNOWAIT);
+    const int cause = errno;
+    BOOST_REQUIRE_EQUAL(found, -1);
+    BOOST_CHECK_EQUAL(cause, ECHILD);
 }
 
 } // namespace
@@ -173,6 +356,114 @@ BOOST_AUTO_TEST_CASE(test_process_has_exited_with_concurrent_wait) {
         BOOST_CHECK(process.has_exited());
     }
 }
+
+#if defined(__linux__)
+
+///
+/// @brief Returns how many times a thread of this program has given up the processor to wait.
+///
+/// @param[in] thread_id The id of the thread
+/// @return The number of voluntary context switches, or -1 when the thread has ended, or /proc is not available.
+///
+long times_slept(pid_t thread_id) {
+    const std::string field = "voluntary_ctxt_switches:";
+    std::ifstream status("/proc/self/task/" + std::to_string(thread_id) + "/status");
+    for (std::string line; std::getline(status, line);) {
+        if (line.compare(0, field.size(), field) == 0) {
+            return std::stol(line.substr(field.size()));
+        }
+    }
+    return -1;
+}
+
+///
+/// @brief The scenario of test_process_stop_of_traced_child_is_not_an_exit, run by it in a supervised process.
+///
+BOOST_AUTO_TEST_CASE(scenario_stop_of_traced_child, *boost::unit_test::disabled()) {
+    ECF_NAME_THIS_TEST();
+
+    if (!end_with_supervisor()) {
+        return;
+    }
+
+    using namespace ecf::test::scaffold;
+
+    if (times_slept(static_cast<pid_t>(::syscall(SYS_gettid))) == -1) {
+        std::cout << "Skipped: the state of the threads is not available in /proc" << std::endl;
+        return;
+    }
+
+    for (const bool terminated : {false, true}) {
+        BOOST_TEST_CONTEXT((terminated ? "Terminated while stopped" : "Exits after the stop")) {
+            auto cwd        = MakeDirectory{}.create();
+            const auto gate = cwd.path() / "gate";
+
+            // The child cannot exit before the gate exists, thus it is always traced in time
+            Process process("/bin/sh", {"-c", "until [ -e gate ]; do sleep 0.05; done; exit 7"}, cwd.path());
+            const pid_t pid = process.pid();
+
+            if (::ptrace(PTRACE_ATTACH, pid, nullptr, nullptr) == -1) {
+                BOOST_REQUIRE_EQUAL(errno, EPERM);
+                std::cout << "Skipped: this system does not allow a process to trace its children" << std::endl;
+                return;
+            }
+            siginfo_t info{};
+            int ret = 0;
+            do {
+                ret = ::waitid(P_PID, static_cast<id_t>(pid), &info, WSTOPPED | WEXITED | WNOWAIT);
+            } while (ret == -1 && errno == EINTR);
+            BOOST_REQUIRE_EQUAL(ret, 0);
+            BOOST_REQUIRE_MESSAGE(info.si_code == CLD_TRAPPED || info.si_code == CLD_STOPPED,
+                                  "The child is not stopped: si_code " << info.si_code);
+
+            std::promise<std::pair<pid_t, long>> waiting;
+            auto completion = std::async(std::launch::async, [&process, &waiting] {
+                const auto thread_id = static_cast<pid_t>(::syscall(SYS_gettid));
+                waiting.set_value({thread_id, times_slept(thread_id)});
+                return process.wait();
+            });
+
+            // The stop is reported at once to the waiting thread, which takes it for the exit, or sleeps before it asks
+            // again: a thread that has slept repeatedly has seen the stop, however slowly this system runs
+            const auto [thread_id, slept] = waiting.get_future().get();
+            while (completion.wait_for(std::chrono::milliseconds(10)) == std::future_status::timeout &&
+                   times_slept(thread_id) < slept + 5) {}
+            if (completion.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                BOOST_FAIL("The stop was taken for an exit, with the status " << completion.get());
+            }
+
+            BOOST_CHECK(!process.has_exited());
+            BOOST_CHECK(process.is_running());
+
+            if (terminated) {
+                BOOST_CHECK_EQUAL(process.terminate(), 0);
+            }
+            else {
+                BOOST_REQUIRE_EQUAL(::ptrace(PTRACE_DETACH, pid, nullptr, nullptr), 0);
+                // Another signal can have caused the reported stop, with the one of the attachment still to come
+                BOOST_REQUIRE_EQUAL(::kill(pid, SIGCONT), 0);
+                // Last, as the child can end, and be reaped, from here on
+                std::ofstream{gate} << "open";
+            }
+            BOOST_CHECK_EQUAL(completion.get(), terminated ? SIGKILL : 7);
+            BOOST_CHECK(process.has_exited());
+        }
+    }
+}
+
+///
+/// @brief Verifies that the stop of a child traced by the test is not taken for its exit, by any of the requests.
+///
+/// Linux reports the stops of a traced child to every wait of the tracing process, also to those that ask only for an
+/// exit.
+///
+BOOST_AUTO_TEST_CASE(test_process_stop_of_traced_child_is_not_an_exit) {
+    ECF_NAME_THIS_TEST();
+
+    check_passes_in_supervised_process("scenario_stop_of_traced_child");
+}
+
+#endif
 
 ///
 /// @brief Verifies that an object without a child can be terminated, but not waited for or asked for its id.
@@ -496,7 +787,7 @@ BOOST_AUTO_TEST_CASE(test_process_output_to_file) {
 ///
 /// @brief Verifies that a launch whose output file cannot be opened fails with an exception.
 ///
-/// Both backends open the file before starting the child, so the failed launch starts no child.
+/// The file is opened before the child is started, so the failed launch starts no child.
 ///
 BOOST_AUTO_TEST_CASE(test_process_output_to_unwritable_file) {
     ECF_NAME_THIS_TEST();
@@ -507,6 +798,199 @@ BOOST_AUTO_TEST_CASE(test_process_output_to_unwritable_file) {
     auto output = cwd.path() / "missing" / "child.out";
     BOOST_CHECK_THROW(Process("/bin/sh", {"-c", "exit 0"}, cwd.path(), output), std::exception);
     BOOST_CHECK(!fs::exists(output));
+}
+
+///
+/// @brief Verifies that a child that cannot be started is reported by an exception with the reason, and is reaped.
+///
+BOOST_AUTO_TEST_CASE(test_process_launch_failure) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    auto cwd             = MakeDirectory{}.create();
+    const auto forbidden = cwd.path() / "not_executable";
+    write_report(forbidden, "exit 0\n");
+
+    check_launch_fails(cwd.path() / "missing", cwd.path(), std::errc::no_such_file_or_directory);
+    check_launch_fails("/bin/sh", cwd.path() / "missing", std::errc::no_such_file_or_directory);
+    check_launch_fails(forbidden, cwd.path(), std::errc::permission_denied);
+
+    // The status by which a shell reports a missing command is an ordinary exit
+    Process process("/bin/sh", {"-c", "exit 127"});
+    BOOST_CHECK_EQUAL(process.wait(), 127);
+}
+
+///
+/// @brief Verifies that a child inherits neither the standard input nor another open descriptor of the test.
+///
+BOOST_AUTO_TEST_CASE(test_process_child_inherits_no_descriptor) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    auto cwd         = MakeDirectory{}.create();
+    const auto input = cwd.path() / "input";
+    write_report(input, "inherited\n");
+
+    // The file becomes the standard input of the test, without close-on-exec
+    const PreservedStream preserved{STDIN_FILENO};
+    const int file = ::open(input.c_str(), O_RDONLY);
+    BOOST_REQUIRE_NE(file, -1);
+    const auto close_file = ScopeExit([file] { ::close(file); });
+    BOOST_REQUIRE_EQUAL(::dup2(file, STDIN_FILENO), STDIN_FILENO);
+
+    Process process("/bin/sh", {"-c", "if read -r line; then echo \"input: $line\"; else echo 'no input'; fi"});
+    BOOST_CHECK_EQUAL(process.wait(), 0);
+    BOOST_CHECK_EQUAL(process.read_stdout(), "no input\n");
+    // A closed standard input, instead of an empty one, makes the shell report an error
+    BOOST_CHECK_EQUAL(process.read_stderr(), "");
+
+    // The write end of a pipe is open at the launch, without close-on-exec. Once the test has closed it, the pipe ends
+    // while the child is running, unless the child has inherited it.
+    std::array<int, 2> ends{-1, -1};
+    BOOST_REQUIRE_EQUAL(::pipe(ends.data()), 0);
+    const auto close_read_end = ScopeExit([fd = ends[0]] { ::close(fd); });
+    // Above the descriptors that the launcher replaces in the child
+    const int write_end = ::fcntl(ends[1], F_DUPFD, 10);
+    ::close(ends[1]);
+    BOOST_REQUIRE_NE(write_end, -1);
+    std::optional<Process> running;
+    {
+        const auto close_write_end = ScopeExit([write_end] { ::close(write_end); });
+        running.emplace("/bin/sh", std::vector<std::string>{"-c", "exec sleep 300"});
+    }
+    pollfd pipe_end{ends[0], POLLIN, 0};
+    BOOST_CHECK_MESSAGE(::poll(&pipe_end, 1, 5000) == 1, "The child has inherited the write end of the pipe");
+    BOOST_CHECK(!running->has_exited());
+}
+
+///
+/// @brief Verifies that a relative path of the program is resolved in the working directory of the child.
+///
+BOOST_AUTO_TEST_CASE(test_process_relative_executable) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    auto cwd          = MakeDirectory{}.create();
+    const auto script = cwd.path() / "relative_script";
+    write_report(script, "#!/bin/sh\necho found\n");
+    fs::permissions(script, fs::perms::owner_all);
+    BOOST_REQUIRE(!fs::exists("relative_script"));
+
+    Process process("./relative_script", {}, cwd.path());
+    BOOST_CHECK_EQUAL(process.wait(), 0);
+    BOOST_CHECK_EQUAL(process.read_stdout(), "found\n");
+}
+
+///
+/// @brief Verifies that a child is started correctly when the standard streams of the test program are closed, so that
+///        the files opened for the launch would take their numbers.
+///
+BOOST_AUTO_TEST_CASE(test_process_launch_with_closed_standard_streams) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    auto cwd = MakeDirectory{}.create();
+    std::optional<Process> process;
+    std::error_code failure;
+    std::string unexpected;
+
+    // Nothing is checked, and thus reported, while the streams are closed
+    std::cout.flush();
+    {
+        const PreservedStream input{STDIN_FILENO};
+        const PreservedStream output{STDOUT_FILENO};
+        const PreservedStream error{STDERR_FILENO};
+        for (int fd = 0; fd < 3; ++fd) {
+            ::close(fd);
+        }
+        try {
+            process.emplace(
+                "/bin/sh", std::vector<std::string>{"-c", "cat; echo output; echo error >&2; exit 4"}, cwd.path());
+            Process missing(cwd.path() / "missing", {}, cwd.path());
+        }
+        catch (const std::system_error& e) {
+            failure = e.code();
+        }
+        catch (const std::exception& e) {
+            unexpected = e.what();
+        }
+    }
+
+    BOOST_CHECK_EQUAL(unexpected, "");
+    BOOST_CHECK(failure == std::errc::no_such_file_or_directory);
+    BOOST_REQUIRE(process);
+    BOOST_CHECK_EQUAL(process->wait(), 4);
+    BOOST_CHECK_EQUAL(process->read_stdout(), "output\n");
+    BOOST_CHECK_EQUAL(process->read_stderr(), "error\n");
+}
+
+///
+/// @brief Verifies that a running child does not outlive the object that owns it.
+///
+BOOST_AUTO_TEST_CASE(test_process_destruction_kills_running_child) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf::test::scaffold;
+
+    int pid = 0;
+    {
+        Process process("/bin/sh", {"-c", "exec sleep 30"});
+        pid = process.pid();
+        BOOST_CHECK(process_exists(pid));
+    }
+    BOOST_CHECK(!process_exists(pid));
+
+    Process process("/bin/sh", {"-c", "exec sleep 30"});
+    pid     = process.pid();
+    process = Process("/bin/sh", {"-c", "exit 5"});
+    BOOST_CHECK(!process_exists(pid));
+    BOOST_CHECK_EQUAL(process.wait(), 5);
+}
+
+///
+/// @brief The scenario of test_process_concurrent_launches_share_no_output, run by it in a supervised process.
+///
+BOOST_AUTO_TEST_CASE(scenario_concurrent_launches, *boost::unit_test::disabled()) {
+    ECF_NAME_THIS_TEST();
+
+    if (!end_with_supervisor()) {
+        return;
+    }
+
+    using namespace ecf::test::scaffold;
+
+    const auto launch = [](int id) {
+        for (int i = 0; i < 10; ++i) {
+            Process lasting("/bin/sh", {"-c", "exec sleep 300"});
+            Process brief("/bin/sh", {"-c", "echo $1", "sh", std::to_string(id)});
+            brief.wait();
+            if (brief.read_stdout() != std::to_string(id) + "\n" || lasting.has_exited()) {
+                return false;
+            }
+        }
+        return true;
+    };
+    std::vector<std::future<bool>> launches;
+    for (int id = 0; id < 8; ++id) {
+        launches.push_back(std::async(std::launch::async, launch, id));
+    }
+    for (auto& result : launches) {
+        BOOST_CHECK(result.get());
+    }
+}
+
+///
+/// @brief Verifies that the output of a child ends with that child, while children started at the same time by other
+///        threads still run.
+///
+BOOST_AUTO_TEST_CASE(test_process_concurrent_launches_share_no_output) {
+    ECF_NAME_THIS_TEST();
+
+    check_passes_in_supervised_process("scenario_concurrent_launches");
 }
 
 BOOST_AUTO_TEST_CASE(test_creating_working_directory) {
