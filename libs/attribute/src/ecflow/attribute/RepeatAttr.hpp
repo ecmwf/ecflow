@@ -283,7 +283,20 @@ public:
                    const std::string& start,
                    const std::string& end,
                    const std::string& delta = "24:00:00");
+
+    ///
+    /// @brief Creates a repeat over the instants from a start to an end, by a step; each one is cut to whole seconds.
+    ///
+    /// @param[in] variable The name of the repeat.
+    /// @param[in] start The first value.
+    /// @param[in] end The limit of the values: not before the start for a positive step, not after it for a negative
+    /// one.
+    /// @param[in] delta The step, which cannot be zero.
+    /// @throws std::runtime_error when an argument is not valid, or when the start, the end, the step, or the value one
+    /// step after the end cannot be saved.
+    ///
     RepeatDateTime(const std::string& variable, ecf::Instant start, ecf::Instant end, ecf::Duration delta);
+
     RepeatDateTime() = default;
 
     void gen_variables(std::vector<Variable>& vec) const override;
@@ -508,7 +521,16 @@ private:
 
 class RepeatDateTimeList final : public RepeatBase {
 public:
-    RepeatDateTimeList(const std::string& variable, const std::vector<ecf::Instant>&); // will throw for empty list
+    ///
+    /// @brief Creates a repeat over a list of instants, each one cut to whole seconds.
+    ///
+    /// @param[in] variable The name of the repeat.
+    /// @param[in] list The values, in the order in which they are used.
+    /// @throws std::runtime_error when the name is not valid, the list is empty, or a value is not valid or cannot be
+    /// saved.
+    ///
+    RepeatDateTimeList(const std::string& variable, const std::vector<ecf::Instant>& list);
+
     RepeatDateTimeList() = default;
 
     void gen_variables(std::vector<Variable>& vec) const override;

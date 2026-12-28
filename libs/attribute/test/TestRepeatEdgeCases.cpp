@@ -298,6 +298,19 @@ ECF_TEST_CASE(datetime_that_cannot_be_saved_is_refused) {
     error = error_of([&]() { RepeatDateTimeList("DTL", {ecf::repeat::parse_instant("22620411T234717")}); });
     ECF_CHECKM(error.find("22620411T234717 is outside the range") != std::string::npos, error);
 
+    error = error_of([&]() { RepeatDateTimeList("DTL", {ecf::repeat::parse_instant("16770921T001243")}); });
+    ECF_CHECKM(error.find("16770921T001243 is outside the range") != std::string::npos, error);
+    ECF_CHECK_NO_THROW(
+        RepeatDateTimeList("DTL", {ecf::repeat::parse_instant(first), ecf::repeat::parse_instant(last)}));
+
+    // The start, the end and a negative step, each one a second beyond its limit
+    error = error_of([&]() { RepeatDateTime("DT", "16770921T001243", "20260101T000000", "24:00:00"); });
+    ECF_CHECKM(error.find("the start is outside the range") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTime("DT", "20260101T000000", "16770921T001243", "-24:00:00"); });
+    ECF_CHECKM(error.find("the end is outside the range") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTime("DT", "20260102T000000", "20260101T000000", "-2562047:47:17"); });
+    ECF_CHECKM(error.find("the step is longer than 2562047:47:16") != std::string::npos, error);
+
     // A refused change leaves the repeat as it was
     Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260103T000000", "24:00:00"));
     const std::string before = rep.toString();
@@ -314,7 +327,9 @@ ECF_TEST_CASE(datetime_that_cannot_be_saved_is_refused) {
     for (const long value :
          {ecf::repeat::largest_saved_seconds.count() + 1, -ecf::repeat::largest_saved_seconds.count() - 1}) {
         error = error_of([&]() { seconds.changeValue(value); });
-        ECF_CHECKM(error.find("is outside the range") != std::string::npos, error);
+        ECF_CHECKM(error.find(std::to_string(value) + " (seconds since 1970) is outside the range") !=
+                       std::string::npos,
+                   error);
     }
     ECF_CHECK_EQUAL(seconds.valueAsString(), "20260101T000000");
 }

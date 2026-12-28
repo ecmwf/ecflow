@@ -24,8 +24,8 @@ Constructor::
 
 Exception:
 
-- Throws a RuntimeError if any string is not a valid datetime, in the range from 16770921T001244 to
-  22620411T234716
+- Throws a RuntimeError if any string is not a valid datetime, or is not in the range from
+  16770921T001244 to 22620411T234716
 
 Usage:
 

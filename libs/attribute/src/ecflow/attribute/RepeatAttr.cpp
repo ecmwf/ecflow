@@ -941,7 +941,8 @@ RepeatDateTime::RepeatDateTime(const std::string& variable, Instant start, Insta
     if (step < -largest || step > largest) {
         throw std::runtime_error(context + "the step is longer than 2562047:47:16, and cannot be saved");
     }
-    // A completed Repeat has a value past the end, by one step at most
+    // A completed Repeat has a value past the end, by one step at most. Forcing it complete again moves the value one
+    // step further, which is not checked: it matters only within a few steps of the limits.
     ecf::repeat::require_savable(ecf::repeat::to_seconds(end) + step, context + "the value one step after the end");
 }
 
@@ -1179,7 +1180,8 @@ void RepeatDateTime::change(const std::string& value) {
 
 void RepeatDateTime::changeValue(long value) {
     ecf::repeat::require_savable(value,
-                                 MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new value " << value));
+                                 MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new value " << value
+                                                                         << " (seconds since 1970)"));
 
     auto new_date = ecf::repeat::from_seconds(value);
     if (!step_range(start_, end_, delta_).contains(new_date)) {

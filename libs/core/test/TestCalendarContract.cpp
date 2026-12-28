@@ -84,8 +84,10 @@ ECF_TEST_CASE(test_calendar_follows_the_system_clock) {
                                               {"00:02:00", "00:00:30", "2012-Feb-29 00:00:00", true},
                                               // The system clock is set back by one minute
                                               {"00:01:00", "-00:01:00", "2012-Feb-28 23:59:00", true},
+                                              // The system clock is set back to a time before the start
+                                              {"-00:01:00", "-00:02:00", "2012-Feb-28 23:57:00", false},
                                               // The server was suspended
-                                              {"30:01:00", "30:00:00", "2012-Mar-01 05:59:00", true}}) {
+                                              {"30:01:00", "30:02:00", "2012-Mar-01 05:59:00", true}}) {
         const Instant now = start + duration_from_text(step.since_start);
         calendar.update(ecf::CalendarUpdateParams(now, minutes(1), true));
         ECF_TEST_CONTEXT(step.since_start) {

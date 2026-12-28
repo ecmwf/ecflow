@@ -1334,16 +1334,16 @@ ECF_TEST_CASE(iterate_over_date_current_index_negative_delta) {
 ///
 ECF_TEST_CASE(convert_xref_to_date) {
     auto check_date = [](int start, int end, int delta) {
-        auto bdate = ecf::Date::from_iso_string(ecf::convert_to<std::string>(start));
+        auto date = ecf::Date::from_iso_string(ecf::convert_to<std::string>(start));
 
         Repeat rep(RepeatDate("YMD", start, end, delta));
         Repeat rep2(RepeatDate("YMD", start, end, delta));
         while (rep.valid()) {
 
-            // xref repeat date with date, essentially checking bdate with rep
+            // xref repeat date with date, essentially checking date against rep
             std::string str_value = ecf::convert_to<std::string>(rep.value());
             auto date2            = ecf::Date::from_iso_string(str_value);
-            ECF_CHECKM(bdate == date2, {"expected same value, but found ", bdate, "  ", date2});
+            ECF_CHECKM(date == date2, {"expected same value, but found ", date, "  ", date2});
 
             // check change value
             rep2.change(str_value);
@@ -1352,7 +1352,7 @@ ECF_TEST_CASE(convert_xref_to_date) {
 
             // increment repeat and date
             rep.increment();
-            bdate += delta;
+            date += delta;
         }
     };
 

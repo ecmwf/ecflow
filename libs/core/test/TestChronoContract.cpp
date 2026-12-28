@@ -72,7 +72,7 @@ const std::string greater = "010011"; ///< The comparisons of a value with a les
 ///
 struct Record
 {
-    Instant datetime;  ///< The point in time.
+    Instant instant;   ///< The point in time.
     Date date;         ///< The date.
     Duration duration; ///< The length of time.
 
@@ -84,7 +84,7 @@ struct Record
     ///
     template <class Archive>
     void serialize(Archive& ar) {
-        ar(CEREAL_NVP(datetime), CEREAL_NVP(date), CEREAL_NVP(duration));
+        ar(CEREAL_NVP(instant), CEREAL_NVP(date), CEREAL_NVP(duration));
     }
 };
 
@@ -173,6 +173,9 @@ ECF_TEST_CASE(test_unset_values) {
     ECF_CHECK_EQUAL(comparisons(hours(1), unset_duration), "010101");
     ECF_CHECK_EQUAL(comparisons(unset_duration, unset_duration), "100101");
 
+    // The seconds of an unset duration are a number: ecFlowUI takes them as the time of the last change of a state
+    ECF_CHECK_EQUAL(total_seconds(unset_duration), 9223372036854);
+
     // The texts
     ECF_CHECK_EQUAL(to_text(Instant()), "not-a-date-time");
     ECF_CHECK_EQUAL(to_text(Date()), "not-a-date-time");
@@ -180,7 +183,7 @@ ECF_TEST_CASE(test_unset_values) {
     ECF_CHECK_EQUAL(to_iso(Instant()), "not-a-date-time");
     ECF_CHECK_EQUAL(to_iso_extended(Instant()), "not-a-date-time");
 
-    // The text of an unset value is written, but not read
+    // The text of an unset value is written, but the functions that read the simple form refuse it
     ECF_CHECK_EQUAL(error_of([] { instant_from_text("not-a-date-time"); }), "other");
     ECF_CHECK_EQUAL(error_of([] { date_from_text("not-a-date-time"); }), "other");
     ECF_CHECK_EQUAL(error_of([] { duration_from_text("not-a-date-time"); }), "other");
@@ -271,6 +274,7 @@ ECF_TEST_CASE(test_invalid_dates_are_refused) {
     ECF_CHECK_EQUAL(error_of([&] { year(beyond); }), "out_of_range");
     ECF_CHECK_EQUAL(error_of([&] { month(beyond); }), "out_of_range");
     ECF_CHECK_EQUAL(error_of([&] { day(beyond); }), "out_of_range");
+    ECF_CHECK_EQUAL(error_of([&] { day_of_week(beyond); }), "out_of_range");
 }
 
 ///
@@ -361,7 +365,7 @@ ECF_TEST_CASE(test_duration_arithmetic) {
 /// @brief Verifies the arithmetic and the order of instants, their creation from a date and an offset, and their
 ///        separation into a date and a time of day.
 ///
-ECF_TEST_CASE(test_datetime_arithmetic) {
+ECF_TEST_CASE(test_instant_arithmetic) {
     const Date date = make_date(2012, 2, 28);
     ECF_CHECK(make_instant(date) == dt("2012-Feb-28 00:00:00"));
     ECF_CHECK(make_instant(date, make_duration(16, 19, 35)) == dt("2012-Feb-28 16:19:35"));
@@ -391,7 +395,7 @@ ECF_TEST_CASE(test_datetime_arithmetic) {
 /// @brief Verifies that instants before 1970 have the right date and time of day, counted from midnight, and that the
 ///        arithmetic works across the start of 1970.
 ///
-ECF_TEST_CASE(test_datetimes_before_1970) {
+ECF_TEST_CASE(test_instants_before_1970) {
     // A library that counts from 1970 meets negative numbers here: the time of day still counts from midnight
     struct Expected
     {
@@ -498,7 +502,7 @@ ECF_TEST_CASE(test_month_names) {
 /// @brief Verifies the notations in which instants and dates are read, and the kind of error for texts that are
 ///        incomplete, out of range or not a number.
 ///
-ECF_TEST_CASE(test_datetime_and_date_texts_read) {
+ECF_TEST_CASE(test_instant_and_date_texts_read) {
     for (const auto& [text, expected] : std::vector<std::pair<std::string, std::string>>{
              {"2012-Jul-06 01:02:03", "2012-Jul-06 01:02:03"},
              {"2012-07-06 01:02:03", "2012-Jul-06 01:02:03"},
@@ -547,7 +551,8 @@ ECF_TEST_CASE(test_duration_texts_read) {
              {"00:00:00.5", "00:00:00.500000"},
              {"00:00:00.1234567", "00:00:00.123456"},
              // The log of the client writes a text after the round trip time; it is dropped after six digits
-             {"00:00:00.001082 : <error>", "00:00:00.001082"}}) {
+             {"00:00:00.001082 : <error>", "00:00:00.001082"},
+             {"00:00:00.001082 : a:b-c,d", "00:00:00.001082"}}) {
         ECF_TEST_CONTEXT(text) {
             ECF_CHECK_EQUAL(to_text(duration_from_text(text)), expected);
         }
@@ -576,14 +581,14 @@ ECF_TEST_CASE(test_json) {
         }
     }
     ECF_CHECK_EQUAL(json,
-                    R"({"record": {"datetime": {"ptime": "2012-Jul-06 01:02:03"},"date": {"date": "2016-Feb-29"},)"
+                    R"({"record": {"instant": {"ptime": "2012-Jul-06 01:02:03"},"date": {"date": "2016-Feb-29"},)"
                     R"("duration": {"duration": "9743:35:07"}}})");
 
     Record loaded;
     std::istringstream is(json);
     cereal::JSONInputArchive ar(is);
     ar(cereal::make_nvp("record", loaded));
-    ECF_CHECK(loaded.datetime == saved.datetime);
+    ECF_CHECK(loaded.instant == saved.instant);
     ECF_CHECK(loaded.date == saved.date);
     ECF_CHECK(loaded.duration == saved.duration);
 }

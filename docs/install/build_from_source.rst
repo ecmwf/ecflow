@@ -30,7 +30,7 @@ Build Environment
 
    - Boost 1.66+, including the header files
    - mandatory components: program_options
-   - components required only by older versions: system (before Boost 1.69)
+   - component required only by older versions: system (before Boost 1.69)
 
 - Python 3 (optional)
 

@@ -2283,7 +2283,7 @@ RequestLogger::~RequestLogger() {
 // ==========================================================================
 RoundTripRecorder::RoundTripRecorder(const ClientInvoker* ci)
     : ci_(ci) {
-    // get the current time from the clock -- one second resolution
+    // get the current time from the clock, in microseconds
     ci_->start_time_ = ecf::Instant::utc_now_microseconds();
     ci_->rtt_        = ecf::Duration();
 }

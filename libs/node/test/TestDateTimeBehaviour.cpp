@@ -18,10 +18,12 @@
 
 //
 // The tests in this file fix the behaviour related to dates and times that is visible outside ecFlow: texts that are
-// stored, exchanged or shown. They use only text and numbers, and name no date or time type, so that they remain
-// valid, without any edit, when the types used by the implementation are replaced.
+// stored, exchanged or shown. They use only text and numbers, and name no type of ecFlow or of Boost for dates and
+// times, so that they do not depend on the types used by the implementation.
 //
-// Unless stated otherwise, the time of a suite is set by loading its calendar from the text of a checkpoint.
+// Unless stated otherwise, the time of a suite is set by loading its calendar from the text of a checkpoint. Three
+// tests read the clock of the machine instead, because the code that they cover reads it: the start of a suite without
+// a date, the catch-up to the real time, and the pruning of the edit history.
 //
 
 namespace {
@@ -322,7 +324,7 @@ ECF_TEST_CASE(test_duration_of_a_state_in_checkpoint) {
 
 ///
 /// @brief Verifies how the date kept with a day attribute is read from a checkpoint and written again, also when it is
-///        not set.
+///        not set, and that invalid dates are refused.
 ///
 ECF_TEST_CASE(test_date_of_a_day_in_checkpoint) {
     // The state given, and the one written afterwards
@@ -337,6 +339,14 @@ ECF_TEST_CASE(test_date_of_a_day_in_checkpoint) {
         Defs defs;
         load(defs, checkpoint(calendar_at(monday), given));
         ECF_CHECK_EQUAL(saved_lines(defs, "day "), written + "\n");
+    }
+
+    for (const std::string invalid : {"2012-Feb-30", "2012-Xyz-16", "10001-Jan-01", "abc"}) {
+        Defs defs;
+        std::string error, warning;
+        ECF_CHECKM(
+            !defs.restore_from_string(checkpoint(calendar_at(monday), "day monday # date:" + invalid), error, warning),
+            {"Accepted: ", invalid});
     }
 }
 
@@ -390,6 +400,8 @@ ECF_TEST_CASE(test_why_time_and_today) {
                     "is time dependent ( 'time 10:00' has expired, next run tomorrow at 10:00 2013-Jan-01 )");
     ECF_CHECK_EQUAL(why("2012-Feb-28 16:19:35", "time 10:00" + over),
                     "is time dependent ( 'time 10:00' has expired, next run tomorrow at 10:00 2012-Feb-29 )");
+    // The next run given in the last line is WRONG: the task never runs, because no date is both a Wednesday and 20
+    // July 2012 (a Friday)
     ECF_CHECK_EQUAL(why(monday, "day wednesday\ndate 20.7.2012\ntime 10:00" + over),
                     " is day dependent ( next run on wednesday 2012-Jul-18 the current day is monday )\n"
                     " is date dependent ( next run on 2012-Jul-20 the current date is 16/7/2012 )\n"
@@ -401,6 +413,8 @@ ECF_TEST_CASE(test_why_time_and_today) {
                     " is day dependent ( next run on friday 2012-Jul-20 the current day is monday )\n"
                     " is day dependent ( next run on wednesday 2012-Jul-18 the current day is monday )\n"
                     "is time and day dependent ( 'time 10:00' has expired, next run at 10:00 2012-Jul-18 )");
+    // The next run given in the last line is WRONG: the task never runs, because no date is both a Friday and 18 July
+    // 2012 (a Wednesday)
     ECF_CHECK_EQUAL(why(monday, "day friday\ndate 18.7.2012\ntime 10:00" + over),
                     " is day dependent ( next run on friday 2012-Jul-20 the current day is monday )\n"
                     " is date dependent ( next run on 2012-Jul-18 the current date is 16/7/2012 )\n"
@@ -422,6 +436,8 @@ ECF_TEST_CASE(test_why_expired_today) {
     ECF_CHECK_EQUAL(
         why("2012-Dec-31 16:19:35", series),
         "is today dependent ( 'today 10:00 12:00 01:00' has expired, next run tomorrow at 10:00 2013-Jan-01 )");
+    // The next run given in the last line is WRONG: the task never runs, because no date is both a Wednesday and 20
+    // July 2012 (a Friday)
     ECF_CHECK_EQUAL(why(monday, "day wednesday\ndate 20.7.2012\n" + series),
                     " is day dependent ( next run on wednesday 2012-Jul-18 the current day is monday )\n"
                     " is date dependent ( next run on 2012-Jul-20 the current date is 16/7/2012 )\n"
@@ -436,6 +452,8 @@ ECF_TEST_CASE(test_why_expired_today) {
                     " is day dependent ( next run on wednesday 2012-Jul-18 the current day is monday )\n"
                     "is today and day dependent"
                     " ( 'today 10:00 12:00 01:00' has expired, next run at 10:00 2012-Jul-18 )");
+    // The next run given in the last line is WRONG: the task never runs, because no date is both a Friday and 18 July
+    // 2012 (a Wednesday)
     ECF_CHECK_EQUAL(why(monday, "day friday\ndate 18.7.2012\n" + series),
                     " is day dependent ( next run on friday 2012-Jul-20 the current day is monday )\n"
                     " is date dependent ( next run on 2012-Jul-18 the current date is 16/7/2012 )\n"
@@ -565,26 +583,30 @@ ECF_TEST_CASE(test_catch_up_to_real_time) {
 ///
 ECF_TEST_CASE(test_pruning_of_the_edit_history) {
     // The entries older than 30 days are dropped; those without a valid date are kept
-    const std::time_t now = std::time(nullptr);
-    const auto entry      = [&](int days_ago) {
-        return "MSG:[07:36:05 " + text_of(now - days_ago * 86400, "%d.%m.%Y") + "] --requeue force /s :tester";
-    };
     const std::string invalid = "MSG:[07:36:05 30.2.2016] --requeue force /s :tester";
+    std::vector<std::string> expected, history;
+    std::time_t now = 0;
+    do { // again, when midnight passes in between
+        now              = std::time(nullptr);
+        const auto entry = [&](int days_ago) {
+            return "MSG:[07:36:05 " + text_of(now - days_ago * 86400, "%d.%m.%Y") + "] --requeue force /s :tester";
+        };
 
-    Defs original;
-    load(original, checkpoint(calendar_at(monday)));
-    for (const auto& text : {entry(400), entry(32), entry(29), invalid, entry(0), entry(-2)}) {
-        original.add_edit_history("/s", text);
-    }
+        Defs original;
+        load(original, checkpoint(calendar_at(monday)));
+        for (const auto& text : {entry(400), entry(31), entry(30), invalid, entry(0), entry(-2)}) {
+            original.add_edit_history("/s", text);
+        }
+        original.save_edit_history(true);
 
-    Defs restored;
-    restored.ecf_prune_node_log(30);
-    original.save_edit_history(true);
-    load(restored, ecf::as_string(original, PrintStyle::MIGRATE));
-    const std::vector<std::string> kept = {entry(29), invalid, entry(0), entry(-2)};
-    const auto& history                 = restored.get_edit_history();
-    ECF_REQUIRE_EQUAL(history.count("/s"), 1);
-    ECF_CHECK_EQUAL_COLLECTIONS(history.at("/s").begin(), history.at("/s").end(), kept.begin(), kept.end());
+        Defs restored;
+        restored.ecf_prune_node_log(30);
+        load(restored, ecf::as_string(original, PrintStyle::MIGRATE));
+        ECF_REQUIRE_EQUAL(restored.get_edit_history().count("/s"), 1);
+        history  = restored.get_edit_history().at("/s");
+        expected = {entry(30), invalid, entry(0), entry(-2)};
+    } while (std::time(nullptr) / 86400 != now / 86400);
+    ECF_CHECK_EQUAL_COLLECTIONS(history.begin(), history.end(), expected.begin(), expected.end());
 }
 
 ///

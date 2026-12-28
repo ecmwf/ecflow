@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
+#include <cctype>
 #include <ctime>
 #include <sstream>
 #include <string>
@@ -24,13 +26,14 @@
 //
 // The tests cover the values held as a point in time or as a duration: repeats, calendars, states, days, and the times
 // of the attributes `time`, `today` and `cron`. The attributes that hold only integers, such as `clock`, `date`, `late`
-// and `repeat date`, are outside the scope of this file.
+// and `repeat date`, are outside the scope of this file. The run time of a node, saved only as text, is tested in
+// TestDateTimeBehaviour.cpp.
 //
 // The expected forms are written in full. A round trip alone does not notice a change made both to what is written and
 // to what is read, such as a count of microseconds in place of nanoseconds, the unit of the clock on some platforms.
 //
-// The tests use only text and numbers, and name no date or time type, so that they remain valid, without any edit,
-// when these types are replaced.
+// The tests use only text and numbers, and name no type for dates and times, so that they do not depend on the types
+// used by the implementation.
 //
 
 namespace {
@@ -469,7 +472,7 @@ ECF_TEST_CASE(test_default_repeat_datetime_as_json) {
 ///        seconds, rounded towards 1970.
 ///
 ECF_TEST_CASE(test_fraction_of_a_second_in_the_json_of_a_repeat) {
-    // ecFlow writes whole seconds only. A fraction received is not shown: the time is rounded towards 1970.
+    // The text of a repeat has whole seconds only. A fraction received is not shown: the time is rounded towards 1970.
     const auto repeat = repeat_from_json(
         datetime_json("1767225600500000000", "1767398400999999000", "86400000000000", "1767312000000001000"));
     ECF_CHECK_EQUAL(line_of(repeat), "repeat datetime T 20260101T000000 20260103T000000 24:00:00 # 20260102T000000");
@@ -639,8 +642,8 @@ ECF_TEST_CASE(test_change_of_a_repeat_sent_to_a_client) {
 }
 
 ///
-/// @brief Verifies the JSON of the message that sends a changed state, with its duration, to a client, and the text of
-///        the same state.
+/// @brief Verifies the JSON of the message that sends a changed state, with its duration, to a client, the same form of
+///        the duration in a whole definition, and the text of the state.
 ///
 ECF_TEST_CASE(test_change_of_a_state_sent_to_a_client) {
     // The duration given, and the ones written afterwards as JSON and as text
@@ -659,6 +662,15 @@ ECF_TEST_CASE(test_change_of_a_state_sent_to_a_client) {
         check_json(NodeStateMemento(std::make_pair(state.first.state(), state.second)),
                    memento_start + R"("state_":{"first":1,"second":{"duration":")" + s.json + R"("}}})");
         ECF_CHECK_EQUAL(line_of(*defs, "task t"), "task t # state:complete" + s.text);
+
+        // The duration has the same form in a whole node, where the state is an object of its own
+        std::string json;
+        ecf::save_as_string(json, *defs);
+        json.erase(std::remove_if(json.begin(), json.end(), [](unsigned char c) { return std::isspace(c); }),
+                   json.end());
+        ECF_CHECKM(json.find(R"("st_":{"first":{"st_":1},"second":{"duration":")" + s.json + R"("}})") !=
+                       std::string::npos,
+                   {"Unexpected state in:\n", json});
     }
 }
 

@@ -87,6 +87,24 @@ def test_state_change_time(tmp_path, time, state, simple, iso, iso_extended):
     assert task.get_state_change_time("unknown") == simple
 
 
+def test_state_change_time_counts_from_the_real_start(tmp_path):
+    """The start is the one of the clock of the machine, not the time of the suite."""
+    path = tmp_path / "checkpoint.def"
+    path.write_text(
+        "#5.0.0\n"
+        "defs_state MIGRATE state>:queued cal_count:0\n"
+        "suite s # begun:1 state:queued\n"
+        "  calendar initTime:2009-Oct-12 00:00:00 suiteTime:2010-Nov-21 23:35:07 duration:9743:35:07"
+        " initLocalTime:2026-Jul-09 09:11:11 lastTime:2027-Aug-19 08:46:18\n"
+        "  task t # state:complete dur:01:00:00\n"
+        "endsuite\n"
+        "# enddef\n"
+    )
+    defs = ecflow.Defs(str(path))  # kept, because the task does not keep its definitions alive
+    task = defs.find_abs_node("/s/t")
+    assert task.get_state_change_time("simple") == "2026-Jul-09 10:11:11"
+
+
 def test_state_change_time_of_a_suite_that_has_not_begun():
     """Without a calendar, every format gives the same text."""
     defs = ecflow.Defs()
