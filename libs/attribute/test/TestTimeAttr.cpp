@@ -19,25 +19,25 @@ ECF_TEST_SUITE(T_TimeAttr)
 ECF_TEST_CASE(test_time_string_constrcutor) {
     {
         TimeAttr time("+00:30");
-        ECF_CHECK_MESSAGE(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
-                              time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
-                              time.time_series().relative(),
-                          "Error in time constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
+                       time.time_series().relative(),
+                   "Error in time constructor");
     }
     {
         TimeAttr time("12:30");
-        ECF_CHECK_MESSAGE(time.time_series().start().hour() == 12 && time.time_series().start().minute() == 30 &&
-                              time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
-                              !time.time_series().relative(),
-                          "Error in time constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 12 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
+                       !time.time_series().relative(),
+                   "Error in time constructor");
     }
     {
         TimeAttr time("+00:30 11:30 00:01");
-        ECF_CHECK_MESSAGE(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
-                              time.time_series().finish().hour() == 11 && time.time_series().finish().minute() == 30 &&
-                              time.time_series().incr().hour() == 0 && time.time_series().incr().minute() == 1 &&
-                              time.time_series().relative(),
-                          "Error in time constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().hour() == 11 && time.time_series().finish().minute() == 30 &&
+                       time.time_series().incr().hour() == 0 && time.time_series().incr().minute() == 1 &&
+                       time.time_series().relative(),
+                   "Error in time constructor");
     }
     {
         ECF_REQUIRE_THROW(TimeAttr(""), std::runtime_error);
@@ -69,10 +69,10 @@ ECF_TEST_CASE(test_time_attr) {
     timeSeries2X.min_max_time_slots(t2_min, t2_max);
     timeSeries3X.min_max_time_slots(t3_min, t3_max);
     timeSeries4X.min_max_time_slots(t4_min, t4_max);
-    ECF_CHECK_MESSAGE(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
-    ECF_CHECK_MESSAGE(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
-    ECF_CHECK_MESSAGE(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
-    ECF_CHECK_MESSAGE(t4_min == TimeSlot(0, 0) && t4_max == TimeSlot(0, 0), "Not as expected");
+    ECF_CHECKM(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
+    ECF_CHECKM(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t4_min == TimeSlot(0, 0) && t4_max == TimeSlot(0, 0), "Not as expected");
 
     TimeAttr timeSeries(timeSeriesX);
     TimeAttr timeSeries2(timeSeries2X);
@@ -83,12 +83,10 @@ ECF_TEST_CASE(test_time_attr) {
     std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
-    ECF_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
-                      "Expected 11 free slots for " << timeSeries.toString() << " but found "
-                                                    << timeSeries_free_slots.size());
-    ECF_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
-                      "Expected 5 free slots for " << timeSeries2.toString() << " but found "
-                                                   << timeSeries_free_slots.size());
+    ECF_CHECKM(timeSeries_free_slots.size() == 11,
+               {"Expected 11 free slots for ", timeSeries.toString(), " but found ", timeSeries_free_slots.size()});
+    ECF_CHECKM(timeSeries2_free_slots.size() == 5,
+               {"Expected 5 free slots for ", timeSeries2.toString(), " but found ", timeSeries_free_slots.size()});
 
     // follow normal process
     timeSeries.reset(calendar);
@@ -112,20 +110,23 @@ ECF_TEST_CASE(test_time_attr) {
         timeSeries4.calendarChanged(calendar);
 
         if (calendar.dayChanged()) {
-            ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                              " expected " << timeSeries.toString() << " checkForRequeue to fail at "
-                                           << to_simple_string(calendar.suiteTime()));
-            ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
-                              " expected " << timeSeries.toString() << " checkForRequeue to pass at "
-                                           << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                       {" expected ",
+                        timeSeries.toString(),
+                        " checkForRequeue to fail at ",
+                        to_simple_string(calendar.suiteTime())});
+            ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
+                       {" expected ",
+                        timeSeries.toString(),
+                        " checkForRequeue to pass at ",
+                        to_simple_string(calendar.suiteTime())});
         }
         else if (time < timeSeries.time_series().start().duration()) {
-            ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                              timeSeries.toString() << " should NOT be free at time " << time);
-            ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                              timeSeries.toString() << " checkForRequeue should fail at " << time);
-            ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
-                              timeSeries.toString() << " checkForRequeue should pass at " << time);
+            ECF_CHECKM(!timeSeries.isFree(calendar), {timeSeries.toString(), " should NOT be free at time ", time});
+            ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                       {timeSeries.toString(), " checkForRequeue should fail at ", time});
+            ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
+                       {timeSeries.toString(), " checkForRequeue should pass at ", time});
         }
         else if (time >= timeSeries.time_series().start().duration() &&
                  time <= timeSeries.time_series().finish().duration()) {
@@ -138,42 +139,40 @@ ECF_TEST_CASE(test_time_attr) {
                 }
             }
             if (matches_free_slot) {
-                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                  timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                  timeSeries.toString() << " should be fail at time " << time);
+                ECF_CHECKM(!timeSeries.isFree(calendar), {timeSeries.toString(), " should be fail at time ", time});
             }
 
             /// At the last hour checkForRequeue should return false; This ensures that value will
             /// not get incremented and so, should leave node in the complete state.
             if (time < timeSeries.time_series().finish().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries.toString() << " checkForRequeue should be free at time " << time);
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), " checkForRequeue should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries.toString() << "checkForRequeue should Not free at time " << time);
+                ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), "checkForRequeue should Not free at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                              timeSeries.toString() << " should be holding at time " << time);
-            ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                              timeSeries.toString() << " should fail at " << time);
+            ECF_CHECKM(!timeSeries.isFree(calendar), {timeSeries.toString(), " should be holding at time ", time});
+            ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                       {timeSeries.toString(), " should fail at ", time});
         }
 
         if (calendar.dayChanged()) {
-            ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                              " expected " << timeSeries2.toString() << " checkForRequeue to pass at "
-                                           << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                       {" expected ",
+                        timeSeries2.toString(),
+                        " checkForRequeue to pass at ",
+                        to_simple_string(calendar.suiteTime())});
         }
         else if (time < timeSeries2.time_series().start().duration()) {
-            ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                              timeSeries2.toString() << " should NOT be free at time " << time);
-            ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                              timeSeries2.toString() << " checkForRequeue should pass at " << time);
+            ECF_CHECKM(!timeSeries2.isFree(calendar), {timeSeries2.toString(), " should NOT be free at time ", time});
+            ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                       {timeSeries2.toString(), " checkForRequeue should pass at ", time});
         }
         else if (time >= timeSeries2.time_series().start().duration() &&
                  time <= timeSeries2.time_series().finish().duration()) {
@@ -186,75 +185,68 @@ ECF_TEST_CASE(test_time_attr) {
                 }
             }
             if (matches_free_slot) {
-                ECF_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                  timeSeries2.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                  timeSeries2.toString() << " should be fail at time " << time);
+                ECF_CHECKM(!timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be fail at time ", time});
             }
 
             /// At the last time checkForRequeue should return false; This ensures that value will
             /// not get incremented and so, should leave node in the complete state.
             if (time < timeSeries2.time_series().finish().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  timeSeries2.toString() << " checkForRequeue should be free at time " << time);
+                ECF_CHECKM(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {timeSeries2.toString(), " checkForRequeue should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  timeSeries2.toString() << "checkForRequeue should Not free at time " << time);
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {timeSeries2.toString(), "checkForRequeue should Not free at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                              timeSeries2.toString() << " should be holding at time " << time);
-            ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                              timeSeries2.toString() << " should fail at " << time);
+            ECF_CHECKM(!timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be holding at time ", time});
+            ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                       {timeSeries2.toString(), " should fail at ", time});
         }
 
         // Single slot, Once a single slot is Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time < timeSeries3.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(!timeSeries3.isFree(calendar),
-                                  timeSeries3.toString() << " should be fail at time " << time);
+                ECF_CHECKM(!timeSeries3.isFree(calendar), {timeSeries3.toString(), " should be fail at time ", time});
             }
             else if (time == timeSeries3.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                  timeSeries3.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar), {timeSeries3.toString(), " should be free at time ", time});
             }
             else if (time > timeSeries3.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                  timeSeries3.toString() << " isFree should pass at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar),
+                           {timeSeries3.toString(), " isFree should pass at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                              timeSeries3.toString() << " should be free at time after day change" << time);
+            ECF_CHECKM(timeSeries3.isFree(calendar),
+                       {timeSeries3.toString(), " should be free at time after day change", time});
         }
-        ECF_CHECK_MESSAGE(!timeSeries3.checkForRequeue(calendar, t3_min, t3_max),
-                          timeSeries3.toString() << " checkForRequeue should fail at " << time);
+        ECF_CHECKM(!timeSeries3.checkForRequeue(calendar, t3_min, t3_max),
+                   {timeSeries3.toString(), " checkForRequeue should fail at ", time});
 
         // single slot at midnight, Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time == timeSeries4.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                  timeSeries4.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries4.isFree(calendar), {timeSeries4.toString(), " should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
-                                  timeSeries4.toString()
-                                      << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
+                ECF_CHECKM(
+                    !timeSeries4.isFree(calendar),
+                    {timeSeries4.toString(), " day_changed(", day_changed, ")  isFree should fail at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                              timeSeries4.toString()
-                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
+            ECF_CHECKM(timeSeries4.isFree(calendar),
+                       {timeSeries4.toString(), " day_changed(", day_changed, ")  isFree should pass at time ", time});
         }
-        ECF_CHECK_MESSAGE(!timeSeries4.checkForRequeue(calendar, t4_min, t4_max),
-                          timeSeries4.toString() << " checkForRequeue should fail at " << time);
+        ECF_CHECKM(!timeSeries4.checkForRequeue(calendar, t4_min, t4_max),
+                   {timeSeries4.toString(), " checkForRequeue should fail at ", time});
 
         // Typically when a time is free, it stays free, until it is re-queued
         // However in order to test isFree for time with time intervals, we need to re-queue
@@ -300,65 +292,58 @@ ECF_TEST_CASE(test_time_once_free_stays_free) {
 
         if (time < timeSeries.time_series().start().duration()) {
             if (!day_changed) {
-                ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                  timeSeries.toString() << " should NOT be free at time " << time);
+                ECF_CHECKM(!timeSeries.isFree(calendar), {timeSeries.toString(), " should NOT be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                  timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
             }
         }
         else if (time >= timeSeries.time_series().start().duration()) {
-            ECF_CHECK_MESSAGE(timeSeries.isFree(calendar), timeSeries.toString() << " should be free at time " << time);
+            ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
         }
 
         if (time < timeSeries2.time_series().start().duration()) {
             if (!day_changed) {
-                ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                  timeSeries2.toString() << " should NOT be free at time " << time);
+                ECF_CHECKM(!timeSeries2.isFree(calendar),
+                           {timeSeries2.toString(), " should NOT be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                  timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
             }
         }
         else if (time >= timeSeries2.time_series().start().duration()) {
-            ECF_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                              timeSeries2.toString() << " should be free at time " << time);
+            ECF_CHECKM(timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be free at time ", time});
         }
 
         if (!day_changed) {
             if (time == timeSeries3.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                  timeSeries3.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar), {timeSeries3.toString(), " should be free at time ", time});
             }
             else if (time > timeSeries3.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                  timeSeries3.toString() << " isFree, once free should stay free at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar),
+                           {timeSeries3.toString(), " isFree, once free should stay free at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                              timeSeries3.toString() << " should be free at time after day change " << time);
+            ECF_CHECKM(timeSeries3.isFree(calendar),
+                       {timeSeries3.toString(), " should be free at time after day change ", time});
         }
 
         // single slot at midnight, Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time == timeSeries4.time_series().start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                  timeSeries4.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries4.isFree(calendar), {timeSeries4.toString(), " should be free at time ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
-                                  timeSeries4.toString()
-                                      << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
+                ECF_CHECKM(
+                    !timeSeries4.isFree(calendar),
+                    {timeSeries4.toString(), " day_changed(", day_changed, ")  isFree should fail at time ", time});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                              timeSeries4.toString()
-                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
+            ECF_CHECKM(timeSeries4.isFree(calendar),
+                       {timeSeries4.toString(), " day_changed(", day_changed, ")  isFree should pass at time ", time});
         }
     }
 }
@@ -378,7 +363,7 @@ ECF_TEST_CASE(test_time_attr_multiples) {
     timeSeries1530.min_max_time_slots(t1_min, t1_max);
     timeSeries1630.min_max_time_slots(t1_min, t1_max);
     timeSeries2030.min_max_time_slots(t1_min, t1_max);
-    ECF_CHECK_MESSAGE(t1_min == TimeSlot(15, 30) && t1_max == TimeSlot(20, 30), "Not as expected");
+    ECF_CHECKM(t1_min == TimeSlot(15, 30) && t1_max == TimeSlot(20, 30), "Not as expected");
 
     TimeAttr timeSeries(timeSeries1530);
     TimeAttr timeSeries2(timeSeries1630);
@@ -398,33 +383,30 @@ ECF_TEST_CASE(test_time_attr_multiples) {
 
         if (!day_changed) {
             if (time >= t1_min.duration() && time < t1_max.duration()) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries.toString() << " checkForRequeue should pass at " << time);
-                ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries2.toString() << " checkForRequeue should pass at " << time);
-                ECF_CHECK_MESSAGE(timeSeries3.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries3.toString() << " checkForRequeue should pass at " << time);
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), " checkForRequeue should pass at ", time});
+                ECF_CHECKM(timeSeries2.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries2.toString(), " checkForRequeue should pass at ", time});
+                ECF_CHECKM(timeSeries3.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries3.toString(), " checkForRequeue should pass at ", time});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries.toString() << " checkForRequeue should fail at " << time);
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries2.toString() << " checkForRequeue should fail at " << time);
-                ECF_CHECK_MESSAGE(!timeSeries3.checkForRequeue(calendar, t1_min, t1_max),
-                                  timeSeries3.toString() << " checkForRequeue should fail at " << time);
+                ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), " checkForRequeue should fail at ", time});
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries2.toString(), " checkForRequeue should fail at ", time});
+                ECF_CHECKM(!timeSeries3.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries3.toString(), " checkForRequeue should fail at ", time});
             }
         }
         else {
             // Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent repeat/cron)
-            ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                              timeSeries.toString()
-                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
-            ECF_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                              timeSeries2.toString()
-                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
-            ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                              timeSeries2.toString()
-                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
+            ECF_CHECKM(timeSeries.isFree(calendar),
+                       {timeSeries.toString(), " day_changed(", day_changed, ")  isFree should pass at time ", time});
+            ECF_CHECKM(timeSeries2.isFree(calendar),
+                       {timeSeries2.toString(), " day_changed(", day_changed, ")  isFree should pass at time ", time});
+            ECF_CHECKM(timeSeries3.isFree(calendar),
+                       {timeSeries2.toString(), " day_changed(", day_changed, ")  isFree should pass at time ", time});
         }
     }
 }

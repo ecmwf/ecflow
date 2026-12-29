@@ -21,13 +21,19 @@ ECF_TEST_SUITE(T_VariableGeneration)
 
 static void findParentVariableValue(task_ptr t, const std::string& name, const std::string& expected) {
     std::string value;
-    ECF_CHECK_MESSAGE(t->findParentVariableValue(name, value),
-                      "Task " << t->debugNodePath() << " could not find variable of name " << name);
+    ECF_CHECKM(t->findParentVariableValue(name, value),
+               {"Task ", t->debugNodePath(), " could not find variable of name ", name});
     //   if (expected.empty()) std::cout << name  << " = " << value << "\n";
     if (!expected.empty()) {
-        ECF_CHECK_MESSAGE(value == expected,
-                          "From task " << t->debugNodePath() << " for variable " << name << " expected value "
-                                       << expected << " but found " << value);
+        ECF_CHECKM(value == expected,
+                   {"From task ",
+                    t->debugNodePath(),
+                    " for variable ",
+                    name,
+                    " expected value ",
+                    expected,
+                    " but found ",
+                    value});
     }
 }
 

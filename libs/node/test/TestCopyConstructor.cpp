@@ -21,7 +21,7 @@ ECF_TEST_CASE(test_copy_constructors) {
 
     DebugEquality debug_equality; // only as affect in DEBUG build
     Defs copy = Defs(theDefsFixture.defsfile_);
-    ECF_CHECK_MESSAGE(copy == theDefsFixture.defsfile_, "copy constructor failed");
+    ECF_CHECKM(copy == theDefsFixture.defsfile_, "copy constructor failed");
 }
 
 ECF_TEST_CASE(test_node_equality_continues_after_equal_autorestore) {
@@ -44,22 +44,22 @@ ECF_TEST_CASE(test_node_equality_continues_after_equal_autorestore) {
 
 ECF_TEST_CASE(test_default_constructors) {
     Task t;
-    ECF_CHECK_MESSAGE(t.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(t.check_defaults(), "constructor test for defaults failed");
 
     Task t2("fred");
-    ECF_CHECK_MESSAGE(t2.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(t2.check_defaults(), "constructor test for defaults failed");
 
     Suite s;
-    ECF_CHECK_MESSAGE(s.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(s.check_defaults(), "constructor test for defaults failed");
 
     Suite s2("fred");
-    ECF_CHECK_MESSAGE(s2.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(s2.check_defaults(), "constructor test for defaults failed");
 
     Family f;
-    ECF_CHECK_MESSAGE(f.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(f.check_defaults(), "constructor test for defaults failed");
 
     Family f2("fred");
-    ECF_CHECK_MESSAGE(f2.check_defaults(), "constructor test for defaults failed");
+    ECF_CHECKM(f2.check_defaults(), "constructor test for defaults failed");
 }
 
 ECF_TEST_SUITE_END()

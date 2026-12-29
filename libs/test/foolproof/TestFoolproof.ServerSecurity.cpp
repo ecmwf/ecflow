@@ -61,7 +61,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
                                 fs::perms::owner_read | fs::perms::owner_write,
                                 fs::perm_options::replace,
                                 error);
-                ECF_CHECK_MESSAGE(!error, "Unable to restore security-file permissions: " << error.message());
+                ECF_CHECKM(!error, {"Unable to restore security-file permissions: ", error.message()});
             }
         }
     });
@@ -142,19 +142,19 @@ void check_server_security(const std::array<std::string, 3>& kinds,
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
         reaped                              = true;
 
-        ECF_REQUIRE_MESSAGE(exited, "Security failure did not stop startup: " << output);
+        ECF_REQUIREM(exited, {"Security failure did not stop startup: ", output});
         ECF_CHECK_EQUAL(status, 1);
-        ECF_CHECK_MESSAGE(output.find(selected_paths[rejected_index].string()) != std::string::npos, output);
-        ECF_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+        ECF_CHECKM(output.find(selected_paths[rejected_index].string()) != std::string::npos, output);
+        ECF_CHECKM(output.find(cause) != std::string::npos, output);
 
         const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-        ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                          "Security failure left a listener: " << error.message());
+        ECF_CHECKM(error == boost::asio::error::connection_refused,
+                   {"Security failure left a listener: ", error.message()});
         return;
     }
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Valid security configuration did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Valid security configuration did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -162,7 +162,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
     const bool regular_present = kinds[0] != "missing";
     client.set_user_name("");
     client.set_password(regular_present ? PasswordEncryption::encrypt(regular.password, regular.username) : "");
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
     for (size_t i = 0; i < names.size(); ++i) {
         ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(names[i]), selected_paths[i].string());
@@ -170,7 +170,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
 
     client.set_password(PasswordEncryption::encrypt("incorrect_regular_secret", regular.username));
     ECF_CHECK_NE(client.getDefs(), 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
     const bool custom_present = kinds[1] != "missing";
     const bool restricted     = kinds[2] == "valid";
@@ -178,29 +178,29 @@ void check_server_security(const std::array<std::string, 3>& kinds,
     client.set_password(PasswordEncryption::encrypt(writer.password, writer.username));
     if (!custom_present) {
         ECF_CHECK_NE(client.getDefs(), 0);
-        ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
     }
     else {
-        ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-        ECF_CHECK_MESSAGE(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, client.errorMsg());
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+        ECF_CHECKM(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, client.errorMsg());
 
         client.set_password(PasswordEncryption::encrypt("incorrect_custom_secret", writer.username));
         ECF_CHECK_NE(client.getDefs(), 0);
-        ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
         client.set_user_name(reader.username);
         client.set_password(PasswordEncryption::encrypt(reader.password, reader.username));
-        ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
         ECF_CHECK_EQUAL(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, !restricted);
         if (restricted) {
-            ECF_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
         }
 
         client.set_user_name(excluded.username);
         client.set_password(PasswordEncryption::encrypt(excluded.password, excluded.username));
         ECF_CHECK_EQUAL(client.getDefs() == 0, !restricted);
         if (restricted) {
-            ECF_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
         }
     }
 
@@ -208,12 +208,12 @@ void check_server_security(const std::array<std::string, 3>& kinds,
         client.set_user_name(config_user.username);
         client.set_password(PasswordEncryption::encrypt(config_user.password, config_user.username));
         ECF_CHECK_NE(client.getDefs(), 0);
-        ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
         client.set_user_name("");
         client.set_password(PasswordEncryption::encrypt("config_regular_secret", regular.username));
         ECF_CHECK_NE(client.getDefs(), 0);
-        ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
     }
 }
 

@@ -74,9 +74,9 @@ ECF_TEST_CASE(test_check_reports_every_node_in_error) {
     std::string failure;
     const auto reply = check(server, {"/s/a", "/s/b"}, failure);
 
-    ECF_CHECK_MESSAGE(failure.empty(), failure);
-    ECF_CHECK_MESSAGE(reply.find("missing_a") != std::string::npos, reply);
-    ECF_CHECK_MESSAGE(reply.find("missing_b") != std::string::npos, reply);
+    ECF_CHECKM(failure.empty(), failure);
+    ECF_CHECKM(reply.find("missing_a") != std::string::npos, reply);
+    ECF_CHECKM(reply.find("missing_b") != std::string::npos, reply);
 }
 
 ECF_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
@@ -86,9 +86,9 @@ ECF_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
     (void)check(server, {"/s/a", "/s/missing", "/s/b"}, failure);
 
     // The missing path fails the request, whose error also holds the results of the nodes checked
-    ECF_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
-    ECF_CHECK_MESSAGE(failure.find("missing_a") != std::string::npos, failure);
-    ECF_CHECK_MESSAGE(failure.find("missing_b") != std::string::npos, failure);
+    ECF_CHECKM(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
+    ECF_CHECKM(failure.find("missing_a") != std::string::npos, failure);
+    ECF_CHECKM(failure.find("missing_b") != std::string::npos, failure);
 }
 
 ECF_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
@@ -100,24 +100,24 @@ ECF_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
     {
         std::string failure;
         const auto reply = check(server, {"/s/w", "/s/a"}, failure);
-        ECF_CHECK_MESSAGE(failure.empty(), failure);
+        ECF_CHECKM(failure.empty(), failure);
         const auto error   = reply.find("missing_a");
         const auto warning = reply.find("no_such_limit");
-        ECF_CHECK_MESSAGE(error != std::string::npos && warning != std::string::npos && error < warning, reply);
+        ECF_CHECKM(error != std::string::npos && warning != std::string::npos && error < warning, reply);
     }
     {
         // Warnings alone are the reply, as they are
         std::string failure;
         const auto reply = check(server, {"/s/w"}, failure);
-        ECF_CHECK_MESSAGE(failure.empty(), failure);
-        ECF_CHECK_MESSAGE(reply.rfind("Warning:", 0) == 0 && reply.find("no_such_limit") != std::string::npos, reply);
+        ECF_CHECKM(failure.empty(), failure);
+        ECF_CHECKM(reply.rfind("Warning:", 0) == 0 && reply.find("no_such_limit") != std::string::npos, reply);
     }
     {
         // A missing path keeps the warnings of the others in its error
         std::string failure;
         (void)check(server, {"/s/w", "/s/missing"}, failure);
-        ECF_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
-        ECF_CHECK_MESSAGE(failure.find("no_such_limit") != std::string::npos, failure);
+        ECF_CHECKM(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
+        ECF_CHECKM(failure.find("no_such_limit") != std::string::npos, failure);
     }
 }
 
@@ -128,8 +128,8 @@ ECF_TEST_CASE(test_check_of_valid_nodes_reports_nothing) {
     std::string failure;
     const auto reply = check(server, {"/s", "/s/a"}, failure);
 
-    ECF_CHECK_MESSAGE(failure.empty(), failure);
-    ECF_CHECK_MESSAGE(reply.empty(), reply);
+    ECF_CHECKM(failure.empty(), failure);
+    ECF_CHECKM(reply.empty(), reply);
 }
 
 ECF_TEST_SUITE_END()

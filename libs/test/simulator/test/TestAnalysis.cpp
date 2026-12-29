@@ -49,7 +49,7 @@ ECF_TEST_CASE(test_analysys) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
+    ECF_CHECKM(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
 
     fs::remove("defs.depth");
     fs::remove("defs.flat");

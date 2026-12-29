@@ -33,10 +33,10 @@ void restrict_alice(const PermissionsServer& server) {
     std::ofstream(server.home() / ecf::Host{}.prefix_host_and_port(server.port(), "ecf.lists"))
         << "4.5.0\nadmin\n-alice\n";
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->reloadwsfile() == 0, client->errorMsg());
+    ECF_REQUIREM(client->reloadwsfile() == 0, client->errorMsg());
     auto defs = Defs::create();
     defs->add_suite("secret_suite");
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 std::string read(const fs::path& path) {
@@ -66,10 +66,10 @@ ECF_TEST_CASE(test_denial_in_the_client) {
     catch (const ecf::PermissionDenied& e) {
         const std::string message = e.what();
         // The message names the reason, the request and its requester
-        ECF_CHECK_MESSAGE(message.find("Command not accepted, due to: Authorisation (user) failed, due to: "
-                                       "Insufficient permissions (write access required at /secret_suite) "
-                                       "[--suspend /secret_suite :alice@") != std::string::npos,
-                          message);
+        ECF_CHECKM(message.find("Command not accepted, due to: Authorisation (user) failed, due to: "
+                                "Insufficient permissions (write access required at /secret_suite) "
+                                "[--suspend /secret_suite :alice@") != std::string::npos,
+                   message);
     }
     ECF_CHECK(client->connection_diagnosis().failure == ecf::ConnectionFailure::PermissionDenied);
     ECF_CHECK(client->server_reply().permission_denied());
@@ -111,7 +111,7 @@ ECF_TEST_CASE(test_denial_exit_status) {
     ECF_CHECK_EQUAL(denied.wait(), 3);
     // The output is taken once: a second read returns nothing
     const auto error = denied.read_stderr();
-    ECF_CHECK_MESSAGE(error.find("Insufficient permissions") != std::string::npos, error);
+    ECF_CHECKM(error.find("Insufficient permissions") != std::string::npos, error);
 
     Process failed(executable, {"--no_such_option"}, server.directory());
     ECF_CHECK_EQUAL(failed.wait(), 1);
@@ -139,10 +139,10 @@ ECF_TEST_CASE(test_denial_log_records) {
     }
     ECF_CHECK_EQUAL(records.size(), 20U);
     for (const auto& record : records) {
-        ECF_CHECK_MESSAGE(record.rfind("ERR:[", 0) == 0, record);
-        ECF_CHECK_MESSAGE(record.find("(write access required at /secret_suite) [--suspend /secret_suite :alice@") !=
-                              std::string::npos,
-                          record);
+        ECF_CHECKM(record.rfind("ERR:[", 0) == 0, record);
+        ECF_CHECKM(record.find("(write access required at /secret_suite) [--suspend /secret_suite :alice@") !=
+                       std::string::npos,
+                   record);
     }
 }
 

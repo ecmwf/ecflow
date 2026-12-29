@@ -84,7 +84,7 @@ ECF_TEST_CASE(test_mask_credentials_leaves_no_fragment_of_the_secret) {
                               R"(TOKEN="a b"'SECRET'SECRET submit)",
                               "https://user:SECRET@host/?api_key=SECRET&x=1"}) {
         auto masked = mask_credentials(value);
-        ECF_CHECK_MESSAGE(masked.find("SECRET") == std::string::npos, "Unmasked fragment in: " << masked);
+        ECF_CHECKM(masked.find("SECRET") == std::string::npos, {"Unmasked fragment in: ", masked});
     }
 }
 

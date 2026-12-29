@@ -101,8 +101,8 @@ ECF_TEST_CASE(test_suite_calendar_sync) {
                           false /* waitForTestCompletion*/);
 
     // Get full defs, so that next sync_local does incremental update
-    ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                        CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                 {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
     std::ostringstream ss;
     ss << "\nStart time"
        << "\n  sync_full: suite time : " << TestFixture::client().defs()->suites()[0]->calendar().toString()
@@ -120,9 +120,8 @@ ECF_TEST_CASE(test_suite_calendar_sync) {
 
         ss << "loop:" << i << "\n";
 
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         auto sync_clock_suiteTime = TestFixture::client().defs()->suites()[0]->calendar().suiteTime();
         ss << "   Sync clock suite time:" << to_simple_string(sync_clock_suiteTime) << " full_sync("
            << TestFixture::client().server_reply().full_sync() << ")" << " in_sync("
@@ -130,8 +129,8 @@ ECF_TEST_CASE(test_suite_calendar_sync) {
            << TestFixture::client().defs()->updateCalendarCount() << ")\n";
 
         // suiteVec is now invalidated
-        ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                            CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                     {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
         auto sync_full_suiteTime = TestFixture::client().defs()->suites()[0]->calendar().suiteTime();
         ss << "   Sync full suite time :" << to_simple_string(sync_full_suiteTime) << " full_sync("
            << TestFixture::client().server_reply().full_sync() << ")" << " in_sync("
@@ -143,18 +142,26 @@ ECF_TEST_CASE(test_suite_calendar_sync) {
             continue;
         }
 
-        ECF_REQUIRE_MESSAGE(sync_clock_suiteTime < sync_full_suiteTime,
-                            ss.str() << "\nloop:" << i << " waited for " << TestFixture::job_submission_interval() + 1
-                                     << "s for each loop"
-                                        "\n"
-                                     << TestFixture::client().defs());
+        ECF_REQUIREM(sync_clock_suiteTime < sync_full_suiteTime,
+                     {ss.str(),
+                      "\nloop:",
+                      i,
+                      " waited for ",
+                      TestFixture::job_submission_interval() + 1,
+                      "s for each loop"
+                      "\n",
+                      TestFixture::client().defs()});
         ss << "   Suite calendar updated between clock sync and full sync, repeating\n";
     }
 
-    ECF_REQUIRE_MESSAGE(matches == required_matches,
-                        ss.str() << "\nOnly " << matches << " of " << max_attempts
-                                 << " loops found matching suite times\n"
-                                 << TestFixture::client().defs());
+    ECF_REQUIREM(matches == required_matches,
+                 {ss.str(),
+                  "\nOnly ",
+                  matches,
+                  " of ",
+                  max_attempts,
+                  " loops found matching suite times\n",
+                  TestFixture::client().defs()});
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";

@@ -85,7 +85,7 @@ std::shared_ptr<Task> load_task(Defs& defs) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_REQUIRE_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     return defs.suites()[0]->familyVec()[0]->taskVec()[0];
 }
@@ -107,7 +107,7 @@ defs_ptr load_suite_with_aviso(const std::string& aviso_variables, const std::st
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_REQUIRE_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parsedOK, {"Failed to parse definition: ", errorMsg});
     return defs;
 }
 
@@ -139,7 +139,7 @@ bool submits(const defs_ptr& defs, const std::string& path) {
 
 node_ptr find(const defs_ptr& defs, const std::string& path) {
     auto node = defs->findAbsNode(path);
-    ECF_REQUIRE_MESSAGE(node, "Node not found: " << path);
+    ECF_REQUIREM(node, {"Node not found: ", path});
     return node;
 }
 
@@ -304,7 +304,7 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
     auto other = find(defs, "/s/other");
     ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
     ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    ECF_CHECK_MESSAGE(t->avisos()[0].reason().find("ECF_AVISO_URL") != std::string::npos, t->avisos()[0].reason());
+    ECF_CHECKM(t->avisos()[0].reason().find("ECF_AVISO_URL") != std::string::npos, t->avisos()[0].reason());
     ECF_CHECK(!other->get_flag().is_set(Flag::REMOTE_ERROR));
     ECF_CHECK(!backend.state->subscribed.has_value());
 }
@@ -321,7 +321,7 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
 
     auto t = find(defs, "/s/t");
     ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    ECF_CHECK_MESSAGE(t->avisos()[0].reason().find("ECF_AVISO_AUTH") != std::string::npos, t->avisos()[0].reason());
+    ECF_CHECKM(t->avisos()[0].reason().find("ECF_AVISO_AUTH") != std::string::npos, t->avisos()[0].reason());
 }
 
 ECF_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
@@ -335,7 +335,7 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
 
     auto t = find(defs, "/s/t");
     ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    ECF_CHECK_MESSAGE(t->avisos()[0].reason().find("Aviso URL is empty") != std::string::npos, t->avisos()[0].reason());
+    ECF_CHECKM(t->avisos()[0].reason().find("Aviso URL is empty") != std::string::npos, t->avisos()[0].reason());
 }
 
 ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
@@ -351,8 +351,8 @@ ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
     // The reason names the error, rather than a missing notification
     std::string why;
     ECF_CHECK(t->avisos()[0].why(why));
-    ECF_CHECK_MESSAGE(why.find("Aviso URL is empty") != std::string::npos, why);
-    ECF_CHECK_MESSAGE(why.find("no notification received") == std::string::npos, why);
+    ECF_CHECKM(why.find("Aviso URL is empty") != std::string::npos, why);
+    ECF_CHECKM(why.find("no notification received") == std::string::npos, why);
 
     // Without an error, the reason is the missing notification
     find(defs, "/s")->addVariable(Variable("ECF_AVISO_URL", "http://aviso:8000"));
@@ -360,7 +360,7 @@ ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
     ECF_REQUIRE(!t->avisos()[0].has_error());
     why.clear();
     ECF_CHECK(t->avisos()[0].why(why));
-    ECF_CHECK_MESSAGE(why.find("no notification received") != std::string::npos, why);
+    ECF_CHECKM(why.find("no notification received") != std::string::npos, why);
 
     t->avisos()[0].finish();
 }
@@ -504,7 +504,7 @@ ECF_TEST_CASE(why_does_not_consume_the_notification) {
     std::vector<std::string> reasons;
     t->top_down_why(reasons);
 
-    ECF_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task, after a why()");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the notification to release the task, after a why()");
     ECF_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
 
     t->avisos()[0].finish();
@@ -536,7 +536,7 @@ ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
     defs->updateCalendar(one_hour);
     ECF_CHECK(!submits(defs, "/s/t"));
     defs->updateCalendar(one_hour);
-    ECF_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task at 10:00");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the notification to release the task at 10:00");
 
     t->avisos()[0].finish();
 }
@@ -645,7 +645,7 @@ ECF_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
 
     // The notification releases the task, which is submitted and then aborts
     backend.state->pending = {notification(1)};
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::SUBMITTED);
     t->set_state(NState::ABORTED);
     ECF_REQUIRE_EQUAL(t->avisos()[0].revision(), 1u);
@@ -654,7 +654,7 @@ ECF_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
     const auto& aviso = t->avisos()[0];
     ECF_CHECK(aviso.isSetFree());
     ECF_CHECK(aviso.isFree());
-    ECF_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the aborted task to be resubmitted");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the aborted task to be resubmitted");
 
     // Once the task is queued again, the attribute waits for the next notification
     ECF_REQUIRE_NO_THROW(defs->requeue());
@@ -726,7 +726,7 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
 
     // The notification releases the task, which runs and completes
     backend.state->pending = {notification(1)};
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::ACTIVE);
     t->set_state(NState::COMPLETE);
 
@@ -738,7 +738,7 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
 
     ECF_CHECK(!t->avisos()[0].isFree());
     backend.state->pending = {notification(2)};
-    ECF_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the next notification to release the task again");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the next notification to release the task again");
 
     t->avisos()[0].finish();
 }
@@ -756,7 +756,7 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
     for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
         // The notification releases the task, whose job starts and completes (i.e. the child commands)
         backend.state->pending = {notification(sequence)};
-        ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification " << sequence << " to release the task");
+        ECF_REQUIREM(submits(defs, "/s/t"), {"Expected notification ", sequence, " to release the task"});
         t->init("1234");
         ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), std::to_string(sequence));
         t->complete();
@@ -792,7 +792,7 @@ ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_onl
     // On the Monday, the day is not expired by the completion, and each notification releases the task
     for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
         backend.state->pending = {notification(sequence)};
-        ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification " << sequence << " to release the task");
+        ECF_REQUIREM(submits(defs, "/s/t"), {"Expected notification ", sequence, " to release the task"});
         run_job(*t);
         ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
         ECF_CHECK_EQUAL(t->avisos()[0].revision(), sequence);
@@ -826,7 +826,7 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     // The notification waits for the time slot, at 10:00
     backend.state->pending = {notification(1)};
     ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(10))));
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification 1 to release the task at 10:00");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 1 to release the task at 10:00");
     run_job(*t);
     ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
     ECF_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
@@ -836,7 +836,7 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     backend.state->pending = {notification(2), notification(3)};
     defs->updateCalendar(CalendarUpdateParams(hours(1)));
     ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(10))));
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification 2 to release the task at 10:00 on the next day");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 2 to release the task at 10:00 on the next day");
     ECF_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
 
     t->avisos()[0].finish();
@@ -853,7 +853,7 @@ ECF_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
     ECF_REQUIRE(!t->avisos()[0].repeat());
 
     backend.state->pending = {notification(1)};
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::ACTIVE);
     t->set_state(NState::COMPLETE);
 
@@ -955,11 +955,11 @@ ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso) {
     backend.state->subscribed.reset();
 
     ecf::visit_all(*defs, BootstrapDefs{});
-    ECF_REQUIRE_MESSAGE(backend.state->subscribed.has_value(), "Expected the bootstrap to start the attribute");
+    ECF_REQUIREM(backend.state->subscribed.has_value(), "Expected the bootstrap to start the attribute");
     ECF_CHECK_EQUAL(t->avisos()[0].active(), R"({ "event": "mars" })");
 
     ecf::visit_all(*defs, ShutdownDefs{});
-    ECF_CHECK_MESSAGE(t->avisos()[0].active().empty(), "Expected the shutdown to finish the attribute");
+    ECF_CHECKM(t->avisos()[0].active().empty(), "Expected the shutdown to finish the attribute");
 }
 
 ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_of_alias) {
@@ -1001,9 +1001,9 @@ ECF_TEST_CASE(generated_variables_are_defined_before_any_release) {
                              AvisoAttr::genvar_event_sequence,
                              AvisoAttr::genvar_event_data_identifier,
                              AvisoAttr::genvar_event_data_payload}) {
-        ECF_CHECK_MESSAGE(std::any_of(vars.begin(), vars.end(), [name](const auto& v) { return v.name() == name; }),
-                          "Expected generated variable " << name);
-        ECF_CHECK_MESSAGE(!t->findGenVariable(name).empty(), "Expected to find generated variable " << name);
+        ECF_CHECKM(std::any_of(vars.begin(), vars.end(), [name](const auto& v) { return v.name() == name; }),
+                   {"Expected generated variable ", name});
+        ECF_CHECKM(!t->findGenVariable(name).empty(), {"Expected to find generated variable ", name});
     }
     ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "");
     ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "0");
@@ -1025,7 +1025,7 @@ ECF_TEST_CASE(generated_variables_describe_the_notification_that_released_the_no
     backend.state->pending = {
         AvisoNotification{"mars", 7, R"({"class":"od","step":"6"})", R"({"location":"file:///x"})"}};
 
-    ECF_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
 
     ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "mars");
     ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "7");
@@ -1147,7 +1147,7 @@ ECF_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
         defs_ptr defs = Defs::create();
         DefsStructureParser parser(defs.get(), definition, true);
         std::string errorMsg, warningMsg;
-        ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+        ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
         return defs;
     };
     auto lhs = parse();

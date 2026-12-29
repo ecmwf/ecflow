@@ -73,8 +73,8 @@ ECF_TEST_CASE(test_permissions_benchmark) {
     const int sets       = bm::parameter("ECF_TEST_PERMISSIONS_READABLE_SETS", 5);
     const int iterations = bm::parameter("ECF_TEST_PERMISSIONS_ITERATIONS", 10);
     const char* report   = std::getenv("ECF_TEST_PERMISSIONS_REPORT");
-    ECF_REQUIRE_MESSAGE(sets <= suites && sets <= identities,
-                        "ECF_TEST_PERMISSIONS_READABLE_SETS must not exceed the suites nor the identities");
+    ECF_REQUIREM(sets <= suites && sets <= identities,
+                 "ECF_TEST_PERMISSIONS_READABLE_SETS must not exceed the suites nor the identities");
 
     // Identity i belongs to the readable set i % sets; suite s is readable by the set s % sets
     std::vector<Credentials> users;
@@ -106,7 +106,7 @@ ECF_TEST_CASE(test_permissions_benchmark) {
 
     PermissionsServer server(Credentials{"admin", "admin-secret"}, users, server_entries, std::chrono::seconds(60));
     auto admin = server.administrator();
-    ECF_REQUIRE_MESSAGE(admin->load(defs) == 0, admin->errorMsg());
+    ECF_REQUIREM(admin->load(defs) == 0, admin->errorMsg());
 
     std::vector<std::unique_ptr<ClientInvoker>> clients;
     for (const auto& user : users) {
@@ -119,9 +119,9 @@ ECF_TEST_CASE(test_permissions_benchmark) {
     std::vector<double> full;
     for (auto& client : clients) {
         const auto start = Clock::now();
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
         full.push_back(milliseconds(Clock::now() - start));
-        ECF_REQUIRE_MESSAGE(client->server_reply().full_sync(), "the first synchronisation was not full");
+        ECF_REQUIREM(client->server_reply().full_sync(), "the first synchronisation was not full");
     }
 
     // Rounds of changes, each followed by news and incremental synchronisations of every client
@@ -130,18 +130,18 @@ ECF_TEST_CASE(test_permissions_benchmark) {
     for (int round = 0; round < iterations; ++round) {
         for (int s = 0; s < suites; ++s) {
             const auto path = "/s" + std::to_string(s) + "/f" + std::to_string(round % families) + "/t0";
-            ECF_REQUIRE_MESSAGE(admin->alter(path, "change", "label", "progress", std::to_string(round + 1)) == 0,
-                                admin->errorMsg());
+            ECF_REQUIREM(admin->alter(path, "change", "label", "progress", std::to_string(round + 1)) == 0,
+                         admin->errorMsg());
         }
         for (auto& client : clients) {
             auto start = Clock::now();
-            ECF_REQUIRE_MESSAGE(client->news_local() == 0, client->errorMsg());
+            ECF_REQUIREM(client->news_local() == 0, client->errorMsg());
             news.push_back(milliseconds(Clock::now() - start));
-            ECF_REQUIRE_MESSAGE(client->get_news(), "no news reported after a change");
+            ECF_REQUIREM(client->get_news(), "no news reported after a change");
             start = Clock::now();
-            ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+            ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
             incremental.push_back(milliseconds(Clock::now() - start));
-            ECF_REQUIRE_MESSAGE(!client->server_reply().full_sync(), "a synchronisation after a change was full");
+            ECF_REQUIREM(!client->server_reply().full_sync(), "a synchronisation after a change was full");
         }
     }
 
@@ -152,7 +152,7 @@ ECF_TEST_CASE(test_permissions_benchmark) {
         const auto path = "/s" + std::to_string(static_cast<int>(i) % sets) + "/f" +
                           std::to_string((iterations - 1) % families) + "/t0";
         const auto node = clients[i]->defs()->findAbsNode(path);
-        ECF_REQUIRE_MESSAGE(node, path << " missing for " << users[i].user);
+        ECF_REQUIREM(node, {path, " missing for ", users[i].user});
         ECF_CHECK_EQUAL(node->find_label("progress").new_value(), last);
     }
 
@@ -161,7 +161,7 @@ ECF_TEST_CASE(test_permissions_benchmark) {
 
     // Checkpoint: save time and size
     const auto start = Clock::now();
-    ECF_REQUIRE_MESSAGE(admin->checkPtDefs() == 0, admin->errorMsg());
+    ECF_REQUIREM(admin->checkPtDefs() == 0, admin->errorMsg());
     const double save_ms     = milliseconds(Clock::now() - start);
     const auto checkpoint    = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), "ecf.check");
     const double size_mib    = static_cast<double>(fs::file_size(checkpoint)) / (1024.0 * 1024.0);
@@ -201,7 +201,7 @@ ECF_TEST_CASE(test_permissions_benchmark) {
     // Every metric was measured: positive, except the CPU time, which rounds to zero for small trees
     for (const auto& [name, value] : results["metrics"].items()) {
         const bool measured = name == "server_cpu_s" ? value.get<double>() >= 0 : value.get<double>() > 0;
-        ECF_CHECK_MESSAGE(measured, "metric not measured: " << name);
+        ECF_CHECKM(measured, {"metric not measured: ", name});
     }
 }
 

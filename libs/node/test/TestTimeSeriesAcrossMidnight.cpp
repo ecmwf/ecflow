@@ -152,8 +152,8 @@ void check_submissions(const Submissions& submissions, const std::string& path, 
 }
 
 void check_complete(const Node& node) {
-    ECF_CHECK_MESSAGE(node.state() == NState::COMPLETE,
-                      node.absNodePath() << ": expected complete, found " << NState::toString(node.state()));
+    ECF_CHECKM(node.state() == NState::COMPLETE,
+               {node.absNodePath(), ": expected complete, found ", NState::toString(node.state())});
 }
 
 } // namespace
@@ -371,8 +371,8 @@ ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
 
     auto on_tick = [&t2](const ptime& now) {
         if (now == ptime(saturday, minutes(5))) {
-            ECF_REQUIRE_MESSAGE(t2->parent()->state() == NState::QUEUED,
-                                "Expected the family to be queued, found " << NState::toString(t2->parent()->state()));
+            ECF_REQUIREM(t2->parent()->state() == NState::QUEUED,
+                         {"Expected the family to be queued, found ", NState::toString(t2->parent()->state())});
             t2->resume();
         }
     };
@@ -439,15 +439,15 @@ ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not
             a->set_state(NState::ABORTED);
         }
         else if (now == ptime(friday, hours(23) + minutes(30))) {
-            ECF_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                "Expected the family to be aborted, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
         else if (now == ptime(friday, hours(23) + minutes(40))) {
             a->set_state(NState::QUEUED);
         }
         else if (now == ptime(saturday, minutes(5))) {
-            ECF_REQUIRE_MESSAGE(f->state() == NState::QUEUED,
-                                "Expected the family to be queued, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::QUEUED,
+                         {"Expected the family to be queued, found ", NState::toString(f->state())});
             a->resume();
         }
     };
@@ -487,8 +487,8 @@ ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_
             a->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(0))) {
-            ECF_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                "Expected the family to be aborted, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
         else if (now == ptime(saturday, minutes(15))) {
             a->resume();
@@ -527,8 +527,8 @@ ECF_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
             alias->set_state(NState::SUBMITTED);
             alias->set_state(NState::ACTIVE);
             alias->set_state(NState::COMPLETE);
-            ECF_REQUIRE_MESSAGE(t->state() == NState::QUEUED,
-                                "Expected the task to be queued, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::QUEUED,
+                         {"Expected the task to be queued, found ", NState::toString(t->state())});
         }
     };
     auto submissions = run_minute_by_minute(defs, hours(17), completes_immediately, on_tick);
@@ -566,8 +566,8 @@ ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
                     t->set_state(NState::ABORTED);
                 }
                 else if (now == ptime(saturday, hours(13) + minutes(10))) {
-                    ECF_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                        "Expected the task to be aborted, found " << NState::toString(t->state()));
+                    ECF_REQUIREM(t->state() == NState::ABORTED,
+                                 {"Expected the task to be aborted, found ", NState::toString(t->state())});
                     // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as
                     // it is (the commands are tested in U_Base/T_TimeSeriesUserCommands)
                     t->miss_next_time_slot();
@@ -613,8 +613,8 @@ ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
             t->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            ECF_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                "Expected the task to be aborted, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::ABORTED,
+                         {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
             // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
@@ -660,7 +660,7 @@ ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue)
         if (now == ptime(saturday, hours(12) + minutes(30))) {
             ECF_REQUIRE(series.held_across_midnight());
             b->set_state(NState::ABORTED); // as --force aborted does
-            ECF_CHECK_MESSAGE(series.held_across_midnight(), "Expected the hold to survive the abort of b");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the hold to survive the abort of b");
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
             b->set_state(NState::COMPLETE); // as --force complete does; b has no series of its own to reset
@@ -707,8 +707,8 @@ ECF_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
         }
         else if (now == ptime(saturday, hours(12))) {
             t->set_state(NState::COMPLETE);
-            ECF_CHECK_MESSAGE(t->state() == NState::QUEUED,
-                              "Expected the task to be requeued, found " << NState::toString(t->state()));
+            ECF_CHECKM(t->state() == NState::QUEUED,
+                       {"Expected the task to be requeued, found ", NState::toString(t->state())});
         }
     };
     auto submissions = run_minute_by_minute(defs, hours(39), completes_immediately, on_tick);
@@ -891,13 +891,13 @@ ECF_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight)
 
     m->setStateOnly(NState::ACTIVE, true);
     m->setStateOnly(NState::COMPLETE, true);
-    ECF_REQUIRE_MESSAGE(f->state() == NState::QUEUED,
-                        "Expected the family to be queued, found " << NState::toString(f->state()));
+    ECF_REQUIREM(f->state() == NState::QUEUED,
+                 {"Expected the family to be queued, found ", NState::toString(f->state())});
 
     bool checked = false;
     auto on_tick = [&](const ptime& now) {
         if (now == ptime(saturday, hours(0))) {
-            ECF_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote run is not a local one");
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote run is not a local one");
             checked = true;
         }
     };
@@ -921,13 +921,13 @@ ECF_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
         if (now == ptime(friday, hours(23))) {
             m->setStateOnly(NState::ACTIVE, true);
             m->set_most_significant_state_up_node_tree();
-            ECF_REQUIRE_MESSAGE(f->state() == NState::ACTIVE,
-                                "Expected the family to be active, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ACTIVE,
+                         {"Expected the family to be active, found ", NState::toString(f->state())});
         }
         else if (now == ptime(saturday, hours(0))) {
-            ECF_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
-            ECF_CHECK_MESSAGE(TimeSeries(series).checkForRequeue(f->suite()->calendar(), the_min, the_max),
-                              "Expected the time of day of Friday to be forgotten");
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
+            ECF_CHECKM(TimeSeries(series).checkForRequeue(f->suite()->calendar(), the_min, the_max),
+                       "Expected the time of day of Friday to be forgotten");
             checked = true;
         }
     };
@@ -953,9 +953,9 @@ ECF_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midni
             m->setStateOnly(NState::ACTIVE, true);
         }
         else if (now == ptime(saturday, hours(0))) {
-            ECF_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                "Expected the family to be aborted, found " << NState::toString(f->state()));
-            ECF_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
             checked = true;
         }
     };
@@ -991,8 +991,8 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
             t->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            ECF_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                "Expected the task to be aborted, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::ABORTED,
+                         {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
             // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();

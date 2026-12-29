@@ -45,12 +45,12 @@ void check_refused(const PersonaEligibility& eligibility,
                    const std::string& user,
                    const std::string& expected_in_reason) {
     const auto result = eligibility.check(user);
-    ECF_CHECK_MESSAGE(!result.ok(), "Expected '" << user << "' to be refused");
+    ECF_CHECKM(!result.ok(), {"Expected '", user, "' to be refused"});
     if (!result.ok()) {
-        ECF_CHECK_MESSAGE(result.reason().find(expected_in_reason) != std::string::npos,
-                          "Unexpected reason: " << result.reason());
-        ECF_CHECK_MESSAGE(result.reason().find(user) != std::string::npos,
-                          "The reason should name the user: " << result.reason());
+        ECF_CHECKM(result.reason().find(expected_in_reason) != std::string::npos,
+                   {"Unexpected reason: ", result.reason()});
+        ECF_CHECKM(result.reason().find(user) != std::string::npos,
+                   {"The reason should name the user: ", result.reason()});
     }
 }
 
@@ -121,7 +121,7 @@ ECF_TEST_CASE(test_eligibility_with_system_accounts) {
         // With another server account, the current account is an eligible Persona
         PersonaEligibility eligibility(db, some_other_server_uid);
         const auto result = eligibility.check(account->name);
-        ECF_REQUIRE_MESSAGE(result.ok(), (result.ok() ? std::string() : result.reason()));
+        ECF_REQUIREM(result.ok(), (result.ok() ? std::string() : result.reason()));
         ECF_CHECK_EQUAL(result.value().user, account->name);
         ECF_CHECK_EQUAL(result.value().uid, account->uid);
         ECF_CHECK_EQUAL(result.value().gid, account->gid);
@@ -188,10 +188,10 @@ ECF_TEST_CASE(test_default_persona_is_checked_with_the_groups_of_the_server) {
                                                           {"ecflow", "server account"},
                                                           {"nosuchaccount", "unknown account"}}) {
         const auto reason = check_default_persona(user, db, privileges);
-        ECF_REQUIRE_MESSAGE(reason.has_value(), user);
+        ECF_REQUIREM(reason.has_value(), user);
         const std::string text = reason.value_or("");
-        ECF_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
-        ECF_CHECK_MESSAGE(text.find("The default Persona cannot be used") == 0, text);
+        ECF_CHECKM(text.find(expected) != std::string::npos, text);
+        ECF_CHECKM(text.find("The default Persona cannot be used") == 0, text);
     }
 
     // The account database, or the groups, cannot be read: an error, not an acceptance

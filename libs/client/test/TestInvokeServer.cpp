@@ -31,29 +31,29 @@ ECF_TEST_CASE(test_invoke_server_rejects_a_port_served_by_another_server) {
     const std::string port    = ecf::SCPort::next();
     const std::string message = "Client:: ...test_invoke_server_rejects_a_port_served_by_another_server";
     InvokeServer first(message, port);
-    ECF_REQUIRE_MESSAGE(first.server_started(), "Server failed to start on " << first.host() << ":" << port);
+    ECF_REQUIREM(first.server_started(), {"Server failed to start on ", first.host(), ":", port});
 
     const auto started = std::chrono::steady_clock::now();
     {
         // The second server cannot bind the port, which the first one serves
         InvokeServer second("", port);
-        ECF_CHECK_MESSAGE(!second.server_started(), "a second server was taken as started on port " << port);
+        ECF_CHECKM(!second.server_started(), {"a second server was taken as started on port ", port});
     }
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"failed after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     // The first server keeps its port lock and its log file, and still answers
-    ECF_CHECK_MESSAGE(fs::exists(ecf::test::scaffold::LockFile::port_lock_path(port)),
-                      "the lock of port " << port << " was removed");
+    ECF_CHECKM(fs::exists(ecf::test::scaffold::LockFile::port_lock_path(port)),
+               {"the lock of port ", port, " was removed"});
     // The second server writes to the log file of the port as it starts, and would create it again: the log file is
     // that of the first server when it holds the message the first server logged
     std::string log;
-    ECF_CHECK_MESSAGE(ecf::File::open(first.ecf_log_file(), log) && log.find(message) != std::string::npos,
-                      "the log file " << first.ecf_log_file() << " of the first server was removed");
+    ECF_CHECKM(ecf::File::open(first.ecf_log_file(), log) && log.find(message) != std::string::npos,
+               {"the log file ", first.ecf_log_file(), " of the first server was removed"});
     ClientInvoker client(first.host(), port);
     client.set_throw_on_error(false);
-    ECF_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
+    ECF_CHECKM(client.pingServer() == 0, client.errorMsg());
 }
 
 ECF_TEST_SUITE_END()

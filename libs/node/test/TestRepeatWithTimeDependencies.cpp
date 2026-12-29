@@ -72,30 +72,38 @@ ECF_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
 
             // 1st Run: Monday at 10:00 am
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 2nd Run: Monday at 11:00 am
             if (submitted == 2) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time2,
-                                  "\nExpected to submit at " << expected_time2 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time2,
+                           {"\nExpected to submit at ",
+                            expected_time2,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 3rd Run: Monday at 10:00 am
             if (submitted == 3) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time3,
-                                  "\nExpected to submit at " << expected_time3 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time3,
+                           {"\nExpected to submit at ",
+                            expected_time3,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 4th Run: Monday at 11:00 am
             if (submitted == 4) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time4,
-                                  "\nExpected to submit at " << expected_time4 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time4,
+                           {"\nExpected to submit at ",
+                            expected_time4,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             t1->set_state(NState::COMPLETE); // cause repeat to loop
@@ -105,7 +113,7 @@ ECF_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 4, "Expected four submission but found " << submitted);
+    ECF_CHECKM(submitted == 4, {"Expected four submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
@@ -156,16 +164,20 @@ ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 2) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time3,
-                                  "\nExpected to submit at " << expected_time3 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time3,
+                           {"\nExpected to submit at ",
+                            expected_time3,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             t1->set_state(NState::COMPLETE); // cause repeat to loop
@@ -175,7 +187,7 @@ ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
@@ -235,7 +247,7 @@ ECF_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 0, "Expected 0 submission but found " << submitted);
+    ECF_CHECKM(submitted == 0, {"Expected 0 submission but found ", submitted});
 }
 
 ECF_TEST_SUITE_END()

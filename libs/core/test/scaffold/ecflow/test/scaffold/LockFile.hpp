@@ -118,7 +118,7 @@ private:
     ///
     explicit LockFile(const fs::path& lock_file)
         : lock_file_(lock_file) {
-        ECF_REQUIRE_MESSAGE(fs::is_regular_file(lock_file_), "There is no lock file at " << lock_file_);
+        ECF_REQUIREM(fs::is_regular_file(lock_file_), {"There is no lock file at ", lock_file_});
     }
 
     ///

@@ -68,7 +68,7 @@ struct Fixture
     std::string handle(const PersonaCmd& cmd) {
         STC_Cmd_ptr reply = cmd.handleRequest(&server);
         ECF_REQUIRE(reply);
-        ECF_REQUIRE_MESSAGE(reply->ok(), reply->error());
+        ECF_REQUIREM(reply->ok(), reply->error());
         return reply->get_string();
     }
 
@@ -81,7 +81,7 @@ struct Fixture
         const std::string before = ecf::as_string(*defs, PrintStyle::MIGRATE);
         ECF_CHECK_EXCEPTION(handle(cmd), std::runtime_error, [&](const std::runtime_error& e) {
             bool found = std::string(e.what()).find(expected_in_reason) != std::string::npos;
-            ECF_CHECK_MESSAGE(found, "Unexpected reason: " << e.what());
+            ECF_CHECKM(found, {"Unexpected reason: ", e.what()});
             return found;
         });
         ECF_CHECK_EQUAL(ecf::as_string(*defs, PrintStyle::MIGRATE), before);
@@ -113,7 +113,7 @@ ECF_TEST_CASE(test_operation_names) {
     }
     ECF_CHECK_EQUAL(PersonaCmd::to_string(Op::REMOVE), "remove");
     for (const auto* name : {"delete", "change", "add", "CREATE", ""}) {
-        ECF_CHECK_MESSAGE(!PersonaCmd::to_op(name).has_value(), name);
+        ECF_CHECKM(!PersonaCmd::to_op(name).has_value(), name);
     }
 }
 
@@ -240,7 +240,7 @@ ECF_TEST_CASE_WITH(test_changes_reach_synchronised_clients, Fixture) {
         ECF_CHECK(sync.do_sync(reply));
         client->findAbsNode("/s/f")->detach(&recorder);
 
-        ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation after " << change.user);
+        ECF_CHECKM(!reply.full_sync(), {"Expected an incremental synchronisation after ", change.user});
         const auto* persona = client->findAbsNode("/s/f")->get_persona();
         ECF_CHECK_EQUAL(persona ? persona->user() : std::string(), change.user);
         ECF_CHECK(std::find(recorder.aspects.begin(), recorder.aspects.end(), ecf::Aspect::PERSONA) !=
@@ -357,7 +357,7 @@ ECF_TEST_CASE_WITH(test_message_flag_of_a_change, Fixture) {
     for (auto op : {Op::CREATE, Op::UPDATE, Op::REMOVE}) {
         defs->findAbsNode("/s")->get_flag().clear(ecf::Flag::MESSAGE);
         handle(op, "/s", op == Op::REMOVE ? "" : "alice");
-        ECF_CHECK_MESSAGE(flagged("/s"), PersonaCmd::to_string(op));
+        ECF_CHECKM(flagged("/s"), PersonaCmd::to_string(op));
     }
     ECF_CHECK(!flagged("/s/f"));
 }
@@ -413,7 +413,7 @@ ECF_TEST_CASE_WITH(test_client_prints_every_read_of_a_group, Fixture) {
                                      std::make_shared<PersonaCmd>(Op::CREATE, "/s/f", "charlie"),
                                      std::make_shared<PersonaCmd>(Op::READ, "/s/f/t")},
                                     &group);
-    ECF_REQUIRE_MESSAGE(reply->ok(), reply->error());
+    ECF_REQUIREM(reply->ok(), reply->error());
 
     ServerReply server_reply;
     server_reply.clear_for_invoke(true);
@@ -448,7 +448,7 @@ ECF_TEST_CASE(test_older_server_is_explained_from_its_version) {
     for (const auto* version : {"5.19.0", "5.19.1", "5.8.4", "4.17.0"}) {
         const std::string error = std::string(" ->Server:host@3141 (") + version + ") replied with: Invalid argument";
         const std::string explained = PersonaCmd::explain_older_server(error).value_or("");
-        ECF_CHECK_MESSAGE(explained.find("5.20.0 or later") != std::string::npos, version << ": " << explained);
+        ECF_CHECKM(explained.find("5.20.0 or later") != std::string::npos, {version, ": ", explained});
         ECF_CHECK(explained.find(std::string("(") + version + ") does not support") != std::string::npos);
         ECF_CHECK(explained.find(error) != std::string::npos);
     }
@@ -471,7 +471,7 @@ ECF_TEST_CASE(test_older_server_is_explained_from_its_version) {
                               " ->Server:host@3141 (5.19.0) replied with: End of file",
                               "Cannot find node at path '/s'",
                               "Server replied with: invalid_argument(Could not decode client protocol)"}) {
-        ECF_CHECK_MESSAGE(!PersonaCmd::explain_older_server(error).has_value(), error);
+        ECF_CHECKM(!PersonaCmd::explain_older_server(error).has_value(), error);
     }
 }
 
@@ -480,13 +480,13 @@ ECF_TEST_CASE(test_older_server_is_explained_from_the_version_it_reports) {
     const std::string error = "Error: request( --persona=read /s ) failed! closed without a reply";
     for (const auto* version : {"5.19.0", "5.19.1", "4.17.0", "5.8.4.alpha"}) {
         const std::string explained = PersonaCmd::explain_older_server_version(version, error).value_or("");
-        ECF_CHECK_MESSAGE(explained.find("5.20.0 or later") != std::string::npos, version << ": " << explained);
+        ECF_CHECKM(explained.find("5.20.0 or later") != std::string::npos, {version, ": ", explained});
         ECF_CHECK(explained.find(error) != std::string::npos);
     }
     // A current server, an unknown version, or one that cannot be a real one: the failure is reported as it is
     for (const auto* version :
          {"5.20.0", "6.0.0", "", "unknown", "5.19", "99999999999999999999.1.0", "5.19.01234567890"}) {
-        ECF_CHECK_MESSAGE(!PersonaCmd::explain_older_server_version(version, error).has_value(), version);
+        ECF_CHECKM(!PersonaCmd::explain_older_server_version(version, error).has_value(), version);
     }
 }
 
@@ -518,14 +518,14 @@ ECF_TEST_CASE(test_setting_a_persona_never_consults_the_accounts) {
     client_defs->add_suite("s2")->add_task("t")->addPersona(PersonaAttr::create(account));
     STC_Cmd_ptr loaded = LoadDefsCmd(client_defs, true).handleRequest(&fixture.server);
     ECF_REQUIRE(loaded);
-    ECF_CHECK_MESSAGE(loaded->ok(), loaded->error());
+    ECF_CHECKM(loaded->ok(), loaded->error());
     ECF_REQUIRE(fixture.persona_of("/s2/t"));
 
     auto replacement = Defs::create();
     replacement->add_suite("s")->add_family("f")->add_task("t")->addPersona(PersonaAttr::create(account + "b"));
     STC_Cmd_ptr replaced = ReplaceNodeCmd("/s/f", false, replacement, true).handleRequest(&fixture.server);
     ECF_REQUIRE(replaced);
-    ECF_CHECK_MESSAGE(replaced->ok(), replaced->error());
+    ECF_CHECKM(replaced->ok(), replaced->error());
     ECF_REQUIRE(fixture.persona_of("/s/f/t"));
     ECF_CHECK_EQUAL(fixture.persona_of("/s/f/t")->user(), account + "b");
 }
@@ -569,8 +569,8 @@ ECF_TEST_CASE(test_refused_kill_and_status_reach_the_client) {
     for (auto api : {PathsCmd::KILL, PathsCmd::STATUS}) {
         ECF_TEST_CONTEXT(api) {
             const auto error = error_of(PathsCmd(api, "/s/f/t"));
-            ECF_CHECK_MESSAGE(error.find("as Persona ecfnosuchaccount1958") != std::string::npos, error);
-            ECF_CHECK_MESSAGE(error.find("unknown") != std::string::npos, error);
+            ECF_CHECKM(error.find("as Persona ecfnosuchaccount1958") != std::string::npos, error);
+            ECF_CHECKM(error.find("unknown") != std::string::npos, error);
             ECF_CHECK(task->state() == NState::ACTIVE);
         }
     }
@@ -580,7 +580,7 @@ ECF_TEST_CASE(test_refused_kill_and_status_reach_the_client) {
     // Moving the active task under another Persona is refused, as for any active task
     fixture.defs->add_suite("other")->addPersona(PersonaAttr::create("bob"));
     const auto plugged = error_of(PlugCmd("/s/f/t", "/other"));
-    ECF_CHECK_MESSAGE(plugged.find("is active") != std::string::npos, plugged);
+    ECF_CHECKM(plugged.find("is active") != std::string::npos, plugged);
     ECF_CHECK(fixture.defs->findAbsNode("/s/f/t"));
 }
 

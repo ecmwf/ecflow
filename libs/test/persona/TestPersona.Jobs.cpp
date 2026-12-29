@@ -66,7 +66,7 @@ public:
             ecf::System::destroy();
             return 0;
         });
-        ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness_.observation("harness.error"));
+        ECF_REQUIREM(status == 0, {"status ", status, ": ", harness_.observation("harness.error")});
         return harness_.observation("outcome");
     }
 
@@ -184,8 +184,8 @@ ECF_TEST_CASE(test_commands_run_as_the_effective_persona) {
         {"of_suite", alice}, {"of_family", bob}, {"own", bob}, {"alias", alice}, {"none", server_account}};
     for (const auto& [out, user] : expected) {
         for (const auto* kind : {"job", "kill", "status"}) {
-            ECF_CHECK_MESSAGE(scenario.user_of(out, kind) == user,
-                              out << "." << kind << ": " << scenario.user_of(out, kind) << " instead of " << user);
+            ECF_CHECKM(scenario.user_of(out, kind) == user,
+                       {out, ".", kind, ": ", scenario.user_of(out, kind), " instead of ", user});
         }
     }
     ECF_CHECK_EQUAL(scenario.user_of("changed", "kill"), bob);
@@ -257,14 +257,14 @@ ECF_TEST_CASE(test_zombies_are_killed_as_the_task_at_their_path) {
     ECF_CHECK_EQUAL(scenario.user_of("recreated", "kill"), alice);
     ECF_CHECK_EQUAL(scenario.user_of("gone", "kill"), "(none)");
     ECF_CHECK_EQUAL(scenario.user_of("unowned", "kill"), server_account);
-    ECF_CHECK_MESSAGE(outcome.find("/s/gone no kill: ") != std::string::npos, outcome);
+    ECF_CHECKM(outcome.find("/s/gone no kill: ") != std::string::npos, outcome);
     std::istringstream lines(outcome);
     std::string line;
     int count = 0;
     while (std::getline(lines, line)) {
         ++count;
     }
-    ECF_CHECK_MESSAGE(count == 1, outcome);
+    ECF_CHECKM(count == 1, outcome);
 }
 
 ///
@@ -291,7 +291,7 @@ ECF_TEST_CASE(test_zombie_of_an_alias_killed_on_the_automatic_path) {
         zombies.handle_zombie(alias.get(), &child, action, reply);
         out << action << "\n";
     });
-    ECF_CHECK_MESSAGE(outcome.find("kill") != std::string::npos, outcome);
+    ECF_CHECKM(outcome.find("kill") != std::string::npos, outcome);
     ECF_CHECK_EQUAL(scenario.user_of("alias_zombie", "kill"), bob);
 }
 
@@ -366,11 +366,11 @@ ECF_TEST_CASE(test_refused_accounts_run_nothing) {
                     job_line = line.substr(prefix.size());
                 }
             }
-            ECF_CHECK_MESSAGE(job_line.rfind("refused aborted 1 ", 0) == 0, job_line);
-            ECF_CHECK_MESSAGE(job_line.find("Persona " + account + ": ") != std::string::npos, job_line);
-            ECF_CHECK_MESSAGE(job_line.find(reason) != std::string::npos, job_line);
-            ECF_CHECK_MESSAGE(outcome.find("/s/" + name + "_active kill refused") != std::string::npos, outcome);
-            ECF_CHECK_MESSAGE(outcome.find("/s/" + name + "_active status refused") != std::string::npos, outcome);
+            ECF_CHECKM(job_line.rfind("refused aborted 1 ", 0) == 0, job_line);
+            ECF_CHECKM(job_line.find("Persona " + account + ": ") != std::string::npos, job_line);
+            ECF_CHECKM(job_line.find(reason) != std::string::npos, job_line);
+            ECF_CHECKM(outcome.find("/s/" + name + "_active kill refused") != std::string::npos, outcome);
+            ECF_CHECKM(outcome.find("/s/" + name + "_active status refused") != std::string::npos, outcome);
         }
     }
 }

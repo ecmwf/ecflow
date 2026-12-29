@@ -58,14 +58,14 @@ ECF_TEST_CASE(test_simple_cmd) {
     //     2/ Begin job submission, and hence changes state to ACTIVE for submitted jobs
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename, false)));
-        ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
-        ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-        ECF_CHECK_MESSAGE(t2->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(t2->state()));
+        ECF_CHECKM(s->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(s->state())});
+        ECF_CHECKM(f->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(f->state())});
+        ECF_CHECKM(t1->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(t1->state())});
+        ECF_CHECKM(t2->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(t2->state())});
     }
 
     // ***********************************************************************
@@ -81,12 +81,12 @@ ECF_TEST_CASE(test_simple_cmd) {
                     Cmd_ptr(new AbortCmd(
                         suite_f_t1, Submittable::DUMMY_JOBS_PASSWORD(), Submittable::DUMMY_PROCESS_OR_REMOTE_ID(), 1)));
                 TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
-                ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                                  "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-                ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                                  "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-                ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                                  "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+                ECF_CHECKM(t1->state() == NState::ACTIVE,
+                           {"expected state NState::ACTIVE, but found to be ", NState::toString(t1->state())});
+                ECF_CHECKM(f->state() == NState::ACTIVE,
+                           {"expected state NState::ACTIVE, but found to be ", NState::toString(f->state())});
+                ECF_CHECKM(s->state() == NState::ACTIVE,
+                           {"expected state NState::ACTIVE, but found to be ", NState::toString(s->state())});
                 // std::cout << "tryNo = " << t1->try_no() << " ECF_TRIES = " <<  ecf_tries << "\n";
                 if (t1->try_no() == ecf_tries) {
                     break;
@@ -99,18 +99,18 @@ ECF_TEST_CASE(test_simple_cmd) {
                 Cmd_ptr(new AbortCmd(
                     suite_f_t1, Submittable::DUMMY_JOBS_PASSWORD(), Submittable::DUMMY_PROCESS_OR_REMOTE_ID(), 1)));
             TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)), false);
-            ECF_CHECK_MESSAGE(t1->state() == NState::ABORTED,
-                              "expected state NState::ABORTED, but found to be " << NState::toString(t1->state()));
-            ECF_CHECK_MESSAGE(f->state() == NState::ABORTED,
-                              "expected state NState::ABORTED, but found to be " << NState::toString(f->state()));
-            ECF_CHECK_MESSAGE(s->state() == NState::ABORTED,
-                              "expected state NState::ABORTED, but found to be " << NState::toString(s->state()));
+            ECF_CHECKM(t1->state() == NState::ABORTED,
+                       {"expected state NState::ABORTED, but found to be ", NState::toString(t1->state())});
+            ECF_CHECKM(f->state() == NState::ABORTED,
+                       {"expected state NState::ABORTED, but found to be ", NState::toString(f->state())});
+            ECF_CHECKM(s->state() == NState::ABORTED,
+                       {"expected state NState::ABORTED, but found to be ", NState::toString(s->state())});
         }
     }
 
     {
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     /// Destroy System singleton to avoid valgrind from complaining

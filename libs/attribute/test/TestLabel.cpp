@@ -28,9 +28,8 @@ ECF_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value");
-        ECF_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        ECF_CHECK_MESSAGE(label.dump() == expected.dump(),
-                          "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = R"(label name "value\nvalue")";
@@ -41,9 +40,8 @@ ECF_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value\nvalue");
-        ECF_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        ECF_CHECK_MESSAGE(label.dump() == expected.dump(),
-                          "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = "label name \"value that is multiple token !!!! 23445 !^ & * ( )\"";
@@ -54,9 +52,8 @@ ECF_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value that is multiple token !!!! 23445 !^ & * ( )");
-        ECF_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        ECF_CHECK_MESSAGE(label.dump() == expected.dump(),
-                          "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = R"(label name "value\n that\n is\n multiple\n token\n and\n new\n \nlines")";
@@ -67,9 +64,8 @@ ECF_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value\n that\n is\n multiple\n token\n and\n new\n \nlines");
-        ECF_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        ECF_CHECK_MESSAGE(label.dump() == expected.dump(),
-                          "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
 }
 
@@ -98,12 +94,26 @@ void check_parse(const std::string& line,
     Label label;
     label.parse(line, tokens, parse_state);
 
-    ECF_CHECK_MESSAGE(label.value() == expected_value,
-                      "Parsing '" << line << "' (state=" << parse_state << "): expected default value '"
-                                  << expected_value << "' but found '" << label.value() << "'");
-    ECF_CHECK_MESSAGE(label.new_value() == expected_new_value,
-                      "Parsing '" << line << "' (state=" << parse_state << "): expected current value '"
-                                  << expected_new_value << "' but found '" << label.new_value() << "'");
+    ECF_CHECKM(label.value() == expected_value,
+               {"Parsing '",
+                line,
+                "' (state=",
+                parse_state,
+                "): expected default value '",
+                expected_value,
+                "' but found '",
+                label.value(),
+                "'"});
+    ECF_CHECKM(label.new_value() == expected_new_value,
+               {"Parsing '",
+                line,
+                "' (state=",
+                parse_state,
+                "): expected current value '",
+                expected_new_value,
+                "' but found '",
+                label.new_value(),
+                "'"});
 }
 
 // True when the value contains a double quote followed by blanks and '#', the one shape that a definition
@@ -282,18 +292,24 @@ ECF_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
             Label label;
             label.parse(line, tokens, true);
             if (label.value() != value || label.new_value() != new_value) {
-                ECF_CHECK_MESSAGE(false,
-                                  "Round trip failed for default '" << value << "' and current '" << new_value
-                                                                    << "': line '" << line << "' read as default '"
-                                                                    << label.value() << "' and current '"
-                                                                    << label.new_value() << "'");
+                ECF_CHECKM(false,
+                           {"Round trip failed for default '",
+                            value,
+                            "' and current '",
+                            new_value,
+                            "': line '",
+                            line,
+                            "' read as default '",
+                            label.value(),
+                            "' and current '",
+                            label.new_value(),
+                            "'"});
             }
         }
     }
     ECF_CHECK_EQUAL(definitions_checked, 755);
-    ECF_CHECK_MESSAGE(state_checked > 100000,
-                      "Expected more than 100000 state pairs to be checked, found " << state_checked);
-    ECF_CHECK_MESSAGE(ambiguous > 0, "Expected some pairs to be excluded as ambiguous");
+    ECF_CHECKM(state_checked > 100000, {"Expected more than 100000 state pairs to be checked, found ", state_checked});
+    ECF_CHECKM(ambiguous > 0, "Expected some pairs to be excluded as ambiguous");
 }
 
 ECF_TEST_CASE(test_label_parsing_definition_forms) {
@@ -393,20 +409,17 @@ ECF_TEST_CASE(test_label_parsing_ambiguous_default_value) {
 
     // Each ambiguous line, in state or definition form, is reported in the log with the values that were read
     std::string log_contents = Log::instance()->contents(100);
-    ECF_CHECK_MESSAGE(log_contents.find("WAR:") != std::string::npos, "Expected a warning in log:\n" << log_contents);
-    ECF_CHECK_MESSAGE(log_contents.find("the value may be truncated; label 'L' read with default value 'a' "
-                                        "and current value 'b\" # \"x' from: label L \"a\" # \"b\" # \"x\"") !=
-                          std::string::npos,
-                      "Expected the first ambiguous line to be reported in log:\n"
-                          << log_contents);
-    ECF_CHECK_MESSAGE(log_contents.find("label 'L' read with default value '' and current value ' # \"a' from: label L "
-                                        "\"\" # \" # \"a\"") != std::string::npos,
-                      "Expected the second ambiguous line to be reported in log:\n"
-                          << log_contents);
-    ECF_CHECK_MESSAGE(log_contents.find("label 'L' read with default value 'say \"hi' and current value '' from: "
-                                        "label L \"say \"hi\" # ok\" # comment") != std::string::npos,
-                      "Expected the definition line to be reported in log:\n"
-                          << log_contents);
+    ECF_CHECKM(log_contents.find("WAR:") != std::string::npos, {"Expected a warning in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("the value may be truncated; label 'L' read with default value 'a' "
+                                 "and current value 'b\" # \"x' from: label L \"a\" # \"b\" # \"x\"") !=
+                   std::string::npos,
+               {"Expected the first ambiguous line to be reported in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("label 'L' read with default value '' and current value ' # \"a' from: label L "
+                                 "\"\" # \" # \"a\"") != std::string::npos,
+               {"Expected the second ambiguous line to be reported in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("label 'L' read with default value 'say \"hi' and current value '' from: "
+                                 "label L \"say \"hi\" # ok\" # comment") != std::string::npos,
+               {"Expected the definition line to be reported in log:\n", log_contents});
 }
 
 ECF_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
@@ -421,7 +434,7 @@ ECF_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
     check_parse("label L \"x\" # comment", false, "x", "");
 
     std::string log_contents = Log::instance()->contents(100);
-    ECF_CHECK_MESSAGE(log_contents.find("WAR:") == std::string::npos, "Expected no warning in log:\n" << log_contents);
+    ECF_CHECKM(log_contents.find("WAR:") == std::string::npos, {"Expected no warning in log:\n", log_contents});
 }
 
 ECF_TEST_CASE(test_label_parsing_rejects_short_lines) {

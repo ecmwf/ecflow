@@ -65,9 +65,9 @@ ECF_TEST_CASE(test_meter_cmd) {
                                                    meter_name,
                                                    meter_value)));
     const Meter& the_meter = t1->findMeter(meter_name);
-    ECF_CHECK_MESSAGE(!the_meter.empty(), "Meter not found");
-    ECF_CHECK_MESSAGE(the_meter.value() == meter_value,
-                      "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(!the_meter.empty(), "Meter not found");
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Set a meter value less than the current value.
     meter_value = 9;
@@ -78,8 +78,8 @@ ECF_TEST_CASE(test_meter_cmd) {
                                                    1,
                                                    meter_name,
                                                    meter_value)));
-    ECF_CHECK_MESSAGE(the_meter.value() == meter_value,
-                      "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Set a meter value greater than max meter, this should be ignored
     /// Avoid failing task, if meter,  value is out of range. Just log a warning message
@@ -92,7 +92,7 @@ ECF_TEST_CASE(test_meter_cmd) {
                                                    meter_name,
                                                    meter_value)),
                               false /* expect change number not to change */);
-    ECF_CHECK_MESSAGE(the_meter.value() == 9, "Expected meter value 9 but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == 9, {"Expected meter value 9 but found ", the_meter.value()});
 
     /// Set to valid value
     meter_value = 20;
@@ -103,8 +103,8 @@ ECF_TEST_CASE(test_meter_cmd) {
                                                    1,
                                                    meter_name,
                                                    meter_value)));
-    ECF_CHECK_MESSAGE(the_meter.value() == meter_value,
-                      "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();

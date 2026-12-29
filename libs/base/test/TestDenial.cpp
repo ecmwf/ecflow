@@ -65,7 +65,7 @@ ECF_TEST_CASE(test_denial_reply) {
     WithTestFile file(AutomaticTestFile{"whitelist"}, "4.5.0\n-bob\n");
     WhiteListFile whitelist;
     std::string error;
-    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
     server.set_authorisation(ecf::AuthorisationService::load_permissions_from_whitelist(whitelist).value());
 
     auto cmd           = std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/secret_suite");
@@ -75,19 +75,19 @@ ECF_TEST_CASE(test_denial_reply) {
     ECF_CHECK_EQUAL(denied->code(), static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
     const std::string expected = "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient "
                                  "permissions (write access required at /secret_suite) [--suspend /secret_suite :bob@";
-    ECF_CHECK_MESSAGE(denied->error().rfind(expected, 0) == 0, denied->error());
+    ECF_CHECKM(denied->error().rfind(expected, 0) == 0, denied->error());
 
     // The server log holds the same message
     { ecf::LogFlusher flusher; }
     std::ifstream log(ecf::Log::instance()->path());
     const std::string text{std::istreambuf_iterator<char>(log), {}};
-    ECF_CHECK_MESSAGE(text.find(denied->error()) != std::string::npos, text);
+    ECF_CHECKM(text.find(denied->error()) != std::string::npos, text);
 
     // The client records the denial
     ServerReply client;
     reply->handle_server_response(client, cmd, false);
     ECF_CHECK(client.permission_denied());
-    ECF_CHECK_MESSAGE(client.get_error_msg().find(expected) != std::string::npos, client.get_error_msg());
+    ECF_CHECKM(client.get_error_msg().find(expected) != std::string::npos, client.get_error_msg());
 
     // An error that is not a denial is not recorded as one
     ServerReply other;
@@ -107,7 +107,7 @@ ECF_TEST_CASE(test_denial_on_one_line) {
     WithTestFile file(AutomaticTestFile{"whitelist"}, "4.5.0\n-bob\n");
     WhiteListFile whitelist;
     std::string error;
-    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
     server.set_authorisation(ecf::AuthorisationService::load_permissions_from_whitelist(whitelist).value());
 
     auto cmd         = std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s\nERR:[00:00:00 1.1.2026] forged\r\nline");
@@ -121,7 +121,7 @@ ECF_TEST_CASE(test_denial_on_one_line) {
     for (std::string line; std::getline(log, line);) {
         if (line.find("forged") != std::string::npos) {
             ++lines;
-            ECF_CHECK_MESSAGE(line.find("Command not accepted") != std::string::npos, line);
+            ECF_CHECKM(line.find("Command not accepted") != std::string::npos, line);
         }
     }
     ECF_CHECK_EQUAL(lines, 1U);

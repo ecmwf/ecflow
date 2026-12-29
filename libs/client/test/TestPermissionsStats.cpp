@@ -62,7 +62,7 @@ void load_suites(const PermissionsServer& server, bool attributes = true) {
         b->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop"));
     }
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -73,7 +73,7 @@ void load_suites(const PermissionsServer& server, bool attributes = true) {
 ///
 Stats stats_of(const PermissionsServer& server) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->stats_server() == 0, client->errorMsg());
+    ECF_REQUIREM(client->stats_server() == 0, client->errorMsg());
     return client->server_reply().stats();
 }
 
@@ -85,7 +85,7 @@ Stats stats_of(const PermissionsServer& server) {
 ///
 std::string report_of(const PermissionsServer& server) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->stats() == 0, client->errorMsg());
+    ECF_REQUIREM(client->stats() == 0, client->errorMsg());
     return client->get_string();
 }
 
@@ -130,18 +130,18 @@ ECF_TEST_CASE(test_mode_and_denials_per_command) {
 
     // The report of --stats, as an operator reads it
     auto report = report_of(*server);
-    ECF_CHECK_MESSAGE(report.find("Authorisation\n") != std::string::npos, report);
-    ECF_CHECK_MESSAGE(report.find("  Mode                            permissions\n") != std::string::npos, report);
-    ECF_CHECK_MESSAGE(report.find("  Denied --suspend                3\n") != std::string::npos, report);
-    ECF_CHECK_MESSAGE(report.find("  Denied --resume                 1\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("Authorisation\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("  Mode                            permissions\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("  Denied --suspend                3\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("  Denied --resume                 1\n") != std::string::npos, report);
 
     // --stats_reset clears the counters
     auto administrator = server->administrator();
     ECF_REQUIRE_EQUAL(administrator->stats_reset(), 0);
     ECF_CHECK(stats_of(*server).denials_.empty());
     report = report_of(*server);
-    ECF_CHECK_MESSAGE(report.find("Denied") == std::string::npos, report);
-    ECF_CHECK_MESSAGE(report.find("  Mode                            permissions\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("Denied") == std::string::npos, report);
+    ECF_CHECKM(report.find("  Mode                            permissions\n") != std::string::npos, report);
 }
 
 ///
@@ -160,7 +160,7 @@ ECF_TEST_CASE(test_audited_requests) {
     ECF_CHECK_EQUAL(count(stats.audited_, "--suspend"), 2U);
     ECF_CHECK_EQUAL(count(stats.audited_, "--resume"), 1U);
     const auto report = report_of(*server);
-    ECF_CHECK_MESSAGE(report.find("  Audited --suspend               2\n") != std::string::npos, report);
+    ECF_CHECKM(report.find("  Audited --suspend               2\n") != std::string::npos, report);
     ECF_CHECK(stats.denials_.empty());
 
     // Reads of a node alice cannot read are refused, alone or within a group, and counted as denied, not audited
@@ -171,7 +171,7 @@ ECF_TEST_CASE(test_audited_requests) {
     ECF_CHECK_EQUAL(count(after.audited_, "--why"), 0U);
     ECF_CHECK_EQUAL(count(after.audited_, "--resume"), 2U);
     const auto refused = report_of(*server);
-    ECF_CHECK_MESSAGE(refused.find("  Denied --why                    2\n") != std::string::npos, refused);
+    ECF_CHECKM(refused.find("  Denied --why                    2\n") != std::string::npos, refused);
 }
 
 ///
@@ -204,7 +204,7 @@ ECF_TEST_CASE(test_whitelist_and_unrestricted_modes) {
     std::ofstream(server->home() / ecf::Host{}.prefix_host_and_port(server->port(), "ecf.lists"))
         << "4.5.0\nadmin\n-alice\n";
     auto administrator = server->administrator();
-    ECF_REQUIRE_MESSAGE(administrator->reloadwsfile() == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->reloadwsfile() == 0, administrator->errorMsg());
     load_suites(*server, false);
     auto client = server->client(alice);
     ECF_CHECK(client->suspend("/a") != 0);
@@ -227,7 +227,7 @@ ECF_TEST_CASE(test_plug_denied_by_receiver) {
         auto defs = Defs::create();
         defs->add_suite("s")->add_task("t");
         auto client = sender->administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
     // alice may only read on the receiving server
     auto receiver = start({}, server_attribute);
@@ -235,12 +235,12 @@ ECF_TEST_CASE(test_plug_denied_by_receiver) {
         auto defs = Defs::create();
         defs->add_suite("d");
         auto client = receiver->administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
 
     auto client = sender->client(alice);
     ECF_CHECK(client->plug("/s/t", "localhost:" + receiver->port() + "/d") != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("denied the move") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("denied the move") != std::string::npos, client->errorMsg());
     ECF_CHECK_EQUAL(count(stats_of(*sender).denials_, "--plug"), 1U);
     ECF_CHECK_EQUAL(count(stats_of(*receiver).denials_, "--move"), 1U);
 }

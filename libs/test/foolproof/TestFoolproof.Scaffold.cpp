@@ -67,7 +67,7 @@ bool wait_until_exited(const ecf::test::scaffold::Process& process) {
 void write_report(const fs::path& file, const std::string& content) {
     std::ofstream output(file, std::ios::binary | std::ios::trunc);
     output << content;
-    ECF_REQUIRE_MESSAGE(output.good(), "Unable to write the report " << file);
+    ECF_REQUIREM(output.good(), {"Unable to write the report ", file});
 }
 
 ///
@@ -137,9 +137,9 @@ void check_passes_in_supervised_process(const std::string& name) {
     } while (ret == -1 && errno == EINTR);
 
     ECF_REQUIRE_EQUAL(ret, pid);
-    ECF_REQUIRE_MESSAGE(ended, name << " did not end in time, and was killed");
-    ECF_CHECK_MESSAGE(WIFEXITED(status) && WEXITSTATUS(status) == 0,
-                      name << " failed, with the raw status " << status << "; its output is above");
+    ECF_REQUIREM(ended, {name, " did not end in time, and was killed"});
+    ECF_CHECKM(WIFEXITED(status) && WEXITSTATUS(status) == 0,
+               {name, " failed, with the raw status ", status, "; its output is above"});
 }
 
 ///
@@ -198,7 +198,7 @@ bool end_with_supervisor() {
     struct stat input{};
     ECF_REQUIRE_EQUAL(::getpgrp(), ::getpid());
     ECF_REQUIRE_EQUAL(::fstat(STDIN_FILENO, &input), 0);
-    ECF_REQUIRE_MESSAGE(S_ISFIFO(input.st_mode), "The standard input is not the pipe of a supervisor");
+    ECF_REQUIREM(S_ISFIFO(input.st_mode), "The standard input is not the pipe of a supervisor");
 
     // The supervisor writes nothing: a read returns when the pipe is closed
     std::thread([] {
@@ -398,8 +398,8 @@ ECF_TEST_CASE(scenario_stop_of_traced_child, *ecf::test::disabled()) {
                 ret = ::waitid(P_PID, static_cast<id_t>(pid), &info, WSTOPPED | WEXITED | WNOWAIT);
             } while (ret == -1 && errno == EINTR);
             ECF_REQUIRE_EQUAL(ret, 0);
-            ECF_REQUIRE_MESSAGE(info.si_code == CLD_TRAPPED || info.si_code == CLD_STOPPED,
-                                "The child is not stopped: si_code " << info.si_code);
+            ECF_REQUIREM(info.si_code == CLD_TRAPPED || info.si_code == CLD_STOPPED,
+                         {"The child is not stopped: si_code ", info.si_code});
 
             std::promise<std::pair<pid_t, long>> waiting;
             auto completion = std::async(std::launch::async, [&process, &waiting] {
@@ -599,8 +599,8 @@ ECF_TEST_CASE(test_locking_releases_only_owned_port) {
     }
 
     // Another test may acquire the released port immediately, so only the owned reservation must be gone
-    ECF_CHECK_MESSAGE(!fs::exists(owned_lock) || ecf::test::foolproof::read_file_bytes(owned_lock) != owned_contents,
-                      "Released port reservation remains: " << owned_lock);
+    ECF_CHECKM(!fs::exists(owned_lock) || ecf::test::foolproof::read_file_bytes(owned_lock) != owned_contents,
+               {"Released port reservation remains: ", owned_lock});
     ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(foreign.lock_location()), foreign_contents);
 }
 
@@ -705,8 +705,8 @@ ECF_TEST_CASE(test_process_terminate_while_capturing_output) {
             status->set_exception(std::current_exception());
         }
     }).detach();
-    ECF_REQUIRE_MESSAGE(result.wait_for(std::chrono::seconds(30)) == std::future_status::ready,
-                        "terminating a child while its output is read did not finish");
+    ECF_REQUIREM(result.wait_for(std::chrono::seconds(30)) == std::future_status::ready,
+                 "terminating a child while its output is read did not finish");
     ECF_CHECK_EQUAL(result.get(), SIGKILL);
 }
 
@@ -814,7 +814,7 @@ ECF_TEST_CASE(test_process_child_inherits_no_descriptor) {
         running.emplace("/bin/sh", std::vector<std::string>{"-c", "exec sleep 300"});
     }
     pollfd pipe_end{ends[0], POLLIN, 0};
-    ECF_CHECK_MESSAGE(::poll(&pipe_end, 1, 5000) == 1, "The child has inherited the write end of the pipe");
+    ECF_CHECKM(::poll(&pipe_end, 1, 5000) == 1, "The child has inherited the write end of the pipe");
     ECF_CHECK(!running->has_exited());
 }
 
@@ -1083,13 +1083,12 @@ ECF_TEST_CASE(test_make_server_reports_a_server_that_exits_at_start) {
     const auto launched = MakeServer{}.with(host).with(port).with(cwd).launch();
     const auto elapsed  = std::chrono::steady_clock::now() - started;
     ECF_REQUIRE(!launched.ok());
-    ECF_CHECK_MESSAGE(launched.reason().find("exited") != std::string::npos, launched.reason());
+    ECF_CHECKM(launched.reason().find("exited") != std::string::npos, launched.reason());
     // The output of the server tells why it exited
-    ECF_CHECK_MESSAGE(launched.reason().find("Could not bind port " + std::to_string(port.value())) !=
-                          std::string::npos,
-                      launched.reason());
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(launched.reason().find("Could not bind port " + std::to_string(port.value())) != std::string::npos,
+               launched.reason());
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"reported after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 }
 
 ///
@@ -1104,21 +1103,21 @@ ECF_TEST_CASE(test_make_server_rejects_a_port_served_by_another_server) {
 
     auto first_cwd   = MakeDirectory{}.create();
     const auto first = MakeServer{}.with(host).with(port).with(first_cwd).launch();
-    ECF_REQUIRE_MESSAGE(first.ok(), (first.ok() ? std::string{} : first.reason()));
+    ECF_REQUIREM(first.ok(), (first.ok() ? std::string{} : first.reason()));
 
     auto second_cwd    = MakeDirectory{}.create();
     const auto started = std::chrono::steady_clock::now();
     const auto second  = MakeServer{}.with(host).with(port).with(second_cwd).launch();
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_REQUIRE_MESSAGE(!second.ok(), "a second server started on the port of the first");
-    ECF_CHECK_MESSAGE(second.reason().find("exited") != std::string::npos, second.reason());
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_REQUIREM(!second.ok(), "a second server started on the port of the first");
+    ECF_CHECKM(second.reason().find("exited") != std::string::npos, second.reason());
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"reported after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     // The first server still answers
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    ECF_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
+    ECF_CHECKM(client.pingServer() == 0, client.errorMsg());
 }
 
 ///
@@ -1136,7 +1135,7 @@ ECF_TEST_CASE(test_make_server_uses_its_directory_as_home) {
     auto port         = MakePort{}.with(AutomaticPortValue{}).create();
     auto cwd          = MakeDirectory{}.create();
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
-    ECF_REQUIRE_MESSAGE(server.ok(), (server.ok() ? std::string{} : server.reason()));
+    ECF_REQUIREM(server.ok(), (server.ok() ? std::string{} : server.reason()));
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -1155,15 +1154,15 @@ ECF_TEST_CASE(test_make_server_uses_its_directory_as_home) {
                           "  task t\n"
                           "endsuite\n")
                     .create();
-    ECF_REQUIRE_MESSAGE(client.loadDefs(defs.path().string()) == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.loadDefs(defs.path().string()) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
     while (!fs::exists(report) && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
-    ECF_REQUIRE_MESSAGE(fs::exists(report), "The job did not report its HOME");
+    ECF_REQUIREM(fs::exists(report), "The job did not report its HOME");
     ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(report), directory.string() + "\n");
 }
 

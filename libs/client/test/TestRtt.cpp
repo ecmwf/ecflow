@@ -23,13 +23,13 @@ ECF_TEST_CASE(test_client_invoker_round_trip_times) {
     /// generated a file with results
     std::string errorMsg;
     std::string generated_file = root_path + "rtt_analysis.dat";
-    ECF_CHECK_MESSAGE(File::create(generated_file, result, errorMsg), errorMsg);
+    ECF_CHECKM(File::create(generated_file, result, errorMsg), errorMsg);
 
     /// Compare with a reference file
     std::vector<std::string> ignoreVec;
     errorMsg.clear();
     std::string diffs = File::diff(generated_file, root_path + "ref_analysis.dat", ignoreVec, errorMsg);
-    ECF_CHECK_MESSAGE(diffs.empty(), diffs << "\n" << errorMsg);
+    ECF_CHECKM(diffs.empty(), {diffs, "\n", errorMsg});
 
     if (diffs.empty()) {
         fs::remove(generated_file);

@@ -46,27 +46,27 @@ ECF_TEST_SUITE(T_Version)
 
 ECF_TEST_CASE(test_version) {
     std::string desc = Version::description();
-    ECF_CHECK_MESSAGE(!desc.empty(), "Expected version");
+    ECF_CHECKM(!desc.empty(), "Expected version");
     ECF_TEST_DBG("found version: " << desc);
 }
 
 ECF_TEST_CASE(test_version_description_names_serialisation) {
     auto desc = Version::description();
-    ECF_CHECK_MESSAGE(contains(desc, "serialisation(JSON cereal " + Version::cereal() + ")"),
-                      "Expected serialisation(JSON cereal " << Version::cereal() << ") in: " << desc);
-    ECF_CHECK_MESSAGE(!contains(desc, "protocol("), "Unexpected protocol(...) in: " << desc);
+    ECF_CHECKM(contains(desc, "serialisation(JSON cereal " + Version::cereal() + ")"),
+               {"Expected serialisation(JSON cereal ", Version::cereal(), ") in: ", desc});
+    ECF_CHECKM(!contains(desc, "protocol("), {"Unexpected protocol(...) in: ", desc});
 }
 
 ECF_TEST_CASE(test_version_git_is_a_short_commit_or_none) {
     auto git = Version::git();
-    ECF_CHECK_MESSAGE(std::regex_match(git, std::regex("none|[0-9a-f]{12}(-dirty)?")),
-                      "Expected 'none' or a 12-character commit, optionally with -dirty, but found: " << git);
+    ECF_CHECKM(std::regex_match(git, std::regex("none|[0-9a-f]{12}(-dirty)?")),
+               {"Expected 'none' or a 12-character commit, optionally with -dirty, but found: ", git});
 }
 
 ECF_TEST_CASE(test_version_description_names_git_commit_after_version) {
     auto desc = Version::description();
-    ECF_CHECK_MESSAGE(contains(desc, "version(" + Version::full() + ") git(" + Version::git() + ")"),
-                      "Expected git(" << Version::git() << ") after version(...) in: " << desc);
+    ECF_CHECKM(contains(desc, "version(" + Version::full() + ") git(" + Version::git() + ")"),
+               {"Expected git(", Version::git(), ") after version(...) in: ", desc});
 }
 
 ECF_TEST_CASE(test_version_aviso_is_the_version_built_against) {
@@ -76,8 +76,8 @@ ECF_TEST_CASE(test_version_aviso_is_the_version_built_against) {
 
 ECF_TEST_CASE(test_version_description_names_aviso) {
     auto desc = Version::description();
-    ECF_CHECK_MESSAGE(contains(desc, "aviso(" + Version::aviso() + ")"),
-                      "Expected aviso(" << Version::aviso() << ") in: " << desc);
+    ECF_CHECKM(contains(desc, "aviso(" + Version::aviso() + ")"),
+               {"Expected aviso(", Version::aviso(), ") in: ", desc});
 }
 
 ECF_TEST_CASE(test_version_raw_components) {
@@ -96,13 +96,13 @@ ECF_TEST_CASE(test_version_against_cmake) {
     // Load CMakeList.txt
     std::string version_cmake_file = File::root_source_dir() + "/CMakeLists.txt";
     std::vector<std::string> lines;
-    ECF_REQUIRE_MESSAGE(File::splitFileIntoLines(version_cmake_file, lines, true /* ignore empty lines */),
-                        "Failed to open file " << version_cmake_file << " (" << strerror(errno) << ")");
-    ECF_REQUIRE_MESSAGE(!lines.empty(), "File " << version_cmake_file << " does not contain version info ??");
+    ECF_REQUIREM(File::splitFileIntoLines(version_cmake_file, lines, true /* ignore empty lines */),
+                 {"Failed to open file ", version_cmake_file, " (", strerror(errno), ")"});
+    ECF_REQUIREM(!lines.empty(), {"File ", version_cmake_file, " does not contain version info ??"});
 
     // Find CMake project version
     auto actual_version = find_cmake_version(lines);
-    ECF_CHECK_MESSAGE(!actual_version.empty(), "Unable to find CMake version in file " << version_cmake_file);
+    ECF_CHECKM(!actual_version.empty(), {"Unable to find CMake version in file ", version_cmake_file});
 
     auto expected_version = Version::base();
     ECF_CHECK_EQUAL(actual_version, expected_version);

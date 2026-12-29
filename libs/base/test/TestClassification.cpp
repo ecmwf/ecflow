@@ -160,13 +160,13 @@ ECF_TEST_CASE(test_user_commands_have_an_authorisation) {
                 const auto result = cts->authorise(context);
                 // Exempted: --ping, and --group, whose sub-commands are authorised as they run
                 const bool exempted = option == "ping" || option == "group";
-                ECF_CHECK_MESSAGE(result.ok() == exempted, option << (result.ok() ? " accepted" : " refused"));
+                ECF_CHECKM(result.ok() == exempted, {option, (result.ok() ? " accepted" : " refused")});
                 if (!result.ok()) {
-                    ECF_CHECK_MESSAGE(result.reason().find("unknown command") == std::string::npos, result.reason());
+                    ECF_CHECKM(result.reason().find("unknown command") == std::string::npos, result.reason());
                 }
             }
             catch (const std::exception& e) {
-                ECF_CHECK_MESSAGE(false, option << ": " << e.what());
+                ECF_CHECKM(false, {option, ": ", e.what()});
             }
         }
     }

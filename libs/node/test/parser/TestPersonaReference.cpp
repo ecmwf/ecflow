@@ -94,7 +94,7 @@ std::string checkpoint_text(const std::string& fixture) {
     Defs defs;
     DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
     std::string error, warning;
-    ECF_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+    ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
     defs.add_edit_history("/", "MSG:[00:00:00 23.11.2026] --begin=/ :user@host");
     defs.add_edit_history("/", "MSG:[00:00:01 23.11.2026] --alter change variable V x / :user@host");
 
@@ -103,7 +103,7 @@ std::string checkpoint_text(const std::string& fixture) {
     const fs::path file  = directory.path() / "checkpoint.txt";
     defs.write_to_checkpt_file(file.string());
     std::ifstream in(file);
-    ECF_REQUIRE_MESSAGE(in, "Unable to read the checkpoint " << file);
+    ECF_REQUIREM(in, {"Unable to read the checkpoint ", file});
     std::stringstream text;
     text << in.rdbuf();
     return normalised(text.str());
@@ -125,18 +125,17 @@ ECF_TEST_CASE(test_text_without_persona_is_unchanged) {
         Defs defs;
         DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
         std::string error, warning;
-        ECF_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+        ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
 
         for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
             std::string text = normalised(ecf::as_string(defs, style));
             std::string path = reference_path(fixture, style);
             std::ifstream in(path);
-            ECF_REQUIRE_MESSAGE(in, "Missing reference " << path);
+            ECF_REQUIREM(in, {"Missing reference ", path});
             std::stringstream expected;
             expected << in.rdbuf();
-            ECF_CHECK_MESSAGE(text == expected.str(),
-                              fixture << " in " << PrintStyle::to_string(style) << " differs from " << path << ":\n"
-                                      << text);
+            ECF_CHECKM(text == expected.str(),
+                       {fixture, " in ", PrintStyle::to_string(style), " differs from ", path, ":\n", text});
         }
     }
 }
@@ -149,14 +148,14 @@ ECF_TEST_CASE(test_text_without_persona_is_unchanged) {
 ECF_TEST_CASE(test_checkpoint_without_persona_is_unchanged) {
     for (const std::string fixture : fixtures) {
         const std::string text = checkpoint_text(fixture);
-        ECF_REQUIRE_MESSAGE(text.find("history /") != std::string::npos, fixture << ": no edit history in:\n" << text);
+        ECF_REQUIREM(text.find("history /") != std::string::npos, {fixture, ": no edit history in:\n", text});
         std::string path = reference_path(fixture, PrintStyle::NOTHING);
         path.replace(path.size() - std::string(".NOTHING.txt").size(), std::string::npos, ".checkpt.txt");
         std::ifstream in(path);
-        ECF_REQUIRE_MESSAGE(in, "Missing reference " << path);
+        ECF_REQUIREM(in, {"Missing reference ", path});
         std::stringstream expected;
         expected << in.rdbuf();
-        ECF_CHECK_MESSAGE(text == expected.str(), fixture << " checkpoint differs from " << path << ":\n" << text);
+        ECF_CHECKM(text == expected.str(), {fixture, " checkpoint differs from ", path, ":\n", text});
     }
 }
 
@@ -173,7 +172,7 @@ ECF_TEST_CASE(test_cereal_without_persona_is_unchanged) {
         Defs defs;
         DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
         std::string error, warning;
-        ECF_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+        ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
         defs.server_state().set_server_variables({Variable("ECF_HOME", "/ecf_home"), Variable("ECF_PORT", "3141")});
 
         std::string json;
@@ -181,17 +180,15 @@ ECF_TEST_CASE(test_cereal_without_persona_is_unchanged) {
         std::string path = reference_path(fixture, PrintStyle::NOTHING);
         path.replace(path.size() - std::string(".NOTHING.txt").size(), std::string::npos, ".cereal.json");
         std::ifstream in(path);
-        ECF_REQUIRE_MESSAGE(in, "Missing reference " << path);
+        ECF_REQUIREM(in, {"Missing reference ", path});
         std::stringstream expected;
         expected << in.rdbuf();
-        ECF_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
-                              ecf::test::scaffold::canonical_cereal(expected.str()),
-                          fixture << " in cereal differs from " << path << ":\n"
-                                  << json);
+        ECF_CHECKM(ecf::test::scaffold::canonical_cereal(json) == ecf::test::scaffold::canonical_cereal(expected.str()),
+                   {fixture, " in cereal differs from ", path, ":\n", json});
 
         Defs restored;
         ecf::restore_from_string(expected.str(), restored);
-        ECF_CHECK_MESSAGE(restored == defs, fixture << ": the reference does not restore into the same definitions");
+        ECF_CHECKM(restored == defs, {fixture, ": the reference does not restore into the same definitions"});
     }
 }
 

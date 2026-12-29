@@ -59,9 +59,8 @@ ECF_TEST_CASE(test_repeat_integer) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_integer.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_integer.def") + ".log";
@@ -104,9 +103,8 @@ ECF_TEST_CASE(test_repeat_integer_relative) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer_relative.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_integer_relative.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_integer_relative.def") + ".log";
@@ -144,9 +142,8 @@ ECF_TEST_CASE(test_repeat_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
@@ -184,9 +181,8 @@ ECF_TEST_CASE(test_repeat_date_2) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
@@ -229,9 +225,8 @@ ECF_TEST_CASE(test_repeat_date_for_loop) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date_for_loop.def") + ".log";
@@ -276,9 +271,8 @@ ECF_TEST_CASE(test_repeat_date_for_loop2) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop2.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop2.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date_for_loop2.def") + ".log";
@@ -315,9 +309,8 @@ ECF_TEST_CASE(test_repeat_date_list) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
@@ -380,9 +373,8 @@ ECF_TEST_CASE(test_repeat_with_cron) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_with_cron.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_REQUIREM(simulator.run(theDefs, findTestDataLocation("test_repeat_with_cron.def"), errorMsg),
+                 {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_with_cron.def") + ".log";
@@ -418,20 +410,19 @@ ECF_TEST_CASE(test_repeat_enumerated) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_enumerated.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_enumerated.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     auto tasks = ecf::get_all_tasks(theDefs);
     for (auto task : tasks) {
         // verify repeat has the last value
         auto* family         = dynamic_cast<Family*>(task->parent());
         const Repeat& repeat = family->findRepeat("ENUM");
-        ECF_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
-        ECF_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
-        ECF_REQUIRE_MESSAGE(repeat.value() == 3, "Expected to find repeat with value 3 but found " << repeat.value());
-        ECF_REQUIRE_MESSAGE(repeat.last_valid_value() == 2,
-                            "Expected to find repeat with last valid value 2 but found " << repeat.last_valid_value());
+        ECF_REQUIREM(!repeat.empty(), {"Expected to find repeat on family ", family->absNodePath()});
+        ECF_REQUIREM(!repeat.valid(), "Expected invalid repeat");
+        ECF_REQUIREM(repeat.value() == 3, {"Expected to find repeat with value 3 but found ", repeat.value()});
+        ECF_REQUIREM(repeat.last_valid_value() == 2,
+                     {"Expected to find repeat with last valid value 2 but found ", repeat.last_valid_value()});
     }
 
     // remove generated log file. Comment out to debug
@@ -467,20 +458,19 @@ ECF_TEST_CASE(test_repeat_string) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_string.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_repeat_string.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     auto tasks = ecf::get_all_tasks(theDefs);
     for (auto task : tasks) {
         // verify repeat has the last value
         auto* family         = dynamic_cast<Family*>(task->parent());
         const Repeat& repeat = family->findRepeat("STRING");
-        ECF_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
-        ECF_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
-        ECF_REQUIRE_MESSAGE(repeat.value() == 2, "Expected to find repeat with value 2 but found " << repeat.value());
-        ECF_REQUIRE_MESSAGE(repeat.last_valid_value() == 1,
-                            "Expected to find repeat with last valid value 1 but found " << repeat.last_valid_value());
+        ECF_REQUIREM(!repeat.empty(), {"Expected to find repeat on family ", family->absNodePath()});
+        ECF_REQUIREM(!repeat.valid(), "Expected invalid repeat");
+        ECF_REQUIREM(repeat.value() == 2, {"Expected to find repeat with value 2 but found ", repeat.value()});
+        ECF_REQUIREM(repeat.last_valid_value() == 1,
+                     {"Expected to find repeat with last valid value 1 but found ", repeat.last_valid_value()});
     }
 
     // remove generated log file. Comment out to debug

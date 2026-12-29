@@ -49,7 +49,7 @@ void check_changed(Repeat& rep,
 
     ECF_CHECK_EQUAL(rep.index_or_value(), expected_index_or_value);
     ECF_CHECK_EQUAL(rep.valueAsString(), expected_as_string);
-    ECF_CHECK_MESSAGE(rep.state_change_no() > before, "expected the change number to increase for " << value);
+    ECF_CHECKM(rep.state_change_no() > before, {"expected the change number to increase for ", value});
 }
 
 ///
@@ -73,9 +73,9 @@ void check_refused(Repeat& rep, const std::string& value, const std::string& fra
         error = e.what();
     }
 
-    ECF_CHECK_MESSAGE(!error.empty(), "expected change(" << value << ") to be refused for " << before_repeat);
-    ECF_CHECK_MESSAGE(error.find(fragment) != std::string::npos,
-                      "expected '" << fragment << "' in the error for change(" << value << "), but found: " << error);
+    ECF_CHECKM(!error.empty(), {"expected change(", value, ") to be refused for ", before_repeat});
+    ECF_CHECKM(error.find(fragment) != std::string::npos,
+               {"expected '", fragment, "' in the error for change(", value, "), but found: ", error});
     ECF_CHECK_EQUAL(rep.index_or_value(), before_value);
     ECF_CHECK_EQUAL(rep.toString(), before_repeat);
     ECF_CHECK_EQUAL(rep.state_change_no(), before_change_no);
@@ -86,7 +86,7 @@ void check_refused(Repeat& rep, const std::string& value, const std::string& fra
 ///
 std::string gen_value(const Repeat& rep, const std::string& name) {
     const Variable& var = rep.find_gen_variable(name);
-    ECF_CHECK_MESSAGE(!var.empty(), "expected generated variable " << name);
+    ECF_CHECKM(!var.empty(), {"expected generated variable ", name});
     return var.value();
 }
 

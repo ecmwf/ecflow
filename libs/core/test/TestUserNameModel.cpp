@@ -91,9 +91,8 @@ ECF_TEST_CASE(test_user_name_model_accepts_valid_names) {
     };
     for (const auto& name : valid) {
         std::string error;
-        ECF_CHECK_MESSAGE(ecf::is_valid_user_name(name, error),
-                          ecf::printable_user_name(name) << " refused: " << error);
-        ECF_CHECK_MESSAGE(error.empty(), ecf::printable_user_name(name) << ": " << error);
+        ECF_CHECKM(ecf::is_valid_user_name(name, error), {ecf::printable_user_name(name), " refused: ", error});
+        ECF_CHECKM(error.empty(), {ecf::printable_user_name(name), ": ", error});
     }
 }
 
@@ -155,13 +154,12 @@ ECF_TEST_CASE(test_user_name_model_refuses_invalid_names) {
 
     for (const auto& [name, reason] : invalid) {
         std::string error;
-        ECF_CHECK_MESSAGE(!ecf::is_valid_user_name(name, error), "accepted: " << ecf::printable_user_name(name));
-        ECF_CHECK_MESSAGE(error.find(reason) != std::string::npos,
-                          ecf::printable_user_name(name)
-                              << ": reason '" << error << "' does not mention '" << reason << "'");
+        ECF_CHECKM(!ecf::is_valid_user_name(name, error), {"accepted: ", ecf::printable_user_name(name)});
+        ECF_CHECKM(error.find(reason) != std::string::npos,
+                   {ecf::printable_user_name(name), ": reason '", error, "' does not mention '", reason, "'"});
         // The reason can be logged and shown: it holds no control character and no raw invalid byte
         for (unsigned char c : error) {
-            ECF_CHECK_MESSAGE(c >= 0x20 && c != 0x7F, "reason holds a control character: " << error);
+            ECF_CHECKM(c >= 0x20 && c != 0x7F, {"reason holds a control character: ", error});
         }
     }
 }

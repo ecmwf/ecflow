@@ -486,7 +486,7 @@ ECF_TEST_CASE(can_convert_every_character_to_int) {
         const char c        = static_cast<char>(code);
         const auto expected = (c >= '0' && c <= '9') ? std::optional<int>{c - '0'} : std::nullopt;
         for (const auto& actual : converted_in_all_forms<int>(c)) {
-            ECF_CHECK_MESSAGE(actual == expected, "Unexpected conversion of the character with code " << code);
+            ECF_CHECKM(actual == expected, {"Unexpected conversion of the character with code ", code});
         }
     }
 }

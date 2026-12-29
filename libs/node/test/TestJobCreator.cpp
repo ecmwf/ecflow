@@ -76,7 +76,7 @@ ECF_TEST_CASE(test_job_creator) {
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
-    ECF_REQUIRE_MESSAGE(tasks.size() == 6, "Expected 6 tasks but found, " << tasks.size());
+    ECF_REQUIREM(tasks.size() == 6, {"Expected 6 tasks but found, ", tasks.size()});
 
     // Override ECF_HOME.   ECF_HOME is need to locate to the .ecf files
     theDefs.server_state().add_or_update_user_variables(ecf::environment::ECF_HOME, ecf_home);
@@ -90,12 +90,11 @@ ECF_TEST_CASE(test_job_creator) {
     JobsParam jobsParam(true /*create jobs*/); // spawn_jobs = false
     Jobs jobs(&theDefs);
     jobs.generate(jobsParam);
-    ECF_REQUIRE_MESSAGE(jobsParam.submitted().size() == 3,
-                        "expected 3 jobs but found " << jobsParam.submitted().size() << "\n"
-                                                     << jobsParam.errorMsg());
+    ECF_REQUIREM(jobsParam.submitted().size() == 3,
+                 {"expected 3 jobs but found ", jobsParam.submitted().size(), "\n", jobsParam.errorMsg()});
 
     // Expect error message complaining about sms file suite1_task1, suite1_task2,suite1_task3 being empty
-    ECF_REQUIRE_MESSAGE(!jobsParam.errorMsg().empty(), "expected error message about empty ecf files");
+    ECF_REQUIREM(!jobsParam.errorMsg().empty(), "expected error message about empty ecf files");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();

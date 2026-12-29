@@ -26,7 +26,7 @@ ECF_TEST_CASE(test_versioning) {
         // Version 1 adds a new data member: i.e min_
         version_new_data_member::X t;
         ecf::restore("version0", t);
-        ECF_CHECK_MESSAGE(t == version_new_data_member::X(10, 0), "Should be the same");
+        ECF_CHECKM(t == version_new_data_member::X(10, 0), "Should be the same");
     }
 
     {
@@ -34,15 +34,15 @@ ECF_TEST_CASE(test_versioning) {
         // This required no change at all. Since serialisation relies on order.
         version_change_dm_name::X t;
         ecf::restore("version0", t);
-        ECF_CHECK_MESSAGE(t == version_change_dm_name::X(10), "Should be the same");
+        ECF_CHECKM(t == version_change_dm_name::X(10), "Should be the same");
     }
 
     {
         // Version 1 change data member type: from int -> string :
         version_change_dm_type::X t;
         ecf::restore("version0", t);
-        ECF_CHECK_MESSAGE(t == version_change_dm_type::X("10"),
-                          "Reading integer as string expected '10', but found string " << t.str());
+        ECF_CHECKM(t == version_change_dm_type::X("10"),
+                   {"Reading integer as string expected '10', but found string ", t.str()});
     }
 
     // remove the generate file

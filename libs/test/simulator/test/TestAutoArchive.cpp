@@ -62,48 +62,39 @@ ECF_TEST_CASE(test_autoarchive_suite) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autoarchive_suite.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autoarchive_suite.def"), errorMsg), errorMsg);
 
     // make sure autoarchive archives the suite.
-    ECF_CHECK_MESSAGE(s1->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s1->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(s2->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s2->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(s3->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s3->absNodePath() << " to be archived");
+    ECF_CHECKM(s1->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s1->absNodePath(), " to be archived"});
+    ECF_CHECKM(s2->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s2->absNodePath(), " to be archived"});
+    ECF_CHECKM(s3->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s3->absNodePath(), " to be archived"});
 
-    ECF_CHECK_MESSAGE(fs::exists(s1->archive_path()), "Expected suite " << s1->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(fs::exists(s2->archive_path()), "Expected suite " << s2->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(fs::exists(s3->archive_path()), "Expected suite " << s3->absNodePath() << " to be archived");
+    ECF_CHECKM(fs::exists(s1->archive_path()), {"Expected suite ", s1->absNodePath(), " to be archived"});
+    ECF_CHECKM(fs::exists(s2->archive_path()), {"Expected suite ", s2->absNodePath(), " to be archived"});
+    ECF_CHECKM(fs::exists(s3->archive_path()), {"Expected suite ", s3->absNodePath(), " to be archived"});
 
-    ECF_CHECK_MESSAGE(s1->children().empty(), "Expected suite " << s1->absNodePath() << " to be empty");
-    ECF_CHECK_MESSAGE(s1->children().empty(), "Expected suite " << s2->absNodePath() << " to be empty");
-    ECF_CHECK_MESSAGE(s1->children().empty(), "Expected suite " << s3->absNodePath() << " to be empty");
+    ECF_CHECKM(s1->children().empty(), {"Expected suite ", s1->absNodePath(), " to be empty"});
+    ECF_CHECKM(s1->children().empty(), {"Expected suite ", s2->absNodePath(), " to be empty"});
+    ECF_CHECKM(s1->children().empty(), {"Expected suite ", s3->absNodePath(), " to be empty"});
 
     s1->restore();
     s2->restore();
     s3->restore();
 
-    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s1->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!s2->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s2->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!s3->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s3->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(s1->get_flag().is_set(ecf::Flag::RESTORED),
-                      "Expected suite " << s1->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(s2->get_flag().is_set(ecf::Flag::RESTORED),
-                      "Expected suite " << s2->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(s3->get_flag().is_set(ecf::Flag::RESTORED),
-                      "Expected suite " << s3->absNodePath() << " to be restored");
+    ECF_CHECKM(!s1->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s1->absNodePath(), " to be restored"});
+    ECF_CHECKM(!s2->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s2->absNodePath(), " to be restored"});
+    ECF_CHECKM(!s3->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s3->absNodePath(), " to be restored"});
+    ECF_CHECKM(s1->get_flag().is_set(ecf::Flag::RESTORED), {"Expected suite ", s1->absNodePath(), " to be restored"});
+    ECF_CHECKM(s2->get_flag().is_set(ecf::Flag::RESTORED), {"Expected suite ", s2->absNodePath(), " to be restored"});
+    ECF_CHECKM(s3->get_flag().is_set(ecf::Flag::RESTORED), {"Expected suite ", s3->absNodePath(), " to be restored"});
 
-    ECF_CHECK_MESSAGE(!fs::exists(s1->archive_path()), "Expected file " << s1->archive_path() << " to be removed");
-    ECF_CHECK_MESSAGE(!fs::exists(s2->archive_path()), "Expected file " << s2->archive_path() << " to be removed");
-    ECF_CHECK_MESSAGE(!fs::exists(s3->archive_path()), "Expected file " << s3->archive_path() << " to be removed");
+    ECF_CHECKM(!fs::exists(s1->archive_path()), {"Expected file ", s1->archive_path(), " to be removed"});
+    ECF_CHECKM(!fs::exists(s2->archive_path()), {"Expected file ", s2->archive_path(), " to be removed"});
+    ECF_CHECKM(!fs::exists(s3->archive_path()), {"Expected file ", s3->archive_path(), " to be removed"});
 
-    ECF_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s1->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s2->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s3->absNodePath() << " to be restored");
+    ECF_CHECKM(!s1->children().empty(), {"Expected suite ", s1->absNodePath(), " to be restored"});
+    ECF_CHECKM(!s1->children().empty(), {"Expected suite ", s2->absNodePath(), " to be restored"});
+    ECF_CHECKM(!s1->children().empty(), {"Expected suite ", s3->absNodePath(), " to be restored"});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autoarchive_suite.def") + ".log";
@@ -155,28 +146,27 @@ ECF_TEST_CASE(test_autoarchive_ast_node_reset) {
 
     // Check number of AST nodes. The AST should be created on the fly
     auto theSet = ecf::get_all_ast_nodes(theDefs);
-    ECF_CHECK_MESSAGE(theSet.size() == 2,
-                      "Expected to have 2 AST nodes in trigger/complete expressions but found " << theSet.size());
+    ECF_CHECKM(theSet.size() == 2,
+               {"Expected to have 2 AST nodes in trigger/complete expressions but found ", theSet.size()});
 
     // Run the simulator
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autoarchive_ast_node_reset.def"), errorMsg),
-                      errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autoarchive_ast_node_reset.def"), errorMsg), errorMsg);
 
     // Auto archive should archive suite s2 and s3, leaving one suite i.e s1
     for (const auto& suite : theDefs.suites()) {
         if (suite->name() == "s2" || suite->name() == "s3") {
-            ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED),
-                              "Expected suite " << suite->absNodePath() << " to be archived");
+            ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED),
+                       {"Expected suite ", suite->absNodePath(), " to be archived"});
         }
     }
 
     // The references to nodes in suites s2, s3 should have been cleared in suite s1
     {
         auto theSet = ecf::get_all_ast_nodes(theDefs);
-        ECF_CHECK_MESSAGE(theSet.empty(),
-                          "Expected to have 0 AST nodes in trigger/complete expressions but found " << theSet.size());
+        ECF_CHECKM(theSet.empty(),
+                   {"Expected to have 0 AST nodes in trigger/complete expressions but found ", theSet.size()});
     }
 
     // remove generated log file. Comment out to debug
@@ -231,26 +221,23 @@ ECF_TEST_CASE(test_autoarchive_family) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autoarchive_family.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autoarchive_family.def"), errorMsg), errorMsg);
 
     // make sure all families has been archived
     auto families = ecf::get_all_families(theDefs);
     for (auto family : families) {
-        ECF_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::ARCHIVED),
-                          "Expected family " << family->absNodePath() << " to be archived");
-        ECF_CHECK_MESSAGE(fs::exists(family->archive_path()),
-                          "Expected family " << family->absNodePath() << " to be archived");
-        ECF_CHECK_MESSAGE(family->children().empty(), "Expected family " << family->absNodePath() << " to be empty");
+        ECF_CHECKM(family->get_flag().is_set(ecf::Flag::ARCHIVED),
+                   {"Expected family ", family->absNodePath(), " to be archived"});
+        ECF_CHECKM(fs::exists(family->archive_path()), {"Expected family ", family->absNodePath(), " to be archived"});
+        ECF_CHECKM(family->children().empty(), {"Expected family ", family->absNodePath(), " to be empty"});
 
         family->restore();
-        ECF_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::RESTORED),
-                          "Expected family " << family->absNodePath() << " to be restored");
-        ECF_CHECK_MESSAGE(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
-                          "Expected family " << family->absNodePath() << " to be restored");
-        ECF_CHECK_MESSAGE(!fs::exists(family->archive_path()),
-                          "Expected file " << family->absNodePath() << " to be removed");
-        ECF_CHECK_MESSAGE(!family->children().empty(),
-                          "Expected family " << family->absNodePath() << " to be restored");
+        ECF_CHECKM(family->get_flag().is_set(ecf::Flag::RESTORED),
+                   {"Expected family ", family->absNodePath(), " to be restored"});
+        ECF_CHECKM(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
+                   {"Expected family ", family->absNodePath(), " to be restored"});
+        ECF_CHECKM(!fs::exists(family->archive_path()), {"Expected file ", family->absNodePath(), " to be removed"});
+        ECF_CHECKM(!family->children().empty(), {"Expected family ", family->absNodePath(), " to be restored"});
     }
 
     // remove generated log file. Comment out to debug
@@ -282,19 +269,18 @@ ECF_TEST_CASE(test_two_autoarchive_in_hierarchy) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_two_autoarchive_in_hierarchy.def"), errorMsg),
-                      errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_two_autoarchive_in_hierarchy.def"), errorMsg),
+               errorMsg);
 
     // Check ONLY the suite got archived an not family
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << suite->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(fs::exists(suite->archive_path()),
-                      "Expected family " << suite->absNodePath() << " to be archived");
-    ECF_CHECK_MESSAGE(suite->children().empty(), "Expected family " << suite->absNodePath() << " to be empty");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED),
+               {"Expected suite ", suite->absNodePath(), " to be archived"});
+    ECF_CHECKM(fs::exists(suite->archive_path()), {"Expected family ", suite->absNodePath(), " to be archived"});
+    ECF_CHECKM(suite->children().empty(), {"Expected family ", suite->absNodePath(), " to be empty"});
 
     // The family should have been deleted
     node_ptr fam = theDefs.findAbsNode("/test_two_autoarchive_in_hierarchy/family");
-    ECF_CHECK_MESSAGE(!fam, "Expected family to be deleted");
+    ECF_CHECKM(!fam, "Expected family to be deleted");
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_two_autoarchive_in_hierarchy.def") + ".log";

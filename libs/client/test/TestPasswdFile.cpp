@@ -74,49 +74,43 @@ ECF_TEST_CASE(test_loading_of_passwd) {
 
     // Create a valid passwd file; Before server start
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
+    ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
 
     // This will remove check pt and backup file before server start,
     // to avoid the server from loading previous test data
     InvokeServer invokeServer("Client:: ...test_loading_of_passwd", port);
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
 
-    ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                        CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                 << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                        CtsApi::shutdownServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                        CtsApi::haltServer() << " should return 0\n"
-                                             << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                        CtsApi::restartServer() << " should return 0\n"
-                                                << theClient.errorMsg());
+    ECF_REQUIREM(theClient.delete_all() == 0,
+                 {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.shutdownServer() == 0,
+                 {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.restartServer() == 0, {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
 
     // reloading the same passwd file succeed.
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 0, CtsApi::reloadpasswdfile() << " should return 1\n");
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 0, {CtsApi::reloadpasswdfile(), " should return 1\n"});
 
     // Invoking a client request that requires authorisation
-    ECF_CHECK_MESSAGE(theClient.shutdownServer() == 0, "should return 0\n" << theClient.errorMsg());
-    ECF_CHECK_MESSAGE(theClient.getDefs() == 0, "should return 0\n" << theClient.errorMsg());
-    ECF_CHECK_MESSAGE(theClient.sync_local() == 0, "should return 0\n" << theClient.errorMsg());
-    ECF_CHECK_MESSAGE(theClient.news_local() == 0, "should return 0\n" << theClient.errorMsg());
+    ECF_CHECKM(theClient.shutdownServer() == 0, {"should return 0\n", theClient.errorMsg()});
+    ECF_CHECKM(theClient.getDefs() == 0, {"should return 0\n", theClient.errorMsg()});
+    ECF_CHECKM(theClient.sync_local() == 0, {"should return 0\n", theClient.errorMsg()});
+    ECF_CHECKM(theClient.news_local() == 0, {"should return 0\n", theClient.errorMsg()});
 
     // clear the password file.
     errorMsg.clear();
-    ECF_REQUIRE_MESSAGE(PasswdFile::clear(passwd_file, errorMsg), errorMsg);
+    ECF_REQUIREM(PasswdFile::clear(passwd_file, errorMsg), errorMsg);
 
     // reload the password file, which is now empty
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 0, CtsApi::reloadpasswdfile() << " should return 1\n");
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 0, {CtsApi::reloadpasswdfile(), " should return 1\n"});
 
     // all client command should now *FAIL*.
-    ECF_CHECK_MESSAGE(theClient.shutdownServer() == 1, "should return 1\n");
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 1, CtsApi::reloadpasswdfile() << " should return 1\n");
+    ECF_CHECKM(theClient.shutdownServer() == 1, "should return 1\n");
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 1, {CtsApi::reloadpasswdfile(), " should return 1\n"});
 
     // Remove the white list file. Comment out for debug
     fs::remove(passwd_file);
@@ -147,39 +141,32 @@ ECF_TEST_CASE(test_loading_of_passwd_fail) {
     // This will remove check pt and backup file before server start,
     // to avoid the server from loading previous test data
     InvokeServer invokeServer("Client:: ...test_loading_of_passwd_fail", port);
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     /// Passwd file is specified but does not exist. Command to succeed
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
 
-    ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                        CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                 << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                        CtsApi::shutdownServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                        CtsApi::haltServer() << " should return 0\n"
-                                             << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                        CtsApi::restartServer() << " should return 0\n"
-                                                << theClient.errorMsg());
+    ECF_REQUIREM(theClient.delete_all() == 0,
+                 {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.shutdownServer() == 0,
+                 {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.restartServer() == 0, {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
 
     // OK now test passwd file functionality
     // The passwd file should not exist, hence reload SHOULD fail. i.e because we deleted it earlier
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 1, CtsApi::reloadpasswdfile() << " should return 1\n");
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 1, {CtsApi::reloadpasswdfile(), " should return 1\n"});
 
     // Create a valid passwd file; For the FIRST time:
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
+    ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
 
     //  Reload should STILL fail. Since reloadpasswdfile *ITSELF* requires authentication.
     //  Hence user *MUST* be in ECF_PASSWD file, into order to *ALLOW* reloadpasswdfile
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 1,
-                        CtsApi::reloadpasswdfile() << " should return 1\n"
-                                                   << theClient.errorMsg());
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 1,
+                 {CtsApi::reloadpasswdfile(), " should return 1\n", theClient.errorMsg()});
 
     // Remove the white list file. Comment out for debug
     fs::remove(passwd_file);
@@ -197,19 +184,19 @@ ECF_TEST_CASE(test_group_rejected_as_a_whole_is_a_single_coded_error) {
     // The client and the server share the file, so the client caches a password the server accepts
     Add_ECF_PASSWD_env ecf_passwd(passwd_file);
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg), errorMsg);
+    ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg), errorMsg);
 
     InvokeServer invokeServer("Client:: ...test_group_rejected_as_a_whole_is_a_single_coded_error", port);
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 0, theClient.errorMsg());
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 0, theClient.errorMsg());
 
     // With an emptied passwd file reloaded, the server rejects the whole group before any child runs,
     // replying with a single ErrorCmd rather than a group of child replies
-    ECF_REQUIRE_MESSAGE(PasswdFile::clear(passwd_file, errorMsg), errorMsg);
-    ECF_REQUIRE_MESSAGE(theClient.reloadpasswdfile() == 0, theClient.errorMsg());
+    ECF_REQUIREM(PasswdFile::clear(passwd_file, errorMsg), errorMsg);
+    ECF_REQUIREM(theClient.reloadpasswdfile() == 0, theClient.errorMsg());
 
     const std::string request = "suspend /no_such_suite; resume /no_such_suite";
     try {
@@ -221,7 +208,7 @@ ECF_TEST_CASE(test_group_rejected_as_a_whole_is_a_single_coded_error) {
     }
     catch (const ecf::CodedError& error) {
         ECF_CHECK_EQUAL(error.code(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
-        ECF_CHECK_MESSAGE(error.message().find("Command not accepted") != std::string::npos, error.message());
+        ECF_CHECKM(error.message().find("Command not accepted") != std::string::npos, error.message());
     }
 
     theClient.set_throw_on_error(false);
@@ -251,8 +238,7 @@ ECF_TEST_CASE(test_default_passwd_file_of_client) {
         (server_directory.path() / (the_host.name() + "." + port + "." + Ecf::PASSWD_FILE())).string();
     {
         std::string errorMsg;
-        ECF_REQUIRE_MESSAGE(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg),
-                            errorMsg);
+        ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg), errorMsg);
     }
 
     // The client reads only its default file, $HOME/.ecflowrc/ecf.passwd
@@ -274,17 +260,17 @@ ECF_TEST_CASE(test_default_passwd_file_of_client) {
         name_the_server_file();
 
         InvokeServer invokeServer("Client:: ...test_default_passwd_file_of_client", port);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                            "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+        ECF_REQUIREM(invokeServer.server_started(),
+                     {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
         explicit_files.clear(); // from here on, the client has only its default file
 
         ClientInvoker theClient(invokeServer.host(), invokeServer.port());
         theClient.set_throw_on_error(false);
 
         // Invoking client requests that require authorisation
-        ECF_CHECK_MESSAGE(theClient.delete_all() == 0, "should return 0\n" << theClient.errorMsg());
-        ECF_CHECK_MESSAGE(theClient.haltServer() == 0, "should return 0\n" << theClient.errorMsg());
-        ECF_CHECK_MESSAGE(theClient.restartServer() == 0, "should return 0\n" << theClient.errorMsg());
+        ECF_CHECKM(theClient.delete_all() == 0, {"should return 0\n", theClient.errorMsg()});
+        ECF_CHECKM(theClient.haltServer() == 0, {"should return 0\n", theClient.errorMsg()});
+        ECF_CHECKM(theClient.restartServer() == 0, {"should return 0\n", theClient.errorMsg()});
 
         name_the_server_file();
     }

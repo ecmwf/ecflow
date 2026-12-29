@@ -45,8 +45,7 @@ ECF_TEST_CASE(test_state_parser) {
     std::vector<Flag::Type> flag_list = Flag::list();
     {
         Defs defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Empty Defs failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs), {"Empty Defs failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -59,8 +58,8 @@ ECF_TEST_CASE(test_state_parser) {
             suite->get_flag().set(i);
         }
         suite->suspend();
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one suite failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one suite failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -73,14 +72,14 @@ ECF_TEST_CASE(test_state_parser) {
             f1->get_flag().set(i);
         }
         f1->suspend();
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one family failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one family failed: ", helper.errorMsg()});
 
         // Test multiple
         suite->add_family("f2");
         suite->add_family("f3");
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one family failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one family failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -103,14 +102,14 @@ ECF_TEST_CASE(test_state_parser) {
         std::vector<ecf::Aspect::Type> aspects;
         t1->set_memento(&memento, aspects, false);
 
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one task failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one task failed: ", helper.errorMsg()});
 
         // Test multiple
         f1->add_task("t2");
         f1->add_task("t3");
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one task failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one task failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -125,15 +124,15 @@ ECF_TEST_CASE(test_state_parser) {
         SubmittableMemento memento("Jobs_password", "the_rid", "the abort  reason with spaces", 12, {});
         std::vector<ecf::Aspect::Type> aspects;
         t1->set_memento(&memento, aspects, false);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add one alias failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add one alias failed: ", helper.errorMsg()});
 
         // Test multiple
         task->add_alias_only();
         task->add_alias_only();
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Add multiple alias failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Add multiple alias failed: ", helper.errorMsg()});
     }
 }
 
@@ -159,8 +158,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         task1->addLate(lateAttr1);
 
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Late state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Late state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -169,8 +168,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         meter.set_value(10);
         task->addMeter(meter);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Meter state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Meter state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -189,8 +188,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         task->addEvent(event4);
         task->addEvent(event5);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Event state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Event state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -213,8 +212,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         t->add_queue(queue);
         t->add_queue(queue1);
         // PrintStyle::setStyle(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Queue state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Queue state: failed: ", helper.errorMsg()});
     }
     {
         {
@@ -224,8 +223,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
             label.set_new_value("new  value");
             task->addLabel(label);
             //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-            ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                              "Label state: failed: " << helper.errorMsg());
+            ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                       {"Label state: failed: ", helper.errorMsg()});
         }
         {
             Defs defs;
@@ -234,8 +233,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
             label.set_new_value("new  value");
             suite->addLabel(label);
             //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-            ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                              "Label state: failed: " << helper.errorMsg());
+            ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                       {"Label state: failed: ", helper.errorMsg()});
         }
         {
             Defs defs;
@@ -243,8 +242,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
             Label label("name", "value\nvalue");
             suite->addLabel(label);
             //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-            ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                              "Label state: failed: " << helper.errorMsg());
+            ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                       {"Label state: failed: ", helper.errorMsg()});
         }
         {
             Defs defs;
@@ -253,8 +252,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
             label.set_new_value("value\nwith\nmany\nnewlines");
             suite->addLabel(label);
             //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-            ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                              "Label state: failed: " << helper.errorMsg());
+            ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                       {"Label state: failed: ", helper.errorMsg()});
         }
     }
     {
@@ -271,8 +270,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         limit.increment(1, t4->absNodePath());
         suite->addLimit(limit);
         //       PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Limit state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Limit state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -285,8 +284,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         t1->addInLimit(inlimit2);
 
         //       PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "InLimit state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"InLimit state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -330,8 +329,8 @@ ECF_TEST_CASE(test_state_node_attributes) {
         t6->addRepeat(rep6);
 
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Repeat state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Repeat state: failed: ", helper.errorMsg()});
     }
 }
 
@@ -358,8 +357,8 @@ ECF_TEST_CASE(test_state_time_attributes) {
         task->addTime(time2);
         task->addTime(time3);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Time state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Time state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -381,8 +380,8 @@ ECF_TEST_CASE(test_state_time_attributes) {
         task->addToday(time2);
         task->addToday(time3);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Today state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Today state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -396,8 +395,7 @@ ECF_TEST_CASE(test_state_time_attributes) {
         task->addDay(day1);
         task->addDay(day2);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Day state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs), {"Day state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -414,8 +412,8 @@ ECF_TEST_CASE(test_state_time_attributes) {
         task->addDate(d2);
         task->addDate(d3);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Date state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Date state: failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -455,8 +453,8 @@ ECF_TEST_CASE(test_state_time_attributes) {
         task2->addCron(cronAttr);
 
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Date state: failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Date state: failed: ", helper.errorMsg()});
     }
 
     // ZombieAttr do not have any changeable state
@@ -474,8 +472,7 @@ ECF_TEST_CASE(test_state_edit_history) {
     defs.add_edit_history(suite2->absNodePath(), "request2 with double  spaces");
     defs.add_edit_history(suite2->absNodePath(), "request3_with_no_spaces!|?<>$%^&*()_{}:@<>?");
     //   PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-    ECF_REQUIRE_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                        "Edit history failed: " << helper.errorMsg());
+    ECF_REQUIREM(helper.test_state_persist_and_reload_with_checkpt(defs), {"Edit history failed: ", helper.errorMsg()});
 }
 
 static std::string dump_edit_history(const std::unordered_map<std::string, std::vector<std::string>>& edit_history) {
@@ -511,14 +508,12 @@ ECF_TEST_CASE(test_state_edit_history_pruning) {
         reloaded_defs.ecf_prune_node_log(1);
 
         std::string errorMsg, warningMsg;
-        ECF_REQUIRE_MESSAGE(reloaded_defs.restore(tmpFilename, errorMsg, warningMsg),
-                            "RE-PARSE failed for " << tmpFilename);
+        ECF_REQUIREM(reloaded_defs.restore(tmpFilename, errorMsg, warningMsg), {"RE-PARSE failed for ", tmpFilename});
 
         const std::unordered_map<std::string, std::vector<std::string>>& edit_history =
             reloaded_defs.get_edit_history();
-        ECF_REQUIRE_MESSAGE(edit_history.empty(),
-                            "Expected no edit history after pruning, but found:\n"
-                                << dump_edit_history(edit_history));
+        ECF_REQUIREM(edit_history.empty(),
+                     {"Expected no edit history after pruning, but found:\n", dump_edit_history(edit_history)});
     }
 
     std::remove(tmpFilename.c_str());
@@ -552,14 +547,13 @@ ECF_TEST_CASE(test_state_edit_history_pruning2) {
         reloaded_defs.ecf_prune_node_log(1);
 
         std::string errorMsg, warningMsg;
-        ECF_REQUIRE_MESSAGE(reloaded_defs.restore(tmpFilename, errorMsg, warningMsg),
-                            "RE-PARSE failed for " << tmpFilename);
+        ECF_REQUIREM(reloaded_defs.restore(tmpFilename, errorMsg, warningMsg), {"RE-PARSE failed for ", tmpFilename});
 
         const std::unordered_map<std::string, std::vector<std::string>>& edit_history =
             reloaded_defs.get_edit_history();
         //      cout << dump_edit_history(defs.get_edit_history()) << "\n";
 
-        ECF_REQUIRE_MESSAGE(!edit_history.empty(), "Expected edit history but found none");
+        ECF_REQUIREM(!edit_history.empty(), "Expected edit history but found none");
     }
 
     std::remove(tmpFilename.c_str());
@@ -571,22 +565,22 @@ ECF_TEST_CASE(test_server_state) {
         Defs defs;
         defs.server_state().set_state(SState::HALTED);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Set server state failed " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Set server state failed ", helper.errorMsg()});
     }
     {
         Defs defs;
         defs.server_state().set_state(SState::RUNNING);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Set server state failed " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Set server state failed ", helper.errorMsg()});
     }
     {
         Defs defs;
         defs.server_state().set_state(SState::SHUTDOWN);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Set server state failed " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Set server state failed ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -596,16 +590,16 @@ ECF_TEST_CASE(test_server_state) {
         vec.push_back(Variable::new_variable("name3", ""));
         defs.server_state().set_user_variables(vec);
         //      PrintStyle style(PrintStyle::MIGRATE); std::cout << defs;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "Set server variables failed " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"Set server variables failed ", helper.errorMsg()});
     }
 }
 
 ECF_TEST_CASE(test_state_fixture_defs) {
     PersistHelper helper;
     MyDefsFixture theDefsFixture;
-    ECF_REQUIRE_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(theDefsFixture.defsfile_),
-                        "Fixture failed: " << helper.errorMsg());
+    ECF_REQUIREM(helper.test_state_persist_and_reload_with_checkpt(theDefsFixture.defsfile_),
+                 {"Fixture failed: ", helper.errorMsg()});
 }
 
 ECF_TEST_SUITE_END()

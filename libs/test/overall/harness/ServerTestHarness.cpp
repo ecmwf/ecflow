@@ -59,14 +59,14 @@ defs_ptr ServerTestHarness::doRun(Defs& theClientDefs,
     cout << "ServerTestHarness::doRun " << defs_filename_ << " timeout=" << timeout
          << "  waitForTestCompletion = " << waitForTestCompletion << "\n";
 #endif
-    ECF_REQUIRE_MESSAGE(!theClientDefs.suites().empty(), "No suite defined");
+    ECF_REQUIREM(!theClientDefs.suites().empty(), "No suite defined");
 
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Get the client exe. This can be client exe on another platform hence cant "
             "run here\n";
 #endif
     std::string theClientExePath = TestFixture::theClientExePath();
-    ECF_REQUIRE_MESSAGE(!theClientExePath.empty(), " The client program could not be found");
+    ECF_REQUIREM(!theClientExePath.empty(), " The client program could not be found");
 
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Create ECF directory structure corresponding to Node tree\n";
@@ -104,9 +104,12 @@ defs_ptr ServerTestHarness::doRun(Defs& theClientDefs,
         // recursively create directory structure from ECF_HOME and populate tasks with sms files
         createDirAndEcfFiles(s.get(), ecf_home, customTaskSmsMap, customSmsCnt);
     }
-    ECF_REQUIRE_MESSAGE(customSmsCnt == taskSmsMapSize,
-                        "customSmsCnt:" << customSmsCnt << " does not match " << taskSmsMapSize
-                                        << " createDirAndEcfFiles did not create all sms file corresponding to tasks");
+    ECF_REQUIREM(customSmsCnt == taskSmsMapSize,
+                 {"customSmsCnt:",
+                  customSmsCnt,
+                  " does not match ",
+                  taskSmsMapSize,
+                  " createDirAndEcfFiles did not create all sms file corresponding to tasks"});
 
     // If the defs has more than one suite, then start them all.
     if (theClientDefs.suites().size() != 1) {
@@ -145,44 +148,48 @@ defs_ptr ServerTestHarness::doRun(Defs& theClientDefs,
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Delete all nodes in server. Using force to allow as many tests as possible\n";
 #endif
-    ECF_REQUIRE_MESSAGE(TestFixture::client().delete_all(true /*force, even if it creates zombies*/) == 0,
-                        CtsApi::to_string(CtsApi::delete_node())
-                            << " failed should return 0. Should Delete ALL existing defs in the server\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().delete_all(true /*force, even if it creates zombies*/) == 0,
+                 {CtsApi::to_string(CtsApi::delete_node()),
+                  " failed should return 0. Should Delete ALL existing defs in the server\n",
+                  TestFixture::client().errorMsg()});
 
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Load new defs in the server\n";
 #endif
     if (load_defs_from_disk) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().loadDefs(defs_filename_) == 0,
-                            "load defs failed should return 0. Should Load defs file "
-                                << defs_filename_ << " into the server from current working directory\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().loadDefs(defs_filename_) == 0,
+                     {"load defs failed should return 0. Should Load defs file ",
+                      defs_filename_,
+                      " into the server from current working directory\n",
+                      TestFixture::client().errorMsg()});
     }
     else {
         // load expects a defs_ptr
         defs_ptr defs(&theClientDefs, null_deleter());
-        ECF_REQUIRE_MESSAGE(TestFixture::client().load(defs) == 0,
-                            "load defs failed should return 0. Should Load defs file "
-                                << defs_filename_ << " into the server\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().load(defs) == 0,
+                     {"load defs failed should return 0. Should Load defs file ",
+                      defs_filename_,
+                      " into the server\n",
+                      TestFixture::client().errorMsg()});
     }
 
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Restart server \n";
 #endif
-    ECF_REQUIRE_MESSAGE(TestFixture::client().restartServer() == 0,
-                        CtsApi::restartServer()
-                            << " failed should return 0. Should restart the server via a client command\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().restartServer() == 0,
+                 {CtsApi::restartServer(),
+                  " failed should return 0. Should restart the server via a client command\n",
+                  TestFixture::client().errorMsg()});
 
 #ifdef DEBUG_TEST_HARNESS
     cout << "   ServerTestHarness::doRun: Calling begin on suite " << suiteName << "\n";
 #endif
-    ECF_REQUIRE_MESSAGE(TestFixture::client().begin(suiteName) == 0,
-                        CtsApi::begin(suiteName)
-                            << " failed should return 0. Should Begin the suite " << suiteName << "\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().begin(suiteName) == 0,
+                 {CtsApi::begin(suiteName),
+                  " failed should return 0. Should Begin the suite ",
+                  suiteName,
+                  "\n",
+                  TestFixture::client().errorMsg()});
 
     if (waitForTestCompletion) {
 #ifdef DEBUG_TEST_HARNESS
@@ -195,7 +202,7 @@ defs_ptr ServerTestHarness::doRun(Defs& theClientDefs,
 
 static void test_invariants(defs_ptr the_defs, const std::string& title) {
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(the_defs->checkInvariants(errorMsg), title << " Invariants failed " << errorMsg);
+    ECF_CHECKM(the_defs->checkInvariants(errorMsg), {title, " Invariants failed ", errorMsg});
 }
 
 bool verify_attribute_verification() {
@@ -218,8 +225,8 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
 #endif
     DebugEquality debug_equality; // only as affect in DEBUG build
 
-    ECF_REQUIRE_MESSAGE(TestFixture::client().client_handle() == 0,
-                        "Client handle expected to be zero but found " << TestFixture::client().client_handle());
+    ECF_REQUIREM(TestFixture::client().client_handle() == 0,
+                 {"Client handle expected to be zero but found ", TestFixture::client().client_handle()});
 
     /// This function will test sync'ing. by getting the sync and full defs, then comparing them
     AssertTimer assertTimer(timeout, false); // Bomb out after n seconds, fall back if test fail
@@ -247,39 +254,41 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
             // Calling getDefs will also force a flush of the log file. This is required since we
             // copy the log file locally on the shared file system for cross platform testing
             // ******************************************************************************
-            ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                                CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+            ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                         {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
             full_defs        = TestFixture::client().defs();
             incremental_defs = TestFixture::client().defs();
-            ECF_REQUIRE_MESSAGE(full_defs.get(), "get command failed to get node tree from server");
-            ECF_REQUIRE_MESSAGE(incremental_defs.get(), "get command failed to get node tree from server");
+            ECF_REQUIREM(full_defs.get(), "get command failed to get node tree from server");
+            ECF_REQUIREM(incremental_defs.get(), "get command failed to get node tree from server");
 
             // Ensure that when suite was loaded in server, that others suites were discarded
-            ECF_CHECK_MESSAGE(theClientDefs.suites().size() == full_defs->suites().size(),
-                              "mismatch in client suite count " << theClientDefs.suites().size() << " and server "
-                                                                << full_defs->suites().size());
+            ECF_CHECKM(theClientDefs.suites().size() == full_defs->suites().size(),
+                       {"mismatch in client suite count ",
+                        theClientDefs.suites().size(),
+                        " and server ",
+                        full_defs->suites().size()});
             test_invariants(full_defs, "First time for getting full defs");
         }
         else {
-            ECF_CHECK_MESSAGE(TestFixture::client().news(full_defs) == 0,
-                              "news failed should return 0 " << TestFixture::client().errorMsg());
+            ECF_CHECKM(TestFixture::client().news(full_defs) == 0,
+                       {"news failed should return 0 ", TestFixture::client().errorMsg()});
 
             server_changed = TestFixture::client().get_news();
 
             if (server_changed) {
 
                 // Get the incremental changes **FIRST** and compare this with the full defs later on
-                ECF_REQUIRE_MESSAGE(TestFixture::client().sync(incremental_defs) == 0,
-                                    "sync failed should return 0 " << TestFixture::client().errorMsg());
-                ECF_CHECK_MESSAGE(TestFixture::client().in_sync(),
-                                  "in_sync expected to return true, when we have changes in server");
+                ECF_REQUIREM(TestFixture::client().sync(incremental_defs) == 0,
+                             {"sync failed should return 0 ", TestFixture::client().errorMsg()});
+                ECF_CHECKM(TestFixture::client().in_sync(),
+                           "in_sync expected to return true, when we have changes in server");
                 test_invariants(incremental_defs, "After syncing with incremental defs.");
 
                 // get the FULL defs
-                ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                                    CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+                ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                             {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
                 full_defs = TestFixture::client().defs();
-                ECF_REQUIRE_MESSAGE(full_defs.get(), "get command failed to get node tree from server");
+                ECF_REQUIREM(full_defs.get(), "get command failed to get node tree from server");
                 test_invariants(full_defs, "After getting the full defs.");
 
                 // **** NOTE ****: There could have been s state change between the calls:
@@ -287,14 +296,15 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
                 // **************:    TestFixture::client().getDefs()
                 // **************: hence we can only compare, incremental and full defs if
                 // **************: state and modification numbers are the same:
-                ECF_REQUIRE_MESSAGE(incremental_defs.get() != full_defs.get(), " Expected two different defs trees ");
+                ECF_REQUIREM(incremental_defs.get() != full_defs.get(), " Expected two different defs trees ");
                 if (incremental_defs->state_change_no() == full_defs->state_change_no() &&
                     incremental_defs->modify_change_no() == full_defs->modify_change_no()) {
-                    ECF_CHECK_MESSAGE(
-                        *full_defs == *incremental_defs,
-                        "Full and incremental defs should be the same. (state_change_no,modify_change_no) ("
-                            << incremental_defs->state_change_no() << "," << incremental_defs->modify_change_no()
-                            << ")");
+                    ECF_CHECKM(*full_defs == *incremental_defs,
+                               {"Full and incremental defs should be the same. (state_change_no,modify_change_no) (",
+                                incremental_defs->state_change_no(),
+                                ",",
+                                incremental_defs->modify_change_no(),
+                                ")"});
                 }
                 else {
 #ifdef DEBUG_TEST_WAITER
@@ -361,7 +371,7 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
             }
 #endif
             std::string errorMsg;
-            ECF_REQUIRE_MESSAGE(full_defs->checkInvariants(errorMsg), "Invariants failed " << errorMsg);
+            ECF_REQUIREM(full_defs->checkInvariants(errorMsg), {"Invariants failed ", errorMsg});
 
             // record the number of times that the server updated the calendar. Allow debug of time dependencies
             serverUpdateCalendarCount_ = full_defs->updateCalendarCount();
@@ -388,9 +398,8 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
                 if (verifyAttr && verify_attribute_verification()) {
                     // Do verification of expected state changes
                     std::string localErrorMessage;
-                    ECF_REQUIRE_MESSAGE(full_defs->verification(localErrorMessage),
-                                        localErrorMessage << "\n"
-                                                          << ecf::as_string(*full_defs, PrintStyle::STATE));
+                    ECF_REQUIREM(full_defs->verification(localErrorMessage),
+                                 {localErrorMessage, "\n", ecf::as_string(*full_defs, PrintStyle::STATE)});
                 }
                 return full_defs;
             }
@@ -409,8 +418,8 @@ defs_ptr ServerTestHarness::testWaiter(const Defs& theClientDefs, int timeout, b
             WhyCmd reason(full_defs, "" /* do a top down why */);
             std::cout << reason.why() << "\n";
         }
-        ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                            "\n" << ecf::as_string(*full_defs, PrintStyle::MIGRATE));
+        ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                     {"\n", ecf::as_string(*full_defs, PrintStyle::MIGRATE)});
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
             break; // fix warning on AIX
         }
@@ -466,7 +475,7 @@ void ServerTestHarness::createDirAndEcfFiles(NodeContainer* nc,
         }
         else {
             Family* f = node->isFamily();
-            ECF_REQUIRE_MESSAGE(f, "Neither a task nor a family: " << node->absNodePath());
+            ECF_REQUIREM(f, {"Neither a task nor a family: ", node->absNodePath()});
             createDirAndEcfFiles(f, smshome, customTaskSmsMap, customSmsCnt);
         }
     }
@@ -576,7 +585,7 @@ std::string ServerTestHarness::testDataLocation(const std::string& defsFile) {
     }
 
     size_t dot_pos = base_name.rfind('.', base_name.length());
-    ECF_REQUIRE_MESSAGE(dot_pos != std::string::npos, "The definition file " << defsFile << " has no extension");
+    ECF_REQUIREM(dot_pos != std::string::npos, {"The definition file ", defsFile, " has no extension"});
     base_name = base_name.substr(0, dot_pos);
 
     std::string testData = TestFixture::smshome() + "/" + base_name;

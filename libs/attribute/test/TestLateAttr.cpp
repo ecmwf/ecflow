@@ -51,7 +51,7 @@ ECF_TEST_CASE(test_late_attr_submitted) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 4) {
-            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(lateAttr.isLate(), {" expected to be late at ", to_simple_string(calendar.suiteTime())});
         }
     }
 }
@@ -84,7 +84,7 @@ ECF_TEST_CASE(test_late_attr_active) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 10) {
-            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(lateAttr.isLate(), {" expected to be late at ", to_simple_string(calendar.suiteTime())});
         }
     }
 }
@@ -117,7 +117,7 @@ ECF_TEST_CASE(test_late_attr_complete_relative) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 15) {
-            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(lateAttr.isLate(), {" expected to be late at ", to_simple_string(calendar.suiteTime())});
         }
     }
 }
@@ -151,7 +151,7 @@ ECF_TEST_CASE(test_late_attr_complete_real) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 3) {
-            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECKM(lateAttr.isLate(), {" expected to be late at ", to_simple_string(calendar.suiteTime())});
         }
     }
 }
@@ -162,47 +162,47 @@ ECF_TEST_CASE(test_late_parsing) {
     {
         LateAttr late;
         LateAttr parsedlate;
-        ECF_CHECK_MESSAGE(late == parsedlate, "Expected " << late.toString() << " but found " << parsedlate.toString());
+        ECF_CHECKM(late == parsedlate, {"Expected ", late.toString(), " but found ", parsedlate.toString()});
     }
     {
         LateAttr late;
         late.addSubmitted(start);
         LateAttr parsedLate = LateAttr::create("late -s 10:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-s 10:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
         late.addActive(finish);
         LateAttr parsedLate = LateAttr::create("late -a 23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-a 23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
         late.addComplete(finish, false);
         LateAttr parsedLate = LateAttr::create("late -c 23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-c 23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
@@ -210,9 +210,9 @@ ECF_TEST_CASE(test_late_parsing) {
         late.addActive(finish);
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -s 10:10 -a 23:10 -c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-s 10:10 -a 23:10 -c +23:10");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
     {
         LateAttr late;
@@ -220,9 +220,9 @@ ECF_TEST_CASE(test_late_parsing) {
         late.addActive(finish);
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10 -s 10:10 -a 23:10 ");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
         parsedLate = LateAttr::create("-c +23:10 -s 10:10 -a 23:10 ");
-        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECKM(late == parsedLate, {"Expected ", late.toString(), " but found ", parsedLate.toString()});
     }
 }
 

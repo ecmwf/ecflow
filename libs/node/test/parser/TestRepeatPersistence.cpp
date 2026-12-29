@@ -149,11 +149,14 @@ ECF_TEST_CASE(checkpoint_keeps_a_changed_range) {
     ECF_CHECK_EQUAL(repeat_line_of(defs, PrintStyle::MIGRATE, "day"), "repeat day 3");
 
     auto loaded = load(ecf::as_string(defs, PrintStyle::MIGRATE));
-    ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+    ECF_REQUIREM(loaded.ok, loaded.error);
     for (const std::string node : {"date", "datetime", "integer", "day"}) {
-        ECF_CHECK_MESSAGE(loaded.repeat("/s/" + node) == s->find_by_name(node)->repeat(),
-                          node << ": expected " << s->find_by_name(node)->repeat().dump() << " but found "
-                               << loaded.repeat("/s/" + node).dump());
+        ECF_CHECKM(loaded.repeat("/s/" + node) == s->find_by_name(node)->repeat(),
+                   {node,
+                    ": expected ",
+                    s->find_by_name(node)->repeat().dump(),
+                    " but found ",
+                    loaded.repeat("/s/" + node).dump()});
     }
 }
 
@@ -177,13 +180,17 @@ ECF_TEST_CASE(every_checkpoint_style_reloads_the_same_repeat) {
 
     for (auto style : {PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         auto loaded = load(ecf::as_string(defs, style));
-        ECF_REQUIRE_MESSAGE(loaded.ok, "style " << PrintStyle::to_string(style) << ": " << loaded.error);
+        ECF_REQUIREM(loaded.ok, {"style ", PrintStyle::to_string(style), ": ", loaded.error});
         for (const std::string node : {"descending", "datetime", "completed", "list"}) {
             const auto& original = s->find_by_name(node)->repeat();
             const auto& restored = loaded.repeat("/s/" + node);
-            ECF_CHECK_MESSAGE(restored == original,
-                              "style " << PrintStyle::to_string(style) << ": expected " << original.dump()
-                                       << " but found " << restored.dump());
+            ECF_CHECKM(restored == original,
+                       {"style ",
+                        PrintStyle::to_string(style),
+                        ": expected ",
+                        original.dump(),
+                        " but found ",
+                        restored.dump()});
         }
     }
 }
@@ -191,29 +198,29 @@ ECF_TEST_CASE(every_checkpoint_style_reloads_the_same_repeat) {
 ECF_TEST_CASE(reload_keeps_any_value_without_validation) {
     {
         auto loaded = load(suite_with("repeat date D 20240101 20240131 7 # 20240102", "MIGRATE")); // off the grid
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 20240102);
     }
     {
         auto loaded = load(suite_with("repeat date D 20240101 20240131 1 # 20250101", "MIGRATE")); // out of range
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 20250101);
         ECF_CHECK_EQUAL(loaded.repeat().last_valid_value(), 20240131);
     }
     {
         auto loaded = load(suite_with("repeat integer N 0 10 3 # 4", "MIGRATE")); // off the grid
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 4);
     }
     {
         auto loaded = load(suite_with("repeat enumerated E a b # 7", "MIGRATE")); // past the last member
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().index_or_value(), 7);
         ECF_CHECK(!loaded.repeat().valid());
     }
     {
         auto loaded = load(suite_with("repeat datelist D 20240101 20240102 # -1", "MIGRATE")); // before the first
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().index_or_value(), -1);
     }
 }
@@ -228,7 +235,7 @@ ECF_TEST_CASE(reload_refuses_what_construction_refuses) {
     for (const std::string line :
          {"repeat integer N 10 0 1 # 10", "repeat integer N 0 10 0 # 0", "repeat integer N 10 0"}) {
         auto loaded = load(suite_with(line, "MIGRATE"));
-        ECF_CHECK_MESSAGE(loaded.ok, line << ": " << loaded.error);
+        ECF_CHECKM(loaded.ok, {line, ": ", loaded.error});
     }
 }
 
@@ -237,19 +244,19 @@ ECF_TEST_CASE(malformed_value_tokens) {
     ECF_CHECK(!load(suite_with("repeat integer N 0 10 # 4 # x", "MIGRATE")).ok);
     {
         auto loaded = load(suite_with("repeat integer N 0 10 # 4 extra", "MIGRATE"));
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 4);
     }
     {
         // without a space after '#', the value is not recognised and the Repeat stays at its start
         auto loaded = load(suite_with("repeat integer N 0 10 #4", "MIGRATE"));
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 0);
     }
     {
         // a definition file ignores the value
         auto loaded = load(suite_with("repeat integer N 0 10 # abc"));
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().value(), 0);
     }
 }
@@ -262,12 +269,12 @@ ECF_TEST_CASE(completed_integer_beyond_int_cannot_be_reloaded) {
     ECF_REQUIRE_EQUAL(s->repeat().value(), 2147483648L);
 
     auto text = ecf::as_string(defs, PrintStyle::MIGRATE);
-    ECF_CHECK_MESSAGE(text.find("repeat integer N 1 10 2147483647 # 2147483648") != std::string::npos, text);
+    ECF_CHECKM(text.find("repeat integer N 1 10 2147483647 # 2147483648") != std::string::npos, text);
 
     // the value is written as a long, but read back as an int
     auto loaded = load(text);
     ECF_CHECK(!loaded.ok);
-    ECF_CHECK_MESSAGE(loaded.error.find("could not extract repeat value") != std::string::npos, loaded.error);
+    ECF_CHECKM(loaded.error.find("could not extract repeat value") != std::string::npos, loaded.error);
 }
 
 ECF_TEST_CASE(datetime_without_step_does_not_accept_a_comment) {
@@ -283,18 +290,17 @@ ECF_TEST_CASE(datetime_steps_in_a_definition) {
     // A leading sign applies to the whole step, which is written back with the sign on its first non-zero field
     {
         auto loaded = load(suite_with("repeat datetime T 20240102T000000 20240101T000000 -00:30:00"));
-        ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+        ECF_REQUIREM(loaded.ok, loaded.error);
         ECF_CHECK_EQUAL(loaded.repeat().as<RepeatDateTime>().step_duration().as_seconds().count(), -1800);
         auto written = ecf::as_string(*loaded.defs, PrintStyle::DEFS);
-        ECF_CHECK_MESSAGE(written.find("repeat datetime T 20240102T000000 20240101T000000 00:-30:00\n") !=
-                              std::string::npos,
-                          written);
+        ECF_CHECKM(written.find("repeat datetime T 20240102T000000 20240101T000000 00:-30:00\n") != std::string::npos,
+                   written);
         ECF_CHECK(load(written).ok);
     }
 
     for (const std::string step : {"00:90:00", "01:02:03:04", "01:-30:00"}) {
         auto loaded = load(suite_with("repeat datetime T 20240101T000000 20240102T000000 " + step));
-        ECF_CHECK_MESSAGE(!loaded.ok, step << " should be refused");
+        ECF_CHECKM(!loaded.ok, {step, " should be refused"});
     }
 }
 
@@ -316,10 +322,10 @@ ECF_TEST_CASE(integer_tokens_in_a_definition) {
     };
     for (const auto& c : cases) {
         auto loaded = load(suite_with(c.line));
-        ECF_CHECK_MESSAGE(loaded.ok == c.ok, c.line << ": " << loaded.error);
+        ECF_CHECKM(loaded.ok == c.ok, {c.line, ": ", loaded.error});
         if (loaded.ok) {
             auto text = ecf::as_string(*loaded.defs, PrintStyle::DEFS);
-            ECF_CHECK_MESSAGE(text.find(c.written + "\n") != std::string::npos, c.line << " written as\n" << text);
+            ECF_CHECKM(text.find(c.written + "\n") != std::string::npos, {c.line, " written as\n", text});
         }
     }
 }
@@ -330,11 +336,11 @@ ECF_TEST_CASE(members_with_spaces_do_not_round_trip) {
     s->addRepeat(RepeatString("S", {"a b", "c"}));
 
     auto text = ecf::as_string(defs, PrintStyle::DEFS);
-    ECF_REQUIRE_MESSAGE(text.find(R"(repeat string S "a b" "c")") != std::string::npos, text);
+    ECF_REQUIREM(text.find(R"(repeat string S "a b" "c")") != std::string::npos, text);
 
     // the members are split at the space when read back
     auto loaded = load(text);
-    ECF_REQUIRE_MESSAGE(loaded.ok, loaded.error);
+    ECF_REQUIREM(loaded.ok, loaded.error);
     const auto& values = loaded.repeat().as<RepeatString>().values();
     const std::vector<std::string> expected{"\"a", "b\"", "c"};
     ECF_CHECK_EQUAL_COLLECTIONS(values.begin(), values.end(), expected.begin(), expected.end());
@@ -369,14 +375,14 @@ ECF_TEST_CASE(inconsistent_integer_in_a_definition_file_is_refused) {
     };
     for (const auto& c : refused) {
         auto loaded = load(suite_with(c.line));
-        ECF_CHECK_MESSAGE(!loaded.ok, c.line << ": expected to be refused");
-        ECF_CHECK_MESSAGE(loaded.error.find(c.fragment) != std::string::npos, c.line << ": " << loaded.error);
-        ECF_CHECK_MESSAGE(loaded.error.find("/s") != std::string::npos, c.line << ": " << loaded.error);
+        ECF_CHECKM(!loaded.ok, {c.line, ": expected to be refused"});
+        ECF_CHECKM(loaded.error.find(c.fragment) != std::string::npos, {c.line, ": ", loaded.error});
+        ECF_CHECKM(loaded.error.find("/s") != std::string::npos, {c.line, ": ", loaded.error});
     }
 
     for (const std::string line : {"repeat integer N 5 5", "repeat integer N 5 5 -1", "repeat integer N 10 0 -2"}) {
         auto loaded = load(suite_with(line));
-        ECF_CHECK_MESSAGE(loaded.ok, line << ": " << loaded.error);
+        ECF_CHECKM(loaded.ok, {line, ": ", loaded.error});
     }
 }
 
@@ -384,7 +390,7 @@ ECF_TEST_CASE(inconsistent_integer_in_a_checkpoint_is_loaded) {
     // A checkpoint (MIGRATE) or a synchronisation (NET) is never checked, so that a server always restarts from it
     for (const std::string style : {"MIGRATE", "NET"}) {
         auto loaded = load(suite_with("repeat integer N 0 10 0 # 4", style));
-        ECF_CHECK_MESSAGE(loaded.ok, style << ": " << loaded.error);
+        ECF_CHECKM(loaded.ok, {style, ": ", loaded.error});
         if (loaded.ok) {
             ECF_CHECK_EQUAL(loaded.repeat().value(), 4);
             ECF_CHECK_EQUAL(loaded.repeat().current_index(), 0); // a zero step stays at the first index
@@ -394,7 +400,7 @@ ECF_TEST_CASE(inconsistent_integer_in_a_checkpoint_is_loaded) {
     // A STATE file is checked as a definition file
     auto loaded = load(suite_with("repeat integer N 0 10 0 # 4", "STATE"));
     ECF_CHECK(!loaded.ok);
-    ECF_CHECK_MESSAGE(loaded.error.find("the step cannot be zero") != std::string::npos, loaded.error);
+    ECF_CHECKM(loaded.error.find("the step cannot be zero") != std::string::npos, loaded.error);
 }
 
 ECF_TEST_CASE(inconsistent_integer_is_refused_by_the_check_of_definitions) {
@@ -404,8 +410,8 @@ ECF_TEST_CASE(inconsistent_integer_is_refused_by_the_check_of_definitions) {
 
     std::string error, warning;
     ECF_CHECK(!defs.check(error, warning));
-    ECF_CHECK_MESSAGE(error.find("/s/f") != std::string::npos, error);
-    ECF_CHECK_MESSAGE(error.find("the end cannot be less than the start") != std::string::npos, error);
+    ECF_CHECKM(error.find("/s/f") != std::string::npos, error);
+    ECF_CHECKM(error.find("the end cannot be less than the start") != std::string::npos, error);
 }
 
 ECF_TEST_CASE(inconsistent_integer_in_a_loaded_file_with_state_is_refused) {
@@ -423,7 +429,7 @@ ECF_TEST_CASE(inconsistent_integer_in_a_loaded_file_with_state_is_refused) {
     catch (const std::runtime_error& e) {
         error = e.what();
     }
-    ECF_CHECK_MESSAGE(error.find("the step cannot be zero") != std::string::npos, error);
+    ECF_CHECKM(error.find("the step cannot be zero") != std::string::npos, error);
 
     auto accepted = MakeTestFile()
                         .with(AutomaticFileLocation{std::string{"repeat_load"}})

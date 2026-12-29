@@ -42,7 +42,7 @@ std::string ping_and_capture_errors(const std::string& port, bool debug, int att
         client.enable_http();
         client.debug(debug);
 
-        ECF_REQUIRE_MESSAGE(client.pingServer() == 1, "expected the request to fail");
+        ECF_REQUIREM(client.pingServer() == 1, "expected the request to fail");
     }
     return errors.str();
 }
@@ -86,8 +86,7 @@ fs::path create_unique_tmp_directory() {
     std::string path   = "/tmp/ecflow-XXXXXX";
     const bool created = ::mkdtemp(path.data()) != nullptr;
     const int error    = errno; // read before the check, whose arguments are evaluated in an unspecified order
-    ECF_REQUIRE_MESSAGE(created,
-                        "Unable to create a directory " << path << ": " << std::generic_category().message(error));
+    ECF_REQUIREM(created, {"Unable to create a directory ", path, ": ", std::generic_category().message(error)});
     return path;
 }
 
@@ -107,11 +106,11 @@ ECF_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
 
     for (bool debug : {false, true}) {
         const auto errors = ping_and_capture_errors(port, debug, 2);
-        ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
-        ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-        ECF_CHECK_MESSAGE(errors.find(location) == errors.rfind(location), errors);
-        ECF_CHECK_MESSAGE(errors.find(std::error_code(ENOENT, std::generic_category()).message()) != std::string::npos,
-                          errors);
+        ECF_CHECKM(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
+        ECF_CHECKM(errors.find(location) != std::string::npos, errors);
+        ECF_CHECKM(errors.find(location) == errors.rfind(location), errors);
+        ECF_CHECKM(errors.find(std::error_code(ENOENT, std::generic_category()).message()) != std::string::npos,
+                   errors);
     }
 }
 
@@ -122,10 +121,9 @@ ECF_TEST_CASE(test_explicit_tokens_directory_is_reported_as_unreadable) {
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
-    ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-    ECF_CHECK_MESSAGE(errors.find(std::error_code(EISDIR, std::generic_category()).message()) != std::string::npos,
-                      errors);
+    ECF_CHECKM(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
+    ECF_CHECKM(errors.find(location) != std::string::npos, errors);
+    ECF_CHECKM(errors.find(std::error_code(EISDIR, std::generic_category()).message()) != std::string::npos, errors);
 }
 
 ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
@@ -155,9 +153,12 @@ ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
     std::optional<Directory> tmp_directory;
     if (!enforces_file_modes(working_directory.path())) {
         tmp_directory.emplace(create_unique_tmp_directory());
-        ECF_REQUIRE_MESSAGE(enforces_file_modes(tmp_directory->path()),
-                            "This test requires a file system that enforces file modes, but neither "
-                                << working_directory.path() << " nor " << tmp_directory->path() << " does");
+        ECF_REQUIREM(enforces_file_modes(tmp_directory->path()),
+                     {"This test requires a file system that enforces file modes, but neither ",
+                      working_directory.path(),
+                      " nor ",
+                      tmp_directory->path(),
+                      " does"});
     }
     const Directory& directory = tmp_directory ? *tmp_directory : working_directory;
 
@@ -168,9 +169,8 @@ ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-    ECF_CHECK_MESSAGE(errors.find(std::error_code(EACCES, std::generic_category()).message()) != std::string::npos,
-                      errors);
+    ECF_CHECKM(errors.find(location) != std::string::npos, errors);
+    ECF_CHECKM(errors.find(std::error_code(EACCES, std::generic_category()).message()) != std::string::npos, errors);
 }
 
 ECF_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mode) {
@@ -184,8 +184,8 @@ ECF_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mod
     const auto port     = std::to_string(reserved.value());
     ECF_CHECK(ping_and_capture_errors(port, false).find(path.string()) == std::string::npos);
     const auto errors = ping_and_capture_errors(port, true);
-    ECF_CHECK_MESSAGE(errors.find(path.string()) != std::string::npos, errors);
-    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") == std::string::npos, errors);
+    ECF_CHECKM(errors.find(path.string()) != std::string::npos, errors);
+    ECF_CHECKM(errors.find("ECF_AUTHTOKENS") == std::string::npos, errors);
 }
 
 ECF_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_contents) {
@@ -209,7 +209,7 @@ ECF_TEST_CASE(test_empty_explicit_tokens_path_is_reported) {
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", "");
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS is set to an empty path") != std::string::npos, errors);
+    ECF_CHECKM(errors.find("ECF_AUTHTOKENS is set to an empty path") != std::string::npos, errors);
 }
 
 ECF_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
@@ -223,14 +223,14 @@ ECF_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debu
 
     {
         const auto errors = ping_and_capture_errors(port, false);
-        ECF_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
+        ECF_CHECKM(errors.find("token") == std::string::npos, errors);
     }
     {
         const auto errors = ping_and_capture_errors(port, true);
         const auto url    = "http://" + std::string{ecf::string_constants::localhost} + ":" + port;
-        ECF_CHECK_MESSAGE(errors.find("Unable to find token for URL: " + url + ", in tokens file: " + location) !=
-                              std::string::npos,
-                          errors);
+        ECF_CHECKM(errors.find("Unable to find token for URL: " + url + ", in tokens file: " + location) !=
+                       std::string::npos,
+                   errors);
     }
 }
 
@@ -245,13 +245,13 @@ ECF_TEST_CASE(test_matched_token_is_reported_with_the_tokens_file_only_in_debug_
 
     {
         const auto errors = ping_and_capture_errors(port, false);
-        ECF_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
+        ECF_CHECKM(errors.find("token") == std::string::npos, errors);
     }
     {
         const auto errors = ping_and_capture_errors(port, true);
         const auto url    = "http://" + std::string{ecf::string_constants::localhost} + ":" + port;
-        ECF_CHECK_MESSAGE(
-            errors.find("Found token for URL: " + url + ", in tokens file: " + location) != std::string::npos, errors);
+        ECF_CHECKM(errors.find("Found token for URL: " + url + ", in tokens file: " + location) != std::string::npos,
+                   errors);
     }
 }
 

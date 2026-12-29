@@ -18,7 +18,7 @@ std::vector<std::string> parse_alter(std::vector<std::string> args) {
     auto options = parser(args);
     ECF_REQUIRE_EQUAL(options.size(), 1u);
     ECF_REQUIRE_EQUAL(options[0].string_key, "alter");
-    ECF_REQUIRE_MESSAGE(args.empty(), "expected all args to be consumed, but " << args.size() << " remain");
+    ECF_REQUIREM(args.empty(), {"expected all args to be consumed, but ", args.size(), " remain"});
     return options[0].value;
 }
 

@@ -56,16 +56,17 @@ static void create_defs(Defs& theDefs, const std::string& suite_name) {
 static bool wait_for_state(std::vector<std::pair<std::string, NState::State>>& path_state_vec, int max_time_to_wait) {
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs      = TestFixture::client().defs();
         bool all_states_ok = true;
         for (size_t i = 0; i < path_state_vec.size(); ++i) {
             node_ptr node = defs->findAbsNode(path_state_vec[i].first);
-            ECF_REQUIRE_MESSAGE(node,
-                                "Could not find path '" << path_state_vec[i].first << "' in the defs\n"
-                                                        << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIREM(node,
+                         {"Could not find path '",
+                          path_state_vec[i].first,
+                          "' in the defs\n",
+                          ecf::as_string(*defs, PrintStyle::DEFS)});
             if (node->state() != path_state_vec[i].second) {
                 all_states_ok = false;
                 break;
@@ -77,11 +78,13 @@ static bool wait_for_state(std::vector<std::pair<std::string, NState::State>>& p
 
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                "wait_for_state: Test wait " << assertTimer.duration()
-                                                             << " taking longer than time constraint of "
-                                                             << assertTimer.timeConstraint() << " aborting\n"
-                                                             << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"wait_for_state: Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n",
+                          ecf::as_string(*defs, PrintStyle::DEFS)});
             break;
         }
         sleep(1);
@@ -130,13 +133,11 @@ static void run_until_wait_task_aborts(const std::string& suite_name,
     wait_for_state(path_state_vec, job_state_timeout);
 
     // the abort is caused by the wait command, as reported in the job output
-    ECF_REQUIRE_MESSAGE(TestFixture::client().file(wait_path, CFileCmd::toString(CFileCmd::JOBOUT)) == 0,
-                        "Could not retrieve the job output of " << wait_path << "\n"
-                                                                << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().file(wait_path, CFileCmd::toString(CFileCmd::JOBOUT)) == 0,
+                 {"Could not retrieve the job output of ", wait_path, "\n", TestFixture::client().errorMsg()});
     const std::string& jobout = TestFixture::client().get_string();
-    ECF_CHECK_MESSAGE(jobout.find(expected_cause) != std::string::npos,
-                      "Expected the job output of " << wait_path << " to report '" << expected_cause << "'\n"
-                                                    << jobout);
+    ECF_CHECKM(jobout.find(expected_cause) != std::string::npos,
+               {"Expected the job output of ", wait_path, " to report '", expected_cause, "'\n", jobout});
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";

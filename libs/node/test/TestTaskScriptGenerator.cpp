@@ -32,15 +32,15 @@ ECF_TEST_CASE(test_reset_after_job_generation_checking) {
         t->addTime(TimeAttr("+00:00 23:00 00:30"));
 
         Defs defs_copy = Defs(defs);
-        ECF_REQUIRE_MESSAGE(defs_copy == defs, "Expected defs to be equal");
+        ECF_REQUIREM(defs_copy == defs, "Expected defs to be equal");
 
         // After check_job_creation, the defs SHOULD be reset. see ECFLOW-1203
         job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
         defs.check_job_creation(jobCtrl);
-        ECF_REQUIRE_MESSAGE(!jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+        ECF_REQUIREM(!jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
 
         DebugEquality debug_equality; // only as affect in DEBUG build
-        ECF_REQUIRE_MESSAGE(defs_copy == defs, "reset failed - Expected defs to be equal");
+        ECF_REQUIREM(defs_copy == defs, "reset failed - Expected defs to be equal");
     }
 
     {
@@ -48,14 +48,14 @@ ECF_TEST_CASE(test_reset_after_job_generation_checking) {
         MyDefsFixture theDefsFixture;
         Defs copy = Defs(theDefsFixture.defsfile_);
 
-        ECF_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "Expected defs to be equal");
+        ECF_REQUIREM(copy == theDefsFixture.defsfile_, "Expected defs to be equal");
 
         // After check_job_creation, the defs SHOULD be reset. see ECFLOW-1203
         job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
         theDefsFixture.defsfile_.check_job_creation(jobCtrl);
 
         DebugEquality debug_equality; // only as affect in DEBUG build
-        ECF_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "reset failed - Expected defs to be equal");
+        ECF_REQUIREM(copy == theDefsFixture.defsfile_, "reset failed - Expected defs to be equal");
     }
 }
 
@@ -66,8 +66,8 @@ ECF_TEST_CASE(test_task_script_generator) {
     std::string head = ecf_home + "/head.h";
     std::string tail = ecf_home + "/tail.h";
     fs::remove_all(ecf_home);
-    ECF_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
-    ECF_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
+    ECF_REQUIREM(!fs::exists(head), "Remove of head file failed");
+    ECF_REQUIREM(!fs::exists(tail), "Remove of tail file failed");
 
     // Create a defs file corresponding to:
     // suite suite
@@ -106,14 +106,14 @@ ECF_TEST_CASE(test_task_script_generator) {
     /// Since we have not set the node on it, we force job generation for all tasks
     job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
     theDefs.check_job_creation(jobCtrl);
-    ECF_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
-    ECF_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
+    ECF_REQUIREM(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+    ECF_REQUIREM(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
 
     /// Additional sanity tests #######################################################
 
     /// test that header and tail file were created
-    ECF_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
-    ECF_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
+    ECF_REQUIREM(fs::exists(head), {"Head file ", head, " not created"});
+    ECF_REQUIREM(fs::exists(tail), {"Tail file ", tail, " not created"});
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
@@ -126,10 +126,10 @@ ECF_TEST_CASE(test_task_script_generator) {
     for (auto task : tasks) {
         try {
             EcfFile ecf_file = task->locatedEcfFile();
-            ECF_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
+            ECF_REQUIREM(ecf_file.valid(), "Could not locate ecf file for task ");
         }
         catch (std::exception& e) {
-            ECF_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
+            ECF_REQUIREM(false, {"Could not locate ecf file for task ", e.what()});
         }
     }
 
@@ -149,8 +149,8 @@ ECF_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     std::string head = ecf_home + "/head.h";
     std::string tail = ecf_home + "/tail.h";
     fs::remove_all(ecf_home);
-    ECF_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
-    ECF_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
+    ECF_REQUIREM(!fs::exists(head), "Remove of head file failed");
+    ECF_REQUIREM(!fs::exists(tail), "Remove of tail file failed");
 
     // Create a defs file corresponding to:
     // suite suite
@@ -191,14 +191,14 @@ ECF_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     /// Since we have *NOT* set the node on it, we force job generation for all tasks
     job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
     theDefs.check_job_creation(jobCtrl);
-    ECF_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
-    ECF_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
+    ECF_REQUIREM(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+    ECF_REQUIREM(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
 
     /// Additional sanity tests #######################################################
 
     /// test that header and tail file were created
-    ECF_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
-    ECF_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
+    ECF_REQUIREM(fs::exists(head), {"Head file ", head, " not created"});
+    ECF_REQUIREM(fs::exists(tail), {"Tail file ", tail, " not created"});
 
     /// begin , will cause creation of generated variables. The generated variables
     /// are use in client scripts and used to locate the ecf files
@@ -208,10 +208,10 @@ ECF_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     for (task_ptr t : tasks_with_scripts) {
         try {
             EcfFile ecf_file = t->locatedEcfFile();
-            ECF_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
+            ECF_REQUIREM(ecf_file.valid(), "Could not locate ecf file for task ");
         }
         catch (std::exception& e) {
-            ECF_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
+            ECF_REQUIREM(false, {"Could not locate ecf file for task ", e.what()});
         }
     }
 

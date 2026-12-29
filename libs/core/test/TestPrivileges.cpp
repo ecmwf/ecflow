@@ -109,15 +109,15 @@ ECF_TEST_CASE(test_each_refusal_names_its_check) {
             FakePrivileges privileges;
             c.set(privileges);
             const auto reason = failure_of(privileges);
-            ECF_CHECK_MESSAGE(holds(reason, c.reason), reason);
+            ECF_CHECKM(holds(reason, c.reason), reason);
             ECF_CHECK(privileges.calls.empty()); // nothing changed before a refusal
 
             FakePrivileges reported;
             c.set(reported);
             std::ostringstream error;
             ECF_CHECK(!run_startup_checks(reported, error));
-            ECF_CHECK_MESSAGE(holds(error.str(), c.reason), error.str());
-            ECF_CHECK_MESSAGE(holds(error.str(), "Personas"), error.str());
+            ECF_CHECKM(holds(error.str(), c.reason), error.str());
+            ECF_CHECKM(holds(error.str(), "Personas"), error.str());
         }
     }
 }
@@ -130,40 +130,40 @@ ECF_TEST_CASE(test_each_refusal_names_its_check) {
 ECF_TEST_CASE(test_failed_changes_are_refusals) {
     FakePrivileges raising;
     raising.raising_fails = true;
-    ECF_CHECK_MESSAGE(holds(failure_of(raising), "the raising failed"), failure_of(raising));
+    ECF_CHECKM(holds(failure_of(raising), "the raising failed"), failure_of(raising));
 
     FakePrivileges clearing;
     clearing.clearing_fails    = true;
     const auto clearing_reason = failure_of(clearing);
-    ECF_CHECK_MESSAGE(holds(clearing_reason, "the clearing failed"), clearing_reason);
+    ECF_CHECKM(holds(clearing_reason, "the clearing failed"), clearing_reason);
 
     FakePrivileges leaving;
     leaving.clearing_leaves_some = true;
     const auto leaving_reason    = failure_of(leaving);
-    ECF_CHECK_MESSAGE(holds(leaving_reason, "ambient and inheritable capability sets are not empty"), leaving_reason);
+    ECF_CHECKM(holds(leaving_reason, "ambient and inheritable capability sets are not empty"), leaving_reason);
     ECF_CHECK(leaving.calls == (std::vector<std::string>{"raise", "clear"}));
 
     FakePrivileges forbidding;
     forbidding.forbidding_fails  = true;
     const auto forbidding_reason = failure_of(forbidding);
-    ECF_CHECK_MESSAGE(holds(forbidding_reason, "setting no_new_privs failed"), forbidding_reason);
+    ECF_CHECKM(holds(forbidding_reason, "setting no_new_privs failed"), forbidding_reason);
 
     FakePrivileges ignoring;
     ignoring.forbidding_ignored = true;
     const auto ignoring_reason  = failure_of(ignoring);
-    ECF_CHECK_MESSAGE(holds(ignoring_reason, "no_new_privs is not set"), ignoring_reason);
+    ECF_CHECKM(holds(ignoring_reason, "no_new_privs is not set"), ignoring_reason);
     ECF_CHECK(ignoring.calls == (std::vector<std::string>{"raise", "clear", "forbid"}));
 
     FakePrivileges unreadable;
     unreadable.sets_unreadable   = true;
     const auto unreadable_reason = failure_of(unreadable);
-    ECF_CHECK_MESSAGE(holds(unreadable_reason, "cannot be read"), unreadable_reason);
+    ECF_CHECKM(holds(unreadable_reason, "cannot be read"), unreadable_reason);
 
     std::ostringstream error;
     FakePrivileges reported;
     reported.clearing_leaves_some = true;
     ECF_CHECK(!run_startup_checks(reported, error));
-    ECF_CHECK_MESSAGE(holds(error.str(), "not empty"), error.str());
+    ECF_CHECKM(holds(error.str(), "not empty"), error.str());
 
     std::ostringstream none;
     FakePrivileges passing;
@@ -192,7 +192,7 @@ ECF_TEST_CASE(test_executable_predicates) {
     ECF_CHECK(check_executable(with(0, 0104755, false, false), server));       // set-ID, even owned by root
     ECF_CHECK(check_executable(with(4321, 0100700, false, false), server));    // foreign owner, nothing else
     const auto reason = check_executable(with(4321, 0100700, false, false), server);
-    ECF_CHECK_MESSAGE(reason && holds(*reason, "/x/ecflow_server"), reason.value_or(""));
+    ECF_CHECKM(reason && holds(*reason, "/x/ecflow_server"), reason.value_or(""));
 }
 
 ///

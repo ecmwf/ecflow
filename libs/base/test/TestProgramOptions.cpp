@@ -28,9 +28,9 @@ ECF_TEST_CASE(test_program_options_implicit_value) {
         po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm); // populate variable map
         po::notify(vm);                                                        // raise any errors
 
-        ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
-        ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
-        ECF_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "", "Expected arg1 to be empty");
+        ECF_CHECKM(vm.count("help"), "Expected help");
+        ECF_CHECKM(vm.count("arg1"), "Expected arg1");
+        ECF_CHECKM(vm["arg1"].as<std::string>() == "", "Expected arg1 to be empty");
     }
     {
         std::array argv = {"test_program_options_implicit_value", "--arg1=11"};
@@ -39,9 +39,9 @@ ECF_TEST_CASE(test_program_options_implicit_value) {
         po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm);
         po::notify(vm);
 
-        ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
-        ECF_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "11",
-                          "Expected arg1 with value of 11 but found " << vm["arg1"].as<std::string>());
+        ECF_CHECKM(vm.count("arg1"), "Expected arg1");
+        ECF_CHECKM(vm["arg1"].as<std::string>() == "11",
+                   {"Expected arg1 with value of 11 but found ", vm["arg1"].as<std::string>()});
     }
 }
 
@@ -59,13 +59,13 @@ ECF_TEST_CASE(test_program_options_multitoken) {
     po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm);
     po::notify(vm);
 
-    ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
-    ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+    ECF_CHECKM(vm.count("help"), "Expected help");
+    ECF_CHECKM(vm.count("arg1"), "Expected arg1");
 
     std::vector<std::string> expected;
     expected.emplace_back("a");
     expected.emplace_back("b");
-    ECF_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
+    ECF_CHECKM(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
 }
 
 ECF_TEST_CASE(test_program_options_multitoken_with_negative_values) {
@@ -91,13 +91,13 @@ ECF_TEST_CASE(test_program_options_multitoken_with_negative_values) {
         vm);
     po::notify(vm);
 
-    ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
-    ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+    ECF_CHECKM(vm.count("help"), "Expected help");
+    ECF_CHECKM(vm.count("arg1"), "Expected arg1");
 
     std::vector<std::string> expected;
     expected.emplace_back("-1");
     expected.emplace_back("-w");
-    ECF_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
+    ECF_CHECKM(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
 }
 
 ECF_TEST_SUITE_END()

@@ -94,7 +94,7 @@ ECF_TEST_CASE(is_able_to_report_number_of_suites) {
             }
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
@@ -135,7 +135,7 @@ ECF_TEST_CASE(is_able_to_report_requests_per_second) {
             }
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
@@ -164,12 +164,12 @@ ECF_TEST_CASE(is_able_to_report_protocol) {
                 ECF_REQUIRE(reply->ok());
 
                 auto protocol = extract_protocol(reply->get_string());
-                ECF_REQUIRE_MESSAGE(protocol == ecf::to_ui_designation(ecf::Protocol::Ssl),
-                                    "expected the report to show the designation, but found " << protocol);
+                ECF_REQUIREM(protocol == ecf::to_ui_designation(ecf::Protocol::Ssl),
+                             {"expected the report to show the designation, but found ", protocol});
             }
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
@@ -188,9 +188,12 @@ ECF_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
     Stats restored;
     ecf::restore_from_string(archive_data, restored);
 
-    ECF_REQUIRE_MESSAGE(restored.protocol_ == saved.protocol_,
-                        "protocol_ was not preserved by (de)serialisation: expected '" << saved.protocol_ << "', got '"
-                                                                                       << restored.protocol_ << "'");
+    ECF_REQUIREM(restored.protocol_ == saved.protocol_,
+                 {"protocol_ was not preserved by (de)serialisation: expected '",
+                  saved.protocol_,
+                  "', got '",
+                  restored.protocol_,
+                  "'"});
 }
 
 ECF_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
@@ -246,7 +249,7 @@ ECF_TEST_CASE(is_able_to_report_personas) {
         return os.str();
     };
     Stats stats;
-    ECF_CHECK_MESSAGE(shown(stats).find("Persona") == std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("Persona") == std::string::npos, shown(stats));
 
     stats.personas_ = true;
     std::istringstream lines(shown(stats));
@@ -262,8 +265,8 @@ ECF_TEST_CASE(is_able_to_report_personas) {
 
     // The default Persona, on a line of its own, only when set (R-CFG-1170)
     stats.default_persona_ = "ecflow-default";
-    ECF_CHECK_MESSAGE(shown(stats).find("  Default Persona ") != std::string::npos, shown(stats));
-    ECF_CHECK_MESSAGE(shown(stats).find("ecflow-default") != std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("  Default Persona ") != std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("ecflow-default") != std::string::npos, shown(stats));
     {
         Stats copied(stats);
         ECF_CHECK_EQUAL(copied.default_persona_, "ecflow-default");
@@ -302,7 +305,7 @@ ECF_TEST_CASE(is_able_to_read_statistics_of_version_3) {
     saved.default_persona_ = "ecflow-default";
     std::string archive_data;
     ecf::save_as_string(archive_data, saved);
-    ECF_REQUIRE_MESSAGE(archive_data.find("\"cereal_class_version\": 4") != std::string::npos, archive_data);
+    ECF_REQUIREM(archive_data.find("\"cereal_class_version\": 4") != std::string::npos, archive_data);
 
     // The archive of version 3: the same, without its last two members, the flag and the default Persona (the members
     // are written by position)
@@ -313,7 +316,7 @@ ECF_TEST_CASE(is_able_to_read_statistics_of_version_3) {
         const auto start = older.rfind(',', last);
         const auto end   = older.find('\n', last);
         ECF_REQUIRE(last != std::string::npos && start != std::string::npos && end != std::string::npos);
-        ECF_REQUIRE_MESSAGE(older.substr(last, end - last).find(expected) != std::string::npos, older.substr(last));
+        ECF_REQUIREM(older.substr(last, end - last).find(expected) != std::string::npos, older.substr(last));
         older.erase(start, end - start);
     }
 

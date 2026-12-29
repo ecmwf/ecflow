@@ -23,21 +23,21 @@ ECF_TEST_CASE(test_node_flags) {
     std::vector<Flag::Type> flag_list = Flag::list();
     for (auto& i : flag_list) {
         flag.set(i);
-        ECF_REQUIRE_MESSAGE(flag.is_set(i), "Expected flag to be set");
+        ECF_REQUIREM(flag.is_set(i), "Expected flag to be set");
     }
-    ECF_REQUIRE_MESSAGE(flag.to_string() == expected_flags,
-                        "Expected string '" << expected_flags << "' but found '" << flag.to_string() << "'");
+    ECF_REQUIREM(flag.to_string() == expected_flags,
+                 {"Expected string '", expected_flags, "' but found '", flag.to_string(), "'"});
     for (auto& i : flag_list) {
-        ECF_REQUIRE_MESSAGE(flag.is_set(i), "Expected flag to be set");
+        ECF_REQUIREM(flag.is_set(i), "Expected flag to be set");
     }
 
     /// clears the flags
     for (auto& i : flag_list) {
         flag.clear(i);
-        ECF_REQUIRE_MESSAGE(!flag.is_set(i), "Expected flag to be clear");
+        ECF_REQUIREM(!flag.is_set(i), "Expected flag to be clear");
     }
     for (auto& i : flag_list) {
-        ECF_REQUIRE_MESSAGE(!flag.is_set(i), "Expected flag to be clear");
+        ECF_REQUIREM(!flag.is_set(i), "Expected flag to be clear");
     }
 
     /// set all flags
@@ -48,7 +48,7 @@ ECF_TEST_CASE(test_node_flags) {
     // reset, all flags should be clear
     flag.reset();
     for (auto& i : flag_list) {
-        ECF_REQUIRE_MESSAGE(!flag.is_set(i), "Expected flag to be clear");
+        ECF_REQUIREM(!flag.is_set(i), "Expected flag to be clear");
     }
 }
 
@@ -62,8 +62,7 @@ ECF_TEST_CASE(test_node_flags_parsing) {
 
     Flag flag2;
     flag2.set_flag(flag.to_string());
-    ECF_REQUIRE_MESSAGE(flag == flag2,
-                        "Flags should be equal.\nflag1:" << flag.to_string() << "\nflag2:" << flag2.to_string());
+    ECF_REQUIREM(flag == flag2, {"Flags should be equal.\nflag1:", flag.to_string(), "\nflag2:", flag2.to_string()});
 }
 
 ECF_TEST_SUITE_END()

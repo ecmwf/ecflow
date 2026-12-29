@@ -25,7 +25,7 @@ ECF_TEST_SUITE(T_DefsStructurePersisteAndReload)
 ECF_TEST_CASE(test_defs_structure_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
-    ECF_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECKM(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
 
     // Note: Aliases are *NOT* written in PrintStyle::DEFS file
     // Hence in order for this test to pass, we must delete the alias first & reset task alias_no
@@ -34,14 +34,14 @@ ECF_TEST_CASE(test_defs_structure_persistence_and_reload) {
         alias->parent()->isTask()->reset_alias_number();
         alias->remove();
     }
-    ECF_CHECK_MESSAGE(helper.test_persist_and_reload(theDefsFixture.defsfile_, PrintStyle::DEFS), helper.errorMsg());
+    ECF_CHECKM(helper.test_persist_and_reload(theDefsFixture.defsfile_, PrintStyle::DEFS), helper.errorMsg());
 }
 
 ECF_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
-    ECF_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
-    ECF_CHECK_MESSAGE(helper.test_defs_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECKM(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECKM(helper.test_defs_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
 }
 
 // This test is used to find a task given a path of the form:
@@ -49,12 +49,11 @@ ECF_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
 //    suite/family/family/task
 //
 void test_find_task_using_path(NodeContainer* f, const Defs& defs) {
-    ECF_CHECK_MESSAGE(f == defs.findAbsNode(f->absNodePath()).get(),
-                      "Could not find path " << f->absNodePath() << "\n");
+    ECF_CHECKM(f == defs.findAbsNode(f->absNodePath()).get(), {"Could not find path ", f->absNodePath(), "\n"});
 
     for (auto node : f->children()) {
-        ECF_CHECK_MESSAGE(node.get() == defs.findAbsNode(node->absNodePath()).get(),
-                          "Could not find path " << node->absNodePath() << "\n");
+        ECF_CHECKM(node.get() == defs.findAbsNode(node->absNodePath()).get(),
+                   {"Could not find path ", node->absNodePath(), "\n"});
         Family* family = node->isFamily();
         if (family) {
             test_find_task_using_path(family, defs);

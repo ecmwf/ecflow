@@ -39,14 +39,14 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait);
 ECF_TEST_CASE(test_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
-    ECF_REQUIRE_MESSAGE(kill_cmd(true), " kill of task '/test_kill_cmd/family/t0' failed");
+    ECF_REQUIREM(kill_cmd(true), " kill of task '/test_kill_cmd/family/t0' failed");
     std::cout << timer.duration() << "\n";
 }
 
 ECF_TEST_CASE(test_hierarchical_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
-    ECF_REQUIRE_MESSAGE(kill_cmd(false), "kill of suite '/test_kill_cmd' failed");
+    ECF_REQUIREM(kill_cmd(false), "kill of suite '/test_kill_cmd' failed");
     std::cout << timer.duration() << "\n";
 }
 
@@ -100,9 +100,9 @@ static bool kill_cmd(bool kill_task) {
     (void)waitForTaskState(NState::ACTIVE, 10);
 
     // cout << "test_kill_cmd Now kill the active jobs\n";
-    ECF_REQUIRE_MESSAGE(TestFixture::client().kill(kill_path) == 0,
-                        CtsApi::to_string(CtsApi::kill(kill_path)) << " failed should return 0.\n"
-                                                                   << TestFixture::client().errorMsg());
+    ECF_REQUIREM(
+        TestFixture::client().kill(kill_path) == 0,
+        {CtsApi::to_string(CtsApi::kill(kill_path)), " failed should return 0.\n", TestFixture::client().errorMsg()});
 
     // cout << "test_kill_cmd Wait for the task to be aborted\n";
     return waitForTaskState(NState::ABORTED, 20);
@@ -111,9 +111,8 @@ static bool kill_cmd(bool kill_task) {
 static bool waitForTaskState(NState::State state, int max_time_to_wait) {
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
 
         auto defs  = TestFixture::client().defs();
         auto tasks = ecf::get_all_tasks(*defs);
@@ -125,12 +124,15 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait) {
 
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                "waitForTaskState "
-                                    << NState::toString(state) << " Test wait " << assertTimer.duration()
-                                    << " taking longer than time constraint of " << assertTimer.timeConstraint()
-                                    << " aborting\n"
-                                    << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"waitForTaskState ",
+                          NState::toString(state),
+                          " Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n",
+                          ecf::as_string(*defs, PrintStyle::DEFS)});
             break;
         }
         sleep(2);

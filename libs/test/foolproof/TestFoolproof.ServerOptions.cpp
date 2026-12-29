@@ -122,7 +122,7 @@ void check_server_cli_exit(std::vector<std::string> options,
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-            ECF_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
+            ECF_CHECKM(!error, {"Unable to restore config permissions: ", error.message()});
         }
     });
 
@@ -142,19 +142,19 @@ void check_server_cli_exit(std::vector<std::string> options,
 
     auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "CLI request did not finish: " << output);
+    ECF_REQUIREM(exited, {"CLI request did not finish: ", output});
     ECF_CHECK_EQUAL(status, expected_status);
     for (const auto& fragment : fragments) {
-        ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+        ECF_CHECKM(output.find(fragment) != std::string::npos, output);
     }
     for (const auto& basename : {"server.log", "primary.check", "backup.check"}) {
         ECF_CHECK(!fs::exists(startup.path() / basename));
     }
     for (const auto& entry : fs::directory_iterator(startup.path())) {
         const auto name = entry.path().filename().string();
-        ECF_CHECK_MESSAGE(name == "server_environment.cfg" || name == "regular.passwd" || name == "custom.passwd" ||
-                              name == "users.lists",
-                          "CLI request created an unexpected runtime file: " << entry.path());
+        ECF_CHECKM(name == "server_environment.cfg" || name == "regular.passwd" || name == "custom.passwd" ||
+                       name == "users.lists",
+                   {"CLI request created an unexpected runtime file: ", entry.path()});
     }
 
     // Start-up announcements (authentication and ServerOptions) prove that the request went past the CLI
@@ -162,8 +162,8 @@ void check_server_cli_exit(std::vector<std::string> options,
     ECF_CHECK(output.find("SSL enabled:") == std::string::npos);
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                      "Expected no listener after CLI completion, found: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Expected no listener after CLI completion, found: ", error.message()});
 }
 
 ///
@@ -207,12 +207,12 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
     const ScopeExit process_guard([&] { process.terminate(); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start with the selected argument forms: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start with the selected argument forms: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
 
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
     ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PORT"), std::to_string(port.value()));
     ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_INTERVAL"), "17");
@@ -399,10 +399,10 @@ ECF_TEST_CASE(test_server_options_refuses_port_0) {
             if (!exited) {
                 process.terminate();
             }
-            ECF_REQUIRE_MESSAGE(exited, "The server did not exit: " << process.read_stdout());
+            ECF_REQUIREM(exited, {"The server did not exit: ", process.read_stdout()});
             ECF_CHECK_EQUAL(process.wait(), 1);
             const auto diagnostic = process.read_stderr();
-            ECF_CHECK_MESSAGE(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
+            ECF_CHECKM(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
         }
     }
 }
@@ -443,7 +443,7 @@ ECF_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
             const ScopeExit process_guard([&] { process.terminate(); });
 
             const auto error = startup_report.wait_for(process, selected);
-            ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start on port " << selected << ": " << error);
+            ECF_REQUIREM(error.empty(), {"Server did not start on port ", selected, ": ", error});
             ECF_CHECK(!ecf::test::foolproof::connect_once(selected));
             ECF_CHECK(listening_tcp_ports(process.pid()) == std::set<int>{static_cast<int>(selected)});
         }

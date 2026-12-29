@@ -51,8 +51,7 @@ ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
     if (debug_me) {
         std::cout << "->change directory, before server start\n";
     }
-    ECF_CHECK_MESSAGE(chdir(ecf_home.c_str()) == 0,
-                      "Can't change directory to " << ecf_home << "  error: " << strerror(errno));
+    ECF_CHECKM(chdir(ecf_home.c_str()) == 0, {"Can't change directory to ", ecf_home, "  error: ", strerror(errno)});
     if (debug_me) {
         std::cout << "->current path = " << fs::current_path() << "\n";
     }
@@ -62,64 +61,62 @@ ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
             std::cout << "->start the server\n";
         }
         InvokeServer invokeServer("Client:: ...test_log_and_checkpt_write_errors", SCPort::next());
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                            "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+        ECF_REQUIREM(invokeServer.server_started(),
+                     {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
         if (debug_me) {
             invokeServer.keep_log_file_after_server_exit();
         }
 
         ClientInvoker theClient(invokeServer.host(), invokeServer.port());
         theClient.set_throw_on_error(false);
-        ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                            CtsApi::restartServer() << " should return 0 server not started, or connection refused\n"
-                                                    << theClient.errorMsg());
+        ECF_REQUIREM(theClient.restartServer() == 0,
+                     {CtsApi::restartServer(),
+                      " should return 0 server not started, or connection refused\n",
+                      theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->load a defs file to the server\n";
         }
         std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
-        ECF_CHECK_MESSAGE(theClient.loadDefs(path) == 0, "load defs failed \n" << theClient.errorMsg());
+        ECF_CHECKM(theClient.loadDefs(path) == 0, {"load defs failed \n", theClient.errorMsg()});
         if (debug_me) {
-            ECF_CHECK_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
+            ECF_CHECKM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
             std::cout << ecf::as_string(*theClient.defs(), PrintStyle::STATE) << "\n";
         }
 
         if (debug_me) {
             std::cout << "->flush the log file, this will close the log file in the server\n";
         }
-        ECF_CHECK_MESSAGE(theClient.flushLog() == 0, "flushLog failed \n" << theClient.errorMsg());
+        ECF_CHECKM(theClient.flushLog() == 0, {"flushLog failed \n", theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->remove write permission for " << ecf_home << "\n";
         }
-        ECF_CHECK_MESSAGE(chdir("..") == 0, "Can't change directory to parent  error: " << strerror(errno));
-        ECF_CHECK_MESSAGE(chmod(ecf_home.c_str(), strtol("0444", nullptr, 8)) == 0,
-                          "Can't chmod : " << strerror(errno));
+        ECF_CHECKM(chdir("..") == 0, {"Can't change directory to parent  error: ", strerror(errno)});
+        ECF_CHECKM(chmod(ecf_home.c_str(), strtol("0444", nullptr, 8)) == 0, {"Can't chmod : ", strerror(errno)});
 
         if (debug_me) {
             std::cout
                 << "->write the checkpoint file, should fail, this should also try to re-open the log file and fail\n";
         }
-        ECF_REQUIRE_MESSAGE(theClient.checkPtDefs() == 1,
-                            CtsApi::checkPtDefs() << " Checkpoint expected to fail\n"
-                                                  << theClient.errorMsg());
+        ECF_REQUIREM(theClient.checkPtDefs() == 1,
+                     {CtsApi::checkPtDefs(), " Checkpoint expected to fail\n", theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->get the defs from server, Check flags, check server variables\n";
         }
-        ECF_CHECK_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
-        ECF_CHECK_MESSAGE(theClient.defs()->get_flag().is_set(Flag::CHECKPT_ERROR),
-                          "Expected Flag::CHECKPT_ERROR to be set");
-        ECF_CHECK_MESSAGE(theClient.defs()->get_flag().is_set(Flag::LOG_ERROR), "Expected Flag::LOG_ERROR to be set");
-        ECF_CHECK_MESSAGE(theClient.defs()->server_state().variable_exists("ECF_CHECKPT_ERROR"),
-                          "Expected to find ECF_CHECKPT_ERROR as a server variable");
-        ECF_CHECK_MESSAGE(theClient.defs()->server_state().variable_exists("ECF_LOG_ERROR"),
-                          "Expected to find ECF_LOG_ERROR as a server variable");
+        ECF_CHECKM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
+        ECF_CHECKM(theClient.defs()->get_flag().is_set(Flag::CHECKPT_ERROR), "Expected Flag::CHECKPT_ERROR to be set");
+        ECF_CHECKM(theClient.defs()->get_flag().is_set(Flag::LOG_ERROR), "Expected Flag::LOG_ERROR to be set");
+        ECF_CHECKM(theClient.defs()->server_state().variable_exists("ECF_CHECKPT_ERROR"),
+                   "Expected to find ECF_CHECKPT_ERROR as a server variable");
+        ECF_CHECKM(theClient.defs()->server_state().variable_exists("ECF_LOG_ERROR"),
+                   "Expected to find ECF_LOG_ERROR as a server variable");
 
         const Variable& var  = theClient.defs()->server_state().findVariable("ECF_LOG_ERROR");
         const Variable& var1 = theClient.defs()->server_state().findVariable("ECF_CHECKPT_ERROR");
-        ECF_CHECK_MESSAGE(!var1.value().empty(), "Expected ECF_CHECKPT_ERROR to have a value");
-        ECF_CHECK_MESSAGE(!var.value().empty(), "Expected ECF_LOG_ERROR to have a value");
+        ECF_CHECKM(!var1.value().empty(), "Expected ECF_CHECKPT_ERROR to have a value");
+        ECF_CHECKM(!var.value().empty(), "Expected ECF_LOG_ERROR to have a value");
         if (debug_me) {
             std::cout << "->ECF_CHECKPT_ERROR=" << var1.value() << "\n";
         }
@@ -130,43 +127,38 @@ ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
         if (debug_me) {
             std::cout << "->add write permission to " << ecf_home << "\n";
         }
-        ECF_CHECK_MESSAGE(chmod(ecf_home.c_str(), strtol("0755", nullptr, 8)) == 0,
-                          "Can't chmod : " << strerror(errno));
+        ECF_CHECKM(chmod(ecf_home.c_str(), strtol("0755", nullptr, 8)) == 0, {"Can't chmod : ", strerror(errno)});
 
         if (debug_me) {
             std::cout << "->flush log file again\n";
         }
-        ECF_CHECK_MESSAGE(theClient.flushLog() == 0, "flushLog failed \n" << theClient.errorMsg());
+        ECF_CHECKM(theClient.flushLog() == 0, {"flushLog failed \n", theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->clear the flags -> this should *ALSO* delete the server user variables\n";
         }
-        ECF_CHECK_MESSAGE(theClient.alter("/", "clear_flag", "log_error") == 0,
-                          "alter / clear_flag log_error : failed \n"
-                              << theClient.errorMsg());
-        ECF_CHECK_MESSAGE(theClient.alter("/", "clear_flag", "checkpt_error") == 0,
-                          "alter / clear_flag checkpt_error : failed \n"
-                              << theClient.errorMsg());
+        ECF_CHECKM(theClient.alter("/", "clear_flag", "log_error") == 0,
+                   {"alter / clear_flag log_error : failed \n", theClient.errorMsg()});
+        ECF_CHECKM(theClient.alter("/", "clear_flag", "checkpt_error") == 0,
+                   {"alter / clear_flag checkpt_error : failed \n", theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->checkpoint again\n";
         }
-        ECF_CHECK_MESSAGE(theClient.checkPtDefs() == 0,
-                          CtsApi::checkPtDefs() << " Checkpoint expected to pass\n"
-                                                << theClient.errorMsg());
+        ECF_CHECKM(theClient.checkPtDefs() == 0,
+                   {CtsApi::checkPtDefs(), " Checkpoint expected to pass\n", theClient.errorMsg()});
 
         if (debug_me) {
             std::cout << "->Get the defs, Check flags are cleared and server variables are deleted\n";
         }
-        ECF_CHECK_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
-        ECF_CHECK_MESSAGE(!theClient.defs()->get_flag().is_set(Flag::CHECKPT_ERROR),
-                          "Expected Flag::CHECKPT_ERROR to be cleared");
-        ECF_CHECK_MESSAGE(!theClient.defs()->get_flag().is_set(Flag::LOG_ERROR),
-                          "Expected Flag::LOG_ERROR to be cleared");
-        ECF_CHECK_MESSAGE(!theClient.defs()->server_state().variable_exists("ECF_CHECKPT_ERROR"),
-                          "Expected to NOT find ECF_CHECKPT_ERROR as a server variable");
-        ECF_CHECK_MESSAGE(!theClient.defs()->server_state().variable_exists("ECF_LOG_ERROR"),
-                          "Expected to NOT find ECF_LOG_ERROR as a server variable");
+        ECF_CHECKM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
+        ECF_CHECKM(!theClient.defs()->get_flag().is_set(Flag::CHECKPT_ERROR),
+                   "Expected Flag::CHECKPT_ERROR to be cleared");
+        ECF_CHECKM(!theClient.defs()->get_flag().is_set(Flag::LOG_ERROR), "Expected Flag::LOG_ERROR to be cleared");
+        ECF_CHECKM(!theClient.defs()->server_state().variable_exists("ECF_CHECKPT_ERROR"),
+                   "Expected to NOT find ECF_CHECKPT_ERROR as a server variable");
+        ECF_CHECKM(!theClient.defs()->server_state().variable_exists("ECF_LOG_ERROR"),
+                   "Expected to NOT find ECF_LOG_ERROR as a server variable");
     }
 
     if (debug_me) {
@@ -176,8 +168,7 @@ ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
         std::cout << "->current path = " << fs::current_path() << "\n";
     }
     if (!debug_me) {
-        ECF_CHECK_MESSAGE(File::removeDir(ecf_home),
-                          "Failed to remove dir " << ecf_home << "  error: " << strerror(errno));
+        ECF_CHECKM(File::removeDir(ecf_home), {"Failed to remove dir ", ecf_home, "  error: ", strerror(errno)});
     }
 }
 

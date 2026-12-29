@@ -306,7 +306,7 @@ defs_ptr parse(const std::string& text) {
     auto defs = Defs::create();
     std::string error;
     std::string warning;
-    ECF_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
+    ECF_REQUIREM(defs->restore_from_string(text, error, warning), error);
     return defs;
 }
 
@@ -343,7 +343,7 @@ ECF_TEST_CASE(test_permissions_attr_parse_definitions) {
     ECF_CHECK(defs->findAbsNode("/s/u")->permissions() == nullptr);
 
     const auto text = ecf::as_string(*defs, PrintStyle::DEFS);
-    ECF_CHECK_MESSAGE(text.find(R"(permissions [{"permissions":"rw","user":"alice"}])") != std::string::npos, text);
+    ECF_CHECKM(text.find(R"(permissions [{"permissions":"rw","user":"alice"}])") != std::string::npos, text);
 }
 
 ///
@@ -359,7 +359,7 @@ ECF_TEST_CASE(test_permissions_attr_round_trip_in_every_style) {
             const auto* actual   = copy->findAbsNode(path)->permissions();
             ECF_REQUIRE_EQUAL(expected == nullptr, actual == nullptr);
             if (expected) {
-                ECF_CHECK_MESSAGE(*expected == *actual, path << " in style " << PrintStyle::to_string(style));
+                ECF_CHECKM(*expected == *actual, {path, " in style ", PrintStyle::to_string(style)});
             }
         }
     }
@@ -400,8 +400,8 @@ ECF_TEST_CASE(test_permissions_attr_parse_rejects_invalid) {
         auto defs = Defs::create();
         std::string error;
         std::string warning;
-        ECF_CHECK_MESSAGE(!defs->restore_from_string(text, error, warning), "accepted:\n" << text);
-        ECF_CHECK_MESSAGE(error.find("permissions") != std::string::npos, error);
+        ECF_CHECKM(!defs->restore_from_string(text, error, warning), {"accepted:\n", text});
+        ECF_CHECKM(error.find("permissions") != std::string::npos, error);
     }
 }
 
@@ -550,7 +550,7 @@ ECF_TEST_CASE(test_permissions_attr_cereal_is_last_member) {
 
     const auto json  = nlohmann::ordered_json::parse(data);
     const auto* node = holder(json);
-    ECF_REQUIRE_MESSAGE(node != nullptr, data);
+    ECF_REQUIREM(node != nullptr, data);
     ECF_CHECK(node->contains("auto_restore_"));
     ECF_CHECK(node->contains("auto_cancel_"));
     ECF_CHECK(node->contains("misc_attrs_"));
@@ -566,14 +566,14 @@ ECF_TEST_CASE(test_permissions_attr_cereal) {
 
     std::string without;
     ecf::save_as_string(without, *defs->findAbsNode("/s/u"));
-    ECF_CHECK_MESSAGE(without.find("permissions_") == std::string::npos, without);
+    ECF_CHECKM(without.find("permissions_") == std::string::npos, without);
 
     Task task("t");
     task.addVariable(Variable("V", "1"));
     task.add_permissions(Permissions::parse_cli("alice:rs,bob:r"));
     std::string with;
     ecf::save_as_string(with, task);
-    ECF_REQUIRE_MESSAGE(with.find("\"permissions_\"") != std::string::npos, with);
+    ECF_REQUIREM(with.find("\"permissions_\"") != std::string::npos, with);
 
     Task restored;
     ecf::restore_from_string(with, restored);
@@ -659,7 +659,7 @@ ECF_TEST_CASE(test_permissions_attr_cereal_rejects_invalid) {
 
     const std::string valid = R"(\"permissions\":\"r\")";
     const auto at           = with.find(valid);
-    ECF_REQUIRE_MESSAGE(at != std::string::npos, with);
+    ECF_REQUIREM(at != std::string::npos, with);
     std::string corrupted = with;
     corrupted.replace(at, valid.size(), R"(\"permissions\":\"q\")");
 

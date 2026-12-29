@@ -15,11 +15,11 @@ ECF_TEST_SUITE(T_VariableInheritance)
 
 static void findParentVariableValue(task_ptr t, const std::string& name, const std::string& expected) {
     std::string value;
-    ECF_CHECK_MESSAGE(t->findParentVariableValue(name, value),
-                      "Task " << t->debugNodePath() << " could not find variable of name " << name);
-    ECF_CHECK_MESSAGE(value == expected,
-                      "From task " << t->debugNodePath() << " for variable " << name << " expected value " << expected
-                                   << " but found " << value);
+    ECF_CHECKM(t->findParentVariableValue(name, value),
+               {"Task ", t->debugNodePath(), " could not find variable of name ", name});
+    ECF_CHECKM(
+        value == expected,
+        {"From task ", t->debugNodePath(), " for variable ", name, " expected value ", expected, " but found ", value});
 }
 
 ECF_TEST_CASE(test_variable_inheritance) {
@@ -80,15 +80,15 @@ ECF_TEST_CASE(test_variable_inheritance_from_server_state) {
     findParentVariableValue(t, "EMPTY_SERVER_VAR", "");
 
     std::string value = "<not set>";
-    ECF_CHECK_MESSAGE(t->findParentUserVariableValue("EMPTY_SERVER_VAR", value),
-                      "expected findParentUserVariableValue to find the empty server variable");
-    ECF_CHECK_MESSAGE(value.empty(), "expected an empty value but found: " << value);
+    ECF_CHECKM(t->findParentUserVariableValue("EMPTY_SERVER_VAR", value),
+               "expected findParentUserVariableValue to find the empty server variable");
+    ECF_CHECKM(value.empty(), {"expected an empty value but found: ", value});
 
     value = "<not set>";
-    ECF_CHECK_MESSAGE(!t->findParentVariableValue("UNDEFINED_VAR", value),
-                      "expected findParentVariableValue to not find an undefined variable");
-    ECF_CHECK_MESSAGE(!t->findParentUserVariableValue("UNDEFINED_VAR", value),
-                      "expected findParentUserVariableValue to not find an undefined variable");
+    ECF_CHECKM(!t->findParentVariableValue("UNDEFINED_VAR", value),
+               "expected findParentVariableValue to not find an undefined variable");
+    ECF_CHECKM(!t->findParentUserVariableValue("UNDEFINED_VAR", value),
+               "expected findParentUserVariableValue to not find an undefined variable");
 }
 
 ECF_TEST_SUITE_END()

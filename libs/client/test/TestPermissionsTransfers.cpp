@@ -79,7 +79,7 @@ std::vector<std::string> permissions_records(const PermissionsServer& server) {
 ///
 std::string attribute_at(const PermissionsServer& server, const std::string& path) {
     auto client = server.client(alice);
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     const auto node = client->defs()->findAbsNode(path);
     if (!node) {
         return "missing";
@@ -106,16 +106,16 @@ struct Copies
     std::unique_ptr<ClientInvoker> handle = server.client(user);
 
     void start() {
-        ECF_REQUIRE_MESSAGE(plain->sync_local() == 0, plain->errorMsg());
-        ECF_REQUIRE_MESSAGE(handle->ch_register(true, suites) == 0, handle->errorMsg());
-        ECF_REQUIRE_MESSAGE(handle->sync_local() == 0, handle->errorMsg());
+        ECF_REQUIREM(plain->sync_local() == 0, plain->errorMsg());
+        ECF_REQUIREM(handle->ch_register(true, suites) == 0, handle->errorMsg());
+        ECF_REQUIREM(handle->sync_local() == 0, handle->errorMsg());
     }
 
     void check(const std::string& step) {
         auto fresh = server.client(user);
-        ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+        ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
         // The fresh handle holds the suites the kept handle holds now, those added automatically included
-        ECF_REQUIRE_MESSAGE(handle->ch_suites() == 0, handle->errorMsg());
+        ECF_REQUIREM(handle->ch_suites() == 0, handle->errorMsg());
         std::vector<std::string> held;
         for (const auto& [number, names] : handle->server_reply().get_client_handle_suites()) {
             if (static_cast<int>(number) == handle->client_handle()) {
@@ -123,16 +123,20 @@ struct Copies
             }
         }
         auto fresh_handle = server.client(user);
-        ECF_REQUIRE_MESSAGE(fresh_handle->ch_register(true, held) == 0, fresh_handle->errorMsg());
-        ECF_REQUIRE_MESSAGE(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->ch_register(true, held) == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
         const std::vector<std::pair<ClientInvoker*, ClientInvoker*>> pairs{{plain.get(), fresh.get()},
                                                                            {handle.get(), fresh_handle.get()}};
         for (const auto& pair : pairs) {
-            ECF_REQUIRE_MESSAGE(pair.first->sync_local() == 0, pair.first->errorMsg());
-            ECF_CHECK_MESSAGE(text_of(*pair.first->defs()) == text_of(*pair.second->defs()),
-                              user.user << ", " << step << ": the copy differs from a fresh synchronisation\n"
-                                        << text_of(*pair.first->defs()) << "---\n"
-                                        << text_of(*pair.second->defs()));
+            ECF_REQUIREM(pair.first->sync_local() == 0, pair.first->errorMsg());
+            ECF_CHECKM(text_of(*pair.first->defs()) == text_of(*pair.second->defs()),
+                       {user.user,
+                        ", ",
+                        step,
+                        ": the copy differs from a fresh synchronisation\n",
+                        text_of(*pair.first->defs()),
+                        "---\n",
+                        text_of(*pair.second->defs())});
         }
     }
 };
@@ -152,26 +156,24 @@ ECF_TEST_CASE(test_load) {
 
     // an entry naming a user unknown to the server attribute rejects the load, naming the user
     ECF_CHECK(client->load(suite_s("alice:rwxp,dave:r")) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("names the user 'dave'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("names the user 'dave'") != std::string::npos, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s"), "missing");
 
     // A user not listed above the node
     ECF_CHECK(client->load(suite_s("alice:rwxp", "alice:rp,bob:r")) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("/s/f names the user 'bob'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("/s/f names the user 'bob'") != std::string::npos, client->errorMsg());
 
     // A suite nobody could change
     ECF_CHECK(client->load(suite_s("alice:rwx,bob:r")) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("nobody able to change the Permissions attribute of /s") !=
-                          std::string::npos,
-                      client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("nobody able to change the Permissions attribute of /s") != std::string::npos,
+               client->errorMsg());
 
     // A server attribute in the definitions
     {
         auto defs = suite_s("alice:rwxp");
         defs->server_state().set_permissions(Permissions::parse_cli("alice:rwxlops"));
         ECF_CHECK(client->load(defs) != 0);
-        ECF_CHECK_MESSAGE(client->errorMsg().find("server Permissions attribute") != std::string::npos,
-                          client->errorMsg());
+        ECF_CHECKM(client->errorMsg().find("server Permissions attribute") != std::string::npos, client->errorMsg());
     }
     ECF_CHECK_EQUAL(attribute_at(server, "/s"), "missing");
 
@@ -179,26 +181,26 @@ ECF_TEST_CASE(test_load) {
     {
         auto first = Defs::create();
         first->add_suite("s");
-        ECF_REQUIRE_MESSAGE(client->load(first) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(first) == 0, client->errorMsg());
         auto defs = Defs::create();
         defs->add_suite("n")->add_permissions(Permissions::parse_cli("alice:rwxp"));
         defs->add_suite("s");
         ECF_CHECK(client->load(defs) != 0);
-        ECF_CHECK_MESSAGE(client->errorMsg().find("already exists") != std::string::npos, client->errorMsg());
+        ECF_CHECKM(client->errorMsg().find("already exists") != std::string::npos, client->errorMsg());
         ECF_CHECK_EQUAL(attribute_at(server, "/n"), "missing");
         ECF_CHECK(permissions_records(server).empty());
-        ECF_REQUIRE_MESSAGE(client->delete_node("/s") == 0, client->errorMsg());
+        ECF_REQUIREM(client->delete_node("/s") == 0, client->errorMsg());
     }
 
     // A valid load, then a load --force replacing the suite: the attributes changed are logged
-    ECF_REQUIRE_MESSAGE(client->load(suite_s("alice:rwxp,bob:r", "alice:rwxp,bob:r")) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s("alice:rwxp,bob:r", "alice:rwxp,bob:r")) == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "alice:rwxp,bob:r");
     Copies copies_of_alice{server, alice};
     Copies copies_of_bob{server, bob};
     copies_of_alice.start();
     copies_of_bob.start();
 
-    ECF_REQUIRE_MESSAGE(client->load(suite_s("alice:rwxp,bob:r", "", "alice:rwxp"), true) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s("alice:rwxp,bob:r", "", "alice:rwxp"), true) == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "-");
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f/t"), "alice:rwxp");
     copies_of_alice.check("load --force");
@@ -213,19 +215,19 @@ ECF_TEST_CASE(test_load) {
     };
     ECF_REQUIRE_EQUAL(records.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
-        ECF_CHECK_MESSAGE(records[i].rfind(expected[i], 0) == 0, records[i] << " does not start with " << expected[i]);
+        ECF_CHECKM(records[i].rfind(expected[i], 0) == 0, {records[i], " does not start with ", expected[i]});
     }
 
     // load --force removing the attributes of a suite: logged as removed, and bob reads /s again from the server
-    ECF_REQUIRE_MESSAGE(client->load(suite_s(""), true) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s(""), true) == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s"), "-");
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f/t"), "-");
     copies_of_alice.check("load --force without attributes");
     copies_of_bob.check("load --force without attributes");
     const auto last = permissions_records(server);
     ECF_REQUIRE_EQUAL(last.size(), expected.size() + 2);
-    ECF_CHECK_MESSAGE(last[4].rfind("permissions /s alice:rwxp,bob:r -> (none) by alice@", 0) == 0, last[4]);
-    ECF_CHECK_MESSAGE(last[5].rfind("permissions /s/f/t alice:rwxp -> (none) by alice@", 0) == 0, last[5]);
+    ECF_CHECKM(last[4].rfind("permissions /s alice:rwxp,bob:r -> (none) by alice@", 0) == 0, last[4]);
+    ECF_CHECKM(last[5].rfind("permissions /s/f/t alice:rwxp -> (none) by alice@", 0) == 0, last[5]);
 }
 
 ///
@@ -235,7 +237,7 @@ ECF_TEST_CASE(test_load) {
 ECF_TEST_CASE(test_replace) {
     PermissionsServer server(admin, {alice, bob}, server_attribute);
     auto client = server.client(alice);
-    ECF_REQUIRE_MESSAGE(client->load(suite_s("alice:rwxp,bob:r")) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s("alice:rwxp,bob:r")) == 0, client->errorMsg());
     Copies copies_of_alice{server, alice};
     Copies copies_of_bob{server, bob};
     copies_of_alice.start();
@@ -243,31 +245,30 @@ ECF_TEST_CASE(test_replace) {
 
     // A family naming a user not listed above it, or not known to the server
     ECF_CHECK(client->replace_1("/s/f", suite_s("", "alice:rwxp,carol:r"), false) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("/s/f names the user 'carol'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("/s/f names the user 'carol'") != std::string::npos, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "-");
 
     // A rejected replace --force over an active task: no zombie, the task unchanged
     {
-        ECF_REQUIRE_MESSAGE(client->force("/s/f/t", "active") == 0, client->errorMsg());
+        ECF_REQUIREM(client->force("/s/f/t", "active") == 0, client->errorMsg());
         ECF_CHECK(client->replace_1("/s/f", suite_s("", "alice:rwxp,carol:r"), false, true) != 0);
-        ECF_REQUIRE_MESSAGE(client->zombieGet() == 0, client->errorMsg());
+        ECF_REQUIREM(client->zombieGet() == 0, client->errorMsg());
         ECF_CHECK(client->server_reply().zombies().empty());
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
         const auto task = client->defs()->findAbsNode("/s/f/t");
         ECF_REQUIRE(task);
         ECF_CHECK_EQUAL(NState::toString(task->state()), "active");
         ECF_CHECK(!task->get_flag().is_set(ecf::Flag::ZOMBIE));
-        ECF_REQUIRE_MESSAGE(client->force("/s/f/t", "queued") == 0, client->errorMsg());
+        ECF_REQUIREM(client->force("/s/f/t", "queued") == 0, client->errorMsg());
     }
 
     // A family nobody could change
     ECF_CHECK(client->replace_1("/s/f", suite_s("", "alice:rwx,bob:r"), false) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("nobody able to change the Permissions attribute of /s/f") !=
-                          std::string::npos,
-                      client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("nobody able to change the Permissions attribute of /s/f") != std::string::npos,
+               client->errorMsg());
 
     // A valid family: replaced, logged, synchronised
-    ECF_REQUIRE_MESSAGE(client->replace_1("/s/f", suite_s("", "alice:rwxp"), false) == 0, client->errorMsg());
+    ECF_REQUIREM(client->replace_1("/s/f", suite_s("", "alice:rwxp"), false) == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "alice:rwxp");
     copies_of_alice.check("replace /s/f");
     copies_of_bob.check("replace /s/f");
@@ -278,14 +279,14 @@ ECF_TEST_CASE(test_replace) {
         auto g    = defs->findSuite("s")->add_family("g");
         g->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
         g->add_family("h")->add_task("t");
-        ECF_REQUIRE_MESSAGE(client->replace_1("/s/g/h/t", defs, true) == 0, client->errorMsg());
+        ECF_REQUIREM(client->replace_1("/s/g/h/t", defs, true) == 0, client->errorMsg());
     }
     ECF_CHECK_EQUAL(attribute_at(server, "/s/g"), "alice:rwxp,bob:r");
     copies_of_alice.check("replace creating /s/g");
     copies_of_bob.check("replace creating /s/g");
 
     // Replacing the suite without attributes on /s/f: logged as removed
-    ECF_REQUIRE_MESSAGE(client->replace_1("/s", suite_s("alice:rwxp,bob:r"), false) == 0, client->errorMsg());
+    ECF_REQUIREM(client->replace_1("/s", suite_s("alice:rwxp,bob:r"), false) == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "-");
     ECF_CHECK_EQUAL(attribute_at(server, "/s/g"), "missing");
     copies_of_alice.check("replace /s");
@@ -301,7 +302,7 @@ ECF_TEST_CASE(test_replace) {
     };
     ECF_REQUIRE_EQUAL(records.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
-        ECF_CHECK_MESSAGE(records[i].rfind(expected[i], 0) == 0, records[i] << " does not start with " << expected[i]);
+        ECF_CHECKM(records[i].rfind(expected[i], 0) == 0, {records[i], " does not start with ", expected[i]});
     }
 }
 
@@ -358,13 +359,13 @@ const std::string plug_server_attribute = R"([{"user": "admin", "permissions": "
 void check_records(const std::vector<std::string>& records, const std::vector<std::string>& expected) {
     ECF_REQUIRE_EQUAL(records.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
-        ECF_CHECK_MESSAGE(records[i].rfind(expected[i], 0) == 0, records[i] << " does not start with " << expected[i]);
+        ECF_CHECKM(records[i].rfind(expected[i], 0) == 0, {records[i], " does not start with ", expected[i]});
     }
 }
 
 bool archived(const PermissionsServer& server, const std::string& path) {
     auto check = server.client(alice);
-    ECF_REQUIRE_MESSAGE(check->sync_local() == 0, check->errorMsg());
+    ECF_REQUIREM(check->sync_local() == 0, check->errorMsg());
     const auto node = check->defs()->findAbsNode(path);
     return node && node->get_flag().is_set(ecf::Flag::ARCHIVED);
 }
@@ -379,7 +380,7 @@ ECF_TEST_CASE(test_local_plug) {
     PermissionsServer server(admin, {alice, carol}, plug_server_attribute);
     {
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(pub_and_restr(archives_of(server))) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(pub_and_restr(archives_of(server))) == 0, client->errorMsg());
     }
     Copies copies_of_carol{server, carol, {"pub"}};
     Copies copies_of_alice{server, alice, {"pub", "restr"}};
@@ -392,31 +393,31 @@ ECF_TEST_CASE(test_local_plug) {
     auto client_of_carol = server.client(carol);
     ECF_CHECK(client_of_carol->plug("/pub/f", "/restr") != 0);
     ECF_CHECK(client_of_carol->server_reply().permission_denied());
-    ECF_CHECK_MESSAGE(client_of_carol->errorMsg().find("required at /restr)") != std::string::npos,
-                      client_of_carol->errorMsg());
+    ECF_CHECKM(client_of_carol->errorMsg().find("required at /restr)") != std::string::npos,
+               client_of_carol->errorMsg());
 
     auto client_of_alice = server.client(alice);
     // g names carol, who is not listed above /restr/g: rejected, never removed
     ECF_CHECK(client_of_alice->plug("/pub/g", "/restr") != 0);
-    ECF_CHECK_MESSAGE(client_of_alice->errorMsg().find("/restr/g names the user 'carol'") != std::string::npos,
-                      client_of_alice->errorMsg());
+    ECF_CHECKM(client_of_alice->errorMsg().find("/restr/g names the user 'carol'") != std::string::npos,
+               client_of_alice->errorMsg());
     // h/k, where only carol holds p, would be left without any holder of p under /pub/g, where carol holds r only
     //; alice, holding p at h and at g, is allowed to plug, but holds nothing at k
     ECF_CHECK(client_of_alice->plug("/pub/h", "/pub/g/t") != 0); // a task: under its parent g
-    ECF_CHECK_MESSAGE(client_of_alice->errorMsg().find(
-                          "nobody able to change the Permissions attribute of /pub/g/h/k") != std::string::npos,
-                      client_of_alice->errorMsg());
+    ECF_CHECKM(client_of_alice->errorMsg().find("nobody able to change the Permissions attribute of /pub/g/h/k") !=
+                   std::string::npos,
+               client_of_alice->errorMsg());
     // An archived family is validated too: x/y, restored from the archive of x, names carol; x stays archived
-    ECF_REQUIRE_MESSAGE(client_of_alice->archive("/pub/x") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->archive("/pub/x") == 0, client_of_alice->errorMsg());
     ECF_CHECK(client_of_alice->plug("/pub/x", "/restr") != 0);
-    ECF_CHECK_MESSAGE(client_of_alice->errorMsg().find("/restr/x/y names the user 'carol'") != std::string::npos,
-                      client_of_alice->errorMsg());
+    ECF_CHECKM(client_of_alice->errorMsg().find("/restr/x/y names the user 'carol'") != std::string::npos,
+               client_of_alice->errorMsg());
     ECF_CHECK(archived(server, "/pub/x"));
     ECF_CHECK_EQUAL(attribute_at(server, "/pub/g"), "alice:rwxp,carol:r");
     ECF_CHECK_EQUAL(attribute_at(server, "/pub/h"), "alice:rwxp,carol:rwxp");
 
     // alice plugs f into /restr: carol had /pub/f, and never receives /restr/f
-    ECF_REQUIRE_MESSAGE(client_of_alice->plug("/pub/f", "/restr") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->plug("/pub/f", "/restr") == 0, client_of_alice->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/restr/f/t"), "alice:rwxp");
     copies_of_carol.check("plug of f");
     copies_of_alice.check("plug of f");
@@ -424,9 +425,9 @@ ECF_TEST_CASE(test_local_plug) {
     ECF_CHECK(!copies_of_carol.plain->defs()->findAbsNode("/restr/f"));
 
     // w, archived with v archived inside it, moves too: both archives are read for the records
-    ECF_REQUIRE_MESSAGE(client_of_alice->archive("/pub/w/v") == 0, client_of_alice->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_alice->archive("/pub/w") == 0, client_of_alice->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_alice->plug("/pub/w", "/restr") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->archive("/pub/w/v") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->archive("/pub/w") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->plug("/pub/w", "/restr") == 0, client_of_alice->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/restr/w/v/u"), "alice:rp");
     copies_of_carol.check("plug of w");
     copies_of_alice.check("plug of w");
@@ -460,7 +461,7 @@ ECF_TEST_CASE(test_remote_plug) {
     PermissionsServer sender(admin, {alice, carol}, plug_server_attribute);
     {
         auto client = sender.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(pub_and_restr()) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(pub_and_restr()) == 0, client->errorMsg());
     }
     // The receiving server lists alice, not carol
     PermissionsServer receiver(admin,
@@ -471,7 +472,7 @@ ECF_TEST_CASE(test_remote_plug) {
         auto defs = Defs::create();
         defs->add_suite("s2")->add_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp"));
         auto client = receiver.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
     Copies sender_copies{sender, alice, {"pub", "restr"}};
     Copies receiver_copies{receiver, alice, {"s2"}}; // restr is added to the handle when it arrives
@@ -483,15 +484,15 @@ ECF_TEST_CASE(test_remote_plug) {
 
     // g names carol, unknown to the receiving server: refused there, g stays on the sending server
     ECF_CHECK(client_of_alice->plug("/pub/g", destination) != 0);
-    ECF_CHECK_MESSAGE(client_of_alice->errorMsg().find("names the user 'carol'") != std::string::npos,
-                      client_of_alice->errorMsg());
+    ECF_CHECKM(client_of_alice->errorMsg().find("names the user 'carol'") != std::string::npos,
+               client_of_alice->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(sender, "/pub/g"), "alice:rwxp,carol:r");
 
     // f moves, and the whole suite /restr; the attributes are logged where they go, and as removed where they were
-    ECF_REQUIRE_MESSAGE(client_of_alice->plug("/pub/f", destination) == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->plug("/pub/f", destination) == 0, client_of_alice->errorMsg());
     sender_copies.check("remote plug of a family, sending server");
     receiver_copies.check("remote plug of a family, receiving server");
-    ECF_REQUIRE_MESSAGE(client_of_alice->plug("/restr", receiving) == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->plug("/restr", receiving) == 0, client_of_alice->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(sender, "/pub/f"), "missing");
     ECF_CHECK_EQUAL(attribute_at(receiver, "/s2/f/t"), "alice:rwxp");
     ECF_CHECK_EQUAL(attribute_at(receiver, "/restr"), "alice:rwxp");
@@ -523,19 +524,19 @@ ECF_TEST_CASE(test_delete) {
     PermissionsServer server(admin, {alice, carol}, plug_server_attribute);
     {
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(pub_and_restr(archives_of(server))) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(pub_and_restr(archives_of(server))) == 0, client->errorMsg());
     }
     Copies copies_of_carol{server, carol, {"pub"}};
     copies_of_carol.start();
     const auto loaded = permissions_records(server).size();
 
     auto client_of_alice = server.client(alice);
-    ECF_REQUIRE_MESSAGE(client_of_alice->delete_node("/pub/g") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->delete_node("/pub/g") == 0, client_of_alice->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/pub/g"), "missing");
     copies_of_carol.check("delete of g");
-    ECF_REQUIRE_MESSAGE(client_of_alice->archive("/pub/w/v") == 0, client_of_alice->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_alice->archive("/pub/w") == 0, client_of_alice->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_alice->delete_node("/pub/w") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->archive("/pub/w/v") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->archive("/pub/w") == 0, client_of_alice->errorMsg());
+    ECF_REQUIREM(client_of_alice->delete_node("/pub/w") == 0, client_of_alice->errorMsg());
     copies_of_carol.check("delete of w, archived");
 
     auto records = permissions_records(server);
@@ -549,7 +550,7 @@ ECF_TEST_CASE(test_delete) {
 
     // Deleting every suite logs every attribute removed
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->delete_all(true) == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->delete_all(true) == 0, administrator->errorMsg());
     copies_of_carol.check("delete of all suites");
     ECF_CHECK(copies_of_carol.plain->defs()->suites().empty());
     ECF_CHECK(copies_of_carol.handle->defs()->suites().empty());
@@ -573,24 +574,24 @@ ECF_TEST_CASE(test_delete) {
 ECF_TEST_CASE(test_restore) {
     PermissionsServer server(admin, {alice, bob}, server_attribute);
     auto client = server.client(alice);
-    ECF_REQUIRE_MESSAGE(client->load(suite_s("alice:rwxp,bob:r", "", "alice:rwxp,bob:r")) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s("alice:rwxp,bob:r", "", "alice:rwxp,bob:r")) == 0, client->errorMsg());
     Copies copies_of_alice{server, alice};
     Copies copies_of_bob{server, bob};
     copies_of_alice.start();
     copies_of_bob.start();
 
-    ECF_REQUIRE_MESSAGE(client->archive("/s/f") == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->permissions("update", "/s", "alice:rwxp", false) == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/s/f") == 0, client->errorMsg());
+    ECF_REQUIREM(client->permissions("update", "/s", "alice:rwxp", false) == 0, client->errorMsg());
     copies_of_alice.check("archive and update");
     copies_of_bob.check("archive and update");
 
-    ECF_REQUIRE_MESSAGE(client->restore("/s/f") == 0, client->errorMsg());
+    ECF_REQUIREM(client->restore("/s/f") == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f/t"), "alice:rwxp");
     copies_of_alice.check("restore");
     copies_of_bob.check("restore");
     const auto records = permissions_records(server);
     ECF_REQUIRE(!records.empty());
-    ECF_CHECK_MESSAGE(
+    ECF_CHECKM(
         records.back().rfind(
             "permissions /s/f/t alice:rwxp,bob:r -> alice:rwxp (removal of users above) by restore of /s/f", 0) == 0,
         records.back());
@@ -610,17 +611,17 @@ ECF_TEST_CASE(test_plug_of_archived_nodes) {
         src->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
         src->add_family("m")->add_task("t")->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
         defs->add_suite("dst")->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
     // m is archived, then bob is removed from /src: the archive still names bob, listed at /dst
-    ECF_REQUIRE_MESSAGE(client->archive("/src/m") == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->permissions("update", "/src", "alice:rwxp", false) == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->plug("/src/m", "/dst") == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/src/m") == 0, client->errorMsg());
+    ECF_REQUIREM(client->permissions("update", "/src", "alice:rwxp", false) == 0, client->errorMsg());
+    ECF_REQUIREM(client->plug("/src/m", "/dst") == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/dst/m/t"), "alice:rwxp,bob:r");
     const auto records = permissions_records(server);
     ECF_REQUIRE(!records.empty());
-    ECF_CHECK_MESSAGE(records.back().rfind("permissions /dst/m/t (none) -> alice:rwxp,bob:r by alice@", 0) == 0,
-                      records.back());
+    ECF_CHECKM(records.back().rfind("permissions /dst/m/t (none) -> alice:rwxp,bob:r by alice@", 0) == 0,
+               records.back());
 
     // Among siblings, the source stays where it is: it is restored as an explicit restore would, and the entries of
     // users no longer listed above are removed
@@ -630,18 +631,18 @@ ECF_TEST_CASE(test_plug_of_archived_nodes) {
         sib->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
         sib->add_family("m")->add_task("t")->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
         sib->add_family("n");
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
-    ECF_REQUIRE_MESSAGE(client->archive("/sib/m") == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->permissions("update", "/sib", "alice:rwxp", false) == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->plug("/sib/m", "/sib/n") == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/sib/m") == 0, client->errorMsg());
+    ECF_REQUIREM(client->permissions("update", "/sib", "alice:rwxp", false) == 0, client->errorMsg());
+    ECF_REQUIREM(client->plug("/sib/m", "/sib/n") == 0, client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/sib/m/t"), "alice:rwxp");
     const auto last = permissions_records(server);
     ECF_REQUIRE(!last.empty());
-    ECF_CHECK_MESSAGE(last.back().rfind("permissions /sib/m/t alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
-                                        "by restore of /sib/m",
-                                        0) == 0,
-                      last.back());
+    ECF_CHECKM(last.back().rfind("permissions /sib/m/t alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
+                                 "by restore of /sib/m",
+                                 0) == 0,
+               last.back());
 }
 
 ///
@@ -662,23 +663,23 @@ ECF_TEST_CASE(test_load_and_replace_over_archived_attributes) {
         auto f    = defs->add_suite("s")->add_family("f");
         f->add_family("g")->add_task("t")->add_permissions(Permissions::parse_cli("alice:rp"));
         f->add_task("u")->add_permissions(Permissions::parse_cli("alice:rwxp"));
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
-    ECF_REQUIRE_MESSAGE(client->archive("/s/f/g") == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->archive("/s/f") == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/s/f/g") == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/s/f") == 0, client->errorMsg());
     const auto loaded = permissions_records(server).size();
 
     // owner, with o and w but not p, overwrites neither the suite nor the family
     auto client_of_owner = server.client(owner);
     ECF_CHECK(client_of_owner->load(suite_s(""), true) != 0);
-    ECF_CHECK_MESSAGE(client_of_owner->errorMsg().find("role p required at /s") != std::string::npos,
-                      client_of_owner->errorMsg());
+    ECF_CHECKM(client_of_owner->errorMsg().find("role p required at /s") != std::string::npos,
+               client_of_owner->errorMsg());
     ECF_CHECK(client_of_owner->replace_1("/s/f", suite_s(""), false) != 0);
-    ECF_CHECK_MESSAGE(client_of_owner->errorMsg().find("role p required at /s/f") != std::string::npos,
-                      client_of_owner->errorMsg());
+    ECF_CHECKM(client_of_owner->errorMsg().find("role p required at /s/f") != std::string::npos,
+               client_of_owner->errorMsg());
     {
         auto check = server.client(alice);
-        ECF_REQUIRE_MESSAGE(check->sync_local() == 0, check->errorMsg());
+        ECF_REQUIREM(check->sync_local() == 0, check->errorMsg());
         const auto f = check->defs()->findAbsNode("/s/f");
         ECF_REQUIRE(f);
         ECF_CHECK(f->get_flag().is_set(ecf::Flag::ARCHIVED));
@@ -707,8 +708,8 @@ ECF_TEST_CASE(test_load_and_replace_over_archived_attributes) {
                     std::ofstream(archive) << "this is not a definition\n";
                 }
                 ECF_CHECK(client_of_owner->load(suite_s(""), true) != 0);
-                ECF_CHECK_MESSAGE(client_of_owner->errorMsg().find("role p required at /s") != std::string::npos,
-                                  client_of_owner->errorMsg());
+                ECF_CHECKM(client_of_owner->errorMsg().find("role p required at /s") != std::string::npos,
+                           client_of_owner->errorMsg());
             }
         }
         std::ofstream(archive) << bytes;
@@ -718,7 +719,7 @@ ECF_TEST_CASE(test_load_and_replace_over_archived_attributes) {
     {
         auto defs = Defs::create();
         defs->add_suite("s")->add_family("f")->add_task("u")->add_permissions(Permissions::parse_cli("alice:rp"));
-        ECF_REQUIRE_MESSAGE(client->load(defs, true) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs, true) == 0, client->errorMsg());
     }
     auto records = permissions_records(server);
     records.erase(records.begin(), records.begin() + static_cast<std::ptrdiff_t>(loaded));
@@ -728,7 +729,7 @@ ECF_TEST_CASE(test_load_and_replace_over_archived_attributes) {
     };
     ECF_REQUIRE_EQUAL(records.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
-        ECF_CHECK_MESSAGE(records[i].rfind(expected[i], 0) == 0, records[i] << " does not start with " << expected[i]);
+        ECF_CHECKM(records[i].rfind(expected[i], 0) == 0, {records[i], " does not start with ", expected[i]});
     }
 }
 
@@ -741,17 +742,17 @@ ECF_TEST_CASE(test_unrestricted_server) {
     PermissionsServer server(admin, {alice}, "");
     auto client = server.client(alice);
     ECF_CHECK(client->load(suite_s("alice:rwxp")) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("requires a server Permissions attribute") != std::string::npos,
-                      client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->load(suite_s("")) == 0, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("requires a server Permissions attribute") != std::string::npos,
+               client->errorMsg());
+    ECF_REQUIREM(client->load(suite_s("")) == 0, client->errorMsg());
     ECF_CHECK(client->replace_1("/s/f", suite_s("", "alice:rwxp"), false) != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("requires a server Permissions attribute") != std::string::npos,
-                      client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("requires a server Permissions attribute") != std::string::npos,
+               client->errorMsg());
     ECF_CHECK_EQUAL(attribute_at(server, "/s/f"), "-");
 
     std::ifstream log(server.home() / "server.log");
     const std::string text{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
-    ECF_CHECK_MESSAGE(text.find("Nodes with permissions = 0") != std::string::npos, text);
+    ECF_CHECKM(text.find("Nodes with permissions = 0") != std::string::npos, text);
 }
 
 ///
@@ -769,9 +770,9 @@ ECF_TEST_CASE(test_unrestricted_server_plug_of_archived_attributes) {
         s->add_family("f")->add_task("t");
         s->add_family("g");
         defs->add_suite("u");
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
-    ECF_REQUIRE_MESSAGE(client->archive("/s/f") == 0, client->errorMsg());
+    ECF_REQUIREM(client->archive("/s/f") == 0, client->errorMsg());
     const auto archive = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), ":s:f.check");
     ECF_REQUIRE(fs::exists(archive));
     {
@@ -782,16 +783,16 @@ ECF_TEST_CASE(test_unrestricted_server_plug_of_archived_attributes) {
     }
 
     ECF_CHECK(client->plug("/s/f", "/u") != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("The Permissions attribute of /u/f/t requires a server Permissions "
-                                              "attribute") != std::string::npos,
-                      client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("The Permissions attribute of /u/f/t requires a server Permissions "
+                                       "attribute") != std::string::npos,
+               client->errorMsg());
     ECF_CHECK(archived(server, "/s/f"));
     ECF_CHECK(fs::exists(archive));
 
     ECF_CHECK(client->plug("/s/f", "/s/g") != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("The restore of /s/f brings Permissions attributes, which require a "
-                                              "server Permissions attribute: /s/f/t") != std::string::npos,
-                      client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("The restore of /s/f brings Permissions attributes, which require a "
+                                       "server Permissions attribute: /s/f/t") != std::string::npos,
+               client->errorMsg());
     ECF_CHECK(archived(server, "/s/f"));
     ECF_CHECK(fs::exists(archive));
 }
@@ -808,18 +809,18 @@ ECF_TEST_CASE(test_unrestricted_server_delete_of_missing_archives) {
             {
                 auto defs = Defs::create();
                 defs->add_suite("s")->add_family("f")->add_task("t");
-                ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+                ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
             }
-            ECF_REQUIRE_MESSAGE(client->archive("/s/f") == 0, client->errorMsg());
+            ECF_REQUIREM(client->archive("/s/f") == 0, client->errorMsg());
             const auto archive = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), ":s:f.check");
             ECF_REQUIRE(fs::exists(archive));
             fs::remove(archive);
             if (all.empty()) {
-                ECF_REQUIRE_MESSAGE(client->delete_node("/s") == 0, client->errorMsg());
+                ECF_REQUIREM(client->delete_node("/s") == 0, client->errorMsg());
             }
             else {
                 auto administrator = server.administrator();
-                ECF_REQUIRE_MESSAGE(administrator->delete_all(true) == 0, administrator->errorMsg());
+                ECF_REQUIREM(administrator->delete_all(true) == 0, administrator->errorMsg());
             }
             ECF_CHECK_EQUAL(attribute_at(server, "/s"), "missing");
         }
@@ -827,7 +828,7 @@ ECF_TEST_CASE(test_unrestricted_server_delete_of_missing_archives) {
 
     std::ifstream log(server.home() / "server.log");
     const std::string text{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
-    ECF_CHECK_MESSAGE(text.find("could not be read") == std::string::npos, text);
+    ECF_CHECKM(text.find("could not be read") == std::string::npos, text);
 }
 
 ECF_TEST_SUITE_END()

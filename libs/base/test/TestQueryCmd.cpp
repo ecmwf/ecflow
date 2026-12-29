@@ -178,7 +178,7 @@ ECF_TEST_CASE(test_query_state_returns_current_state) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "state", "/suite");
-    ECF_CHECK_MESSAGE(res == "queued", "expected query state to return queued but found: " << res);
+    ECF_CHECKM(res == "queued", {"expected query state to return queued but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_state_reflects_all_possible_states) {
@@ -199,7 +199,7 @@ ECF_TEST_CASE(test_query_state_reflects_all_possible_states) {
     for (const auto& state : NState::allStates()) {
         task->setStateOnly(NState::toState(state));
         std::string res = invoke_query(defs, "state", task->absNodePath());
-        ECF_CHECK_MESSAGE(res == state, "expected query state to return " << state << " but found: " << res);
+        ECF_CHECKM(res == state, {"expected query state to return ", state, " but found: ", res});
     }
 }
 
@@ -213,7 +213,7 @@ ECF_TEST_CASE(test_query_state_returns_server_state) {
     Defs defs = make_test_defs();
     defs.set_state_only(NState::State::UNKNOWN);
     std::string res = invoke_query(defs, "state", "/");
-    ECF_CHECK_MESSAGE(res == "unknown", "expected query state to return unknown but found: " << res);
+    ECF_CHECKM(res == "unknown", {"expected query state to return unknown but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_State
@@ -244,7 +244,7 @@ ECF_TEST_CASE(test_query_dstate_returns_current_state) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "dstate", "/suite/f");
-    ECF_CHECK_MESSAGE(res == "queued", "expected query dstate to return queued but found: " << res);
+    ECF_CHECKM(res == "queued", {"expected query dstate to return queued but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_dstate_returns_suspended) {
@@ -258,7 +258,7 @@ ECF_TEST_CASE(test_query_dstate_returns_suspended) {
     invoke(defs, Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, "/suite/task")));
 
     std::string res = invoke_query(defs, "dstate", "/suite/task", "", "/suite/task");
-    ECF_CHECK_MESSAGE(res == "suspended", "expected query dstate to return suspended but found: " << res);
+    ECF_CHECKM(res == "suspended", {"expected query dstate to return suspended but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_DState
@@ -300,7 +300,7 @@ ECF_TEST_CASE(test_query_repeat_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "", "/suite");
-    ECF_CHECK_MESSAGE(res == "20090916", "expected query repeat to return '20090916' but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_repeat_returns_previous_value) {
@@ -313,7 +313,7 @@ ECF_TEST_CASE(test_query_repeat_returns_previous_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "prev", "/suite");
-    ECF_CHECK_MESSAGE(res == "20090916", "expected query repeat to return '20090916' but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_repeat_returns_next_value) {
@@ -326,7 +326,7 @@ ECF_TEST_CASE(test_query_repeat_returns_next_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "next", "/suite");
-    ECF_CHECK_MESSAGE(res == "20090917", "expected query repeat to return '20090917' but found: " << res);
+    ECF_CHECKM(res == "20090917", {"expected query repeat to return '20090917' but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Repeat
@@ -379,7 +379,7 @@ ECF_TEST_CASE(test_query_event_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "event", "/suite/f/t1", k_event_name);
-    ECF_CHECK_MESSAGE(res == "clear", "expected query event to return clear but found: " << res);
+    ECF_CHECKM(res == "clear", {"expected query event to return clear but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
@@ -393,7 +393,7 @@ ECF_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
     defs.findAbsNode("/suite/f/t1")->set_event(k_event_name);
 
     std::string res = invoke_query(defs, "event", "/suite/f/t1", k_event_name);
-    ECF_CHECK_MESSAGE(res == "set", "expected query event to return set but found: " << res);
+    ECF_CHECKM(res == "set", {"expected query event to return set but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Event
@@ -435,7 +435,7 @@ ECF_TEST_CASE(test_query_meter_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "meter", "/suite/f/t1", k_meter_name);
-    ECF_CHECK_MESSAGE(res == "0", "expected query meter to return 0 but found: " << res);
+    ECF_CHECKM(res == "0", {"expected query meter to return 0 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_meter_returns_updated_value) {
@@ -449,7 +449,7 @@ ECF_TEST_CASE(test_query_meter_returns_updated_value) {
     defs.findAbsNode("/suite/f/t1")->set_meter(k_meter_name, 42);
 
     std::string res = invoke_query(defs, "meter", "/suite/f/t1", k_meter_name);
-    ECF_CHECK_MESSAGE(res == "42", "expected query meter to return 42 but found: " << res);
+    ECF_CHECKM(res == "42", {"expected query meter to return 42 but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Meter
@@ -491,7 +491,7 @@ ECF_TEST_CASE(test_query_limit_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "limit", "/suite", k_limit_name);
-    ECF_CHECK_MESSAGE(res == "0", "expected query limit to return 0 but found: " << res);
+    ECF_CHECKM(res == "0", {"expected query limit to return 0 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_limit_max_returns_maximum_value) {
@@ -503,7 +503,7 @@ ECF_TEST_CASE(test_query_limit_max_returns_maximum_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "limit_max", "/suite", k_limit_name);
-    ECF_CHECK_MESSAGE(res == "12", "expected query limit_max to return 12 but found: " << res);
+    ECF_CHECKM(res == "12", {"expected query limit_max to return 12 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_limit_returns_updated_value) {
@@ -518,7 +518,7 @@ ECF_TEST_CASE(test_query_limit_returns_updated_value) {
     defs.findAbsNode("/suite")->find_limit(k_limit_name)->increment(5, "/suite/f/t1");
 
     std::string res = invoke_query(defs, "limit", "/suite", k_limit_name);
-    ECF_CHECK_MESSAGE(res == "5", "expected query limit to return 5 but found: " << res);
+    ECF_CHECKM(res == "5", {"expected query limit to return 5 but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Limit
@@ -560,7 +560,7 @@ ECF_TEST_CASE(test_query_label_returns_initial_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t2");
-    ECF_CHECK_MESSAGE(res == "value", "expected query label to return 'value' but found: " << res);
+    ECF_CHECKM(res == "value", {"expected query label to return 'value' but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_label_returns_new_value_after_update) {
@@ -580,7 +580,7 @@ ECF_TEST_CASE(test_query_label_returns_new_value_after_update) {
                                 "new_value")));
 
     std::string res = invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t2");
-    ECF_CHECK_MESSAGE(res == "new_value", "expected query label to return 'new_value' but found: " << res);
+    ECF_CHECKM(res == "new_value", {"expected query label to return 'new_value' but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Label
@@ -624,7 +624,7 @@ ECF_TEST_CASE(test_query_trigger_evaluates_to_false) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "t2 == complete");
-    ECF_CHECK_MESSAGE(res == "false", "expected query trigger to return false but found: " << res);
+    ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_evaluates_to_true) {
@@ -636,7 +636,7 @@ ECF_TEST_CASE(test_query_trigger_evaluates_to_true) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "1 == 1");
-    ECF_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
@@ -648,7 +648,7 @@ ECF_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:var1 == 0");
-    ECF_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
@@ -660,7 +660,7 @@ ECF_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f:var2 == 0");
-    ECF_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_supports_meter_reference) {
@@ -672,7 +672,7 @@ ECF_TEST_CASE(test_query_trigger_supports_meter_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:m == 0");
-    ECF_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_supports_event_reference) {
@@ -684,7 +684,7 @@ ECF_TEST_CASE(test_query_trigger_supports_event_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:event");
-    ECF_CHECK_MESSAGE(res == "false", "expected query trigger to return false but found: " << res);
+    ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_trigger_supports_repeat_reference) {
@@ -696,7 +696,7 @@ ECF_TEST_CASE(test_query_trigger_supports_repeat_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite", "/suite:YMD == 20090916");
-    ECF_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Trigger
@@ -727,7 +727,7 @@ ECF_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "var1");
-    ECF_CHECK_MESSAGE(res == "var1", "expected query variable to return var1 but found: " << res);
+    ECF_CHECKM(res == "var1", {"expected query variable to return var1 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
@@ -740,7 +740,7 @@ ECF_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "var2");
-    ECF_CHECK_MESSAGE(res == "var2", "expected query variable to return var2 but found: " << res);
+    ECF_CHECKM(res == "var2", {"expected query variable to return var2 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_suite) {
@@ -753,7 +753,7 @@ ECF_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_suite) 
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "YMD");
-    ECF_CHECK_MESSAGE(res == "20090916", "expected query variable to return 20090916 but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query variable to return 20090916 but found: ", res});
 }
 
 ECF_TEST_SUITE_END() // T_Variable
@@ -776,8 +776,7 @@ ECF_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
     defs.server_state().add_or_update_user_variables("SERVER_VAR", "server_var_value");
 
     std::string res = invoke_query(defs, "variable", "/", "SERVER_VAR");
-    ECF_CHECK_MESSAGE(res == "server_var_value",
-                      "expected query variable to return server_var_value but found: " << res);
+    ECF_CHECKM(res == "server_var_value", {"expected query variable to return server_var_value but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_returns_generated_server_variable) {
@@ -792,7 +791,7 @@ ECF_TEST_CASE(test_query_variable_returns_generated_server_variable) {
     defs.server_state().set_server_variables({Variable("ECF_PORT", "3141")});
 
     std::string res = invoke_query(defs, "variable", "/", "ECF_PORT");
-    ECF_CHECK_MESSAGE(res == "3141", "expected query variable to return 3141 but found: " << res);
+    ECF_CHECKM(res == "3141", {"expected query variable to return 3141 but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_variable) {
@@ -808,10 +807,10 @@ ECF_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_var
     defs.server_state().add_or_update_user_variables("ECF_PORT", "user_override_value");
 
     std::string res = invoke_query(defs, "variable", "/", "ECF_PORT");
-    ECF_CHECK_MESSAGE(res == "user_override_value",
-                      "expected query variable to return user_override_value (user variable should take "
-                      "precedence) but found: "
-                          << res);
+    ECF_CHECKM(res == "user_override_value",
+               {"expected query variable to return user_override_value (user variable should take "
+                "precedence) but found: ",
+                res});
 }
 
 ECF_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
@@ -827,10 +826,10 @@ ECF_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
     defs.server_state().add_or_update_user_variables("EMPTY_SERVER_VAR", "");
 
     // If the query incorrectly throws, `res` is left at this sentinel (non-empty) value, so the
-    // ECF_CHECK_MESSAGE below still fails instead of masking the regression as a false pass.
+    // ECF_CHECKM below still fails instead of masking the regression as a false pass.
     std::string res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/", "EMPTY_SERVER_VAR"));
-    ECF_CHECK_MESSAGE(res.empty(), "expected query variable to return an empty string but found: " << res);
+    ECF_CHECKM(res.empty(), {"expected query variable to return an empty string but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
@@ -1059,11 +1058,11 @@ ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
 
     std::string res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY"));
-    ECF_CHECK_MESSAGE(res.empty(), "expected an empty value but found: " << res);
+    ECF_CHECKM(res.empty(), {"expected an empty value but found: ", res});
 
     res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "EMPTY"));
-    ECF_CHECK_MESSAGE(res.empty(), "expected an empty evaluated value but found: " << res);
+    ECF_CHECKM(res.empty(), {"expected an empty evaluated value but found: ", res});
 
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "[]");
 }
@@ -1139,11 +1138,11 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_server_va
 
     std::string res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"));
-    ECF_CHECK_MESSAGE(res == "prefixsuffix", "expected 'prefixsuffix' but found: " << res);
+    ECF_CHECKM(res == "prefixsuffix", {"expected 'prefixsuffix' but found: ", res});
 
     res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY_SERVER_VAR"));
-    ECF_CHECK_MESSAGE(res.empty(), "expected an empty value but found: " << res);
+    ECF_CHECKM(res.empty(), {"expected an empty value but found: ", res});
 }
 
 ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
@@ -1160,7 +1159,7 @@ ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
 
     std::string res = "<not set>";
     ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/", "EMPTY"));
-    ECF_CHECK_MESSAGE(res.empty(), "expected an empty evaluated value but found: " << res);
+    ECF_CHECKM(res.empty(), {"expected an empty evaluated value but found: ", res});
 
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "[]");
 
@@ -1369,8 +1368,8 @@ ECF_TEST_CASE(test_query_print_includes_calling_task_path) {
     QueryCmd cmd("state", "/suite/f/t1", "", "/suite/f/t2");
     std::string out;
     cmd.print(out);
-    ECF_CHECK_MESSAGE(out.find("/suite/f/t2") != std::string::npos,
-                      "expected print() output to include the calling task path but found: " << out);
+    ECF_CHECKM(out.find("/suite/f/t2") != std::string::npos,
+               {"expected print() output to include the calling task path but found: ", out});
 
     // The task path is a separate token, so that the logged command remains unambiguous
     std::string only;

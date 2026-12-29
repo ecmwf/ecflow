@@ -313,7 +313,7 @@ std::unique_ptr<InvokeServer> start_ecflow_server() {
     auto srv = std::make_unique<InvokeServer>(use_http_backend);
 
     auto port = ecf::environment::get("ECF_PORT");
-    ECF_REQUIRE_MESSAGE(srv->server_started, "Server failed to start on port " << port);
+    ECF_REQUIREM(srv->server_started, {"Server failed to start on port ", port});
     ECF_TEST_MESSAGE("ecflow server at localhost:" << port);
 
     return srv;
@@ -456,10 +456,9 @@ httplib::Response handle_response(const httplib::Result& r,
         }
     }
     else {
-        ECF_REQUIRE_MESSAGE(r, "ERROR: no response");
-        ECF_REQUIRE_MESSAGE(r->status == expected_code,
-                            "ERROR: status code is not " +
-                                ecf::convert_to<std::string>(static_cast<int>(expected_code)));
+        ECF_REQUIREM(r, "ERROR: no response");
+        ECF_REQUIREM(r->status == expected_code,
+                     "ERROR: status code is not " + ecf::convert_to<std::string>(static_cast<int>(expected_code)));
     }
 
     return httplib::Response(*r);
@@ -572,19 +571,19 @@ ECF_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener) {
     const auto started = std::chrono::steady_clock::now();
     {
         InvokeServer server(use_http_backend);
-        ECF_CHECK_MESSAGE(!server.server_started, "a server was taken as started on port " << port->value());
+        ECF_CHECKM(!server.server_started, {"a server was taken as started on port ", port->value()});
     }
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"failed after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     // Nothing was sent to the listener: neither a request for an answer, nor a request to terminate
     foreign.non_blocking(true);
     boost::asio::ip::tcp::socket connection(io);
     boost::system::error_code error;
     foreign.accept(connection, error);
-    ECF_CHECK_MESSAGE(error == boost::asio::error::would_block,
-                      "the listener received a connection: " << (error ? error.message() : "accepted"));
+    ECF_CHECKM(error == boost::asio::error::would_block,
+               {"the listener received a connection: ", (error ? error.message() : "accepted")});
 }
 
 ECF_TEST_CASE(test_server) {
@@ -623,8 +622,8 @@ ECF_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
     wait_until(
         [] { return check_for_element("/v1/server/attributes?filter=variables", "value", "refresh_probe", "set"); });
 
-    ECF_CHECK_MESSAGE(!before->server_state().find_user_variable("refresh_probe", value),
-                      "the copy in use was changed by the refresh");
+    ECF_CHECKM(!before->server_state().find_user_variable("refresh_probe", value),
+               "the copy in use was changed by the refresh");
     ECF_CHECK(ecf::http::get_defs()->server_state().find_user_variable("refresh_probe", value));
     ECF_CHECK_EQUAL(value, "set");
 
@@ -666,7 +665,7 @@ ECF_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
         return ecf::http::get_defs()->server_state().find_user_variable("lifetime_probe", value);
     });
 
-    ECF_REQUIRE_MESSAGE(!copy.expired(), "the copy of the tree of a node in use was destroyed by a refresh");
+    ECF_REQUIREM(!copy.expired(), "the copy of the tree of a node in use was destroyed by a refresh");
     ECF_CHECK_EQUAL(node->absNodePath(), "/lifetime/f/t");
 
     handle_response(
@@ -753,8 +752,8 @@ ECF_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
     for (const auto& resource : resources) {
         expected.push_back(handle_response(request("get", resource)).body);
     }
-    ECF_CHECK_MESSAGE(expected[1].find("a(complete) == aborted") != std::string::npos,
-                      "the status explains the trigger: " << expected[1]);
+    ECF_CHECKM(expected[1].find("a(complete) == aborted") != std::string::npos,
+               {"the status explains the trigger: ", expected[1]});
     for (const auto& bodies : all_bodies) {
         for (std::size_t i = 0; i < bodies.size(); ++i) {
             ECF_CHECK_EQUAL(bodies[i], expected[i % resources.size()]);
@@ -2405,8 +2404,8 @@ ECF_TEST_CASE(test_persona) {
         ECF_REQUIRE(!reason.empty());
         auto response      = handle_response(request(method, "/v1/suites" + path + "/persona", payload, API_KEY), code);
         const auto message = ojson::parse(response.body).at("message").get<std::string>();
-        ECF_CHECK_MESSAGE(message.find(reason) != std::string::npos,
-                          method << " " << path << ": expected '" << reason << "' in '" << message << "'");
+        ECF_CHECKM(message.find(reason) != std::string::npos,
+                   {method, " ", path, ": expected '", reason, "' in '", message, "'"});
     };
     // The Persona as the server itself reads it, not as the definitions held by the API show it
     auto on_server = [](const std::string& path) {
@@ -2489,16 +2488,15 @@ ECF_TEST_CASE(test_persona) {
                                                 API_KEY),
                                         HttpStatusCode::client_error_bad_request);
         const auto message = ojson::parse(response.body).at("message").get<std::string>();
-        ECF_CHECK_MESSAGE(message.find("not an attribute of this route: use /v1/suites/<path>/persona") !=
-                              std::string::npos,
-                          method << ": " << message);
+        ECF_CHECKM(message.find("not an attribute of this route: use /v1/suites/<path>/persona") != std::string::npos,
+                   {method, ": ", message});
     }
     ECF_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
 
     // The Persona in the attributes and in the tree, as the route reads it
     auto attributes = ojson::parse(handle_response(request("get", "/v1/suites/personas/f/t/attributes")).body);
     for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
-        ECF_REQUIRE_MESSAGE(attributes.contains(key), "the attributes have no " << key << ": " << attributes.dump());
+        ECF_REQUIREM(attributes.contains(key), {"the attributes have no ", key, ": ", attributes.dump()});
         ECF_CHECK_EQUAL(attributes.at(key), read("/personas/f/t").at(key));
     }
     auto tree   = ojson::parse(handle_response(request("get", "/v1/suites/personas/tree?content=full")).body);
@@ -2509,15 +2507,15 @@ ECF_TEST_CASE(test_persona) {
              {"/personas", &suite}, {"/personas/f", &family}, {"/personas/f/t", &task}}) {
         auto expected = read(path);
         for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
-            ECF_REQUIRE_MESSAGE(node->contains(key), path << " has no " << key << ": " << node->dump());
-            ECF_CHECK_MESSAGE(node->at(key) == expected.at(key), path << " " << key << ": " << node->at(key).dump());
+            ECF_REQUIREM(node->contains(key), {path, " has no ", key, ": ", node->dump()});
+            ECF_CHECKM(node->at(key) == expected.at(key), {path, " ", key, ": ", node->at(key).dump()});
         }
     }
     ECF_CHECK_EQUAL(suite.at("persona").get<std::string>(), "alice");
     // The compact tree, of the names of the nodes only, is unchanged: no Persona
     auto compact = handle_response(request("get", "/v1/suites/personas/tree")).body;
-    ECF_CHECK_MESSAGE(compact.find("persona\"") == std::string::npos, compact);
-    ECF_CHECK_MESSAGE(ojson::parse(compact).at("personas").contains("f"), compact);
+    ECF_CHECKM(compact.find("persona\"") == std::string::npos, compact);
+    ECF_CHECKM(ojson::parse(compact).at("personas").contains("f"), compact);
 
     request("delete", "/v1/suites/personas/definition", "", API_KEY);
 }
@@ -2550,8 +2548,8 @@ ECF_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_serv
     auto refused =
         handle_response(request("post", "/v1/suites/requester/t/persona", R"({"persona":"alice"})", "", basic),
                         HttpStatusCode::client_error_unauthorized);
-    ECF_CHECK_MESSAGE(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
-    ECF_CHECK_MESSAGE(refused.body.find("Authentication (user) failed") != std::string::npos, refused.body);
+    ECF_CHECKM(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
+    ECF_CHECKM(refused.body.find("Authentication (user) failed") != std::string::npos, refused.body);
 
     ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
 #if defined(ECF_TEST_HTTP_BACKEND)
@@ -2747,10 +2745,10 @@ void check_definition_is_refused(const std::string& method,
         const auto r        = request(method, resource, payload.dump(), API_KEY);
         ECF_REQUIRE(r);
         ECF_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
-        ECF_CHECK_MESSAGE(r->body.find("Could not parse '") != std::string::npos &&
-                              r->body.find(line + "' around line number") != std::string::npos &&
-                              r->body.find(reason) != std::string::npos,
-                          r->body);
+        ECF_CHECKM(r->body.find("Could not parse '") != std::string::npos &&
+                       r->body.find(line + "' around line number") != std::string::npos &&
+                       r->body.find(reason) != std::string::npos,
+                   r->body);
     }
 }
 
@@ -2777,7 +2775,7 @@ void check_definition_without_node_is_refused(const std::string& method,
             const auto r        = request(method, resource, payload.dump(), API_KEY);
             ECF_REQUIRE(r);
             ECF_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
-            ECF_CHECK_MESSAGE(r->body.find(expected) != std::string::npos, r->body);
+            ECF_CHECKM(r->body.find(expected) != std::string::npos, r->body);
         }
     }
 }
@@ -2816,7 +2814,7 @@ ECF_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
                     HttpStatusCode::success_created);
     wait_until([] { return check_for_path("/v1/suites/after_refused/definition"); });
     for (const auto& suite : refused) {
-        ECF_CHECK_MESSAGE(!check_for_path("/v1/suites/" + suite + "/definition"), "Unexpected suite " << suite);
+        ECF_CHECKM(!check_for_path("/v1/suites/" + suite + "/definition"), {"Unexpected suite ", suite});
     }
 
     handle_response(request("delete", "/v1/suites/after_refused/definition", "", API_KEY),
@@ -2856,8 +2854,8 @@ ECF_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     for (std::size_t i = 0; i < suites.size(); ++i) {
         wait_until([&] { return check_for_path("/v1/suites/" + suites[i] + "/definition"); });
         const auto definition = without_indentation(definition_of("/" + suites[i]));
-        ECF_CHECK_MESSAGE(definition.find(expected[i]) != std::string::npos, definition);
-        ECF_CHECK_MESSAGE(definition.find("task u\n") != std::string::npos, definition);
+        ECF_CHECKM(definition.find(expected[i]) != std::string::npos, definition);
+        ECF_CHECKM(definition.find("task u\n") != std::string::npos, definition);
     }
 
     // Several suites are created together, and the location is the one of the last suite
@@ -2938,8 +2936,8 @@ ECF_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
             handle_response(request("put", resource, payload.dump(), API_KEY));
             wait_until([&label] { return definition_of("/update/f").find(label) != std::string::npos; });
             const auto updated = without_indentation(definition_of("/update/f"));
-            ECF_CHECK_MESSAGE(updated.find(expected) != std::string::npos, updated);
-            ECF_CHECK_MESSAGE(updated.find("task u\n") != std::string::npos, updated);
+            ECF_CHECKM(updated.find(expected) != std::string::npos, updated);
+            ECF_CHECKM(updated.find("task u\n") != std::string::npos, updated);
         }
     };
     for (const auto& [statements, expected] : cases) {
@@ -2997,7 +2995,7 @@ ECF_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
         Stats absent; // as restored from an archive written before `protocol_` existed
 
         ojson j = absent;
-        ECF_REQUIRE_MESSAGE(j["protocol"].is_null(), "expected a null protocol but found " << j["protocol"].dump());
+        ECF_REQUIREM(j["protocol"].is_null(), {"expected a null protocol but found ", j["protocol"].dump()});
     }
 }
 

@@ -45,7 +45,7 @@ std::string failure_of(MockServer& server, const Cmd_ptr& cmd) {
     catch (const std::runtime_error& e) {
         return e.what();
     }
-    ECF_CHECK_MESSAGE(false, "Expected the request to fail");
+    ECF_CHECKM(false, "Expected the request to fail");
     return {};
 }
 
@@ -129,7 +129,7 @@ ECF_TEST_CASE(test_run_continues_past_mirrored_path) {
     server.shutdown();
     const auto error = failure_of(
         server, Cmd_ptr(new RunNodeCmd(std::vector<std::string>{remote->absNodePath(), local->absNodePath()}, false)));
-    ECF_CHECK_MESSAGE(error.find("mirrored task or its alias /s/remote") != std::string::npos, error);
+    ECF_CHECKM(error.find("mirrored task or its alias /s/remote") != std::string::npos, error);
     ECF_CHECK_EQUAL(remote->try_no(), 0);
     ECF_CHECK_EQUAL(local->try_no(), 1);
 }
@@ -153,9 +153,9 @@ ECF_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
                        std::vector<std::string>{
                            remote->absNodePath(), "/begun/missing", waiting->absNodePath(), local->absNodePath()},
                        false)));
-    ECF_CHECK_MESSAGE(error.find("mirrored task or its alias /begun/remote") != std::string::npos, error);
-    ECF_CHECK_MESSAGE(error.find("Could not find node at path /begun/missing") != std::string::npos, error);
-    ECF_CHECK_MESSAGE(error.find("The suite waiting must be 'begun' first") != std::string::npos, error);
+    ECF_CHECKM(error.find("mirrored task or its alias /begun/remote") != std::string::npos, error);
+    ECF_CHECKM(error.find("Could not find node at path /begun/missing") != std::string::npos, error);
+    ECF_CHECKM(error.find("The suite waiting must be 'begun' first") != std::string::npos, error);
     ECF_CHECK_EQUAL(remote->try_no(), 0);
     ECF_CHECK_EQUAL(local->try_no(), 0);
 }
@@ -172,7 +172,7 @@ ECF_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
     MockServer server(&defs);
     server.shutdown();
     const auto error = failure_of(server, Cmd_ptr(new RunNodeCmd(family->absNodePath(), false)));
-    ECF_CHECK_MESSAGE(error.find("mirrored task or alias /s/f/remote") != std::string::npos, error);
+    ECF_CHECKM(error.find("mirrored task or alias /s/f/remote") != std::string::npos, error);
     ECF_CHECK_EQUAL(remote->try_no(), 0);
     ECF_CHECK_EQUAL(local->try_no(), 1);
 }

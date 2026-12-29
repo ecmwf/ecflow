@@ -76,7 +76,7 @@ ECF_TEST_CASE(test_requeue_node) {
     int timeout             = 30;
     bool verifyAttrInServer = false;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    ECF_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return server after re-queue");
+    ECF_REQUIREM(serverDefs.get(), " Failed to return server after re-queue");
 
     // cout << "Printing Defs \n";
     // std::cout << *serverDefs.get();
@@ -86,10 +86,12 @@ ECF_TEST_CASE(test_requeue_node) {
     for (Task* t : taskVec) {
         for (const VerifyAttr& v : t->verifys()) {
             if (v.state() == NState::COMPLETE) {
-                ECF_CHECK_MESSAGE(v.actual() == 8,
-                                  "Expected task " << t->absNodePath()
-                                                   << " to complete 8 times, due to reque, but it completed only "
-                                                   << v.actual() << " times\n");
+                ECF_CHECKM(v.actual() == 8,
+                           {"Expected task ",
+                            t->absNodePath(),
+                            " to complete 8 times, due to reque, but it completed only ",
+                            v.actual(),
+                            " times\n"});
             }
         }
     }

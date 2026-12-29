@@ -159,20 +159,22 @@ ECF_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_retries)
                      << outcome.error);
         }
     }
-    ECF_REQUIRE_MESSAGE(reported, "no connection error reported on the standard error within 10 s, for port " << port);
+    ECF_REQUIREM(reported, {"no connection error reported on the standard error within 10 s, for port ", port});
 
     InvokeServer invokeServer("Client:: ...test_a_request_succeeds_when_the_server_starts_during_the_retries:", port);
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     const auto outcome = request.get();
     // The first attempt failed, so a success is the outcome of a retry
-    ECF_CHECK_MESSAGE(outcome.result == 0, "expected the request to succeed\n" << outcome.error);
+    ECF_CHECKM(outcome.result == 0, {"expected the request to succeed\n", outcome.error});
     // The retry took place only after the retry period
-    ECF_CHECK_MESSAGE(outcome.elapsed >= RETRY_PERIOD,
-                      "expected the retry after "
-                          << RETRY_PERIOD.count() << "ms, but the request took "
-                          << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count() << "ms");
+    ECF_CHECKM(outcome.elapsed >= RETRY_PERIOD,
+               {"expected the retry after ",
+                RETRY_PERIOD.count(),
+                "ms, but the request took ",
+                std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count(),
+                "ms"});
 }
 
 ECF_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_server_listens) {
@@ -183,13 +185,15 @@ ECF_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_server_
     const unsigned int attempts = 3;
     const auto outcome          = request_definitions(port, attempts);
 
-    ECF_CHECK_MESSAGE(outcome.result == 1, "expected the request to fail");
-    ECF_CHECK_MESSAGE(outcome.error.find("Failed to connect to ") != std::string::npos, outcome.error);
+    ECF_CHECKM(outcome.result == 1, "expected the request to fail");
+    ECF_CHECKM(outcome.error.find("Failed to connect to ") != std::string::npos, outcome.error);
     // Each attempt but the last is followed by a wait of the retry period
-    ECF_CHECK_MESSAGE(outcome.elapsed >= (attempts - 1) * RETRY_PERIOD,
-                      "expected " << attempts << " attempts, but the request took "
-                                  << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count()
-                                  << "ms");
+    ECF_CHECKM(outcome.elapsed >= (attempts - 1) * RETRY_PERIOD,
+               {"expected ",
+                attempts,
+                " attempts, but the request took ",
+                std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count(),
+                "ms"});
 }
 
 ECF_TEST_SUITE_END()

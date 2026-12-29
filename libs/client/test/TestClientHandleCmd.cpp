@@ -18,8 +18,8 @@ ECF_TEST_SUITE(T_ClientHandleCmd)
 ECF_TEST_CASE(test_client_handle_cmd) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_client_handle_cmd ", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_auto_sync(true);
 
@@ -29,34 +29,34 @@ ECF_TEST_CASE(test_client_handle_cmd) {
         defs->add_suite(s);
     }
 
-    ECF_REQUIRE_MESSAGE(theClient.load(defs) == 0, "load defs failed \n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == suites.size(), "load failed");
+    ECF_REQUIREM(theClient.load(defs) == 0, {"load defs failed \n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == suites.size(), "load failed");
 
-    ECF_REQUIRE_MESSAGE(theClient.ch1_register(true, suites) == 0, "ch1_register failed\n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == suites.size(), "register group sync failed");
-    ECF_REQUIRE_MESSAGE(theClient.server_reply().client_handle() == 1, " ch1_register failed expected handle 1");
+    ECF_REQUIREM(theClient.ch1_register(true, suites) == 0, {"ch1_register failed\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == suites.size(), "register group sync failed");
+    ECF_REQUIREM(theClient.server_reply().client_handle() == 1, " ch1_register failed expected handle 1");
 
-    ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0, "delete_all failed\n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == 0, "delete all failed");
-    ECF_REQUIRE_MESSAGE(theClient.server_reply().client_handle() == 0,
-                        "delete all failed expected handle 0 but found " << theClient.server_reply().client_handle());
+    ECF_REQUIREM(theClient.delete_all() == 0, {"delete_all failed\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == 0, "delete all failed");
+    ECF_REQUIREM(theClient.server_reply().client_handle() == 0,
+                 {"delete all failed expected handle 0 but found ", theClient.server_reply().client_handle()});
 
     // repeat test without auto_sync
     theClient.set_auto_sync(false);
-    ECF_REQUIRE_MESSAGE(theClient.load(defs) == 0, "load defs failed \n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == suites.size(), "load failed");
+    ECF_REQUIREM(theClient.load(defs) == 0, {"load defs failed \n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == suites.size(), "load failed");
 
-    ECF_REQUIRE_MESSAGE(theClient.ch1_register(true, suites) == 0, "ch1_register failed\n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == suites.size(), "register group sync failed");
-    ECF_REQUIRE_MESSAGE(theClient.server_reply().client_handle() == 1, " ch1_register failed expected handle 1");
+    ECF_REQUIREM(theClient.ch1_register(true, suites) == 0, {"ch1_register failed\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == suites.size(), "register group sync failed");
+    ECF_REQUIREM(theClient.server_reply().client_handle() == 1, " ch1_register failed expected handle 1");
 
-    ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0, "delete_all failed\n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "sync_local failed \n" << theClient.errorMsg());
-    ECF_REQUIRE_MESSAGE(theClient.defs()->suites().size() == 0, "delete all failed");
-    ECF_REQUIRE_MESSAGE(theClient.server_reply().client_handle() == 0,
-                        "delete all failed expected handle 0 but found " << theClient.server_reply().client_handle());
+    ECF_REQUIREM(theClient.delete_all() == 0, {"delete_all failed\n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.sync_local() == 0, {"sync_local failed \n", theClient.errorMsg()});
+    ECF_REQUIREM(theClient.defs()->suites().size() == 0, "delete all failed");
+    ECF_REQUIREM(theClient.server_reply().client_handle() == 0,
+                 {"delete all failed expected handle 0 but found ", theClient.server_reply().client_handle()});
 
     System::destroy();
 }

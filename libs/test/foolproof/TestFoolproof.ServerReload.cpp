@@ -26,10 +26,10 @@ namespace {
 ///
 void rewrite_reload_fixture(const fs::path& path, const std::string& content) {
     std::ofstream output(path, std::ios::trunc);
-    ECF_REQUIRE_MESSAGE(output.is_open(), "Unable to rewrite fixture: " << path);
+    ECF_REQUIREM(output.is_open(), {"Unable to rewrite fixture: ", path});
     output << content;
     output.close();
-    ECF_REQUIRE_MESSAGE(output.good(), "Unable to finish rewriting fixture: " << path);
+    ECF_REQUIREM(output.good(), {"Unable to finish rewriting fixture: ", path});
 }
 
 ///
@@ -51,11 +51,10 @@ void check_reload_access(ClientInvoker& client,
     client.set_user_name(custom ? user.username : "");
     client.set_password(PasswordEncryption::encrypt(user.password, user.username));
     const int status = write ? client.checkPtDefs(ecf::CheckPt::NEVER) : client.getDefs();
-    ECF_CHECK_MESSAGE((status == 0) == allowed,
-                      "Unexpected " << (write ? "write" : "read") << " access for " << user.username << ": "
-                                    << client.errorMsg());
+    ECF_CHECKM((status == 0) == allowed,
+               {"Unexpected ", (write ? "write" : "read"), " access for ", user.username, ": ", client.errorMsg()});
     if (!allowed) {
-        ECF_CHECK_MESSAGE(client.errorMsg().find(cause) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find(cause) != std::string::npos, client.errorMsg());
     }
 }
 
@@ -121,7 +120,7 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Reload fixture server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Reload fixture server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -140,8 +139,7 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
             std::error_code permission_error;
             fs::permissions(
                 selected, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, permission_error);
-            ECF_CHECK_MESSAGE(!permission_error,
-                              "Unable to restore fixture permissions: " << permission_error.message());
+            ECF_CHECKM(!permission_error, {"Unable to restore fixture permissions: ", permission_error.message()});
         }
     });
 
@@ -189,23 +187,23 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
                             : client.reloadwsfile();
     };
     const int status = reload();
-    ECF_CHECK_MESSAGE((status == 0) == successful, client.errorMsg());
+    ECF_CHECKM((status == 0) == successful, client.errorMsg());
     if (!successful) {
-        ECF_CHECK_MESSAGE(client.errorMsg().find(filenames[index]) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find(filenames[index]) != std::string::npos, client.errorMsg());
         if (action == "removed") {
-            ECF_CHECK_MESSAGE(client.errorMsg().find("does not exist") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("does not exist") != std::string::npos, client.errorMsg());
         }
         else if (action == "directory") {
-            ECF_CHECK_MESSAGE(client.errorMsg().find("not a regular file") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("not a regular file") != std::string::npos, client.errorMsg());
         }
         else if (action == "unreadable") {
-            ECF_CHECK_MESSAGE(client.errorMsg().find("Could not open") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Could not open") != std::string::npos, client.errorMsg());
         }
         else {
             const std::array<std::string, 3> causes = {"Could not reload ECF_PASSWD file",
                                                        "Could not reload ECF_CUSTOM_PASSWD file",
                                                        "Could not load ECF_LISTS file"};
-            ECF_CHECK_MESSAGE(client.errorMsg().find(causes[index]) != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find(causes[index]) != std::string::npos, client.errorMsg());
         }
     }
 
@@ -238,7 +236,7 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
             fs::permissions(selected, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace);
         }
         rewrite_reload_fixture(selected, updated[index]);
-        ECF_REQUIRE_MESSAGE(reload() == 0, client.errorMsg());
+        ECF_REQUIREM(reload() == 0, client.errorMsg());
         if (index == 0) {
             check_reload_access(client, regular, false, false, false, "Authentication");
             check_reload_access(client, rotated_regular, false, true);

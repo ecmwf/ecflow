@@ -72,23 +72,22 @@ ECF_TEST_CASE(test_autocancel_ast_node_reset) {
 
     // Check number of AST nodes. The AST should be created on the fly
     auto theSet = ecf::get_all_ast_nodes(theDefs);
-    ECF_CHECK_MESSAGE(theSet.size() == 5,
-                      "Expected to have 5 AST nodes in trigger/complete expressions but found " << theSet.size());
+    ECF_CHECKM(theSet.size() == 5,
+               {"Expected to have 5 AST nodes in trigger/complete expressions but found ", theSet.size()});
 
     // Run the simulator
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autocancel_ast_node_reset.def"), errorMsg),
-                      errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autocancel_ast_node_reset.def"), errorMsg), errorMsg);
 
     // Auto cancel should delete suite s2 and s3, leaving one suite i.e s1
-    ECF_CHECK_MESSAGE(theDefs.suites().size() == 1, "Expected to have 1 suites but found " << theDefs.suites().size());
+    ECF_CHECKM(theDefs.suites().size() == 1, {"Expected to have 1 suites but found ", theDefs.suites().size()});
 
     // The references to nodes in suites s2, s3 should have been cleared in suite s1
     {
         auto theSet = ecf::get_all_ast_nodes(theDefs);
-        ECF_CHECK_MESSAGE(theSet.empty(),
-                          "Expected to have 0 AST nodes in trigger/complete expressions but found " << theSet.size());
+        ECF_CHECKM(theSet.empty(),
+                   {"Expected to have 0 AST nodes in trigger/complete expressions but found ", theSet.size()});
     }
 
     // remove generated log file. Comment out to debug
@@ -132,10 +131,10 @@ ECF_TEST_CASE(test_autocancel_suite) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autocancel_suite.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autocancel_suite.def"), errorMsg), errorMsg);
 
     // make sure autocancel deletes the suite.
-    ECF_CHECK_MESSAGE(theDefs.suites().size() == 0, "Expected to have 0 suites but found " << theDefs.suites().size());
+    ECF_CHECKM(theDefs.suites().size() == 0, {"Expected to have 0 suites but found ", theDefs.suites().size()});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autocancel_suite.def") + ".log";
@@ -192,14 +191,13 @@ ECF_TEST_CASE(test_autocancel_family_and_task) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autocancel_family_and_task.def"), errorMsg),
-                      errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autocancel_family_and_task.def"), errorMsg), errorMsg);
 
     // make sure autocancel deletes the families.
     auto families = ecf::get_all_families(theDefs);
-    ECF_CHECK_MESSAGE(families.size() == 0,
-                      "Expected to have 0 families but found " << families.size() << "\n"
-                                                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(
+        families.size() == 0,
+        {"Expected to have 0 families but found ", families.size(), "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autocancel_family_and_task.def") + ".log";
@@ -244,15 +242,15 @@ ECF_TEST_CASE(test_autocancel_task) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autocancel_task.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autocancel_task.def"), errorMsg), errorMsg);
 
     // make sure autocancel deletes the tasks and leaves families intact.
     auto task_vec = ecf::get_all_tasks(theDefs);
 
     auto families = ecf::get_all_families(theDefs);
 
-    ECF_CHECK_MESSAGE(families.size() == 3, "Expected to have 3 families but found " << families.size());
-    ECF_CHECK_MESSAGE(task_vec.size() == 0, "Expected to have 0 tasks but found " << task_vec.size());
+    ECF_CHECKM(families.size() == 3, {"Expected to have 3 families but found ", families.size()});
+    ECF_CHECKM(task_vec.size() == 0, {"Expected to have 0 tasks but found ", task_vec.size()});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autocancel_task.def") + ".log";
@@ -279,15 +277,15 @@ ECF_TEST_CASE(test_two_autocancel_in_hierarchy) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_two_autocancel_in_hierarchy.def"), errorMsg),
-                      errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_two_autocancel_in_hierarchy.def"), errorMsg),
+               errorMsg);
 
     auto task_vec = ecf::get_all_tasks(theDefs);
 
     auto families = ecf::get_all_families(theDefs);
 
-    ECF_CHECK_MESSAGE(families.size() == 0, "Expected to have 0 families but found " << families.size());
-    ECF_CHECK_MESSAGE(task_vec.size() == 0, "Expected to have 0 tasks but found " << task_vec.size());
+    ECF_CHECKM(families.size() == 0, {"Expected to have 0 families but found ", families.size()});
+    ECF_CHECKM(task_vec.size() == 0, {"Expected to have 0 tasks but found ", task_vec.size()});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_two_autocancel_in_hierarchy.def") + ".log";

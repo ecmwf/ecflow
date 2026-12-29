@@ -81,11 +81,11 @@ void check_observed_configuration(bool environment_overrides) {
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Observed server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Observed server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
     ECF_REQUIRE_EQUAL(process.terminate(), 0);
 
@@ -132,8 +132,8 @@ void check_observed_configuration(bool environment_overrides) {
                                    : name == "ECF_INTERVAL" ? "Job scheduling interval"
                                                             : name;
         const auto expected_line = label + " = " + value;
-        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                          "Missing independently expected log entry: " << expected_line);
+        ECF_CHECKM(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                   {"Missing independently expected log entry: ", expected_line});
     }
     ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PID"), std::to_string(process.pid()));
     ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_VERSION"), ecf::Version::full());
@@ -146,8 +146,8 @@ void check_observed_configuration(bool environment_overrides) {
                                                           {"Connection", "TCP/IP v4"},
                                                           {"Job generation", "disabled"}}) {
         const auto expected_line = name + " = " + value;
-        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                          "Missing independently expected log entry: " << expected_line);
+        ECF_CHECKM(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                   {"Missing independently expected log entry: ", expected_line});
     }
 
     // The sources of the configuration, and the origin of each value
@@ -155,8 +155,8 @@ void check_observed_configuration(bool environment_overrides) {
     for (const auto& expected_line :
          std::vector<std::string>{"    env.cfg (" + (startup_path / "server_environment.cfg").string() + ") = loaded",
                                   "    ecf.cfg (" + (startup_path / (prefix + "ecf.cfg")).string() + ") = absent"}) {
-        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                          "Missing independently expected log entry: " << expected_line);
+        ECF_CHECKM(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                   {"Missing independently expected log entry: ", expected_line});
     }
     const std::string origin = environment_overrides ? "environment" : "env.cfg";
     for (const auto& [key, expected] :
@@ -169,8 +169,7 @@ void check_observed_configuration(bool environment_overrides) {
                                                           {"Job generation", "commandline"},
                                                           {"--dis_job_gen", "commandline"},
                                                           {"--http", "defaults"}}) {
-        ECF_CHECK_MESSAGE(origins[key] == expected,
-                          "Expected '" << key << "' from " << expected << ", found '" << origins[key] << "'");
+        ECF_CHECKM(origins[key] == expected, {"Expected '", key, "' from ", expected, ", found '", origins[key], "'"});
     }
     ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(config.path()), config_text);
 }
@@ -223,18 +222,18 @@ void check_failed_start_cleanup(const std::string& stage) {
 
         auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-        ECF_REQUIRE_MESSAGE(exited, "Failed startup did not finish: " << output);
+        ECF_REQUIREM(exited, {"Failed startup did not finish: ", output});
         ECF_CHECK_EQUAL(status, 1);
         for (const auto& fragment : fragments) {
-            ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+            ECF_CHECKM(output.find(fragment) != std::string::npos, output);
         }
         ECF_CHECK_EQUAL(fs::exists(home / "server.log"), stage == "security" || stage == "checkpoint");
         ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(configuration.path()), config);
         ECF_CHECK(!fs::exists(home / "backup.check"));
 
         const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-        ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                          "Failed startup left a listener: " << error.message());
+        ECF_CHECKM(error == boost::asio::error::connection_refused,
+                   {"Failed startup left a listener: ", error.message()});
     }
 }
 
@@ -273,12 +272,12 @@ void check_port_in_use(bool http) {
 
     auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "Server kept running on a port in use: " << output);
+    ECF_REQUIREM(exited, {"Server kept running on a port in use: ", output});
     ECF_CHECK_EQUAL(status, 1);
-    ECF_CHECK_MESSAGE(output.find("port " + std::to_string(port.value())) != std::string::npos, output);
+    ECF_CHECKM(output.find("port " + std::to_string(port.value())) != std::string::npos, output);
     // The cause is the C library text: "Address already in use" (glibc, macOS) or "Address in use" (musl)
     const auto cause = boost::system::error_code(boost::asio::error::address_in_use).message();
-    ECF_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+    ECF_CHECKM(output.find(cause) != std::string::npos, output);
 }
 
 } // namespace

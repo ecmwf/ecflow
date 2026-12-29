@@ -26,17 +26,17 @@ public:
 
         MockServer server(defs);
         STC_Cmd_ptr result = cmd_request.handleRequest(&server);
-        ECF_CHECK_MESSAGE(result, "ClientToServerRequest " << cmd_request << " returned NULL\n");
-        ECF_CHECK_MESSAGE(result->error().empty(), cmd_request << " " << result->error());
+        ECF_CHECKM(result, {"ClientToServerRequest ", cmd_request, " returned NULL\n"});
+        ECF_CHECKM(result->error().empty(), {cmd_request, " ", result->error()});
         if (check_change_numbers) {
-            ECF_CHECK_MESSAGE(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
-                              "State & modify change numbers unaltered by command " << cmd_request);
+            ECF_CHECKM(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
+                       {"State & modify change numbers unaltered by command ", cmd_request});
 
             // Some tests(TestSSyncCmd_CH1.cpp), create defs where invariants like change numbers are deliberately
             // different
             std::string error_msg;
-            ECF_CHECK_MESSAGE(defs->checkInvariants(error_msg),
-                              "invokeRequest checkInvariants failed " << error_msg << " for cmd " << cmd_request);
+            ECF_CHECKM(defs->checkInvariants(error_msg),
+                       {"invokeRequest checkInvariants failed ", error_msg, " for cmd ", cmd_request});
         }
         if (result) {
             return result->get_string();
@@ -71,17 +71,17 @@ public:
         // std::cout << cmd_request << "\n";
 
         STC_Cmd_ptr result = cmd_request.handleRequest(server);
-        ECF_CHECK_MESSAGE(result, "ClientToServerRequest " << cmd_request << " returned NULL\n");
-        ECF_CHECK_MESSAGE(result->error().empty(), cmd_request << " " << result->error());
+        ECF_CHECKM(result, {"ClientToServerRequest ", cmd_request, " returned NULL\n"});
+        ECF_CHECKM(result->error().empty(), {cmd_request, " ", result->error()});
         if (check_change_numbers) {
-            ECF_CHECK_MESSAGE(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
-                              "State & modify change numbers unaltered by command " << cmd_request);
+            ECF_CHECKM(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
+                       {"State & modify change numbers unaltered by command ", cmd_request});
 
             // Some tests(TestSSyncCmd_CH1.cpp), create defs where invariants like change numbers are deliberately
             // different
             std::string error_msg;
-            ECF_CHECK_MESSAGE(server->defs()->checkInvariants(error_msg),
-                              "invokeRequest checkInvariants failed " << error_msg << " for cmd " << cmd_request);
+            ECF_CHECKM(server->defs()->checkInvariants(error_msg),
+                       {"invokeRequest checkInvariants failed ", error_msg, " for cmd ", cmd_request});
         }
         if (result) {
             return result->get_string();
@@ -109,15 +109,23 @@ public:
     }
 
     static void test_state(node_ptr n, NState::State expected) {
-        ECF_REQUIRE_MESSAGE(n->state() == expected,
-                            "Expected state " << NState::toString(expected) << " but found "
-                                              << NState::toString(n->state()) << " for " << n->debugNodePath());
+        ECF_REQUIREM(n->state() == expected,
+                     {"Expected state ",
+                      NState::toString(expected),
+                      " but found ",
+                      NState::toString(n->state()),
+                      " for ",
+                      n->debugNodePath()});
     }
 
     static void test_state(node_ptr n, DState::State expected) {
-        ECF_REQUIRE_MESSAGE(n->dstate() == expected,
-                            "Expected state " << DState::toString(expected) << " but found "
-                                              << DState::toString(n->dstate()) << " for " << n->debugNodePath());
+        ECF_REQUIREM(n->dstate() == expected,
+                     {"Expected state ",
+                      DState::toString(expected),
+                      " but found ",
+                      DState::toString(n->dstate()),
+                      " for ",
+                      n->debugNodePath()});
     }
 
 private:

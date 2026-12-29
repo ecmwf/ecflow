@@ -29,16 +29,15 @@ static void wait_for_cron(int max_time_to_wait, const std::string& path) {
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     TestFixture::client().set_throw_on_error(false);
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs = TestFixture::client().defs();
         if (defs) {
             node_ptr node = defs->findAbsNode(path);
-            ECF_REQUIRE_MESSAGE(node, "Could not find task at path " << path);
+            ECF_REQUIREM(node, {"Could not find task at path ", path});
             if (node) {
                 const std::vector<VerifyAttr>& verifys = node->verifys();
-                ECF_REQUIRE_MESSAGE(verifys.size() == 1, "Expected 1 verify");
+                ECF_REQUIREM(verifys.size() == 1, "Expected 1 verify");
                 if (!verifys.empty()) {
                     if (verifys[0].actual() == verifys[0].expected()) {
                         break;
@@ -48,11 +47,13 @@ static void wait_for_cron(int max_time_to_wait, const std::string& path) {
         }
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                "wait_for_cron: Test wait " << assertTimer.duration()
-                                                            << " taking longer than time constraint of "
-                                                            << assertTimer.timeConstraint() << " aborting\n"
-                                                            << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"wait_for_cron: Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n",
+                          ecf::as_string(*defs, PrintStyle::DEFS)});
             break;
         }
         sleep(1);

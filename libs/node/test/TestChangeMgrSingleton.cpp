@@ -79,7 +79,7 @@ ECF_TEST_CASE(test_change_mgr_singleton) {
             theDefs->notify(aspects);
             theDefs->notify(aspects);
             theDefs->notify(aspects);
-            ECF_CHECK_MESSAGE(defs_obs.update_count() == 5, "Expected 5 update");
+            ECF_CHECKM(defs_obs.update_count() == 5, "Expected 5 update");
         }
 
         theDefs.reset();
@@ -111,7 +111,7 @@ ECF_TEST_CASE(test_change_mgr_singleton) {
                 i->notify(aspects);
             }
             for (auto& i : obs_vec) {
-                ECF_CHECK_MESSAGE(i->update_count() == 2, "Expected 2 updates");
+                ECF_CHECKM(i->update_count() == 2, "Expected 2 updates");
             }
 
             // delete observers

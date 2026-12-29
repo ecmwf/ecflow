@@ -40,7 +40,7 @@ void test_user_command(const CommandLine& cl, REQUIRE check) {
         check(*derived_command, environment);
     }
     catch (boost::program_options::unknown_option& e) {
-        ECF_CHECK_MESSAGE(false, std::string("Unexpected exception caught: ") + e.what());
+        ECF_CHECKM(false, std::string("Unexpected exception caught: ") + e.what());
     }
 }
 
@@ -61,7 +61,7 @@ void test_task_command(const CommandLine& cl, REQUIRE check) {
         check(*derived_command, environment);
     }
     catch (boost::program_options::unknown_option& e) {
-        ECF_CHECK_MESSAGE(false, std::string("Unexpected exception caught: ") + e.what());
+        ECF_CHECKM(false, std::string("Unexpected exception caught: ") + e.what());
     }
 }
 
@@ -562,20 +562,20 @@ ECF_TEST_CASE(test_is_able_to_refuse_alter_change_repeat_with_wrong_arguments) {
     {
         // no value
         auto error = error_of(CommandLine::make_command_line("ecflow_client", "--alter", "change", "repeat", "/s/t"));
-        ECF_CHECK_MESSAGE(error.find("change repeat: expected four arg's") != std::string::npos, error);
+        ECF_CHECKM(error.find("change repeat: expected four arg's") != std::string::npos, error);
     }
     {
         // a value starting with '/' is taken as a path
         auto error = error_of(
             CommandLine::make_command_line("ecflow_client", "--alter", "change", "repeat", "/20260101", "/s/t"));
-        ECF_CHECK_MESSAGE(error.find("change repeat: expected four arg's") != std::string::npos, error);
+        ECF_CHECKM(error.find("change repeat: expected four arg's") != std::string::npos, error);
     }
     {
         // the options of the value are not quoted
         auto error = error_of(CommandLine::make_command_line(
             "ecflow_client", "--alter", "change", "repeat", "--begin", "20260101", "--end", "20261231", "/s/t"));
         // only four tokens are collected before the paths, so the remaining "20261231" is not taken as a path
-        ECF_CHECK_MESSAGE(error.find("AlterCmd: No paths specified") != std::string::npos, error);
+        ECF_CHECKM(error.find("AlterCmd: No paths specified") != std::string::npos, error);
     }
 }
 
@@ -1726,7 +1726,7 @@ ECF_TEST_CASE(test_evaluate_within_group) {
         test_user_command<Command>(cl, [&](const auto& command, const ClientEnvironment& env) {
             ECF_REQUIRE(!command.cmdVec().empty());
             auto query = dynamic_cast<QueryCmd*>(command.cmdVec().back().get());
-            ECF_REQUIRE_MESSAGE(query, "expected the last sub-command to be a QueryCmd");
+            ECF_REQUIREM(query, "expected the last sub-command to be a QueryCmd");
             ECF_CHECK_EQUAL(query->query_type(), "variable");
             ECF_CHECK_EQUAL(query->path_to_attribute(), "/path/to/node");
             ECF_CHECK_EQUAL(query->attribute(), "VAR");
@@ -1768,7 +1768,7 @@ void check_persona_rejected(const std::vector<std::string>& args, const std::str
     ClientEnvironment environment(false);
     ECF_CHECK_EXCEPTION(options.parse(cl, &environment), std::runtime_error, [&](const std::runtime_error& e) {
         bool found = std::string(e.what()).find(expected_in_reason) != std::string::npos;
-        ECF_CHECK_MESSAGE(found, "Unexpected reason for " << cl.original() << ": " << e.what());
+        ECF_CHECKM(found, {"Unexpected reason for ", cl.original(), ": ", e.what()});
         return found;
     });
 }

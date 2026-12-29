@@ -58,20 +58,18 @@ ECF_TEST_CASE(test_autorestore_suite) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_suite.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autorestore_suite.def"), errorMsg), errorMsg);
 
     //   PrintStyle::setStyle(PrintStyle::MIGRATE);
     //   cout << theDefs;
 
     // suite test_autorestore_suite, should have been archived then restored
     suite_ptr s1 = theDefs.findSuite("test_autorestore_suite");
-    ECF_REQUIRE_MESSAGE(s1, "Expected to find suite s1");
-    ECF_CHECK_MESSAGE(s1->get_flag().is_set(ecf::Flag::RESTORED),
-                      "Expected suite " << s1->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::ARCHIVED),
-                      "Expected suite " << s1->absNodePath() << " to be restored");
-    ECF_CHECK_MESSAGE(!fs::exists(s1->archive_path()), "Expected file " << s1->archive_path() << " to be removed");
-    ECF_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s1->absNodePath() << " to be restored");
+    ECF_REQUIREM(s1, "Expected to find suite s1");
+    ECF_CHECKM(s1->get_flag().is_set(ecf::Flag::RESTORED), {"Expected suite ", s1->absNodePath(), " to be restored"});
+    ECF_CHECKM(!s1->get_flag().is_set(ecf::Flag::ARCHIVED), {"Expected suite ", s1->absNodePath(), " to be restored"});
+    ECF_CHECKM(!fs::exists(s1->archive_path()), {"Expected file ", s1->archive_path(), " to be removed"});
+    ECF_CHECKM(!s1->children().empty(), {"Expected suite ", s1->absNodePath(), " to be restored"});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autorestore_suite.def") + ".log";
@@ -135,7 +133,7 @@ ECF_TEST_CASE(test_autorestore_family) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_family.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_autorestore_family.def"), errorMsg), errorMsg);
     // PrintStyle::setStyle(PrintStyle::MIGRATE);
     // cout << theDefs;
 
@@ -145,14 +143,12 @@ ECF_TEST_CASE(test_autorestore_family) {
         if (family->name() == "do_autorestore") {
             continue;
         }
-        ECF_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::RESTORED),
-                          "Expected family " << family->absNodePath() << " to be restored");
-        ECF_CHECK_MESSAGE(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
-                          "Expected family " << family->absNodePath() << " to be restored");
-        ECF_CHECK_MESSAGE(!fs::exists(family->archive_path()),
-                          "Expected file " << family->absNodePath() << " to be removed");
-        ECF_CHECK_MESSAGE(!family->children().empty(),
-                          "Expected family " << family->absNodePath() << " to be restored");
+        ECF_CHECKM(family->get_flag().is_set(ecf::Flag::RESTORED),
+                   {"Expected family ", family->absNodePath(), " to be restored"});
+        ECF_CHECKM(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
+                   {"Expected family ", family->absNodePath(), " to be restored"});
+        ECF_CHECKM(!fs::exists(family->archive_path()), {"Expected file ", family->absNodePath(), " to be removed"});
+        ECF_CHECKM(!family->children().empty(), {"Expected family ", family->absNodePath(), " to be restored"});
     }
 
     // remove generated log file. Comment out to debug

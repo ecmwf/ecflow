@@ -32,7 +32,7 @@ ECF_TEST_CASE(test_delete_node_cmd) {
     // Delete all Aliases
     {
         auto aliases = ecf::get_all_aliases(fixtureDef.defsfile_);
-        ECF_CHECK_MESSAGE(aliases.size() > 0, "Expected > 0 aliases but found " << aliases.size());
+        ECF_CHECKM(aliases.size() > 0, {"Expected > 0 aliases but found ", aliases.size()});
 
         std::vector<std::string> paths;
         paths.reserve(aliases.size());
@@ -42,11 +42,11 @@ ECF_TEST_CASE(test_delete_node_cmd) {
 
         size_t edit_history_size_before =
             fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path).size();
-        ECF_CHECK_MESSAGE(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
+        ECF_CHECKM(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
         DeleteCmd cmd(paths);
         cmd.setup_user_authentification();
         STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-        ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to delete aliases");
+        ECF_CHECKM(returnCmd->ok(), "Failed to delete aliases");
         {
             // ECFLOW-434
             const std::vector<std::string>& edit_history =
@@ -55,20 +55,18 @@ ECF_TEST_CASE(test_delete_node_cmd) {
             if (edit_history_size_after > Defs::max_edit_history_size_per_node()) {
                 edit_history_size_after = Defs::max_edit_history_size_per_node();
             }
-            ECF_CHECK_MESSAGE(edit_history.size() == edit_history_size_after,
-                              "Expected   " << edit_history_size_after << " edit history but found "
-                                            << edit_history.size());
+            ECF_CHECKM(edit_history.size() == edit_history_size_after,
+                       {"Expected   ", edit_history_size_after, " edit history but found ", edit_history.size()});
         }
 
         auto afterDeleteVec = ecf::get_all_aliases(fixtureDef.defsfile_);
-        ECF_REQUIRE_MESSAGE(afterDeleteVec.empty(),
-                            "Expected all aliases to be deleted but found " << afterDeleteVec.size());
+        ECF_REQUIREM(afterDeleteVec.empty(), {"Expected all aliases to be deleted but found ", afterDeleteVec.size()});
     }
 
     // Delete all tasks
     {
         auto vec = ecf::get_all_tasks(fixtureDef.defsfile_);
-        ECF_CHECK_MESSAGE(vec.size() > 0, "Expected > 0 tasks but found " << vec.size());
+        ECF_CHECKM(vec.size() > 0, {"Expected > 0 tasks but found ", vec.size()});
 
         std::vector<std::string> paths;
         paths.reserve(vec.size());
@@ -76,13 +74,13 @@ ECF_TEST_CASE(test_delete_node_cmd) {
             paths.push_back(t->absNodePath());
         }
 
-        ECF_CHECK_MESSAGE(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
+        ECF_CHECKM(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
         size_t edit_history_size_before =
             fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path).size();
         DeleteCmd cmd(paths);
         cmd.setup_user_authentification();
         STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-        ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to delete tasks");
+        ECF_CHECKM(returnCmd->ok(), "Failed to delete tasks");
         {
             const std::vector<std::string>& edit_history =
                 fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path);
@@ -90,14 +88,12 @@ ECF_TEST_CASE(test_delete_node_cmd) {
             if (edit_history_size_after > Defs::max_edit_history_size_per_node()) {
                 edit_history_size_after = Defs::max_edit_history_size_per_node();
             }
-            ECF_CHECK_MESSAGE(edit_history.size() == edit_history_size_after,
-                              "Expected   " << edit_history_size_after << " edit history but found "
-                                            << edit_history.size());
+            ECF_CHECKM(edit_history.size() == edit_history_size_after,
+                       {"Expected   ", edit_history_size_after, " edit history but found ", edit_history.size()});
         }
 
         auto afterDeleteVec = ecf::get_all_tasks(fixtureDef.defsfile_);
-        ECF_REQUIRE_MESSAGE(afterDeleteVec.empty(),
-                            "Expected all tasks to be deleted but found " << afterDeleteVec.size());
+        ECF_REQUIREM(afterDeleteVec.empty(), {"Expected all tasks to be deleted but found ", afterDeleteVec.size()});
     }
 
     // Delete all Families
@@ -111,7 +107,7 @@ ECF_TEST_CASE(test_delete_node_cmd) {
     // Delete all Suites
     {
         auto suites = fixtureDef.defsfile_.suites();
-        ECF_CHECK_MESSAGE(suites.size() > 0, "Expected > 0 Suites but found " << suites.size());
+        ECF_CHECKM(suites.size() > 0, {"Expected > 0 Suites but found ", suites.size()});
         for (auto s : suites) {
             {
                 // Delete all Families
@@ -135,9 +131,9 @@ ECF_TEST_CASE(test_delete_node_cmd) {
                     DeleteCmd cmd(paths);
                     cmd.setup_user_authentification();
                     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-                    ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to delete families");
-                    ECF_REQUIRE_MESSAGE(s->familyVec().empty(),
-                                        "Expected all Families to be deleted but found " << s->familyVec().size());
+                    ECF_CHECKM(returnCmd->ok(), "Failed to delete families");
+                    ECF_REQUIREM(s->familyVec().empty(),
+                                 {"Expected all Families to be deleted but found ", s->familyVec().size()});
                     {
                         const std::vector<std::string>& edit_history =
                             fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path);
@@ -145,9 +141,9 @@ ECF_TEST_CASE(test_delete_node_cmd) {
                         if (edit_history_size_after > Defs::max_edit_history_size_per_node()) {
                             edit_history_size_after = Defs::max_edit_history_size_per_node();
                         }
-                        ECF_CHECK_MESSAGE(edit_history.size() == edit_history_size_after,
-                                          "Expected   " << edit_history_size_after << " edit history but found "
-                                                        << edit_history.size());
+                        ECF_CHECKM(
+                            edit_history.size() == edit_history_size_after,
+                            {"Expected   ", edit_history_size_after, " edit history but found ", edit_history.size()});
                     }
                 }
             }
@@ -159,7 +155,7 @@ ECF_TEST_CASE(test_delete_node_cmd) {
             DeleteCmd cmd(absNodePath);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to delete suite at path " << absNodePath);
+            ECF_CHECKM(returnCmd->ok(), {"Failed to delete suite at path ", absNodePath});
             {
                 const std::vector<std::string>& edit_history =
                     fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path);
@@ -167,20 +163,19 @@ ECF_TEST_CASE(test_delete_node_cmd) {
                 if (edit_history_size_after > Defs::max_edit_history_size_per_node()) {
                     edit_history_size_after = Defs::max_edit_history_size_per_node();
                 }
-                ECF_CHECK_MESSAGE(edit_history.size() == edit_history_size_after,
-                                  "Expected   " << edit_history_size_after << " edit history but found "
-                                                << edit_history.size());
+                ECF_CHECKM(edit_history.size() == edit_history_size_after,
+                           {"Expected   ", edit_history_size_after, " edit history but found ", edit_history.size()});
             }
         }
 
-        ECF_REQUIRE_MESSAGE(fixtureDef.defsfile_.suites().empty(),
-                            "Expected all Suites to be deleted but found " << fixtureDef.defsfile_.suites().size());
+        ECF_REQUIREM(fixtureDef.defsfile_.suites().empty(),
+                     {"Expected all Suites to be deleted but found ", fixtureDef.defsfile_.suites().size()});
     }
 
     {
         // Clear edit history
         fixtureDef.defsfile_.clear_edit_history();
-        ECF_CHECK_MESSAGE(fixtureDef.defsfile_.get_edit_history().size() == 0, "Expected edit history to be empty");
+        ECF_CHECKM(fixtureDef.defsfile_.get_edit_history().size() == 0, "Expected edit history to be empty");
     }
 }
 
@@ -199,19 +194,18 @@ ECF_TEST_CASE(test_delete_node_edit_history_ECFLOW_1684) {
         size_t edit_history_root_size_before =
             fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path).size();
         size_t edit_history_before = fixtureDef.defsfile_.get_edit_history().size();
-        ECF_CHECK_MESSAGE(edit_history_root_size_before == 0,
-                          "Expected edit_history_root_size_before == 0 but found " << edit_history_root_size_before);
-        ECF_CHECK_MESSAGE(edit_history_before == 0,
-                          "Expected edit_history_before == 0 but found " << edit_history_before);
+        ECF_CHECKM(edit_history_root_size_before == 0,
+                   {"Expected edit_history_root_size_before == 0 but found ", edit_history_root_size_before});
+        ECF_CHECKM(edit_history_before == 0, {"Expected edit_history_before == 0 but found ", edit_history_before});
 
         auto task_vec = ecf::get_all_tasks(fixtureDef.defsfile_);
-        ECF_CHECK_MESSAGE(task_vec.size() > 0, "Expected > 0 tasks but found " << task_vec.size());
+        ECF_CHECKM(task_vec.size() > 0, {"Expected > 0 tasks but found ", task_vec.size()});
         std::vector<std::string> paths;
         paths.reserve(task_vec.size());
         for (Task* t : task_vec) {
             paths.push_back(t->absNodePath());
         }
-        ECF_CHECK_MESSAGE(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
+        ECF_CHECKM(!paths.empty(), "Expected paths to be specified, *OTHERWISE* we delete all nodes");
 
         auto suites = fixtureDef.defsfile_.suites();
         for (suite_ptr suite : suites) {
@@ -221,45 +215,50 @@ ECF_TEST_CASE(test_delete_node_edit_history_ECFLOW_1684) {
         PathsCmd cmd(PathsCmd::SUSPEND, paths);
         cmd.setup_user_authentification();
         STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-        ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to suspend tasks");
+        ECF_CHECKM(returnCmd->ok(), "Failed to suspend tasks");
         {
             size_t edit_history_root_size_after =
                 fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path).size();
             size_t edit_history_after = fixtureDef.defsfile_.get_edit_history().size();
 
-            ECF_CHECK_MESSAGE(edit_history_root_size_after == 0,
-                              "Expected edit_history_root_size_after == 0 but found " << edit_history_root_size_after);
-            ECF_CHECK_MESSAGE(edit_history_after == paths.size(),
-                              "Expected edit_history_after to be same number of suspended tasks and suites("
-                                  << paths.size() << ") but found " << edit_history_after);
+            ECF_CHECKM(edit_history_root_size_after == 0,
+                       {"Expected edit_history_root_size_after == 0 but found ", edit_history_root_size_after});
+            ECF_CHECKM(edit_history_after == paths.size(),
+                       {"Expected edit_history_after to be same number of suspended tasks and suites(",
+                        paths.size(),
+                        ") but found ",
+                        edit_history_after});
         }
     }
 
     // Delete all Suites, this should delete edit history associated with suites and child tasks
     {
         auto suites = fixtureDef.defsfile_.suites();
-        ECF_CHECK_MESSAGE(suites.size() > 0, "Expected > 0 Suites but found " << suites.size());
+        ECF_CHECKM(suites.size() > 0, {"Expected > 0 Suites but found ", suites.size()});
         for (suite_ptr suite : suites) {
             std::string absNodePath = suite->absNodePath();
             DeleteCmd cmd(absNodePath);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_CHECK_MESSAGE(returnCmd->ok(), "Failed to delete suite at path " << absNodePath);
+            ECF_CHECKM(returnCmd->ok(), {"Failed to delete suite at path ", absNodePath});
         }
-        ECF_REQUIRE_MESSAGE(fixtureDef.defsfile_.suites().empty(),
-                            "Expected all Suites to be deleted but found " << fixtureDef.defsfile_.suites().size());
+        ECF_REQUIREM(fixtureDef.defsfile_.suites().empty(),
+                     {"Expected all Suites to be deleted but found ", fixtureDef.defsfile_.suites().size()});
 
         size_t edit_history_root_size_after =
             fixtureDef.defsfile_.get_edit_history(ecf::string_constants::root_path).size();
         size_t edit_history_after = fixtureDef.defsfile_.get_edit_history().size();
 
-        ECF_CHECK_MESSAGE(edit_history_root_size_after == suites.size(),
-                          "Expected edit_history size of root node to be same as number of deleted suites("
-                              << suites.size() << ") but found " << edit_history_root_size_after);
-        ECF_CHECK_MESSAGE(edit_history_after == 1,
-                          "Expected edit_history_after == 1 to *ONLY* have root node, but found "
-                              << edit_history_after << "\n"
-                              << fixtureDef.defsfile_.dump_edit_history());
+        ECF_CHECKM(edit_history_root_size_after == suites.size(),
+                   {"Expected edit_history size of root node to be same as number of deleted suites(",
+                    suites.size(),
+                    ") but found ",
+                    edit_history_root_size_after});
+        ECF_CHECKM(edit_history_after == 1,
+                   {"Expected edit_history_after == 1 to *ONLY* have root node, but found ",
+                    edit_history_after,
+                    "\n",
+                    fixtureDef.defsfile_.dump_edit_history()});
     }
 }
 

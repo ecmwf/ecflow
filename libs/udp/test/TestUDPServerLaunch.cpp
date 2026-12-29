@@ -317,7 +317,7 @@ ECF_TEST_CASE(test_udp_server_binds_the_port_of_each_origin) {
             const ScopeExit process_guard([&] { server.terminate(); });
             const bool handled = handles_a_request(server, output, selected);
             std::ifstream in(output);
-            ECF_CHECK_MESSAGE(handled, "No request handled on port " << selected.value() << ": " << in.rdbuf());
+            ECF_CHECKM(handled, {"No request handled on port ", selected.value(), ": ", in.rdbuf()});
             const auto ports    = bound_udp_ports(server.pid());
             const auto expected = {static_cast<int>(selected.value())};
             ECF_CHECK_EQUAL_COLLECTIONS(ports.begin(), ports.end(), expected.begin(), expected.end());
@@ -387,8 +387,8 @@ ECF_TEST_CASE(test_udp_server_information_ignores_the_port) {
                     Process server(ecf::File::root_build_dir() + "/bin/ecflow_udp", arguments);
                     ECF_CHECK_EQUAL(exit_status_within_10s(server).value_or(-1), 0);
                     const auto output = server.read_stdout();
-                    ECF_CHECK_MESSAGE(output.find(option == "--help" ? "--ecflow_port" : version) != std::string::npos,
-                                      output);
+                    ECF_CHECKM(output.find(option == "--help" ? "--ecflow_port" : version) != std::string::npos,
+                               output);
                 }
             }
         }

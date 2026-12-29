@@ -45,7 +45,7 @@ ECF_TEST_CASE(test_accounts_are_distinct_and_unprivileged) {
 ECF_TEST_CASE(test_default_accounts_of_the_image) {
     const auto [server_uid, server_gid] = ids_of(server_account);
     const passwd* entry                 = ::getpwnam(default_account.c_str());
-    ECF_REQUIRE_MESSAGE(entry != nullptr, default_account << " does not exist");
+    ECF_REQUIREM(entry != nullptr, {default_account, " does not exist"});
     ECF_CHECK_EQUAL(std::string(entry->pw_shell), "/usr/sbin/nologin");
     ECF_CHECK(entry->pw_uid != 0 && entry->pw_uid != server_uid && entry->pw_gid != server_gid);
     const group* server_group = ::getgrgid(server_gid);
@@ -65,7 +65,7 @@ ECF_TEST_CASE(test_default_accounts_of_the_image) {
 ECF_TEST_CASE(test_capabilities_granted_as_ambient) {
     // A command run as the server account with the two capabilities, as the server-level harness runs a server
     const auto [status, output] = run_as(server_account, true, "/bin/cat", {"/proc/self/status"});
-    ECF_REQUIRE_MESSAGE(status == 0, output);
+    ECF_REQUIREM(status == 0, output);
     const auto process = ProcessStatus::parse(output);
     ECF_CHECK_EQUAL(process.uids[0], ids_of(server_account).first);
     ECF_CHECK_EQUAL(process.permitted, setid_capabilities);
@@ -74,7 +74,7 @@ ECF_TEST_CASE(test_capabilities_granted_as_ambient) {
 
     // ... and without them
     const auto [plain_status, plain_output] = run_as(server_account, false, "/bin/cat", {"/proc/self/status"});
-    ECF_REQUIRE_MESSAGE(plain_status == 0, plain_output);
+    ECF_REQUIREM(plain_status == 0, plain_output);
     ECF_CHECK_EQUAL(ProcessStatus::parse(plain_output).permitted, 0U);
 }
 
@@ -86,17 +86,17 @@ ECF_TEST_CASE(test_capabilities_granted_by_file_capabilities) {
     // A private copy of an executable, executable by the server account only, with the two capabilities permitted
     PrivateCopy copy("/bin/cat", server_account, "cap_setuid,cap_setgid=p");
     const auto [getcap_status, getcap_output] = run(required_executable("getcap"), {copy.path().string()});
-    ECF_CHECK_MESSAGE(getcap_output.find("cap_setgid,cap_setuid=p") != std::string::npos, getcap_output);
+    ECF_CHECKM(getcap_output.find("cap_setgid,cap_setuid=p") != std::string::npos, getcap_output);
 
     const auto [status, output] = run_as(server_account, false, copy.path(), {"/proc/self/status"});
-    ECF_REQUIRE_MESSAGE(status == 0, output);
+    ECF_REQUIREM(status == 0, output);
     const auto process = ProcessStatus::parse(output);
     ECF_CHECK_EQUAL(process.permitted, setid_capabilities);
     ECF_CHECK_EQUAL(process.effective, 0U); // permitted only
 
     // Another account cannot even run it
     const auto [other_status, other_output] = run_as(alice, false, copy.path(), {"/proc/self/status"});
-    ECF_CHECK_MESSAGE(other_status != 0, other_output);
+    ECF_CHECKM(other_status != 0, other_output);
 }
 
 ///
@@ -126,9 +126,8 @@ ECF_TEST_CASE(test_in_process_harness_runs_as_the_server_account) {
         }
         return WIFEXITED(child_status) ? WEXITSTATUS(child_status) : 2;
     });
-    ECF_REQUIRE_MESSAGE(status == 0,
-                        "status " << status << ": " << harness.observation("harness.error")
-                                  << harness.observation("child"));
+    ECF_REQUIREM(status == 0,
+                 {"status ", status, ": ", harness.observation("harness.error"), harness.observation("child")});
 
     const auto self = ProcessStatus::parse(harness.observation("status"));
     ECF_CHECK_EQUAL(self.uids[0], ids_of(server_account).first);
@@ -154,9 +153,9 @@ ECF_TEST_CASE(test_working_directories_enforce_modes) {
     write_file_of(directory.path() / "secret", "x", alice, 0600);
     const auto [alice_status, alice_output] =
         run_as(alice, false, "/bin/cat", {(directory.path() / "secret").string()});
-    ECF_CHECK_MESSAGE(alice_status == 0, alice_output);
+    ECF_CHECKM(alice_status == 0, alice_output);
     const auto [bob_status, bob_output] = run_as(bob, false, "/bin/cat", {(directory.path() / "secret").string()});
-    ECF_CHECK_MESSAGE(bob_status != 0, "bob read a file of alice: " << bob_output);
+    ECF_CHECKM(bob_status != 0, {"bob read a file of alice: ", bob_output});
 }
 
 ///
@@ -206,7 +205,7 @@ ECF_TEST_CASE(test_commands_receive_the_standard_descriptors_only) {
     }
 
     const auto [status, output] = run_as(alice, false, "/bin/sh", {"-c", "ls /proc/self/fd"});
-    ECF_REQUIRE_MESSAGE(status == 0, output);
+    ECF_REQUIREM(status == 0, output);
     std::istringstream lines(output);
     std::vector<int> extra;
     for (std::string line; std::getline(lines, line);) {
@@ -216,7 +215,7 @@ ECF_TEST_CASE(test_commands_receive_the_standard_descriptors_only) {
         }
     }
     // At most one more: the descriptor ls opens to read the directory
-    ECF_CHECK_MESSAGE(extra.size() <= 1, "Descriptors received by the command:\n" << output);
+    ECF_CHECKM(extra.size() <= 1, {"Descriptors received by the command:\n", output});
 }
 
 ECF_TEST_SUITE_END()

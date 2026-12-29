@@ -216,7 +216,7 @@ ECF_TEST_CASE(change_repeat_without_repeat_is_refused) {
     catch (const std::runtime_error& e) {
         error = e.what();
     }
-    ECF_CHECK_MESSAGE(error.find("Could not find repeat on /s/t") != std::string::npos, "unexpected error: " << error);
+    ECF_CHECKM(error.find("Could not find repeat on /s/t") != std::string::npos, {"unexpected error: ", error});
     ECF_CHECK(t->repeat().empty());
 }
 

@@ -36,31 +36,33 @@ ECF_TEST_CASE(test_single_expression) {
         ExprParser theExprParser(p.first);
         std::string errorMsg;
         bool ok = theExprParser.doParse(errorMsg);
-        ECF_REQUIRE_MESSAGE(ok, errorMsg);
+        ECF_REQUIREM(ok, errorMsg);
 
         std::string expectedRootType  = p.second.first;
         bool expectedEvaluationResult = p.second.second;
 
         Ast* top = theExprParser.getAst();
-        ECF_REQUIRE_MESSAGE(top, "No abstract syntax tree");
-        ECF_REQUIRE_MESSAGE(top->left(), "No root created");
-        ECF_REQUIRE_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                            "First child of top should be a root or attribute " + p.first);
-        ECF_REQUIRE_MESSAGE(top->left()->is_evaluateable(),
-                            "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-        ECF_REQUIRE_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                            "expected root type " << expectedRootType << " or 'variable' but found "
-                                                  << top->left()->type() << " " << p.first);
+        ECF_REQUIREM(top, "No abstract syntax tree");
+        ECF_REQUIREM(top->left(), "No root created");
+        ECF_REQUIREM(top->left()->isRoot() || top->left()->is_attribute(),
+                     "First child of top should be a root or attribute " + p.first);
+        ECF_REQUIREM(top->left()->is_evaluateable(),
+                     {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+        ECF_REQUIREM(
+            top->left()->type() == expectedRootType || top->left()->type() == "variable",
+            {"expected root type ", expectedRootType, " or 'variable' but found ", top->left()->type(), " ", p.first});
         {
             std::ostringstream ss;
             top->print_flat(ss);
             std::string print_flat = ss.str();
             std::cout << print_flat << "\n";
-            ECF_REQUIRE_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                "evaluation not as expected for:\n"
-                                    << p.first << "\n"
-                                    << print_flat << "\n"
-                                    << ecf::as_string(*top, PrintStyle::DEFS));
+            ECF_REQUIREM(expectedEvaluationResult == top->evaluate(),
+                         {"evaluation not as expected for:\n",
+                          p.first,
+                          "\n",
+                          print_flat,
+                          "\n",
+                          ecf::as_string(*top, PrintStyle::DEFS)});
         }
         std::cout << ecf::as_string(*top, PrintStyle::DEFS) << "\n";
 
@@ -75,7 +77,7 @@ ECF_TEST_CASE(test_single_expression) {
 //
 //    std::string filename = "${ECF_TEST_DEFS_DIR}/triggers.list";
 //    std::ifstream the_file(filename.c_str(),std::ios_base::in);
-//    ECF_REQUIRE_MESSAGE(the_file,"file " << filename << "not found");
+//    ECF_REQUIREM(the_file,{"file ", filename, "not found"});
 //
 //    int  i = 0;
 //    string line;
@@ -85,13 +87,13 @@ ECF_TEST_CASE(test_single_expression) {
 //       ExprParser theExprParser(line);
 //       std::string errorMsg;
 //       bool ok = theExprParser.doParse(errorMsg);
-//       ECF_CHECK_MESSAGE(ok,errorMsg << " line: " << i );
+//       ECF_CHECKM(ok,{errorMsg, " line: ", i} );
 //
 //       if (ok) {
 //          Ast* top = theExprParser.getAst();
-//          ECF_REQUIRE_MESSAGE( top ,"No abstract syntax tree " + line);
-//          ECF_REQUIRE_MESSAGE( top->left() ,"No root created " + line);
-//          ECF_REQUIRE_MESSAGE( top->left()->isRoot() || top->left()->is_attribute() ,"First child of top should be a
+//          ECF_REQUIREM( top ,"No abstract syntax tree " + line);
+//          ECF_REQUIREM( top->left() ,"No root created " + line);
+//          ECF_REQUIREM( top->left()->isRoot() || top->left()->is_attribute() ,"First child of top should be a
 //          root or variable " + line);
 //          //top->print_flat(ss);
 //       }

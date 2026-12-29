@@ -161,22 +161,22 @@ void TestFixture::init(const std::string& project_test_dir) {
 
         {
             auto success = File::createDirectories(scratch_dir_->home_dir());
-            ECF_REQUIRE_MESSAGE(success, "Create the home directory inside the $SCRATCH");
+            ECF_REQUIREM(success, "Create the home directory inside the $SCRATCH");
         }
         {
             auto success = fs::exists(scratch_dir_->home_dir());
-            ECF_REQUIRE_MESSAGE(success, "The home directory inside the $SCRATCH exists");
+            ECF_REQUIREM(success, "The home directory inside the $SCRATCH exists");
         }
         { // Ensure that local includes data exists, before attempting to copy it into $SCRATCH
             auto success = fs::exists(includes());
-            ECF_REQUIRE_MESSAGE(success, "The includes directory exists");
+            ECF_REQUIREM(success, "The includes directory exists");
         }
 
         std::cout << " Copying test data ...\n";
         // Copy over the includes directory to the SCRATCH area.
         std::string scratchIncludes = scratch_dir_->test_dir() + "/";
         std::string do_copy         = "cp -r " + includes() + " " + scratchIncludes;
-        ECF_REQUIRE_MESSAGE(system(do_copy.c_str()) == 0, "The test data cannot be copied: " << do_copy);
+        ECF_REQUIREM(system(do_copy.c_str()) == 0, {"The test data cannot be copied: ", do_copy});
 
         // clear log file
         clearLog();
@@ -194,9 +194,8 @@ void TestFixture::init(const std::string& project_test_dir) {
 
         // Print the server stats before we start + checks if it is up and running::
         client().set_cli(true); // so server stats are written to standard out
-        ECF_REQUIRE_MESSAGE(client().stats() == 0,
-                            "ClientInvoker " << CtsApi::stats() << " failed: " << client().errorMsg()
-                                             << ". Is the server running?");
+        ECF_REQUIREM(client().stats() == 0,
+                     {"ClientInvoker ", CtsApi::stats(), " failed: ", client().errorMsg(), ". Is the server running?"});
         client().set_cli(false);
 
         // log file may have been deleted, by previous tests. Create a new log file
@@ -250,15 +249,19 @@ void TestFixture::init(const std::string& project_test_dir) {
 
     // Ping the server to see if it runs: a local server has already reported that it listens, and an external server
     // is given 60 seconds to answer
-    ECF_REQUIRE_MESSAGE(client().wait_for_server_reply(),
-                        "Ping server on " << client().host() << ecf::string_constants::colon << client().port()
-                                          << " failed. Is the server running? " << client().errorMsg());
+    ECF_REQUIREM(client().wait_for_server_reply(),
+                 {"Ping server on ",
+                  client().host(),
+                  ecf::string_constants::colon,
+                  client().port(),
+                  " failed. Is the server running? ",
+                  client().errorMsg()});
     std::cout << "   Ping OK: server running on:  " << client().host() << ecf::string_constants::colon
               << client().port() << "\n";
 
     // Log file must exist, otherwise test will not work. Log file required for comparison
-    ECF_REQUIRE_MESSAGE(fs::exists(TestFixture::pathToLogFile()),
-                        "Log file " << TestFixture::pathToLogFile() << " does not exist");
+    ECF_REQUIREM(fs::exists(TestFixture::pathToLogFile()),
+                 {"Log file ", TestFixture::pathToLogFile(), " does not exist"});
 
     // Check host and port match
     ECF_REQUIRE_EQUAL(host_, client().host());
@@ -307,8 +310,8 @@ TestFixture::~TestFixture() {
         }
         else {
             std::cout << "   Terminate the external server, as all suites are complete\n";
-            ECF_CHECK_MESSAGE(client().terminateServer() == 0,
-                              "ClientInvoker " << CtsApi::terminateServer() << " failed: " << client().errorMsg());
+            ECF_CHECKM(client().terminateServer() == 0,
+                       {"ClientInvoker ", CtsApi::terminateServer(), " failed: ", client().errorMsg()});
             sleep(1); // allow time to update log file
         }
 
@@ -349,7 +352,7 @@ TestFixture::~TestFixture() {
     }
 
     std::cout << "TestFixture::~TestFixture() END\n";
-    ECF_CHECK_MESSAGE(!local_server_killed, "The local server had to be killed: see the output above");
+    ECF_CHECKM(!local_server_killed, "The local server had to be killed: see the output above");
 }
 
 std::optional<bool> TestFixture::local_server_exited() noexcept {

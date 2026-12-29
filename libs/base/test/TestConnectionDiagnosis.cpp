@@ -273,13 +273,13 @@ ECF_TEST_CASE(test_the_explanation_names_both_protocols_and_the_endpoint) {
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("TCP/IP") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("TCP/IP with SSL") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("hostname:3141") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("closed it without a reply") != std::string::npos ||
-                          explanation.find("closed without a reply") != std::string::npos,
-                      explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("TCP/IP") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("TCP/IP with SSL") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("hostname:3141") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("closed it without a reply") != std::string::npos ||
+                   explanation.find("closed without a reply") != std::string::npos,
+               explanation);
 }
 
 ECF_TEST_CASE(test_the_explanation_does_not_claim_a_peer_protocol_it_does_not_know) {
@@ -292,9 +292,9 @@ ECF_TEST_CASE(test_the_explanation_does_not_claim_a_peer_protocol_it_does_not_kn
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("appears to be using") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("same protocol") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("appears to be using") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("same protocol") != std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_a_failure_that_is_not_a_mismatch_is_not_reported_as_one) {
@@ -306,10 +306,10 @@ ECF_TEST_CASE(test_a_failure_that_is_not_a_mismatch_is_not_reported_as_one) {
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("Cannot communicate with the server") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("nothing is listening") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("server is running") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Cannot communicate with the server") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("nothing is listening") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("server is running") != std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_an_unanswered_connection_is_not_reported_as_refused) {
@@ -321,11 +321,11 @@ ECF_TEST_CASE(test_an_unanswered_connection_is_not_reported_as_refused) {
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Cannot communicate with the server") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("received no answer") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("firewall") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("refused") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("nothing is listening") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Cannot communicate with the server") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("received no answer") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("firewall") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("refused") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("nothing is listening") == std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_a_rejected_certificate_advises_about_certificates_not_about_protocols) {
@@ -338,8 +338,8 @@ ECF_TEST_CASE(test_a_rejected_certificate_advises_about_certificates_not_about_p
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("certificate") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("certificate") != std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_a_refused_request_is_not_reported_as_a_failure_to_communicate) {
@@ -354,9 +354,9 @@ ECF_TEST_CASE(test_a_refused_request_is_not_reported_as_a_failure_to_communicate
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Request refused") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("Cannot communicate") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Request refused") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Cannot communicate") == std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_a_denied_request_is_not_reported_as_a_failure_to_communicate) {
@@ -368,9 +368,9 @@ ECF_TEST_CASE(test_a_denied_request_is_not_reported_as_a_failure_to_communicate)
 
     const std::string explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.rfind("Permission denied: ", 0) == 0, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("Cannot communicate") == std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("denying the request") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.rfind("Permission denied: ", 0) == 0, explanation);
+    ECF_CHECKM(explanation.find("Cannot communicate") == std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("denying the request") != std::string::npos, explanation);
 }
 
 ECF_TEST_CASE(test_the_low_level_detail_is_carried_into_the_explanation) {
@@ -393,8 +393,8 @@ ECF_TEST_CASE(test_every_failure_class_produces_an_explanation) {
             ECF_CHECK(explanation.empty());
         }
         else {
-            ECF_CHECK_MESSAGE(!explanation.empty(),
-                              "no explanation for " << ecf::Enumerate<ConnectionFailure>::as_string(failure));
+            ECF_CHECKM(!explanation.empty(),
+                       {"no explanation for ", ecf::Enumerate<ConnectionFailure>::as_string(failure)});
         }
     }
 }
@@ -429,12 +429,12 @@ ECF_TEST_CASE(test_a_client_side_error_reply_is_explained_not_quoted_as_a_server
 
     const std::string& message = reply.error_msg();
 
-    ECF_CHECK_MESSAGE(message.rfind("Error: request( --stats ) failed! ", 0) == 0, message);
-    ECF_CHECK_MESSAGE(message.find("Protocol mismatch") != std::string::npos, message);
-    ECF_CHECK_MESSAGE(message.find("TCP/IP with SSL") != std::string::npos, message);
+    ECF_CHECKM(message.rfind("Error: request( --stats ) failed! ", 0) == 0, message);
+    ECF_CHECKM(message.find("Protocol mismatch") != std::string::npos, message);
+    ECF_CHECKM(message.find("TCP/IP with SSL") != std::string::npos, message);
     // Nothing was received from the server, so the report must not claim otherwise
-    ECF_CHECK_MESSAGE(message.find("Server reply:") == std::string::npos, message);
-    ECF_CHECK_MESSAGE(message.find("possibly non-ssl server") == std::string::npos, message);
+    ECF_CHECKM(message.find("Server reply:") == std::string::npos, message);
+    ECF_CHECKM(message.find("possibly non-ssl server") == std::string::npos, message);
 }
 
 ECF_TEST_CASE(test_a_genuine_server_error_is_still_reported_as_a_server_reply) {
@@ -450,9 +450,9 @@ ECF_TEST_CASE(test_a_genuine_server_error_is_still_reported_as_a_server_reply) {
 
     const std::string& message = reply.error_msg();
 
-    ECF_CHECK_MESSAGE(message.rfind("Error: request( --stats ) failed! ", 0) == 0, message);
-    ECF_CHECK_MESSAGE(message.find("Server reply: Authorisation failure") != std::string::npos, message);
-    ECF_CHECK_MESSAGE(message.find("Protocol mismatch") == std::string::npos, message);
+    ECF_CHECKM(message.rfind("Error: request( --stats ) failed! ", 0) == 0, message);
+    ECF_CHECKM(message.find("Server reply: Authorisation failure") != std::string::npos, message);
+    ECF_CHECKM(message.find("Protocol mismatch") == std::string::npos, message);
 }
 
 // Integration with ServerReply

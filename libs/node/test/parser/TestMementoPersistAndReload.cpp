@@ -46,8 +46,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         defs.set_memento(&memento2, aspects, aspect_only);
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "StateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"StateMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -61,8 +61,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only);
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeStateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeStateMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -73,8 +73,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only);
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeDefStatusDeltaMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeDefStatusDeltaMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -85,13 +85,13 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only);
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "SuspendedMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"SuspendedMemento failed: ", helper.errorMsg()});
 
         SuspendedMemento memento1;
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "SuspendedMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"SuspendedMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -103,14 +103,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add event
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeEventMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeEventMemento failed: ", helper.errorMsg()});
 
         event.set_value(true);
         NodeEventMemento memento1(event); // set event
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeEventMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeEventMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -123,14 +123,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add meter
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeMeterMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeMeterMemento failed: ", helper.errorMsg()});
 
         meter.set_value(100);
         NodeMeterMemento memento1(meter); // change meter
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeMeterMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeMeterMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -143,14 +143,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add label;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLabelMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLabelMemento failed: ", helper.errorMsg()});
 
         label.set_new_value("yyy");
         NodeLabelMemento memento1(label); // change label
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLabelMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLabelMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -163,20 +163,20 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add trigger;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTriggerMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTriggerMemento failed: ", helper.errorMsg()});
 
         exp.setFree();
         NodeTriggerMemento memento1(exp); // free trigger
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTriggerMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTriggerMemento failed: ", helper.errorMsg()});
 
         exp.clearFree();
         NodeTriggerMemento memento2(exp); // clear trigger
         t->set_memento(&memento2, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTriggerMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTriggerMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -189,20 +189,20 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add trigger;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeCompleteMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeCompleteMemento failed: ", helper.errorMsg()});
 
         exp.setFree();
         NodeCompleteMemento memento1(exp); // free trigger
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeCompleteMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeCompleteMemento failed: ", helper.errorMsg()});
 
         exp.clearFree();
         NodeCompleteMemento memento2(exp); // clear trigger
         t->set_memento(&memento2, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeCompleteMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeCompleteMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -215,14 +215,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add repeat;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
 
         repeat.increment();
         NodeRepeatMemento memento1(repeat); // change repeat
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -235,14 +235,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add repeat;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
 
         repeat.increment();
         NodeRepeatMemento memento1(repeat); // change repeat
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -258,14 +258,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add repeat;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
 
         repeat.increment();
         NodeRepeatMemento memento1(repeat); // change repeat
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
     }
 
     {
@@ -283,14 +283,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add repeat;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
 
         repeat.increment();
         NodeRepeatMemento memento1(repeat); // change repeat
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeRepeatMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeRepeatMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -303,8 +303,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add limit;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLimitMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLimitMemento failed: ", helper.errorMsg()});
 
         std::set<std::string> paths;
         paths.insert("/s1/t1");
@@ -312,8 +312,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         limit.set_state(20, 2, paths);
         NodeLimitMemento memento1(limit); // change limit
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLimitMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLimitMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -326,8 +326,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add inlimit only, no state
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeInLimitMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeInLimitMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -340,14 +340,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add variable;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeVariableMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeVariableMemento failed: ", helper.errorMsg()});
 
         variable.set_value("new value");
         NodeVariableMemento memento1(variable); // change variable
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeVariableMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeVariableMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -363,14 +363,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add late;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLateMemento failed: ", helper.errorMsg()});
 
         lateAttr.setLate(true);
         NodeLateMemento memento1(lateAttr); // change late
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeLateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeLateMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -383,14 +383,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add today;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTodayMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTodayMemento failed: ", helper.errorMsg()});
 
         attr.setFree();
         NodeTodayMemento memento1(attr); // change today
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTodayMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTodayMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -403,14 +403,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add time;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTimeMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTimeMemento failed: ", helper.errorMsg()});
 
         attr.setFree();
         NodeTimeMemento memento1(attr); // change time
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeTimeMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeTimeMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -423,14 +423,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add day;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeDayMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeDayMemento failed: ", helper.errorMsg()});
 
         attr.setFree();
         NodeDayMemento memento1(attr); // change day
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeDayMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeDayMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -443,14 +443,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add date;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeDateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeDateMemento failed: ", helper.errorMsg()});
 
         attr.setFree();
         NodeDateMemento memento1(attr); // change date
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeDateMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeDateMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -482,14 +482,14 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add cron;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeCronMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeCronMemento failed: ", helper.errorMsg()});
 
         attr.setFree();
         NodeCronMemento memento1(attr); // change cron
         t->set_memento(&memento1, aspects, aspect_only);
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeCronMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeCronMemento failed: ", helper.errorMsg()});
     }
 
     {
@@ -505,8 +505,8 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         t->set_memento(&memento, aspects, aspect_only); // add zombie;
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodeZombieMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodeZombieMemento failed: ", helper.errorMsg()});
     }
     {
         Defs defs;
@@ -519,15 +519,15 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         ECF_CHECK_EQUAL(t->get_persona()->user(), "alice");
 
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodePersonaMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodePersonaMemento failed: ", helper.errorMsg()});
 
         NodePersonaMemento memento1(ecf::PersonaAttr::create("bob")); // change the Persona
         t->set_memento(&memento1, aspects, aspect_only);
         ECF_REQUIRE(t->get_persona() != nullptr);
         ECF_CHECK_EQUAL(t->get_persona()->user(), "bob");
-        ECF_CHECK_MESSAGE(helper.test_state_persist_and_reload_with_checkpt(defs),
-                          "NodePersonaMemento failed: " << helper.errorMsg());
+        ECF_CHECKM(helper.test_state_persist_and_reload_with_checkpt(defs),
+                   {"NodePersonaMemento failed: ", helper.errorMsg()});
 
         // The memento itself survives a round trip through its serialised form, and announces its aspect
         std::string archive;

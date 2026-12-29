@@ -44,7 +44,7 @@ public:
     /// @throws ecf::test::Abort if the server has no definition
     ///
     std::pair<std::string, std::string> hostPort() const override {
-        ECF_REQUIRE_MESSAGE(defs_, "The mock server has no definition");
+        ECF_REQUIREM(defs_, "The mock server has no definition");
         return defs_->server_state().hostPort();
     }
     defs_ptr defs() const override { return defs_; }
@@ -53,7 +53,7 @@ public:
     /// @throws ecf::test::Abort if the server has no definition
     ///
     void updateDefs(defs_ptr d, bool force) override {
-        ECF_REQUIRE_MESSAGE(defs_, "The mock server has no definition");
+        ECF_REQUIREM(defs_, "The mock server has no definition");
         defs_->absorb(d.get(), force);
     }
     void clear_defs() override {

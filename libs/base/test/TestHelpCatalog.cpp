@@ -166,11 +166,11 @@ ECF_TEST_CASE(test_definition_item_lookup_never_resolves_a_colliding_command) {
     // never lets one resolve the other's entry.
     for (const std::string name : {"event", "label", "meter", "queue", "complete"}) {
         const nlohmann::json* command = ecf::HelpCatalog::find_command(name);
-        ECF_REQUIRE_MESSAGE(command != nullptr, "expected '" << name << "' to still be a command");
+        ECF_REQUIREM(command != nullptr, {"expected '", name, "' to still be a command"});
         ECF_CHECK_EQUAL(command->at("kind").get<std::string>(), "task");
 
         const nlohmann::json* definition_item = ecf::HelpCatalog::find_definition_item(name);
-        ECF_REQUIRE_MESSAGE(definition_item != nullptr, "expected '" << name << "' to also be a definition item");
+        ECF_REQUIREM(definition_item != nullptr, {"expected '", name, "' to also be a definition item"});
         ECF_CHECK_EQUAL(definition_item->at("kind").get<std::string>(), "attribute");
 
         // summary_for()/description_for() (command/option lookup) must not see the definition item,

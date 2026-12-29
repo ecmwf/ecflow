@@ -20,50 +20,50 @@ ECF_TEST_CASE(test_inlimit_basics) {
     {
         InLimit empty;
         InLimit empty2;
-        ECF_CHECK_MESSAGE(empty == empty2, "Equality failed");
+        ECF_CHECKM(empty == empty2, "Equality failed");
 
         InLimit l1("name", "path");
         InLimit l2("name", "path");
-        ECF_CHECK_MESSAGE(l1 == l2, "Equality failed");
+        ECF_CHECKM(l1 == l2, "Equality failed");
 
         InLimit a("name", "path", 10);
         InLimit b("name", "path");
-        ECF_CHECK_MESSAGE(!(a == b), "Equality passed when should fail");
+        ECF_CHECKM(!(a == b), "Equality passed when should fail");
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, true);
         {
             InLimit testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, false);
         {
             InLimit testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, false, true);
         {
             InLimit testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            ECF_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
 }
@@ -94,7 +94,7 @@ ECF_TEST_CASE(test_InLimit_serialisation) {
 
         InLimit restored;
         restore(fileName, restored);
-        ECF_CHECK_MESSAGE(saved == restored, " save and restored don't match");
+        ECF_CHECKM(saved == restored, " save and restored don't match");
         std::remove(fileName.c_str());
     }
     {
@@ -103,7 +103,7 @@ ECF_TEST_CASE(test_InLimit_serialisation) {
 
         InLimit restored;
         restore(fileName, restored);
-        ECF_CHECK_MESSAGE(saved == restored, " save and restored don't match");
+        ECF_CHECKM(saved == restored, " save and restored don't match");
         std::remove(fileName.c_str());
     }
 }

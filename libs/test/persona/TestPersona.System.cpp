@@ -73,16 +73,16 @@ ECF_TEST_CASE(test_command_of_a_persona_is_collected_and_reported) {
         ecf::System::destroy();
         return 0;
     });
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", harness.observation("harness.error")});
 
     ECF_CHECK_EQUAL(read_file(shared.path() / "uid"), std::to_string(ids_of(alice).first) + "\n");
     const auto log = harness.observation("log");
-    ECF_CHECK_MESSAGE(log.find("path(/s/t) status(3)") != std::string::npos, log);
-    ECF_CHECK_MESSAGE(log.find("path(/s/t) exited with status 3") != std::string::npos, log);
+    ECF_CHECKM(log.find("path(/s/t) status(3)") != std::string::npos, log);
+    ECF_CHECKM(log.find("path(/s/t) exited with status 3") != std::string::npos, log);
     // The task is failed as for a command run as the server account: aborted, its flag set, with the reason
     const auto task = harness.observation("task");
-    ECF_CHECK_MESSAGE(task.rfind("aborted\n1\n", 0) == 0, task);
-    ECF_CHECK_MESSAGE(task.find("exited with status 3") != std::string::npos, task);
+    ECF_CHECKM(task.rfind("aborted\n1\n", 0) == 0, task);
+    ECF_CHECKM(task.find("exited with status 3") != std::string::npos, task);
 }
 
 ///

@@ -37,7 +37,7 @@ ECF_TEST_SUITE(T_Migration)
 ECF_TEST_CASE(test_migration_restore_def_con) {
     std::string file_name =
         File::test_data("libs/attribute/test/data/migration/default_constructor_1_2_2/", "libs/attribute");
-    // ECF_CHECK_MESSAGE(File::createDirectories(file_name ),"Could not create directory " << file_name);
+    // ECF_CHECKM(File::createDirectories(file_name ),{"Could not create directory ", file_name});
 
     // Create migration data
 #ifdef UPDATE_TESTS
@@ -90,7 +90,7 @@ ECF_TEST_CASE(test_migration_restore_def_con) {
 
 ECF_TEST_CASE(test_migration_restore) {
     std::string file_name = File::test_data("libs/attribute/test/data/migration/1_2_2/", "libs/attribute");
-    // ECF_CHECK_MESSAGE(File::createDirectories(file_name ),"Could not create directory " << file_name);
+    // ECF_CHECKM(File::createDirectories(file_name ),{"Could not create directory ", file_name});
 
     std::vector<std::string> theVec;
     theVec.emplace_back("a");
@@ -265,7 +265,7 @@ ECF_TEST_CASE(test_day_migration) {
     {
         version_new_data_member::DayAttr t;
         ecf::restore("test_day_migration", t);
-        ECF_CHECK_MESSAGE(t == version_new_data_member::DayAttr(), "Should be the same");
+        ECF_CHECKM(t == version_new_data_member::DayAttr(), "Should be the same");
     }
 
     // NEW->OLD  i.e. NEW SERVER --> OLD CLIENT
@@ -296,26 +296,25 @@ ECF_TEST_CASE(test_day_migration) {
     {
         version_old::DayAttr def = version_old::DayAttr();
         ecf::restore("test_day_migration_def", def);
-        ECF_CHECK_MESSAGE(def == version_old::DayAttr(), "Should be the same");
+        ECF_CHECKM(def == version_old::DayAttr(), "Should be the same");
 
         version_old::DayAttr def_free = version_old::DayAttr();
         ecf::restore("test_day_migration_free", def_free);
         version_old::DayAttr cdef_free;
         cdef_free.set_free();
-        ECF_CHECK_MESSAGE(def_free == cdef_free, "Should be the same");
+        ECF_CHECKM(def_free == cdef_free, "Should be the same");
 
         version_old::DayAttr def_expired = version_old::DayAttr();
         ecf::restore("test_day_migration_expired", def_expired);
-        ECF_CHECK_MESSAGE(def_expired == version_old::DayAttr(), "No expired, should be same as default");
+        ECF_CHECKM(def_expired == version_old::DayAttr(), "No expired, should be same as default");
 
         version_old::DayAttr def_free_and_expired = version_old::DayAttr();
         ecf::restore("test_day_migration_free_and_expired", def_free_and_expired);
-        ECF_CHECK_MESSAGE(def_free_and_expired == cdef_free, "No expired,But free should be set,Should be the same");
+        ECF_CHECKM(def_free_and_expired == cdef_free, "No expired,But free should be set,Should be the same");
 
         version_old::DayAttr def_free_expired_date = version_old::DayAttr();
         ecf::restore("test_day_migration_free_expired_date", def_free_expired_date);
-        ECF_CHECK_MESSAGE(def_free_and_expired == cdef_free,
-                          "No expired,No date,But free should be set,Should be the same");
+        ECF_CHECKM(def_free_and_expired == cdef_free, "No expired,No date,But free should be set,Should be the same");
     }
 
     // remove the generated filea, comment out to debug.

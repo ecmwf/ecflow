@@ -36,7 +36,7 @@ public:
     /// @throws ecf::test::Abort if @p host is empty
     ///
     LocalServerLauncher& with_host(const std::string& host) {
-        ECF_REQUIRE_MESSAGE(!host.empty(), "The host of the local server is empty");
+        ECF_REQUIREM(!host.empty(), "The host of the local server is empty");
         host_ = host;
         return *this;
     };
@@ -49,7 +49,7 @@ public:
     /// @throws ecf::test::Abort if @p port is empty
     ///
     LocalServerLauncher& with_port(const std::string& port) {
-        ECF_REQUIRE_MESSAGE(!port.empty(), "The port of the local server is empty");
+        ECF_REQUIREM(!port.empty(), "The port of the local server is empty");
         port_ = port;
         return *this;
     };

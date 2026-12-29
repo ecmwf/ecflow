@@ -77,9 +77,9 @@ suite_ptr suite_writing_users(Defs& defs, const fs::path& shared, const std::str
 void load_and_begin(const LaunchedServer& server, const defs_ptr& defs) {
     ClientInvoker client;
     server.configure(client, server_account);
-    ECF_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
 }
 
 /// A copy of the server executable, owned by an account, with file capabilities (none when empty) and a mode
@@ -111,7 +111,7 @@ ECF_TEST_CASE(test_server_runs_commands_as_personas) {
     launch.configuration = enabling_configuration;
     LaunchedServer server(launch);
     server.require_ready();
-    ECF_CHECK_MESSAGE(server.log().find("Personas are enabled") != std::string::npos, server.log());
+    ECF_CHECKM(server.log().find("Personas are enabled") != std::string::npos, server.log());
 
     auto defs = Defs::create();
     auto s    = suite_writing_users(*defs, shared.path());
@@ -123,8 +123,8 @@ ECF_TEST_CASE(test_server_runs_commands_as_personas) {
 
     ClientInvoker client;
     server.configure(client, server_account);
-    ECF_CHECK_MESSAGE(client.status(std::vector<std::string>{"/s/ta", "/s/tb"}) == 0, client.errorMsg());
-    ECF_CHECK_MESSAGE(client.kill(std::vector<std::string>{"/s/ta", "/s/tb"}) == 0, client.errorMsg());
+    ECF_CHECKM(client.status(std::vector<std::string>{"/s/ta", "/s/tb"}) == 0, client.errorMsg());
+    ECF_CHECKM(client.kill(std::vector<std::string>{"/s/ta", "/s/tb"}) == 0, client.errorMsg());
     for (const auto& [task, user] :
          std::initializer_list<std::pair<std::string, std::string>>{{"ta", alice}, {"tb", bob}}) {
         ECF_CHECK_EQUAL(wait_for_content(shared.path() / (task + ".status")), user);
@@ -182,7 +182,7 @@ ECF_TEST_CASE(test_fetch_and_script_commands_run_as_the_persona) {
     load_and_begin(server, defs);
     ClientInvoker client;
     server.configure(client, server_account);
-    ECF_REQUIRE_MESSAGE(client.begin("plain") == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("plain") == 0, client.errorMsg());
 
     for (const auto& [task, user] :
          std::initializer_list<std::pair<std::string, std::string>>{{"fetched", alice}, {"bare", server_account}}) {
@@ -191,37 +191,34 @@ ECF_TEST_CASE(test_fetch_and_script_commands_run_as_the_persona) {
             ECF_CHECK_EQUAL(wait_for_content(shared.path() / (task + ".job")), user);
             const auto caps = wait_for_content(shared.path() / (task + ".caps"));
             for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-                ECF_CHECK_MESSAGE(caps.find(std::string(field) + ":\t0000000000000000") != std::string::npos,
-                                  field << ":\n"
-                                        << caps);
+                ECF_CHECKM(caps.find(std::string(field) + ":\t0000000000000000") != std::string::npos,
+                           {field, ":\n", caps});
             }
-            ECF_CHECK_MESSAGE(caps.find("NoNewPrivs:\t1") != std::string::npos, caps);
+            ECF_CHECKM(caps.find("NoNewPrivs:\t1") != std::string::npos, caps);
         }
     }
 
     // --file outside job generation: the script command runs as the Persona, its output returned
-    ECF_REQUIRE_MESSAGE(client.file("/s/scripted", "script") == 0, client.errorMsg());
-    ECF_CHECK_MESSAGE(client.get_string().find("echo from the script command") != std::string::npos,
-                      client.get_string());
+    ECF_REQUIREM(client.file("/s/scripted", "script") == 0, client.errorMsg());
+    ECF_CHECKM(client.get_string().find("echo from the script command") != std::string::npos, client.get_string());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "script.user"), alice);
     {
         const auto caps = wait_for_content(shared.path() / "script.caps");
         for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-            ECF_CHECK_MESSAGE(caps.find(std::string(field) + ":\t0000000000000000") != std::string::npos,
-                              field << ":\n"
-                                    << caps);
+            ECF_CHECKM(caps.find(std::string(field) + ":\t0000000000000000") != std::string::npos,
+                       {field, ":\n", caps});
         }
-        ECF_CHECK_MESSAGE(caps.find("NoNewPrivs:\t1") != std::string::npos, caps);
+        ECF_CHECKM(caps.find("NoNewPrivs:\t1") != std::string::npos, caps);
     }
     // And as the server account, without a Persona nor a default, with no capability and no_new_privs
-    ECF_REQUIRE_MESSAGE(client.file("/plain/plain_scripted", "script") == 0, client.errorMsg());
+    ECF_REQUIREM(client.file("/plain/plain_scripted", "script") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "plain_scripted.user"), server_account);
     {
         const auto caps = wait_for_content(shared.path() / "plain_scripted.caps");
-        ECF_CHECK_MESSAGE(caps.find("CapEff:\t0000000000000000") != std::string::npos &&
-                              caps.find("CapPrm:\t0000000000000000") != std::string::npos &&
-                              caps.find("NoNewPrivs:\t1") != std::string::npos,
-                          caps);
+        ECF_CHECKM(caps.find("CapEff:\t0000000000000000") != std::string::npos &&
+                       caps.find("CapPrm:\t0000000000000000") != std::string::npos &&
+                       caps.find("NoNewPrivs:\t1") != std::string::npos,
+                   caps);
     }
 
     // The next job, collected by the reaper
@@ -231,10 +228,10 @@ ECF_TEST_CASE(test_fetch_and_script_commands_run_as_the_persona) {
     n->addVariable(Variable("ECF_NO_SCRIPT", "1"));
     n->addVariable(Variable("ECF_JOB_CMD", "id -un > " + sh + "/next.job"));
     n->add_task("next");
-    ECF_REQUIRE_MESSAGE(client.load(next) == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("n") == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(next) == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("n") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "next.job"), bob);
-    ECF_CHECK_MESSAGE(wait_for_log(server, "path(/n/next) status(0)"), server.log());
+    ECF_CHECKM(wait_for_log(server, "path(/n/next) status(0)"), server.log());
 }
 
 ///
@@ -261,8 +258,7 @@ ECF_TEST_CASE(test_default_persona_runs_the_commands_without_a_persona) {
         default_account + R"("}}}})";
     LaunchedServer server(launch);
     server.require_ready();
-    ECF_CHECK_MESSAGE(server.log().find("as the default Persona " + default_account) != std::string::npos,
-                      server.log());
+    ECF_CHECKM(server.log().find("as the default Persona " + default_account) != std::string::npos, server.log());
 
     auto defs = Defs::create();
     auto s    = suite_writing_users(*defs, shared.path());
@@ -285,7 +281,7 @@ ECF_TEST_CASE(test_default_persona_runs_the_commands_without_a_persona) {
     {
         ClientInvoker begin;
         server.configure(begin, server_account);
-        ECF_REQUIRE_MESSAGE(begin.begin("f") == 0, begin.errorMsg());
+        ECF_REQUIREM(begin.begin("f") == 0, begin.errorMsg());
     }
 
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "none.job"), default_account);
@@ -296,31 +292,30 @@ ECF_TEST_CASE(test_default_persona_runs_the_commands_without_a_persona) {
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "scripted.job"), default_account);
     for (const auto* task : {"fetched", "scripted"}) {
         const auto caps = wait_for_content(shared.path() / (std::string(task) + ".caps"));
-        ECF_CHECK_MESSAGE(caps.find("CapEff:\t0000000000000000") != std::string::npos &&
-                              caps.find("CapPrm:\t0000000000000000") != std::string::npos &&
-                              caps.find("NoNewPrivs:\t1") != std::string::npos,
-                          task << ":\n"
-                               << caps);
+        ECF_CHECKM(caps.find("CapEff:\t0000000000000000") != std::string::npos &&
+                       caps.find("CapPrm:\t0000000000000000") != std::string::npos &&
+                       caps.find("NoNewPrivs:\t1") != std::string::npos,
+                   {task, ":\n", caps});
     }
-    ECF_CHECK_MESSAGE(wait_for_log(server, "ECF_FETCH of /f/refused as Persona ecfnosuchaccount1958"), server.log());
+    ECF_CHECKM(wait_for_log(server, "ECF_FETCH of /f/refused as Persona ecfnosuchaccount1958"), server.log());
     ECF_CHECK(!fs::exists(shared.path() / "refused.fetch"));
     ECF_CHECK(!fs::exists(shared.path() / "refused.job"));
-    ECF_CHECK_MESSAGE(wait_for_log(server, "/s/unknown as Persona ecfnosuchaccount1958"), server.log());
+    ECF_CHECKM(wait_for_log(server, "/s/unknown as Persona ecfnosuchaccount1958"), server.log());
     ECF_CHECK(!fs::exists(shared.path() / "unknown.job"));
 
     ClientInvoker client;
     server.configure(client, server_account);
-    ECF_CHECK_MESSAGE(client.status("/s/none") == 0, client.errorMsg());
-    ECF_CHECK_MESSAGE(client.kill("/s/none") == 0, client.errorMsg());
+    ECF_CHECKM(client.status("/s/none") == 0, client.errorMsg());
+    ECF_CHECKM(client.kill("/s/none") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "none.status"), default_account);
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "none.kill"), default_account);
 
     // The definitions hold no Persona for /s/none; the statistics name the default
-    ECF_REQUIRE_MESSAGE(client.persona("read", "/s/none") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("read", "/s/none") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(client.server_reply().get_string(), "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
-    ECF_REQUIRE_MESSAGE(client.stats() == 0, client.errorMsg());
-    ECF_CHECK_MESSAGE(client.server_reply().get_string().find(default_account) != std::string::npos,
-                      client.server_reply().get_string());
+    ECF_REQUIREM(client.stats() == 0, client.errorMsg());
+    ECF_CHECKM(client.server_reply().get_string().find(default_account) != std::string::npos,
+               client.server_reply().get_string());
 }
 
 ///
@@ -355,16 +350,14 @@ ECF_TEST_CASE(test_server_refused_for_each_default_persona) {
             launch.configuration = configuration(c.persona);
             LaunchedServer server(launch);
             const auto status = server.wait_for_exit();
-            ECF_REQUIRE_MESSAGE(status.has_value(), "the server did not exit; output:\n" << server.output());
+            ECF_REQUIREM(status.has_value(), {"the server did not exit; output:\n", server.output()});
             ECF_CHECK_NE(*status, 0);
             // On the standard error, not only somewhere in the output
-            ECF_CHECK_MESSAGE(server.error_output().find(c.reason) != std::string::npos,
-                              "standard error:\n"
-                                  << server.error_output() << "\nstandard output:\n"
-                                  << server.output());
-            ECF_CHECK_MESSAGE(server.error_output().find("/ecflow/server/persona/default") != std::string::npos ||
-                                  server.error_output().find("The default Persona cannot be used") != std::string::npos,
-                              server.error_output());
+            ECF_CHECKM(server.error_output().find(c.reason) != std::string::npos,
+                       {"standard error:\n", server.error_output(), "\nstandard output:\n", server.output()});
+            ECF_CHECKM(server.error_output().find("/ecflow/server/persona/default") != std::string::npos ||
+                           server.error_output().find("The default Persona cannot be used") != std::string::npos,
+                       server.error_output());
         }
     }
 }
@@ -381,7 +374,7 @@ ECF_TEST_CASE(test_private_executable_with_permitted_capabilities_starts) {
     launch.executable    = copy.copy.path();
     LaunchedServer server(launch);
     server.require_ready();
-    ECF_CHECK_MESSAGE(server.log().find("Personas are enabled") != std::string::npos, server.log());
+    ECF_CHECKM(server.log().find("Personas are enabled") != std::string::npos, server.log());
 
     // It runs a command as its Persona, and one without a Persona as the server account; each with its account in all
     // four user ids, no capability in any set, and no_new_privs (R-EXE-0530, R-EXE-0620 to R-EXE-0640, R-EXE-0750 to
@@ -448,9 +441,9 @@ ECF_TEST_CASE(test_requests_of_clients) {
     suite_writing_users(*defs, shared.path(), "idle_suite")->add_task("idle"); // never begun: its task stays idle
     ClientInvoker client;
     server.configure(client, server_account);
-    ECF_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
     for (const auto* task : {"refused", "replaced", "deleted"}) {
         ECF_REQUIRE_EQUAL(wait_for_content(shared.path() / (std::string(task) + ".job")), alice);
     }
@@ -458,31 +451,31 @@ ECF_TEST_CASE(test_requests_of_clients) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
     bool active         = false;
     while (!active && std::chrono::steady_clock::now() < deadline) {
-        ECF_REQUIRE_MESSAGE(client.sync_local() == 0, client.errorMsg());
+        ECF_REQUIREM(client.sync_local() == 0, client.errorMsg());
         const auto node = client.defs()->findAbsNode("/s/replaced");
         active          = node && node->state() == NState::ACTIVE;
         if (!active) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     }
-    ECF_REQUIRE_MESSAGE(active, "/s/replaced did not become active");
+    ECF_REQUIREM(active, "/s/replaced did not become active");
 
     // A kill and a status refused: the reason reaches the client
-    ECF_REQUIRE_MESSAGE(client.persona("create", "/s/refused", "ecfnosuchaccount1958") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("create", "/s/refused", "ecfnosuchaccount1958") == 0, client.errorMsg());
     ECF_CHECK(client.kill("/s/refused") != 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("ECF_KILL_CMD of /s/refused as Persona ecfnosuchaccount1958") !=
-                          std::string::npos,
-                      client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find("unknown account") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("ECF_KILL_CMD of /s/refused as Persona ecfnosuchaccount1958") !=
+                   std::string::npos,
+               client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("unknown account") != std::string::npos, client.errorMsg());
     ECF_CHECK(client.status("/s/refused") != 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("ECF_STATUS_CMD of /s/refused as Persona ecfnosuchaccount1958") !=
-                          std::string::npos,
-                      client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find("unknown account") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("ECF_STATUS_CMD of /s/refused as Persona ecfnosuchaccount1958") !=
+                   std::string::npos,
+               client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("unknown account") != std::string::npos, client.errorMsg());
 
     // An idle task moved by --plug under the Persona of b runs its next job as bob
-    ECF_REQUIRE_MESSAGE(client.plug("/idle_suite/idle", "/b") == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("b") == 0, client.errorMsg());
+    ECF_REQUIREM(client.plug("/idle_suite/idle", "/b") == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("b") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "idle.job"), bob);
 
     // A forced --replace of the submitted task by one under bob: the zombie of its job is killed as bob
@@ -490,14 +483,14 @@ ECF_TEST_CASE(test_requests_of_clients) {
     suite_writing_users(*replacement, shared.path(), "s")
         ->add_task("replaced")
         ->addPersona(ecf::PersonaAttr::create(bob));
-    ECF_REQUIRE_MESSAGE(client.replace_1("/s/replaced", replacement, true, true) == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.zombieKillCli("/s/replaced") == 0, client.errorMsg());
+    ECF_REQUIREM(client.replace_1("/s/replaced", replacement, true, true) == 0, client.errorMsg());
+    ECF_REQUIREM(client.zombieKillCli("/s/replaced") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "replaced.kill"), bob);
 
     // A forced deletion of the submitted task: no task holds the path, and no kill is spawned for its zombie
-    ECF_REQUIRE_MESSAGE(client.delete_nodes({"/s/deleted"}, true) == 0, client.errorMsg());
+    ECF_REQUIREM(client.delete_nodes({"/s/deleted"}, true) == 0, client.errorMsg());
     ECF_CHECK(client.zombieKillCli("/s/deleted") != 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("no corresponding task") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("no corresponding task") != std::string::npos, client.errorMsg());
     std::this_thread::sleep_for(std::chrono::seconds(2));
     ECF_CHECK(!fs::exists(shared.path() / "deleted.kill"));
 }
@@ -545,10 +538,10 @@ ECF_TEST_CASE(test_server_refused_for_each_check) {
             }
             LaunchedServer server(launch);
             const auto status = server.wait_for_exit();
-            ECF_REQUIRE_MESSAGE(status.has_value(), "the server did not exit; output:\n" << server.output());
+            ECF_REQUIREM(status.has_value(), {"the server did not exit; output:\n", server.output()});
             ECF_CHECK_NE(*status, 0);
-            ECF_CHECK_MESSAGE(server.output().find(c.reason) != std::string::npos, server.output());
-            ECF_CHECK_MESSAGE(server.output().find("Personas are enabled") != std::string::npos, server.output());
+            ECF_CHECKM(server.output().find(c.reason) != std::string::npos, server.output());
+            ECF_CHECKM(server.output().find("Personas are enabled") != std::string::npos, server.output());
         }
     }
 }
@@ -571,10 +564,10 @@ ECF_TEST_CASE(test_restart_from_a_checkpoint_keeps_the_personas) {
         s->addPersona(ecf::PersonaAttr::create(alice));
         ClientInvoker client;
         first.configure(client, server_account);
-        ECF_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+        ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
+        ECF_REQUIREM(client.checkPtDefs() == 0, client.errorMsg());
         const auto checkpoint = first.home() / (first.host() + "." + first.port() + ".ecf.check");
-        ECF_REQUIRE_MESSAGE(fs::exists(checkpoint), checkpoint);
+        ECF_REQUIREM(fs::exists(checkpoint), checkpoint);
         fs::copy_file(checkpoint, saved.path() / "saved.check");
     }
 
@@ -585,7 +578,7 @@ ECF_TEST_CASE(test_restart_from_a_checkpoint_keeps_the_personas) {
     second.require_ready();
     ClientInvoker client;
     second.configure(client, server_account);
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     const auto restored = client.defs();
     ECF_REQUIRE(restored);
     const auto suite = restored->findSuite("s");
@@ -596,8 +589,8 @@ ECF_TEST_CASE(test_restart_from_a_checkpoint_keeps_the_personas) {
     ECF_REQUIRE(task && task->get_persona());
     ECF_CHECK_EQUAL(task->get_persona()->user(), bob);
 
-    ECF_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
     ECF_CHECK_EQUAL(wait_for_content(shared.path() / "restored.job"), bob);
 }
 

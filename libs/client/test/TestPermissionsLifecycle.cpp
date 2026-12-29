@@ -112,7 +112,7 @@ void reset(const PermissionsServer& server) {
     }
     auto defs = make_defs({{"s", ""}, {"guarded", everyone}, {"secret", "admin:rwxlop"}});
     defs->add_suite("landing");
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -150,7 +150,7 @@ void check(const std::string& what, const std::vector<std::string>& allowed, Sen
                 const int status    = send(*client);
                 const bool expected = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
                 ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECKM((status != 0) == expected, client->errorMsg());
             }
         }
     }
@@ -282,7 +282,7 @@ ECF_TEST_CASE(test_plug_to_this_server_by_host_and_port) {
                 const int status    = client->plug("/s/f", target);
                 const bool expected = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
                 ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECKM((status != 0) == expected, client->errorMsg());
             }
         }
     }
@@ -330,7 +330,7 @@ ECF_TEST_CASE(test_direct_move) {
                 const auto [denied, failed, error] = send(*server, user(roles), node, destination);
                 const bool expected                = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
                 ECF_CHECK_EQUAL(denied, expected);
-                ECF_CHECK_MESSAGE(failed == expected, error);
+                ECF_CHECKM(failed == expected, error);
             }
         }
     }
@@ -376,10 +376,10 @@ ECF_TEST_CASE(test_remote_plug) {
             std::string archive_before, history_before;
             if (!c.archive.empty()) {
                 auto archiver = sender->administrator();
-                ECF_REQUIRE_MESSAGE(archiver->archive(c.archive) == 0, archiver->errorMsg());
-                ECF_REQUIRE_MESSAGE(fs::exists(archive_file), archive_file);
+                ECF_REQUIREM(archiver->archive(c.archive) == 0, archiver->errorMsg());
+                ECF_REQUIREM(fs::exists(archive_file), archive_file);
                 archive_before = read_file(archive_file);
-                ECF_REQUIRE_MESSAGE(archiver->edit_history("/") == 0, archiver->errorMsg());
+                ECF_REQUIREM(archiver->edit_history("/") == 0, archiver->errorMsg());
                 history_before = to_text(archiver->server_reply().get_string_vec());
             }
             // The receiving server lists every user named by the attribute of guarded, with r only, except the
@@ -394,22 +394,21 @@ ECF_TEST_CASE(test_remote_plug) {
             auto setup = receiver.administrator();
             auto empty = Defs::create();
             empty->add_suite("s2"); // receives the family f
-            ECF_REQUIRE_MESSAGE(setup->load(empty) == 0, setup->errorMsg());
+            ECF_REQUIREM(setup->load(empty) == 0, setup->errorMsg());
             const auto destination = "localhost:" + receiver.port() + (c.destination.empty() ? "" : "/s2");
 
             auto client      = sender->client(mover);
             const int status = client->plug(c.source, destination);
             ECF_CHECK_EQUAL(client->server_reply().permission_denied(), c.denied);
-            ECF_CHECK_MESSAGE((status != 0) == c.denied, client->errorMsg());
+            ECF_CHECKM((status != 0) == c.denied, client->errorMsg());
 
             // A denial by the receiving server names it, the request and the requester, in the reply and, once, in
             // the log of the sending server
             if (c.denied) {
                 const auto receiver_named = "the receiving server localhost:" + receiver.port() + " denied the move";
-                ECF_CHECK_MESSAGE(client->errorMsg().find(receiver_named) != std::string::npos, client->errorMsg());
-                ECF_CHECK_MESSAGE(client->errorMsg().find("[--plug") != std::string::npos, client->errorMsg());
-                ECF_CHECK_MESSAGE(client->errorMsg().find(":" + mover.user + "@") != std::string::npos,
-                                  client->errorMsg());
+                ECF_CHECKM(client->errorMsg().find(receiver_named) != std::string::npos, client->errorMsg());
+                ECF_CHECKM(client->errorMsg().find("[--plug") != std::string::npos, client->errorMsg());
+                ECF_CHECKM(client->errorMsg().find(":" + mover.user + "@") != std::string::npos, client->errorMsg());
                 std::ifstream log(sender->home() / "server.log");
                 std::size_t records = 0;
                 for (std::string line; std::getline(log, line);) {
@@ -420,7 +419,7 @@ ECF_TEST_CASE(test_remote_plug) {
 
             // On a denial, the source stays on the sending server
             auto check = sender->administrator();
-            ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+            ECF_REQUIREM(check->getDefs() == 0, check->errorMsg());
             ECF_CHECK_EQUAL(check->defs()->findAbsNode(c.source) != nullptr, c.denied);
             if (c.archive.empty()) {
                 continue;
@@ -428,25 +427,25 @@ ECF_TEST_CASE(test_remote_plug) {
             if (c.denied) {
                 // The archive file and the edit history of the server are unchanged
                 ECF_CHECK(fs::exists(archive_file) && read_file(archive_file) == archive_before);
-                ECF_REQUIRE_MESSAGE(check->edit_history("/") == 0, check->errorMsg());
+                ECF_REQUIREM(check->edit_history("/") == 0, check->errorMsg());
                 ECF_CHECK_EQUAL(to_text(check->server_reply().get_string_vec()), history_before);
 
                 // The archived container is still archived, without children, and its archive restores it
-                ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+                ECF_REQUIREM(check->getDefs() == 0, check->errorMsg());
                 const auto archived = check->defs()->findAbsNode(c.archive);
                 ECF_REQUIRE(archived);
                 ECF_CHECK(archived->get_flag().is_set(ecf::Flag::ARCHIVED));
                 std::vector<node_ptr> children;
                 archived->immediateChildren(children);
                 ECF_CHECK(children.empty());
-                ECF_REQUIRE_MESSAGE(check->restore(c.archive) == 0, check->errorMsg());
-                ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+                ECF_REQUIREM(check->restore(c.archive) == 0, check->errorMsg());
+                ECF_REQUIREM(check->getDefs() == 0, check->errorMsg());
                 ECF_CHECK(check->defs()->findAbsNode(c.archive + "/t") != nullptr);
             }
             else {
                 // The receiving server holds the archived container restored, with its own ECF_HOME (none was added),
                 // and the sending server no longer holds the archive
-                ECF_REQUIRE_MESSAGE(setup->getDefs() == 0, setup->errorMsg());
+                ECF_REQUIREM(setup->getDefs() == 0, setup->errorMsg());
                 ECF_CHECK(setup->defs()->findAbsNode(c.archive + "/t") != nullptr);
                 ECF_CHECK(setup->defs()->findAbsNode(c.source)->findVariable("ECF_HOME").empty());
                 ECF_CHECK(!fs::exists(archive_file));
@@ -474,11 +473,11 @@ ECF_TEST_CASE(test_lifecycle_in_whitelist_mode) {
         auto defs = make_defs({{"s", ""}});
         defs->add_suite("other")->add_family("g")->add_task("t");
         defs->add_suite("landing");
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     };
     const auto exists = [&](const std::string& path) {
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+        ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
         return client->defs()->findAbsNode(path) != nullptr;
     };
 
@@ -515,7 +514,7 @@ ECF_TEST_CASE(test_lifecycle_in_whitelist_mode) {
                 const int status    = c.send(*client);
                 const bool expected = std::find(c.allowed.begin(), c.allowed.end(), user.user) == c.allowed.end();
                 ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECKM((status != 0) == expected, client->errorMsg());
                 if (expected && !c.unchanged.empty()) {
                     ECF_CHECK(exists(c.unchanged));
                 }

@@ -40,7 +40,7 @@ const Credentials admin{"admin", "admin-secret"};
 
 std::string state_of(const PermissionsServer& server, const std::string& path) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     return NState::toString(client->defs()->findAbsNode(path)->state());
 }
 
@@ -94,8 +94,8 @@ ECF_TEST_CASE(test_denied_operation) {
         suite->add_task("t");
         suite->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop,operator:r"));
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
-        ECF_REQUIRE_MESSAGE(client->force("/sB/t", "aborted") == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->force("/sB/t", "aborted") == 0, client->errorMsg());
     }
     ECF_REQUIRE_EQUAL(state_of(server, "/sB/t"), "aborted");
 
@@ -113,8 +113,7 @@ ECF_TEST_CASE(test_denied_operation) {
         // Identity, command, path and reason
         for (const auto* field :
              {":operator@", "[--requeue /sB/t", "Insufficient permissions (role x required at /sB/t)"}) {
-            ECF_CHECK_MESSAGE(records.front().find(field) != std::string::npos,
-                              "missing " << field << " in " << records.front());
+            ECF_CHECKM(records.front().find(field) != std::string::npos, {"missing ", field, " in ", records.front()});
         }
     }
 
@@ -131,8 +130,7 @@ ECF_TEST_CASE(test_denied_operation) {
         ECF_CHECK_EQUAL(requeue.wait(), 3);
         // The output is taken once: a second read returns nothing
         const auto error = requeue.read_stderr();
-        ECF_CHECK_MESSAGE(error.find("(role x required at /sB/t) [--requeue /sB/t :operator@") != std::string::npos,
-                          error);
+        ECF_CHECKM(error.find("(role x required at /sB/t) [--requeue /sB/t :operator@") != std::string::npos, error);
     }
     ECF_CHECK_EQUAL(state_of(server, "/sB/t"), "aborted");
 }
@@ -161,43 +159,43 @@ ECF_TEST_CASE(test_trigger_across_teams) {
             std::ofstream(server.home() / suite->name() / "t.ecf") << "echo job\n";
         }
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
         // /sA/t waits to be completed by hand; /sB/t is free until it receives its trigger
-        ECF_REQUIRE_MESSAGE(client->alter("/sA/t", "change", "defstatus", "suspended") == 0, client->errorMsg());
-        ECF_REQUIRE_MESSAGE(client->alter("/sB/t", "change", "defstatus", "suspended") == 0, client->errorMsg());
-        ECF_REQUIRE_MESSAGE(client->restartServer() == 0, client->errorMsg());
-        ECF_REQUIRE_MESSAGE(client->begin_all_suites() == 0, client->errorMsg());
+        ECF_REQUIREM(client->alter("/sA/t", "change", "defstatus", "suspended") == 0, client->errorMsg());
+        ECF_REQUIREM(client->alter("/sB/t", "change", "defstatus", "suspended") == 0, client->errorMsg());
+        ECF_REQUIREM(client->restartServer() == 0, client->errorMsg());
+        ECF_REQUIREM(client->begin_all_suites() == 0, client->errorMsg());
     }
 
     // B adds the trigger: allowed by w on /sB/t, whatever /sA
     auto client = server.client(b);
-    ECF_CHECK_MESSAGE(client->alter("/sB/t", "change", "trigger", "/sA/t == complete") == 0, client->errorMsg());
+    ECF_CHECKM(client->alter("/sB/t", "change", "trigger", "/sA/t == complete") == 0, client->errorMsg());
     ECF_CHECK(!client->server_reply().permission_denied());
 
     // The expression is shown to B as written, and no synchronisation or --get of B holds /sA
     {
         auto copy = server.client(b);
-        ECF_REQUIRE_MESSAGE(copy->sync_local() == 0, copy->errorMsg());
+        ECF_REQUIREM(copy->sync_local() == 0, copy->errorMsg());
         ECF_CHECK(!copy->defs()->findAbsNode("/sA"));
         const auto task = copy->defs()->findAbsNode("/sB/t");
         ECF_REQUIRE(task);
         ECF_REQUIRE(task->get_trigger());
         ECF_CHECK_EQUAL(task->get_trigger()->expression(), "/sA/t == complete");
         auto get = server.client(b);
-        ECF_REQUIRE_MESSAGE(get->getDefs() == 0, get->errorMsg());
+        ECF_REQUIREM(get->getDefs() == 0, get->errorMsg());
         ECF_CHECK(!get->defs()->findAbsNode("/sA"));
     }
 
     // Released, /sB/t waits for /sA/t
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->resume("/sB/t") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->resume("/sB/t") == 0, administrator->errorMsg());
     ECF_CHECK_EQUAL(state_of(server, "/sB/t"), "queued");
 
     // Once /sA/t completes, /sB/t is submitted
-    ECF_REQUIRE_MESSAGE(administrator->force("/sA/t", "complete") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/sA/t", "complete") == 0, administrator->errorMsg());
     // a suspended node shows as suspended to triggers; once complete, it no longer runs
-    ECF_REQUIRE_MESSAGE(administrator->resume("/sA/t") == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(administrator->job_gen("") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->resume("/sA/t") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->job_gen("") == 0, administrator->errorMsg());
     ECF_CHECK_EQUAL(state_of(server, "/sB/t"), "submitted");
 }
 
@@ -219,25 +217,25 @@ ECF_TEST_CASE(test_two_teams_share_a_server) {
         defs->add_suite("sB")->add_task("t");
         defs->findSuite("sB")->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop,teamB:r"));
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
 
     auto client_of_a = server.client(a);
-    ECF_REQUIRE_MESSAGE(client_of_a->ch_register(false, {"sA"}) == 0, client_of_a->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_a->sync_local() == 0, client_of_a->errorMsg());
+    ECF_REQUIREM(client_of_a->ch_register(false, {"sA"}) == 0, client_of_a->errorMsg());
+    ECF_REQUIREM(client_of_a->sync_local() == 0, client_of_a->errorMsg());
     auto plain_client_of_a = server.client(a);
-    ECF_REQUIRE_MESSAGE(plain_client_of_a->sync_local() == 0, plain_client_of_a->errorMsg());
+    ECF_REQUIREM(plain_client_of_a->sync_local() == 0, plain_client_of_a->errorMsg());
 
     // sB changes state
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->suspend("/sB/t") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->suspend("/sB/t") == 0, administrator->errorMsg());
 
     // The news of a may report a change; its next synchronisation equals a fresh full one, without sB
-    ECF_REQUIRE_MESSAGE(plain_client_of_a->news_local() == 0, plain_client_of_a->errorMsg());
+    ECF_REQUIREM(plain_client_of_a->news_local() == 0, plain_client_of_a->errorMsg());
     for (auto* client : {client_of_a.get(), plain_client_of_a.get()}) {
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
         auto fresh = server.client(a);
-        ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+        ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
         const auto received = ecf::test::node_paths(*client->defs());
         const auto expected = ecf::test::node_paths(*fresh->defs());
         ECF_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
@@ -246,16 +244,16 @@ ECF_TEST_CASE(test_two_teams_share_a_server) {
 
     // --suites, --stats and --ch_suites name nothing of sB
     auto listing = server.client(a);
-    ECF_REQUIRE_MESSAGE(listing->suites() == 0, listing->errorMsg());
+    ECF_REQUIREM(listing->suites() == 0, listing->errorMsg());
     ECF_CHECK(listing->server_reply().get_string_vec() == (std::vector<std::string>{"sA"}));
-    ECF_REQUIRE_MESSAGE(listing->stats() == 0, listing->errorMsg());
+    ECF_REQUIREM(listing->stats() == 0, listing->errorMsg());
     const auto& stats = listing->get_string();
     const auto at     = stats.find("Number of Suites");
     ECF_REQUIRE(at != std::string::npos);
-    ECF_CHECK_MESSAGE(stats.substr(at, stats.find('\n', at) - at).find('1') != std::string::npos, stats);
+    ECF_CHECKM(stats.substr(at, stats.find('\n', at) - at).find('1') != std::string::npos, stats);
     auto client_of_b = server.client(b);
-    ECF_REQUIRE_MESSAGE(client_of_b->ch_register(false, {"sB"}) == 0, client_of_b->errorMsg());
-    ECF_REQUIRE_MESSAGE(client_of_a->ch_suites() == 0, client_of_a->errorMsg());
+    ECF_REQUIREM(client_of_b->ch_register(false, {"sB"}) == 0, client_of_b->errorMsg());
+    ECF_REQUIREM(client_of_a->ch_suites() == 0, client_of_a->errorMsg());
     const auto& handles = client_of_a->server_reply().get_client_handle_suites();
     ECF_REQUIRE_EQUAL(handles.size(), 1U); // the handle of a only
     ECF_CHECK_EQUAL(handles.front().first, static_cast<unsigned int>(client_of_a->client_handle()));
@@ -279,18 +277,18 @@ ECF_TEST_CASE(test_read_removed_during_a_session) {
                                        : "")
                             << "    task t\n  endfamily\n  family g\n    task t\n  endfamily\nendsuite\n";
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->loadDefs(file.string(), true) == 0, client->errorMsg());
+        ECF_REQUIREM(client->loadDefs(file.string(), true) == 0, client->errorMsg());
     };
     load(false);
 
     auto client_of_u = server.client(u);
-    ECF_REQUIRE_MESSAGE(client_of_u->sync_local() == 0, client_of_u->errorMsg());
+    ECF_REQUIREM(client_of_u->sync_local() == 0, client_of_u->errorMsg());
     ECF_REQUIRE(client_of_u->defs()->findAbsNode("/s/f/t"));
 
     load(true); // u loses r on /s/f
-    ECF_REQUIRE_MESSAGE(client_of_u->sync_local() == 0, client_of_u->errorMsg());
+    ECF_REQUIREM(client_of_u->sync_local() == 0, client_of_u->errorMsg());
     auto fresh = server.client(u);
-    ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+    ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
     const auto received = ecf::test::node_paths(*client_of_u->defs());
     const auto expected = ecf::test::node_paths(*fresh->defs());
     ECF_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
@@ -319,15 +317,15 @@ ECF_TEST_CASE(test_enabling_permissions_by_a_restart) {
         defs->add_suite("sA")->add_task("t");
         defs->add_suite("sB")->add_task("t");
         auto administrator = before.administrator();
-        ECF_REQUIRE_MESSAGE(administrator->load(defs) == 0, administrator->errorMsg());
+        ECF_REQUIREM(administrator->load(defs) == 0, administrator->errorMsg());
         for (const auto& user : {a, b}) {
             clients.push_back(before.client(user));
-            ECF_REQUIRE_MESSAGE(clients.back()->sync_local() == 0, clients.back()->errorMsg());
+            ECF_REQUIREM(clients.back()->sync_local() == 0, clients.back()->errorMsg());
             clients.push_back(before.client(user));
-            ECF_REQUIRE_MESSAGE(clients.back()->ch_register(false, {"sA"}) == 0, clients.back()->errorMsg());
-            ECF_REQUIRE_MESSAGE(clients.back()->sync_local() == 0, clients.back()->errorMsg());
+            ECF_REQUIREM(clients.back()->ch_register(false, {"sA"}) == 0, clients.back()->errorMsg());
+            ECF_REQUIREM(clients.back()->sync_local() == 0, clients.back()->errorMsg());
         }
-        ECF_REQUIRE_MESSAGE(administrator->checkPtDefs() == 0, administrator->errorMsg());
+        ECF_REQUIREM(administrator->checkPtDefs() == 0, administrator->errorMsg());
         std::ifstream file(before.home() / ecf::Host{}.prefix_host_and_port(before.port(), Ecf::CHECKPT()));
         std::stringstream text;
         text << file.rdbuf();
@@ -357,26 +355,30 @@ ECF_TEST_CASE(test_enabling_permissions_by_a_restart) {
             // A handle of the former server means nothing to this one (its number may even name another handle): a
             // client reconnecting registers again, as ecFlowUI does
             if (reconnect && client->client_handle() != 0) {
-                ECF_REQUIRE_MESSAGE(client->ch_register(false, {"sA"}) == 0, client->errorMsg());
+                ECF_REQUIREM(client->ch_register(false, {"sA"}) == 0, client->errorMsg());
             }
-            ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+            ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
             auto fresh = after.client(user);
             if (client->client_handle() != 0) {
-                ECF_REQUIRE_MESSAGE(fresh->ch_register(false, {"sA"}) == 0, fresh->errorMsg());
+                ECF_REQUIREM(fresh->ch_register(false, {"sA"}) == 0, fresh->errorMsg());
             }
-            ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
-            ECF_CHECK_MESSAGE(full_text_of(*client->defs()) == full_text_of(*fresh->defs()),
-                              step << ": the copy of " << user.user << " differs from a fresh synchronisation\n"
-                                   << full_text_of(*client->defs()) << "---\n"
-                                   << full_text_of(*fresh->defs()));
+            ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
+            ECF_CHECKM(full_text_of(*client->defs()) == full_text_of(*fresh->defs()),
+                       {step,
+                        ": the copy of ",
+                        user.user,
+                        " differs from a fresh synchronisation\n",
+                        full_text_of(*client->defs()),
+                        "---\n",
+                        full_text_of(*fresh->defs())});
         }
     };
     compare("restart", true);
 
     // The server attribute now applies: b hides sB from a
     auto administrator = after.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->permissions("create", "/sB", "admin:rwxlop,teamB:r", false) == 0,
-                        administrator->errorMsg());
+    ECF_REQUIREM(administrator->permissions("create", "/sB", "admin:rwxlop,teamB:r", false) == 0,
+                 administrator->errorMsg());
     compare("after a change of permissions", false);
     ECF_CHECK(!clients[0]->defs()->findAbsNode("/sB"));
     ECF_CHECK(clients[2]->defs()->findAbsNode("/sB"));
@@ -384,7 +386,7 @@ ECF_TEST_CASE(test_enabling_permissions_by_a_restart) {
     std::ifstream log(after.home() / "server.log");
     std::stringstream text;
     text << log.rdbuf();
-    ECF_CHECK_MESSAGE(text.str().find("Source = configuration file") != std::string::npos, text.str());
+    ECF_CHECKM(text.str().find("Source = configuration file") != std::string::npos, text.str());
 }
 
 ECF_TEST_SUITE_END()

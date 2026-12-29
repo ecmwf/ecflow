@@ -52,18 +52,18 @@ ECF_TEST_CASE(test_late) {
 
     TestFixture::client().set_throw_on_error(true);
     TestFixture::client().sync_local();
-    ECF_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECKM(TestFixture::client().defs(), "Expected defs");
 
     node_ptr node = TestFixture::client().defs()->findAbsNode("/test_late/t1");
-    ECF_REQUIRE_MESSAGE(node, "Expected task to be found");
+    ECF_REQUIREM(node, "Expected task to be found");
 
     ecf::LateAttr* late = node->get_late();
-    ECF_CHECK_MESSAGE(late->isLate(), "Expected late to be set");
-    ECF_CHECK_MESSAGE(node->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(late->isLate(), "Expected late to be set");
+    ECF_CHECKM(node->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_late/t2");
-    ECF_REQUIRE_MESSAGE(t2, "Expected task to be found");
-    ECF_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected late trigger to work");
+    ECF_REQUIREM(t2, "Expected task to be found");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected late trigger to work");
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
@@ -99,15 +99,15 @@ ECF_TEST_CASE(test_late_hierarchically) {
 
     TestFixture::client().set_throw_on_error(true);
     TestFixture::client().sync_local();
-    ECF_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECKM(TestFixture::client().defs(), "Expected defs");
 
     node_ptr t1 = TestFixture::client().defs()->findAbsNode("/test_late_hierarchically/f1/t1");
-    ECF_CHECK_MESSAGE(t1, "Expected task to be found");
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(t1, "Expected task to be found");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_late_hierarchically/f1/t2");
-    ECF_CHECK_MESSAGE(t2, "Expected task to be found");
-    ECF_CHECK_MESSAGE(t2->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(t2, "Expected task to be found");
+    ECF_CHECKM(t2->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     // cout << TestFixture::client().defs() << "\n";
 

@@ -72,21 +72,21 @@ ECF_TEST_CASE(test_init_add_variable) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_init_add_variable.def"));
 
     TestFixture::client().sync_local();
-    ECF_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECKM(TestFixture::client().defs(), "Expected defs");
 
     {
         node_ptr t1 = TestFixture::client().defs()->findAbsNode("/test_init_add_variable/family/t1");
-        ECF_CHECK_MESSAGE(t1, "Expected task to be found");
+        ECF_CHECKM(t1, "Expected task to be found");
         const Variable& v1 = t1->findVariable("NAME1");
         const Variable& v2 = t1->findVariable("NAME2");
-        ECF_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
+        ECF_CHECKM(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
     }
     {
         node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_init_add_variable/family/t2");
-        ECF_CHECK_MESSAGE(t2, "Expected task to be found");
+        ECF_CHECKM(t2, "Expected task to be found");
         const Variable& v1 = t2->findVariable("NAME1");
         const Variable& v2 = t2->findVariable("NAME2");
-        ECF_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
+        ECF_CHECKM(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
     }
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()

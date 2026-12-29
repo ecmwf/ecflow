@@ -61,7 +61,7 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
     // get the suite, before we do anything initial state should be UNKNOWN
     const auto& suites = defs.suites();
     auto suite         = suites.back();
-    ECF_CHECK_MESSAGE(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
+    ECF_CHECKM(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
 
     std::string suite1_family1_a  = "suite1/family1/a";
     std::string suite1_family1_b  = "suite1/family1/b";
@@ -82,11 +82,11 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)), false);
 
         node_ptr node = defs.findAbsNode(suite1_family1_a);
-        ECF_CHECK_MESSAGE(node, "Could not find node");
-        ECF_CHECK_MESSAGE(node->state() == NState::ACTIVE, "Init request should place node in NState::ACTIVE");
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE, "Suite should be in NState::ACTIVE after init cmd");
+        ECF_CHECKM(node, "Could not find node");
+        ECF_CHECKM(node->state() == NState::ACTIVE, "Init request should place node in NState::ACTIVE");
+        ECF_CHECKM(suite->state() == NState::ACTIVE, "Suite should be in NState::ACTIVE after init cmd");
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     //**********************************************************************
@@ -104,20 +104,20 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
         node_ptr node = defs.findAbsNode(suite1_family1_a);
 
         const Event& theEvent = node->findEventByNameOrNumber(eventname);
-        ECF_CHECK_MESSAGE(!theEvent.empty(), "Could not find the event myEvent");
-        ECF_CHECK_MESSAGE(theEvent.value(), "The event was not set");
+        ECF_CHECKM(!theEvent.empty(), "Could not find the event myEvent");
+        ECF_CHECKM(theEvent.value(), "The event was not set");
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
 
         // cerr << "Defs " << defs << "\n";
-        ECF_CHECK_MESSAGE(node->state() == NState::ACTIVE,
-                          "State should be NState::ACTIVE but found to be " << NState::toString(node->state()));
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                          "Suite should be in NState::ACTIVE but found to be " << NState::toString(suite->state()));
+        ECF_CHECKM(node->state() == NState::ACTIVE,
+                   {"State should be NState::ACTIVE but found to be ", NState::toString(node->state())});
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"Suite should be in NState::ACTIVE but found to be ", NState::toString(suite->state())});
 
         node_ptr nodebb = defs.findAbsNode(suite1_family2_bb);
-        ECF_CHECK_MESSAGE(nodebb->state() == NState::ACTIVE,
-                          "State should be NState::ACTIVE but found to be " << NState::toString(nodebb->state()));
+        ECF_CHECKM(nodebb->state() == NState::ACTIVE,
+                   {"State should be NState::ACTIVE but found to be ", NState::toString(nodebb->state())});
     }
 
     //*******************************************************************************
@@ -129,22 +129,22 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECKM(jobs.generate(jobsParam), jobsParam.getErrorMsg());
         for (Submittable* t : jobsParam.submitted()) {
-            ECF_CHECK_MESSAGE(t->state() == NState::SUBMITTED, "jobSubmission should change Node state");
+            ECF_CHECKM(t->state() == NState::SUBMITTED, "jobSubmission should change Node state");
         }
 
         {
             node_ptr node = defs.findAbsNode(suite1_family1_a);
-            ECF_CHECK_MESSAGE(node->state() == NState::ACTIVE, "resolve dependencies should change Node state here");
+            ECF_CHECKM(node->state() == NState::ACTIVE, "resolve dependencies should change Node state here");
         }
         node_ptr node = defs.findAbsNode(suite1_family2_bb);
-        ECF_CHECK_MESSAGE(node, "Could Not find Node " << suite1_family2_bb);
-        ECF_CHECK_MESSAGE(node->state() == NState::ACTIVE, "resolve dependencies should change Node state");
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                          "Suite expected NState::ACTIVE, but found to be " << NState::toString(suite->state()));
+        ECF_CHECKM(node, {"Could Not find Node ", suite1_family2_bb});
+        ECF_CHECKM(node->state() == NState::ACTIVE, "resolve dependencies should change Node state");
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"Suite expected NState::ACTIVE, but found to be ", NState::toString(suite->state())});
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     //**********************************************************************
@@ -163,21 +163,24 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
 
         node_ptr node = defs.findAbsNode(suite1_family1_a);
-        ECF_CHECK_MESSAGE(node->state() == NState::ACTIVE,
-                          "Expected Node '" << node->absNodePath() << "' to be NState::ACTIVE, but found "
-                                            << NState::toString(node->state()) << "\n");
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                          "Suite expected NState::ACTIVE, but found to be " << NState::toString(suite->state()));
+        ECF_CHECKM(node->state() == NState::ACTIVE,
+                   {"Expected Node '",
+                    node->absNodePath(),
+                    "' to be NState::ACTIVE, but found ",
+                    NState::toString(node->state()),
+                    "\n"});
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"Suite expected NState::ACTIVE, but found to be ", NState::toString(suite->state())});
 
         const Meter& theMeter = node->findMeter(metername);
-        ECF_CHECK_MESSAGE(!theMeter.empty(), "Could not find the meter");
-        ECF_CHECK_MESSAGE(theMeter.value() == meterValue, "Meter value not set");
+        ECF_CHECKM(!theMeter.empty(), "Could not find the meter");
+        ECF_CHECKM(theMeter.value() == meterValue, "Meter value not set");
         std::string errorMsg;
-        ECF_REQUIRE_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_REQUIREM(defs.checkInvariants(errorMsg), errorMsg);
 
         node_ptr nodeaa = defs.findAbsNode(suite1_family2_aa);
-        ECF_CHECK_MESSAGE(nodeaa, "Could Not find Node " << suite1_family2_aa);
-        ECF_CHECK_MESSAGE(nodeaa->state() == NState::ACTIVE, "resolve dependencies should change Node state");
+        ECF_CHECKM(nodeaa, {"Could Not find Node ", suite1_family2_aa});
+        ECF_CHECKM(nodeaa->state() == NState::ACTIVE, "resolve dependencies should change Node state");
     }
 
     //**********************************************************************
@@ -191,18 +194,18 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
 
         node_ptr node = defs.findAbsNode(suite1_family1_a);
-        ECF_CHECK_MESSAGE(node, "Could not find node");
-        ECF_CHECK_MESSAGE(node->state() == NState::COMPLETE, "Complete request should place node in NState::COMPLETE");
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                          "Expected NState::ACTIVE, but found to be " << NState::toString(suite->state()));
+        ECF_CHECKM(node, "Could not find node");
+        ECF_CHECKM(node->state() == NState::COMPLETE, "Complete request should place node in NState::COMPLETE");
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"Expected NState::ACTIVE, but found to be ", NState::toString(suite->state())});
 
         node_ptr nodeb = defs.findAbsNode(suite1_family1_b);
-        ECF_CHECK_MESSAGE(nodeb, "Could not find node");
-        ECF_CHECK_MESSAGE(nodeb->state() == NState::ACTIVE,
-                          "Expected NState::ACTIVE, but found to be " << NState::toString(nodeb->state()));
+        ECF_CHECKM(nodeb, "Could not find node");
+        ECF_CHECKM(nodeb->state() == NState::ACTIVE,
+                   {"Expected NState::ACTIVE, but found to be ", NState::toString(nodeb->state())});
 
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     //*******************************************************************************
@@ -211,9 +214,9 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                          "Expected 0 task to submit but found " << jobsParam.submitted().size());
+        ECF_CHECKM(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"Expected 0 task to submit but found ", jobsParam.submitted().size()});
     }
 
     //********************************************************************************
@@ -226,9 +229,9 @@ ECF_TEST_CASE(test_node_tree_lifecycle) {
         TestHelper::invokeRequest(&defs,
                                   Cmd_ptr(new CompleteCmd(suite1_family2_bb, Submittable::DUMMY_JOBS_PASSWORD())));
 
-        ECF_CHECK_MESSAGE(suite->state() == NState::COMPLETE, "Suite should be in NState::COMPLETE state");
+        ECF_CHECKM(suite->state() == NState::COMPLETE, "Suite should be in NState::COMPLETE state");
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 }
 

@@ -11,7 +11,7 @@ ECF_TEST_SUITE(T_Path)
 
 ECF_TEST_CASE(test_cannot_create_path_from_empty_string) {
     auto result = ecf::Path::make("");
-    ECF_CHECK_MESSAGE(!result.ok(), "expected !ok");
+    ECF_CHECKM(!result.ok(), "expected !ok");
 }
 
 ECF_TEST_CASE(test_can_create_path_from_root_only) {

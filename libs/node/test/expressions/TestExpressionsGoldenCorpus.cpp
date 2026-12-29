@@ -64,7 +64,7 @@ std::string corpus_path() {
 
 json load_corpus(const std::string& path) {
     std::ifstream in(path);
-    ECF_REQUIRE_MESSAGE(in.good(), "Cannot open corpus file: " << path);
+    ECF_REQUIREM(in.good(), {"Cannot open corpus file: ", path});
     json j;
     in >> j;
     return j;
@@ -199,7 +199,7 @@ ECF_TEST_CASE(regenerate_golden_corpus) {
 
     {
         std::ofstream os(path);
-        ECF_REQUIRE_MESSAGE(os.good(), "Cannot write corpus file: " << path);
+        ECF_REQUIREM(os.good(), {"Cannot write corpus file: ", path});
         os << corpus.dump(2) << "\n";
     }
 
@@ -222,7 +222,7 @@ ECF_TEST_CASE(test_golden_corpus) {
     json corpus            = load_corpus(path);
 
     const auto& entries = corpus.at("valid_expressions");
-    ECF_REQUIRE_MESSAGE(!entries.empty(), "Golden corpus is empty: " << path);
+    ECF_REQUIREM(!entries.empty(), {"Golden corpus is empty: ", path});
 
     std::size_t checked        = 0;
     std::size_t parse_failures = 0;
@@ -231,34 +231,32 @@ ECF_TEST_CASE(test_golden_corpus) {
     for (const auto& entry : entries) {
         const std::string expression = entry.at("expression").get<std::string>();
 
-        ECF_REQUIRE_MESSAGE(entry.contains("expected") && entry.at("expected").is_string(),
-                            "Corpus entry has no golden 'expected' value (run with ECF_GOLDEN_CORPUS=1): '"
-                                << expression << "'");
+        ECF_REQUIREM(
+            entry.contains("expected") && entry.at("expected").is_string(),
+            {"Corpus entry has no golden 'expected' value (run with ECF_GOLDEN_CORPUS=1): '", expression, "'"});
         const std::string expected = entry.at("expected").get<std::string>();
 
         std::string bracketed;
         std::string error;
         if (!render_expression(expression, bracketed, error)) {
             ++parse_failures;
-            ECF_CHECK_MESSAGE(false,
-                              "Parser rejected golden corpus expression: '" << expression << "'  (" << error << ")");
+            ECF_CHECKM(false, {"Parser rejected golden corpus expression: '", expression, "'  (", error, ")"});
             continue;
         }
 
         if (bracketed != expected) {
             ++mismatches;
-            ECF_CHECK_MESSAGE(false,
-                              "AST rendering changed for: '" << expression << "'\n  expected: " << expected
-                                                             << "\n  actual:   " << bracketed);
+            ECF_CHECKM(
+                false,
+                {"AST rendering changed for: '", expression, "'\n  expected: ", expected, "\n  actual:   ", bracketed});
         }
         ++checked;
     }
 
     ECF_TEST_MESSAGE("Golden corpus: checked " << checked << " expression(s), " << parse_failures
                                                << " parse failure(s), " << mismatches << " mismatch(es)");
-    ECF_REQUIRE_MESSAGE(parse_failures == 0 && mismatches == 0,
-                        "Golden corpus regressions: " << parse_failures << " parse failure(s), " << mismatches
-                                                      << " mismatch(es)");
+    ECF_REQUIREM(parse_failures == 0 && mismatches == 0,
+                 {"Golden corpus regressions: ", parse_failures, " parse failure(s), ", mismatches, " mismatch(es)"});
 }
 
 //
@@ -271,10 +269,10 @@ ECF_TEST_CASE(test_rejected_corpus) {
     const std::string path = corpus_path();
     json corpus            = load_corpus(path);
 
-    ECF_REQUIRE_MESSAGE(corpus.contains("invalid_expressions"),
-                        "Corpus has no 'invalid_expressions' (run with ECF_GOLDEN_CORPUS=1): " << path);
+    ECF_REQUIREM(corpus.contains("invalid_expressions"),
+                 {"Corpus has no 'invalid_expressions' (run with ECF_GOLDEN_CORPUS=1): ", path});
     const auto& rejections = corpus.at("invalid_expressions");
-    ECF_REQUIRE_MESSAGE(!rejections.empty(), "Rejection corpus is empty: " << path);
+    ECF_REQUIREM(!rejections.empty(), {"Rejection corpus is empty: ", path});
 
     std::size_t checked            = 0;
     std::size_t unexpected_accepts = 0;
@@ -286,17 +284,16 @@ ECF_TEST_CASE(test_rejected_corpus) {
         std::string error;
         if (render_expression(expression, bracketed, error)) {
             ++unexpected_accepts;
-            ECF_CHECK_MESSAGE(
-                false, "Parser accepted an invalid expression: '" << expression << "'\n  rendered as: " << bracketed);
+            ECF_CHECKM(false,
+                       {"Parser accepted an invalid expression: '", expression, "'\n  rendered as: ", bracketed});
         }
         ++checked;
     }
 
     ECF_TEST_MESSAGE("Rejection corpus: checked " << checked << " invalid expression(s), " << unexpected_accepts
                                                   << " unexpectedly accepted");
-    ECF_REQUIRE_MESSAGE(unexpected_accepts == 0,
-                        "Rejection corpus regressions: " << unexpected_accepts
-                                                         << " invalid expression(s) were accepted");
+    ECF_REQUIREM(unexpected_accepts == 0,
+                 {"Rejection corpus regressions: ", unexpected_accepts, " invalid expression(s) were accepted"});
 }
 
 ECF_TEST_SUITE_END()

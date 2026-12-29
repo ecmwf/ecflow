@@ -175,11 +175,11 @@ void test_sms_preprocessing(const std::string& directory, bool pass) {
         bool ok = task->submitJob(jobsParam);
 
         if (pass) { // Test expected to pass
-            ECF_CHECK_MESSAGE(ok, "Failed to create jobs. " << jobsParam.getErrorMsg());
+            ECF_CHECKM(ok, {"Failed to create jobs. ", jobsParam.getErrorMsg()});
         }
         else { // test expected to fail
-            ECF_CHECK_MESSAGE(!ok, "Expected failure " << jobsParam.getErrorMsg());
-            ECF_CHECK_MESSAGE(!ok, "expected no passes but found " << task->absNodePath() << " passes");
+            ECF_CHECKM(!ok, {"Expected failure ", jobsParam.getErrorMsg()});
+            ECF_CHECKM(!ok, {"expected no passes but found ", task->absNodePath(), " passes"});
             // cerr << "\n" << jobsParam.getErrorMsg() << " \n"; // un-comment to ensure correct error message
         }
     }

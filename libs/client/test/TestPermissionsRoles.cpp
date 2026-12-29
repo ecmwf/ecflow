@@ -124,7 +124,7 @@ void load_suites(const PermissionsServer& server, bool attributes) {
         secret->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop"));
     }
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -259,7 +259,7 @@ ECF_TEST_CASE(test_handles_bound_to_their_creator) {
                 load_suites(server, false);
 
                 auto owner = server.client(reader);
-                ECF_REQUIRE_MESSAGE(owner->ch_register(false, {"s"}) == 0, owner->errorMsg());
+                ECF_REQUIREM(owner->ch_register(false, {"s"}) == 0, owner->errorMsg());
                 const int handle = owner->client_handle();
                 ECF_REQUIRE_GT(handle, 0);
                 const auto h = std::to_string(handle);

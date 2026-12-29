@@ -35,9 +35,13 @@ ECF_TEST_CASE(test_unix_path_extractor) {
 
         std::vector<std::string> actual;
         ecf::node::split_path(tc.path, actual);
-        ECF_CHECK_MESSAGE(actual == tc.expected,
-                          "Splitting " << tc.path << ", expected " << ecf::algorithm::as_string(tc.expected)
-                                       << ", found " << ecf::algorithm::as_string(actual));
+        ECF_CHECKM(actual == tc.expected,
+                   {"Splitting ",
+                    tc.path,
+                    ", expected ",
+                    ecf::algorithm::as_string(tc.expected),
+                    ", found ",
+                    ecf::algorithm::as_string(actual)});
     }
 }
 
@@ -66,15 +70,12 @@ ECF_TEST_CASE(test_extractHostPort) {
         std::string actual_port;
         auto actual = ecf::node::extract_host_and_port_from_path(tc.path, actual_host, actual_port);
 
-        ECF_REQUIRE_MESSAGE(actual == tc.expected,
-                            "For path " << tc.path << ", expected " << tc.expected << " found " << actual);
+        ECF_REQUIREM(actual == tc.expected, {"For path ", tc.path, ", expected ", tc.expected, " found ", actual});
 
-        ECF_REQUIRE_MESSAGE(actual_host == tc.expected_host,
-                            "For path '" << tc.path << "', expected host '" << tc.expected_host << "' found '"
-                                         << actual_host << "'");
-        ECF_REQUIRE_MESSAGE(actual_port == tc.expected_port,
-                            "For path '" << tc.path << "', expected port '" << tc.expected_port << "' found '"
-                                         << actual_port << "'");
+        ECF_REQUIREM(actual_host == tc.expected_host,
+                     {"For path '", tc.path, "', expected host '", tc.expected_host, "' found '", actual_host, "'"});
+        ECF_REQUIREM(actual_port == tc.expected_port,
+                     {"For path '", tc.path, "', expected port '", tc.expected_port, "' found '", actual_port, "'"});
     }
 }
 

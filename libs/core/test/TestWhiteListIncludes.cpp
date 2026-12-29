@@ -45,7 +45,7 @@ public:
     ///
     explicit File(fs::path location)
         : location_{std::move(location)} {
-        ECF_REQUIRE_MESSAGE(fs::is_regular_file(location_), "There is no regular file at " << location_);
+        ECF_REQUIREM(fs::is_regular_file(location_), {"There is no regular file at ", location_});
         ECF_TEST_DBG("Created file: " << location_);
     }
 

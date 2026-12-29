@@ -68,7 +68,7 @@ void do_test_migration(ClientInvoker& theClient,
                 }
                 catch (std::exception& e) {
                     error_cnt++;
-                    ECF_CHECK_MESSAGE(false, theClient.errorMsg() << " : " << e.what());
+                    ECF_CHECKM(false, {theClient.errorMsg(), " : ", e.what()});
                 }
             }
         }
@@ -88,14 +88,14 @@ ECF_TEST_CASE_WITH(test_migration, ArgsFixture) {
     else {
         /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
         InvokeServer invokeServer("Client:: ...test_migration:", SCPort::next());
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                            "Migration test failed server failed to start on: " << invokeServer.host() << ":"
-                                                                                << invokeServer.port());
+        ECF_REQUIREM(
+            invokeServer.server_started(),
+            {"Migration test failed server failed to start on: ", invokeServer.host(), ":", invokeServer.port()});
 
         ClientInvoker theClient(invokeServer.host(), invokeServer.port());
         int error_cnt = 0;
         do_test_migration(theClient, invokeServer.host(), invokeServer.port(), argv[1], error_cnt);
-        ECF_REQUIRE_MESSAGE(error_cnt == 0, "Migration test failed " << error_cnt << " times ");
+        ECF_REQUIREM(error_cnt == 0, {"Migration test failed ", error_cnt, " times "});
     }
 }
 

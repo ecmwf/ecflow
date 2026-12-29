@@ -56,7 +56,7 @@ ECF_TEST_CASE(test_add_delete_time) {
     suite_ptr s1 = defs.add_suite("s1");
     task_ptr t1  = s1->add_task("t1");
 
-    ECF_REQUIRE_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_REQUIREM(!t1->hasTimeDependencies(), "Expected no time attributes");
 
     ecf::CronAttr cronAttr;
     ecf::TimeSlot start(0, 0);
@@ -79,29 +79,29 @@ ECF_TEST_CASE(test_add_delete_time) {
     cronAttr.addDaysOfMonth(daysOfMonth);
     cronAttr.addMonths(months);
     t1->addCron(cronAttr);
-    ECF_CHECK_MESSAGE(t1->hasTimeDependencies(), "Expected time attributes");
+    ECF_CHECKM(t1->hasTimeDependencies(), "Expected time attributes");
     t1->deleteCron("");
-    ECF_CHECK_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_CHECKM(!t1->hasTimeDependencies(), "Expected no time attributes");
 
     t1->addDate(DateAttr(1, 2, 2009));
-    ECF_CHECK_MESSAGE(t1->hasTimeDependencies(), "Expected time attributes");
+    ECF_CHECKM(t1->hasTimeDependencies(), "Expected time attributes");
     t1->deleteDate("");
-    ECF_CHECK_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_CHECKM(!t1->hasTimeDependencies(), "Expected no time attributes");
 
     t1->addDay(DayAttr(DayAttr::MONDAY));
-    ECF_CHECK_MESSAGE(t1->hasTimeDependencies(), "Expected time attributes");
+    ECF_CHECKM(t1->hasTimeDependencies(), "Expected time attributes");
     t1->deleteDay("");
-    ECF_CHECK_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_CHECKM(!t1->hasTimeDependencies(), "Expected no time attributes");
 
     t1->addTime(ecf::TimeAttr(ecf::TimeSlot(0, 0), ecf::TimeSlot(10, 1), ecf::TimeSlot(0, 1), true));
-    ECF_CHECK_MESSAGE(t1->hasTimeDependencies(), "Expected time attributes");
+    ECF_CHECKM(t1->hasTimeDependencies(), "Expected time attributes");
     t1->deleteTime("");
-    ECF_CHECK_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_CHECKM(!t1->hasTimeDependencies(), "Expected no time attributes");
 
     t1->addToday(ecf::TodayAttr(ecf::TimeSlot(10, 12)));
-    ECF_CHECK_MESSAGE(t1->hasTimeDependencies(), "Expected time attributes");
+    ECF_CHECKM(t1->hasTimeDependencies(), "Expected time attributes");
     t1->deleteToday("");
-    ECF_CHECK_MESSAGE(!t1->hasTimeDependencies(), "Expected no time attributes");
+    ECF_CHECKM(!t1->hasTimeDependencies(), "Expected no time attributes");
 }
 
 ECF_TEST_SUITE_END()

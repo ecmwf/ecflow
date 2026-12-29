@@ -49,7 +49,7 @@ ECF_TEST_CASE(test_analysys, *ecf::test::disabled()) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
+    ECF_CHECKM(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_analysys.def") + ".log";
@@ -72,7 +72,7 @@ ECF_TEST_CASE(test_single_from_file) {
     std::string errorMsg;
     bool passed = simulator.run(path, errorMsg);
 
-    ECF_REQUIRE_MESSAGE(passed, path << " failed simulation \n" << errorMsg);
+    ECF_REQUIREM(passed, {path, " failed simulation \n", errorMsg});
 }
 
 ECF_TEST_SUITE_END()

@@ -35,12 +35,10 @@ ECF_TEST_CASE(test_REAL_calendar) {
 
     calendar.update(time_now);
 
-    ECF_CHECK_MESSAGE(calendar.suiteTime() == theSuiteTime,
-                      " Expected " << to_simple_string(theSuiteTime) << " but found "
-                                   << to_simple_string(calendar.suiteTime()));
-    ECF_CHECK_MESSAGE(calendar.duration() == theDuration,
-                      " Expected " << to_simple_string(theDuration) << " but found "
-                                   << to_simple_string(calendar.duration()));
+    ECF_CHECKM(calendar.suiteTime() == theSuiteTime,
+               {" Expected ", to_simple_string(theSuiteTime), " but found ", to_simple_string(calendar.suiteTime())});
+    ECF_CHECKM(calendar.duration() == theDuration,
+               {" Expected ", to_simple_string(theDuration), " but found ", to_simple_string(calendar.duration())});
 
     time_now += boost::posix_time::hours(24);
     theSuiteTime += boost::posix_time::hours(24);
@@ -48,12 +46,10 @@ ECF_TEST_CASE(test_REAL_calendar) {
 
     calendar.update(time_now);
 
-    ECF_CHECK_MESSAGE(calendar.suiteTime() == theSuiteTime,
-                      " Expected " << to_simple_string(theSuiteTime) << " but found "
-                                   << to_simple_string(calendar.suiteTime()));
-    ECF_CHECK_MESSAGE(calendar.duration() == theDuration,
-                      " Expected " << to_simple_string(theDuration) << " but found "
-                                   << to_simple_string(calendar.duration()));
+    ECF_CHECKM(calendar.suiteTime() == theSuiteTime,
+               {" Expected ", to_simple_string(theSuiteTime), " but found ", to_simple_string(calendar.suiteTime())});
+    ECF_CHECKM(calendar.duration() == theDuration,
+               {" Expected ", to_simple_string(theDuration), " but found ", to_simple_string(calendar.duration())});
 }
 
 ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
@@ -94,10 +90,13 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
             }
 
             if (intersects && boundaryOk) {
-                ECF_CHECK_MESSAGE(matches,
-                                  "Calendar should match relative time series at "
-                                      << suiteTm.tm_hour << ":" << suiteTm.tm_min
-                                      << " suite time = " << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(matches,
+                           {"Calendar should match relative time series at ",
+                            suiteTm.tm_hour,
+                            ":",
+                            suiteTm.tm_min,
+                            " suite time = ",
+                            to_simple_string(calendar.suiteTime())});
                 if (!matches) {
                     ECF_TEST_DBG("suiteTm.tm_hour =" << suiteTm.tm_hour << " suiteTm.tm_min = " << suiteTm.tm_min
                                                      << " timeSeries.start().hour() " << timeSeries.start().hour()
@@ -108,10 +107,13 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
                 }
             }
             else {
-                ECF_CHECK_MESSAGE(!matches,
-                                  "Calendar should NOT match relative time series at "
-                                      << suiteTm.tm_hour << ":" << suiteTm.tm_min
-                                      << " suite time = " << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!matches,
+                           {"Calendar should NOT match relative time series at ",
+                            suiteTm.tm_hour,
+                            ":",
+                            suiteTm.tm_min,
+                            " suite time = ",
+                            to_simple_string(calendar.suiteTime())});
 
                 if (matches) {
                     ECF_TEST_DBG("suiteTm.tm_hour =" << suiteTm.tm_hour << " suiteTm.tm_min = " << suiteTm.tm_min
@@ -150,10 +152,10 @@ ECF_TEST_CASE(test_REAL_calendar_time_series) {
         calendar.update(time_now);
 
         if (hour >= timeSeries.start().hour() && hour <= timeSeries.finish().hour()) {
-            ECF_CHECK_MESSAGE(timeSeries.isFree(calendar), "Calendar should match time series at hour " << hour);
+            ECF_CHECKM(timeSeries.isFree(calendar), {"Calendar should match time series at hour ", hour});
         }
         else {
-            ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar), "Calendar should NOT match time series at hour " << hour);
+            ECF_CHECKM(!timeSeries.isFree(calendar), {"Calendar should NOT match time series at hour ", hour});
         }
     }
 }
@@ -193,10 +195,13 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
             }
 
             if (intersects && boundaryOk) {
-                ECF_CHECK_MESSAGE(matches,
-                                  "Calendar should match relative time series at "
-                                      << suiteTm.tm_hour << ":" << suiteTm.tm_min
-                                      << " suite time = " << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(matches,
+                           {"Calendar should match relative time series at ",
+                            suiteTm.tm_hour,
+                            ":",
+                            suiteTm.tm_min,
+                            " suite time = ",
+                            to_simple_string(calendar.suiteTime())});
                 if (!matches) {
                     ECF_TEST_DBG("suiteTm.tm_hour =" << suiteTm.tm_hour << " suiteTm.tm_min = " << suiteTm.tm_min
                                                      << " timeSeries.start().hour() " << timeSeries.start().hour()
@@ -207,10 +212,13 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
                 }
             }
             else {
-                ECF_CHECK_MESSAGE(!matches,
-                                  "Calendar should NOT match relative time series at "
-                                      << suiteTm.tm_hour << ":" << suiteTm.tm_min
-                                      << " suite time = " << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!matches,
+                           {"Calendar should NOT match relative time series at ",
+                            suiteTm.tm_hour,
+                            ":",
+                            suiteTm.tm_min,
+                            " suite time = ",
+                            to_simple_string(calendar.suiteTime())});
 
                 if (matches) {
                     ECF_TEST_DBG("suiteTm.tm_hour =" << suiteTm.tm_hour << " suiteTm.tm_min = " << suiteTm.tm_min
@@ -252,13 +260,12 @@ ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
         if (hour != 24 && hour != 48) {
             auto diff = boost::posix_time::time_period(timeBeforeUpdate, timeAfterUpdate);
             auto gap  = diff.length();
-            ECF_CHECK_MESSAGE(gap.hours() == 1,
-                              "Expected one hour difference but found " << gap.hours() << " at hour " << hour);
+            ECF_CHECKM(gap.hours() == 1, {"Expected one hour difference but found ", gap.hours(), " at hour ", hour});
         }
 
         std::string actualDate = to_simple_string(calendar.suiteTime().date());
-        ECF_CHECK_MESSAGE(actualDate == expectedDate,
-                          "Expected '" << expectedDate << "' but found " << actualDate << " at hour " << hour);
+        ECF_CHECKM(actualDate == expectedDate,
+                   {"Expected '", expectedDate, "' but found ", actualDate, " at hour ", hour});
     }
 }
 
@@ -267,7 +274,7 @@ ECF_TEST_CASE(test_REAL_day_changed) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
                   Calendar::REAL);
-    ECF_CHECK_MESSAGE(!calendar.hybrid(), "calendar type should be real");
+    ECF_CHECKM(!calendar.hybrid(), "calendar type should be real");
 
     auto time_now = Calendar::second_clock_time();
 
@@ -279,12 +286,12 @@ ECF_TEST_CASE(test_REAL_day_changed) {
         calendar.update(time_now);
 
         if (hour == 24 || hour == 48 || hour == 72) {
-            ECF_CHECK_MESSAGE(calendar.dayChanged(),
-                              "Expected day change at hour " << hour << " calendar " << calendar.toString());
+            ECF_CHECKM(calendar.dayChanged(),
+                       {"Expected day change at hour ", hour, " calendar ", calendar.toString()});
         }
         else {
-            ECF_CHECK_MESSAGE(!calendar.dayChanged(),
-                              "Un-Expected day change at hour " << hour << " calendar " << calendar.toString());
+            ECF_CHECKM(!calendar.dayChanged(),
+                       {"Un-Expected day change at hour ", hour, " calendar ", calendar.toString()});
         }
     }
 }
@@ -294,7 +301,7 @@ ECF_TEST_CASE(test_REAL_day_changed_for_hybrid) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
                   Calendar::HYBRID);
-    ECF_CHECK_MESSAGE(calendar.hybrid(), "calendar type should be real");
+    ECF_CHECKM(calendar.hybrid(), "calendar type should be real");
 
     // HYBRID calendars allow for day change but not date.
     std::string expected_date = to_simple_string(calendar.date());
@@ -307,17 +314,17 @@ ECF_TEST_CASE(test_REAL_day_changed_for_hybrid) {
         time_now += boost::posix_time::hours(1);
         calendar.update(time_now);
 
-        ECF_CHECK_MESSAGE(expected_date == to_simple_string(calendar.date()),
-                          "Unexpected date change for hybrid calendar at hour " << hour);
+        ECF_CHECKM(expected_date == to_simple_string(calendar.date()),
+                   {"Unexpected date change for hybrid calendar at hour ", hour});
 
         // Day should change even for hybrid calendar,
         if (hour == 24 || hour == 48 || hour == 72) {
-            ECF_CHECK_MESSAGE(calendar.dayChanged(),
-                              "Expected day change at hour " << hour << " calendar " << calendar.toString());
+            ECF_CHECKM(calendar.dayChanged(),
+                       {"Expected day change at hour ", hour, " calendar ", calendar.toString()});
         }
         else {
-            ECF_CHECK_MESSAGE(!calendar.dayChanged(),
-                              "Un-Expected day change at hour " << hour << " calendar " << calendar.toString());
+            ECF_CHECKM(!calendar.dayChanged(),
+                       {"Un-Expected day change at hour ", hour, " calendar ", calendar.toString()});
         }
     }
 }

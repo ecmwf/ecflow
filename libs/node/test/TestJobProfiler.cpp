@@ -28,7 +28,7 @@ ECF_TEST_CASE(test_job_profiler) {
     // delete the log file if it exists.
     std::string log_path = File::test_data("libs/node/test/logfile.txt", "libs/node");
     fs::remove(log_path);
-    ECF_CHECK_MESSAGE(!fs::exists(log_path), "log file " << log_path << " not deleted ");
+    ECF_CHECKM(!fs::exists(log_path), {"log file ", log_path, " not deleted "});
 
     // Create a new log, file, we will look in here to see if job profiling is working
     // Hence this test relies on output to be flushed
@@ -58,16 +58,16 @@ ECF_TEST_CASE(test_job_profiler) {
     JobsParam jobParam(-1 /*submitJobsInterval*/, true /*createJobs*/, false /* spawn jobs */);
     Jobs job(&theDefs);
     bool ok = job.generate(jobParam);
-    ECF_CHECK_MESSAGE(ok, "generate failed: " << jobParam.getErrorMsg());
+    ECF_CHECKM(ok, {"generate failed: ", jobParam.getErrorMsg()});
 
     // Check the log file, has the profiling
     Log::instance()->flush_only();
     std::string log_file_contents;
-    ECF_CHECK_MESSAGE(File::open(log_path, log_file_contents),
-                      "Could not open log file at " << log_path << " (" << strerror(errno) << ")");
-    ECF_CHECK_MESSAGE(!log_file_contents.empty(), "log file is is empty ?");
-    ECF_CHECK_MESSAGE(log_file_contents.find("Exceeds ECF_TASK_THRESHOLD") != std::string::npos,
-                      "Exceeds ECF_TASK_THRESHOLD  not in profile");
+    ECF_CHECKM(File::open(log_path, log_file_contents),
+               {"Could not open log file at ", log_path, " (", strerror(errno), ")"});
+    ECF_CHECKM(!log_file_contents.empty(), "log file is is empty ?");
+    ECF_CHECKM(log_file_contents.find("Exceeds ECF_TASK_THRESHOLD") != std::string::npos,
+               "Exceeds ECF_TASK_THRESHOLD  not in profile");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();

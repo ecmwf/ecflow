@@ -130,14 +130,12 @@ ECF_TEST_CASE(test_cereal_save_as_string_and_save_as_filename) {
     {
         CmdContainer restoredCmd;
         ECF_REQUIRE_NO_THROW(ecf::restore("core.txt", restoredCmd)); // restore from filename
-        ECF_REQUIRE_MESSAGE(restoredCmd == originalCmd,
-                            "restoredCmd " << restoredCmd << "  originalCmd " << originalCmd);
+        ECF_REQUIREM(restoredCmd == originalCmd, {"restoredCmd ", restoredCmd, "  originalCmd ", originalCmd});
     }
     {
         CmdContainer restoredCmd;
         ecf::restore_from_string(saved_cmd_as_string, restoredCmd); // restore form string fails, due to missing '}'
-        ECF_REQUIRE_MESSAGE(restoredCmd == originalCmd,
-                            "restoredCmd " << restoredCmd << "  originalCmd " << originalCmd);
+        ECF_REQUIREM(restoredCmd == originalCmd, {"restoredCmd ", restoredCmd, "  originalCmd ", originalCmd});
     }
 
     fs::remove("core.txt");

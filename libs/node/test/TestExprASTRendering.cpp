@@ -43,12 +43,17 @@ ECF_TEST_CASE(test_expression_ast_rendering) {
       # NODE_STATE complete(1)
 )"s;
 
-        ECF_CHECK_MESSAGE(actual == expected,
-                          "AST rendering of expression match expected output.\nExpected:\n<"
-                              << expected << ">\nActual:\n<" << actual << ">");
-        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
-                          "AST rendering of expression match expected size.\nExpected size: "
-                              << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECKM(actual == expected,
+                   {"AST rendering of expression match expected output.\nExpected:\n<",
+                    expected,
+                    ">\nActual:\n<",
+                    actual,
+                    ">"});
+        ECF_CHECKM(actual.size() == expected.size(),
+                   {"AST rendering of expression match expected size.\nExpected size: ",
+                    expected.size(),
+                    "\nActual size: ",
+                    actual.size()});
     }
 
     auto t3 = f.add_task("t3");
@@ -66,13 +71,17 @@ ECF_TEST_CASE(test_expression_ast_rendering) {
       # INTEGER 51
 )"s;
 
-        ECF_CHECK_MESSAGE(actual == expected,
-                          "AST rendering of expression match expected output.\nExpected:\n"
-                              << expected << "<END>\nActual:\n"
-                              << actual << "<END>");
-        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
-                          "AST rendering of expression match expected size.\nExpected size: "
-                              << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECKM(actual == expected,
+                   {"AST rendering of expression match expected output.\nExpected:\n",
+                    expected,
+                    "<END>\nActual:\n",
+                    actual,
+                    "<END>"});
+        ECF_CHECKM(actual.size() == expected.size(),
+                   {"AST rendering of expression match expected size.\nExpected size: ",
+                    expected.size(),
+                    "\nActual size: ",
+                    actual.size()});
     }
 
     auto t4 = f.add_task("t4");
@@ -102,13 +111,17 @@ ECF_TEST_CASE(test_expression_ast_rendering) {
           # NODE_STATE complete(1)
 )"s;
 
-        ECF_CHECK_MESSAGE(actual == expected,
-                          "AST rendering of expression did not match expected output.\nExpected:\n"
-                              << expected << "<END>\nActual:\n"
-                              << actual << "<END>");
-        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
-                          "AST rendering of expression did not match expected size.\nExpected size: "
-                              << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECKM(actual == expected,
+                   {"AST rendering of expression did not match expected output.\nExpected:\n",
+                    expected,
+                    "<END>\nActual:\n",
+                    actual,
+                    "<END>"});
+        ECF_CHECKM(actual.size() == expected.size(),
+                   {"AST rendering of expression did not match expected size.\nExpected size: ",
+                    expected.size(),
+                    "\nActual size: ",
+                    actual.size()});
     }
 
     auto t5 = f.add_task("t5");
@@ -131,13 +144,17 @@ ECF_TEST_CASE(test_expression_ast_rendering) {
         # t1:YMD node(?not-found?) t1 value(0) # check suite filter
 )"s;
 
-        ECF_CHECK_MESSAGE(actual == expected,
-                          "AST rendering of expression did not match expected output.\nExpected:\n"
-                              << expected << "<END>\nActual:\n"
-                              << actual << "<END>");
-        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
-                          "AST rendering of expression did not match expected size.\nExpected size: "
-                              << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECKM(actual == expected,
+                   {"AST rendering of expression did not match expected output.\nExpected:\n",
+                    expected,
+                    "<END>\nActual:\n",
+                    actual,
+                    "<END>"});
+        ECF_CHECKM(actual.size() == expected.size(),
+                   {"AST rendering of expression did not match expected size.\nExpected size: ",
+                    expected.size(),
+                    "\nActual size: ",
+                    actual.size()});
     }
 }
 
@@ -155,7 +172,7 @@ ECF_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
     t2->add_trigger("/s/t1<flag>late");
 
     std::string error, warning;
-    ECF_REQUIRE_MESSAGE(defs.check(error, warning), error);
+    ECF_REQUIREM(defs.check(error, warning), error);
 
     const auto* trigger = t2->triggerAst();
     ECF_REQUIRE(trigger);

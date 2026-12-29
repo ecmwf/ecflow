@@ -60,7 +60,7 @@ ECF_TEST_CASE(test_meter) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_meter.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_meter.def"), errorMsg), errorMsg);
 
     // The simulator will set all the meter values, so final value must be the max value.
     bool found_task = false;
@@ -69,13 +69,12 @@ ECF_TEST_CASE(test_meter) {
         if (task->name() == "fc") {
             found_task                       = true;
             const std::vector<Meter>& meters = task->meters();
-            ECF_REQUIRE_MESSAGE(meters.size() == 1, "Expected one meter but found " << meters.size());
-            ECF_CHECK_MESSAGE(meters[0].value() == meters[0].max(),
-                              "Expected meter to have value of " << meters[0].max() << " but found "
-                                                                 << meters[0].value());
+            ECF_REQUIREM(meters.size() == 1, {"Expected one meter but found ", meters.size()});
+            ECF_CHECKM(meters[0].value() == meters[0].max(),
+                       {"Expected meter to have value of ", meters[0].max(), " but found ", meters[0].value()});
         }
     }
-    ECF_REQUIRE_MESSAGE(found_task, "Failed to find task fc ");
+    ECF_REQUIREM(found_task, "Failed to find task fc ");
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_meter.def") + ".log";

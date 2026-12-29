@@ -65,7 +65,7 @@ bool synchronise(MockServer& server, const std::string& user, unsigned int handl
         copy ? std::make_shared<CSyncCmd>(CSyncCmd::SYNC, handle, copy->state_change_no(), copy->modify_change_no())
              : std::make_shared<CSyncCmd>(handle);
     const auto reply = request(server, command, user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     ServerReply server_reply;
     if (copy) {
         server_reply.set_client_defs(copy);
@@ -93,7 +93,7 @@ bool news(MockServer& server, const std::string& user, unsigned int handle, cons
 
 unsigned int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return server.defs()->client_suite_mgr().clientSuites().back().handle();
 }
 

@@ -50,7 +50,7 @@ void write_password_file(const fs::path& file, const std::string& content) {
     std::ofstream os(file, std::ios::out | std::ios::trunc);
     os << content;
     os.close();
-    ECF_REQUIRE_MESSAGE(!os.fail(), "the test file " << file << " is written");
+    ECF_REQUIREM(!os.fail(), {"the test file ", file, " is written"});
 }
 
 ///
@@ -187,25 +187,24 @@ ECF_TEST_CASE(test_client_environment_host_file_parsing) {
     std::string home_host = client_env.host();
     std::string host;
     size_t count = 0;
-    ECF_CHECK_MESSAGE(home_host == expectedHost[count],
-                      "Expected home host " << expectedHost[count] << " but found " << home_host);
+    ECF_CHECKM(home_host == expectedHost[count],
+               {"Expected home host ", expectedHost[count], " but found ", home_host});
 
     bool home_host_fnd = false;
     while (home_host != host) {
         // Cycle through the host until we reach the home host
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(client_env.get_next_host(errorMsg), errorMsg);
+        ECF_CHECKM(client_env.get_next_host(errorMsg), errorMsg);
         host = client_env.host();
         count++;
         if (host == home_host) {
             home_host_fnd = true;
             count         = 0;
         }
-        ECF_REQUIRE_MESSAGE(count < expectedHost.size(), "Test file out of date");
-        ECF_CHECK_MESSAGE(host == expectedHost[count],
-                          "Expected host " << expectedHost[count] << " but found " << host);
+        ECF_REQUIREM(count < expectedHost.size(), "Test file out of date");
+        ECF_CHECKM(host == expectedHost[count], {"Expected host ", expectedHost[count], " but found ", host});
     }
-    ECF_CHECK_MESSAGE(home_host_fnd, "Cycling through host file, should lead to home host");
+    ECF_CHECKM(home_host_fnd, "Cycling through host file, should lead to home host");
 }
 
 ECF_TEST_CASE(test_client_environment_host_file_defaults) {
@@ -234,8 +233,8 @@ ECF_TEST_CASE(test_client_environment_host_file_defaults) {
     ClientEnvironment client_env(good_host_file, ecf::string_constants::localhost, "5111");
     std::string home_host = client_env.host();
     std::string home_port = client_env.port();
-    ECF_CHECK_MESSAGE(ecf::string_constants::localhost == home_host && "5111" == home_port,
-                      "host host & port not as expected");
+    ECF_CHECKM(ecf::string_constants::localhost == home_host && "5111" == home_port,
+               "host host & port not as expected");
 
     std::string host;
     size_t count       = 0;
@@ -243,35 +242,35 @@ ECF_TEST_CASE(test_client_environment_host_file_defaults) {
     while (home_host != host) {
         // Cycle through the host until we reach the home host
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(client_env.get_next_host(errorMsg), errorMsg);
+        ECF_CHECKM(client_env.get_next_host(errorMsg), errorMsg);
         host             = client_env.host();
         std::string port = client_env.port();
         count++;
         if (host == home_host) {
-            ECF_CHECK_MESSAGE(count - 1 == 6,
-                              "Expected 6 hosts in host file"); // ignore last increment of count, hence -1
+            ECF_CHECKM(count - 1 == 6,
+                       "Expected 6 hosts in host file"); // ignore last increment of count, hence -1
             home_host_fnd = true;
             count         = 0;
         }
-        ECF_REQUIRE_MESSAGE(count < expectedHost.size(), "Test file out of date");
-        ECF_CHECK_MESSAGE(host == expectedHost[count].first,
-                          "Expected host " << expectedHost[count].first << " but found " << host);
-        ECF_CHECK_MESSAGE(port == expectedHost[count].second,
-                          "Expected port " << expectedHost[count].second << " but found " << port);
+        ECF_REQUIREM(count < expectedHost.size(), "Test file out of date");
+        ECF_CHECKM(host == expectedHost[count].first,
+                   {"Expected host ", expectedHost[count].first, " but found ", host});
+        ECF_CHECKM(port == expectedHost[count].second,
+                   {"Expected port ", expectedHost[count].second, " but found ", port});
     }
-    ECF_CHECK_MESSAGE(home_host_fnd, "Cycling through host file, should lead to home host");
+    ECF_CHECKM(home_host_fnd, "Cycling through host file, should lead to home host");
 }
 
 ECF_TEST_CASE(test_client_environment_empty_host_file) {
     std::string empty_host_file = File::test_data("libs/client/test/data/empty_hostfile", "libs/client");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(empty_host_file, "", errormsg), "Failed to create empty host file " << errormsg);
+    ECF_CHECKM(File::create(empty_host_file, "", errormsg), {"Failed to create empty host file ", errormsg});
 
     ClientEnvironment client_env(empty_host_file);
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(client_env.get_next_host(errorMsg), errorMsg);
-    ECF_CHECK_MESSAGE(client_env.get_next_host(errorMsg), errorMsg);
+    ECF_CHECKM(client_env.get_next_host(errorMsg), errorMsg);
+    ECF_CHECKM(client_env.get_next_host(errorMsg), errorMsg);
 
     fs::remove(empty_host_file);
 }
@@ -558,14 +557,14 @@ ECF_TEST_CASE(test_client_environment_password_file_not_regular) {
             ClientEnvironment client(false, ecf::string_constants::localhost, password_port);
             try {
                 password_of(client, variable);
-                ECF_CHECK_MESSAGE(false, "a password file that is not a regular file is reported");
+                ECF_CHECKM(false, "a password file that is not a regular file is reported");
             }
             catch (const std::runtime_error& e) {
                 const std::string message = e.what();
-                ECF_CHECK_MESSAGE(message.find(variable.name) != std::string::npos,
-                                  "the error names the variable: " << message);
-                ECF_CHECK_MESSAGE(message.find(environment.default_file(variable).string()) != std::string::npos,
-                                  "the error names the file: " << message);
+                ECF_CHECKM(message.find(variable.name) != std::string::npos,
+                           {"the error names the variable: ", message});
+                ECF_CHECKM(message.find(environment.default_file(variable).string()) != std::string::npos,
+                           {"the error names the file: ", message});
             }
         }
     }
@@ -614,12 +613,11 @@ ECF_TEST_CASE(test_client_invoker_password_file_error_not_reported_as_connection
             // The error on the password file is reported as such, not as a connection error
             ECF_CHECK(client.getDefs() != 0);
             const std::string message = client.errorMsg();
-            ECF_CHECK_MESSAGE(message.find(variable.name) != std::string::npos,
-                              "the error names the variable: " << message);
-            ECF_CHECK_MESSAGE(message.find(environment.default_file(variable).string()) != std::string::npos,
-                              "the error names the file: " << message);
-            ECF_CHECK_MESSAGE(message.find("Failed to connect") == std::string::npos,
-                              "the error is not a connection error: " << message);
+            ECF_CHECKM(message.find(variable.name) != std::string::npos, {"the error names the variable: ", message});
+            ECF_CHECKM(message.find(environment.default_file(variable).string()) != std::string::npos,
+                       {"the error names the file: ", message});
+            ECF_CHECKM(message.find("Failed to connect") == std::string::npos,
+                       {"the error is not a connection error: ", message});
         }
     }
 }
@@ -639,19 +637,18 @@ ECF_TEST_CASE(test_client_environment_password_invalid_file) {
                 ClientEnvironment client(false, ecf::string_constants::localhost, password_port);
                 try {
                     password_of(client, variable);
-                    ECF_CHECK_MESSAGE(false, "an invalid password file is reported");
+                    ECF_CHECKM(false, "an invalid password file is reported");
                 }
                 catch (const std::runtime_error& e) {
                     // The first line is the client's own; the lines after it are the details of the parser
                     const std::string message = e.what();
                     const std::string first   = message.substr(0, message.find('\n'));
                     const std::string other   = variable.custom ? "ECF_PASSWD" : "ECF_CUSTOM_PASSWD";
-                    ECF_CHECK_MESSAGE(first.find(variable.name) != std::string::npos,
-                                      "the error names the variable: " << first);
-                    ECF_CHECK_MESSAGE(first.find(" " + other) == std::string::npos,
-                                      "the error does not name the other variable: " << first);
-                    ECF_CHECK_MESSAGE(first.find(file.string()) != std::string::npos,
-                                      "the error names the file: " << first);
+                    ECF_CHECKM(first.find(variable.name) != std::string::npos,
+                               {"the error names the variable: ", first});
+                    ECF_CHECKM(first.find(" " + other) == std::string::npos,
+                               {"the error does not name the other variable: ", first});
+                    ECF_CHECKM(first.find(file.string()) != std::string::npos, {"the error names the file: ", first});
                 }
             }
         }
@@ -839,7 +836,7 @@ ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_hosts_file
             ECF_CHECK_EQUAL(password_of(client, variable), encrypted("secret"));
 
             std::string error;
-            ECF_REQUIRE_MESSAGE(client.get_next_host(error), "the hosts file is read: " << error);
+            ECF_REQUIREM(client.get_next_host(error), {"the hosts file is read: ", error});
             ECF_REQUIRE_EQUAL(client.host(), "remote1.example.org");
             ECF_CHECK_EQUAL(password_of(client, variable), "");
         }

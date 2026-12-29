@@ -158,7 +158,7 @@ void write_file(const fs::path& file, const std::string& content) {
     std::ofstream os(file, std::ios::out | std::ios::trunc);
     os << content;
     os.close();
-    ECF_REQUIRE_MESSAGE(!os.fail(), "the test file " << file << " is written");
+    ECF_REQUIREM(!os.fail(), {"the test file ", file, " is written"});
 }
 
 ///
@@ -192,7 +192,7 @@ public:
             service.set_passwd_file(file.string());
             service.set_custom_passwd_file(file.string());
             std::string error;
-            ECF_REQUIRE_MESSAGE(service.valid(host, port, error), "server configuration: " << error);
+            ECF_REQUIREM(service.valid(host, port, error), {"server configuration: ", error});
         };
 
         configure(Server::ListsUser, {login, custom_user});
@@ -346,13 +346,13 @@ std::vector<Outcome> run(const UseCase& use_case, const Servers& servers, const 
             // Without a user name, the client encrypts the password of --password with an empty salt, which the C
             // library either encrypts into a value that no entry of a server matches, or refuses: crypt() then
             // returns no value, and the client stops. In both cases, the password is not accepted.
-            ECF_REQUIRE_MESSAGE(use_case.mode == Mode::Password &&
-                                    std::string_view{e.what()}.find("unable to encrypt") != std::string_view::npos,
-                                "the command line is parsed: " << e.what());
+            ECF_REQUIREM(use_case.mode == Mode::Password &&
+                             std::string_view{e.what()}.find("unable to encrypt") != std::string_view::npos,
+                         {"the command line is parsed: ", e.what()});
             outcomes.push_back(Outcome::Rejected);
             continue;
         }
-        ECF_REQUIRE_MESSAGE(command, "the command line yields a command");
+        ECF_REQUIREM(command, "the command line yields a command");
 
         try {
             if (!command->setup_user_authentification(client_environment)) {
@@ -491,10 +491,10 @@ ECF_TEST_CASE(test_client_password_files_use_cases) {
     // The fixture names must differ from the identity of the machine and of the account running the test
     const std::string machine = ecf::Host().name();
     for (const auto& name : {localhost, ip_address, ipv6_loopback, ipv6_bracketed, remote_host, other_host}) {
-        ECF_REQUIRE_MESSAGE(machine != name, "the local machine name differs from the target " << name);
+        ECF_REQUIREM(machine != name, {"the local machine name differs from the target ", name});
     }
-    ECF_REQUIRE_MESSAGE(get_login_name() != custom_user, "the login name differs from " << custom_user);
-    ECF_REQUIRE_MESSAGE(get_login_name() != other_user, "the login name differs from " << other_user);
+    ECF_REQUIREM(get_login_name() != custom_user, {"the login name differs from ", custom_user});
+    ECF_REQUIREM(get_login_name() != other_user, {"the login name differs from ", other_user});
 
     auto directory = MakeDirectory{}.create();
     Servers servers(directory.path() / "servers");
@@ -508,9 +508,14 @@ ECF_TEST_CASE(test_client_password_files_use_cases) {
 
             ECF_REQUIRE_EQUAL(outcomes.size(), use_case.expected.size());
             for (size_t i = 0; i < outcomes.size(); ++i) {
-                ECF_CHECK_MESSAGE(outcomes.at(i) == use_case.expected.at(i),
-                                  use_case.id << ", command " << i + 1 << ": expected " << use_case.expected.at(i)
-                                              << ", found " << outcomes.at(i));
+                ECF_CHECKM(outcomes.at(i) == use_case.expected.at(i),
+                           {use_case.id,
+                            ", command ",
+                            i + 1,
+                            ": expected ",
+                            use_case.expected.at(i),
+                            ", found ",
+                            outcomes.at(i)});
             }
         }
     }

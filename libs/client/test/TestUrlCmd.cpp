@@ -25,7 +25,7 @@ ECF_TEST_CASE(test_url_cmd) {
 
     std::string errorMsg, warningMsg;
     bool parse = defs->restore(path, errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parse, errorMsg);
+    ECF_CHECKM(parse, errorMsg);
 
     // Check error conditions
     ECF_REQUIRE_THROW(UrlCmd(defs, "a made up name"), std::runtime_error);
@@ -38,7 +38,7 @@ ECF_TEST_CASE(test_url_cmd) {
     UrlCmd urlCmd(defs, "/suite1/family1/a");
     std::string expected = "${BROWSER:=firefox} -new-tab https://confluence.ecmwf.int/display/ECFLOW/ecflow+home";
     std::string actual   = urlCmd.getUrl();
-    ECF_CHECK_MESSAGE(expected == actual, "Expected '" << expected << "' but found " << actual);
+    ECF_CHECKM(expected == actual, {"Expected '", expected, "' but found ", actual});
 }
 
 ECF_TEST_SUITE_END()

@@ -104,7 +104,7 @@ ECF_TEST_CASE(test_no_alter_type_names_a_persona) {
 ECF_TEST_CASE(test_alter_deletions_leave_the_persona_in_place) {
     Defs defs;
     std::string error, warning;
-    ECF_REQUIRE_MESSAGE(defs.restore_from_string(defs_text, error, warning), error);
+    ECF_REQUIREM(defs.restore_from_string(defs_text, error, warning), error);
     node_ptr t  = defs.findAbsNode("/s/f/t");
     node_ptr t2 = defs.findAbsNode("/s/f/t2");
     ECF_REQUIRE(t && t2);
@@ -142,19 +142,20 @@ ECF_TEST_CASE(test_alter_deletions_leave_the_persona_in_place) {
 
     for (const auto& deletion : deletions) {
         ECF_TEST_CONTEXT("deletion of '" << deletion.removed << "'") {
-            ECF_REQUIRE_MESSAGE(ecf::as_string(defs, PrintStyle::MIGRATE).find(deletion.removed) != std::string::npos,
-                                "Expected '" << deletion.removed << "' before its deletion:\n"
-                                             << ecf::as_string(defs, PrintStyle::MIGRATE));
+            ECF_REQUIREM(ecf::as_string(defs, PrintStyle::MIGRATE).find(deletion.removed) != std::string::npos,
+                         {"Expected '",
+                          deletion.removed,
+                          "' before its deletion:\n",
+                          ecf::as_string(defs, PrintStyle::MIGRATE)});
 
             TestHelper::invokeRequest(
                 &defs, Cmd_ptr(new AlterCmd(deletion.path, deletion.kind, deletion.name, deletion.value)), false);
 
             std::string text = ecf::as_string(defs, PrintStyle::MIGRATE);
-            ECF_CHECK_MESSAGE(text.find(deletion.removed) == std::string::npos,
-                              "Expected '" << deletion.removed << "' to be deleted:\n"
-                                           << text);
-            ECF_REQUIRE_MESSAGE(t->get_persona() && t2->get_persona(),
-                                "A Persona was removed by the deletion of '" << deletion.removed << "'");
+            ECF_CHECKM(text.find(deletion.removed) == std::string::npos,
+                       {"Expected '", deletion.removed, "' to be deleted:\n", text});
+            ECF_REQUIREM(t->get_persona() && t2->get_persona(),
+                         {"A Persona was removed by the deletion of '", deletion.removed, "'"});
             ECF_CHECK_EQUAL(t->get_persona()->user(), "alice");
             ECF_CHECK_EQUAL(t2->get_persona()->user(), "bob");
         }

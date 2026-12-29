@@ -138,19 +138,18 @@ ECF_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
 
     {
         InvokeServer server("Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it", port);
-        ECF_REQUIRE_MESSAGE(server.server_started(), "Server failed to start on " << server.host() << ":" << port);
+        ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", port});
 
         ClientInvoker client(server.host(), port);
         client.set_throw_on_error(false);
-        ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.load(job.defs()) == 0, "load failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.begin(suite_name) == 0, "begin failed: " << client.errorMsg());
+        ECF_REQUIREM(client.restartServer() == 0, {"restart failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.load(job.defs()) == 0, {"load failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.begin(suite_name) == 0, {"begin failed: ", client.errorMsg()});
 
-        ECF_REQUIRE_MESSAGE(job.wait_for_start(std::chrono::seconds(60)),
-                            "The job did not start: " << job.diagnose(client));
+        ECF_REQUIREM(job.wait_for_start(std::chrono::seconds(60)), {"The job did not start: ", job.diagnose(client)});
     } // the server is terminated here, while the job goes on
 
-    ECF_REQUIRE_MESSAGE(job.alive(), "The job ended with the server, so that it does not outlive it");
+    ECF_REQUIREM(job.alive(), "The job ended with the server, so that it does not outlive it");
 
     auto server = std::make_unique<InvokeServer>(
         "Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it (again)", port);
@@ -164,9 +163,9 @@ ECF_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
         job.stop();
         ecf::test::scaffold::EcfPortLock::remove(port);
     }
-    ECF_CHECK_MESSAGE(
-        restarted, "A new server failed to start on port " << port << " while the job of the previous one still runs");
-    ECF_CHECK_MESSAGE(job_alive, "The job ended before the new server started");
+    ECF_CHECKM(restarted,
+               {"A new server failed to start on port ", port, " while the job of the previous one still runs"});
+    ECF_CHECKM(job_alive, "The job ended before the new server started");
 }
 
 ECF_TEST_SUITE_END()

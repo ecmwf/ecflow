@@ -31,8 +31,8 @@ ECF_TEST_CASE(test_passwd_swap_loaded_databases) {
     PasswdFile active;
     PasswdFile replacement;
     std::string error;
-    ECF_REQUIRE_MESSAGE(active.load(first.path().string(), false, error), error);
-    ECF_REQUIRE_MESSAGE(replacement.load(second.path().string(), false, error), error);
+    ECF_REQUIREM(active.load(first.path().string(), false, error), error);
+    ECF_REQUIREM(replacement.load(second.path().string(), false, error), error);
     static_assert(noexcept(active.swap(replacement)));
     const auto first_dump  = active.dump();
     const auto second_dump = replacement.dump();
@@ -77,17 +77,11 @@ void test_passwd_files(const std::string& directory, bool pass) {
             bool parsedOk = theFile.load(relPath.string(), false /*debug*/, errorMsg);
             if (pass) {
                 // Test expected to pass
-                ECF_CHECK_MESSAGE(parsedOk,
-                                  "Failed to parse file " << relPath << "\n"
-                                                          << errorMsg << "\n"
-                                                          << theFile.dump());
+                ECF_CHECKM(parsedOk, {"Failed to parse file ", relPath, "\n", errorMsg, "\n", theFile.dump()});
             }
             else {
                 // test expected to fail
-                ECF_CHECK_MESSAGE(!parsedOk,
-                                  "Parse expected to fail for " << relPath << "\n"
-                                                                << errorMsg << "\n"
-                                                                << theFile.dump());
+                ECF_CHECKM(!parsedOk, {"Parse expected to fail for ", relPath, "\n", errorMsg, "\n", theFile.dump()});
 #if DEBUG_ME
                 ECF_TEST_DBG(errorMsg);
 #endif
@@ -118,15 +112,14 @@ ECF_TEST_CASE(test_passwd_empty_file) {
 
     PasswdFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, false, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, false, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
-    ECF_REQUIRE_MESSAGE(theFile.passwds().empty(), "expected empty file ");
-    ECF_REQUIRE_MESSAGE(theFile.get_passwd("fred", "host", "port") == std::string{}, "expected empty string");
-    ECF_REQUIRE_MESSAGE(theFile.authenticate("fred", ""),
-                        "expected to authenticate. TEST CASE with empty password file");
-    ECF_REQUIRE_MESSAGE(!theFile.authenticate("fred", "passwd"), "expected not to authenticate");
-    ECF_REQUIRE_MESSAGE(!theFile.authenticate("", "passwd"), "expected not to authenticate");
-    ECF_REQUIRE_MESSAGE(!theFile.authenticate("", ""), "expected not to authenticate");
+    ECF_REQUIREM(theFile.passwds().empty(), "expected empty file ");
+    ECF_REQUIREM(theFile.get_passwd("fred", "host", "port") == std::string{}, "expected empty string");
+    ECF_REQUIREM(theFile.authenticate("fred", ""), "expected to authenticate. TEST CASE with empty password file");
+    ECF_REQUIREM(!theFile.authenticate("fred", "passwd"), "expected not to authenticate");
+    ECF_REQUIREM(!theFile.authenticate("", "passwd"), "expected not to authenticate");
+    ECF_REQUIREM(!theFile.authenticate("", ""), "expected not to authenticate");
 }
 
 ECF_TEST_CASE(test_passwd) {
@@ -134,13 +127,13 @@ ECF_TEST_CASE(test_passwd) {
 
     PasswdFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, false, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, false, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
-    ECF_CHECK_MESSAGE(theFile.check_at_least_one_user_with_host_and_port("host", "3141"), "expected to pass");
-    ECF_CHECK_MESSAGE(theFile.check_at_least_one_user_with_host_and_port("host3", "3143"), "expected to pass");
-    ECF_CHECK_MESSAGE(theFile.check_at_least_one_user_with_host_and_port("host4", "3145"), "expected to pass");
-    ECF_CHECK_MESSAGE(!theFile.check_at_least_one_user_with_host_and_port("xxxx", "3141"), "expected fail ");
-    ECF_CHECK_MESSAGE(!theFile.check_at_least_one_user_with_host_and_port("host", "13141"), "expected fail ");
+    ECF_CHECKM(theFile.check_at_least_one_user_with_host_and_port("host", "3141"), "expected to pass");
+    ECF_CHECKM(theFile.check_at_least_one_user_with_host_and_port("host3", "3143"), "expected to pass");
+    ECF_CHECKM(theFile.check_at_least_one_user_with_host_and_port("host4", "3145"), "expected to pass");
+    ECF_CHECKM(!theFile.check_at_least_one_user_with_host_and_port("xxxx", "3141"), "expected fail ");
+    ECF_CHECKM(!theFile.check_at_least_one_user_with_host_and_port("host", "13141"), "expected fail ");
 
     // make sure we find all the users and the access right are correct
     //   4.4.0  # comment
@@ -161,7 +154,7 @@ ECF_TEST_CASE(test_passwd) {
     expected_passwds.emplace_back("jake", "host", "3141", PasswordEncryption::encrypt("x12ggg", "jake"));
     expected_passwds.emplace_back("tom", "host3", "3143", PasswordEncryption::encrypt("x12ggg", "tom"));
 
-    ECF_REQUIRE_MESSAGE(expected_passwds == theFile.passwds(), "expected passwords to match");
+    ECF_REQUIREM(expected_passwds == theFile.passwds(), "expected passwords to match");
 }
 
 ///
@@ -190,11 +183,11 @@ ECF_TEST_CASE(test_passwd_file_rejects_invalid_user_names) {
                           "4.5.0\n# a comment\nbob host 3141 bob_secret\n" + name + " host 3141 secret\n");
         PasswdFile passwd;
         std::string error;
-        ECF_CHECK_MESSAGE(!passwd.load(file.path().string(), false, error), "accepted: " << printable_user_name(name));
-        ECF_CHECK_MESSAGE(error.find(file.path().string()) != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find("line 4") != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find(reason) != std::string::npos, error);
+        ECF_CHECKM(!passwd.load(file.path().string(), false, error), {"accepted: ", printable_user_name(name)});
+        ECF_CHECKM(error.find(file.path().string()) != std::string::npos, error);
+        ECF_CHECKM(error.find("line 4") != std::string::npos, error);
+        ECF_CHECKM(error.find("invalid user name") != std::string::npos, error);
+        ECF_CHECKM(error.find(reason) != std::string::npos, error);
     }
 
     // The passwords are encrypted with the user name as salt: recent C libraries (e.g. libxcrypt) refuse a salt
@@ -203,7 +196,7 @@ ECF_TEST_CASE(test_passwd_file_rejects_invalid_user_names) {
                       "4.5.0\nbob host 3141 bob_secret\nJose.2 host 3141 secret\nb0b/x host 3141 s\n");
     PasswdFile passwd;
     std::string error;
-    ECF_CHECK_MESSAGE(passwd.load(file.path().string(), false, error), error);
+    ECF_CHECKM(passwd.load(file.path().string(), false, error), error);
 }
 
 ECF_TEST_SUITE_END()

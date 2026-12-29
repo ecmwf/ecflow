@@ -126,7 +126,7 @@ public:
     OlderServer& operator=(const OlderServer&) = delete;
     ~OlderServer() {
         stop();
-        ECF_CHECK_MESSAGE(error().empty(), "The fake server failed: " << error());
+        ECF_CHECKM(error().empty(), {"The fake server failed: ", error()});
     }
 
 private:
@@ -282,7 +282,7 @@ public:
             thread_.join();
         }
         const std::scoped_lock lock(mutex_);
-        ECF_CHECK_MESSAGE(error_.empty(), "The fake server failed: " << error_);
+        ECF_CHECKM(error_.empty(), {"The fake server failed: ", error_});
     }
 
     /// The number of requests holding a persona command, and of requests of the version, received
@@ -387,9 +387,8 @@ ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
     client.set_throw_on_error(false);
 
     ECF_CHECK(client.persona("create", "/s", "alice") == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("server (5.19.0) does not support the persona command") !=
-                          std::string::npos,
-                      client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("server (5.19.0) does not support the persona command") != std::string::npos,
+               client.errorMsg());
     // The diagnosis is that of the failed request, on the invoker and on the reply, with its endpoint; the change was
     // sent once, its version asked once
     ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
@@ -416,9 +415,9 @@ ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
             result = client.persona("read", "/s");
         }
         ECF_CHECK_EQUAL(result, 1);
-        ECF_CHECK_MESSAGE(captured.str().find("5.19.0") == std::string::npos, captured.str());
-        ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                          client.errorMsg());
+        ECF_CHECKM(captured.str().find("5.19.0") == std::string::npos, captured.str());
+        ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos,
+                   client.errorMsg());
         ECF_CHECK(client.cli());
         client.set_cli(false);
     }
@@ -427,8 +426,7 @@ ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
 
     // Within a group too
     ECF_CHECK(client.group("persona read /s; persona read /s/t") == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                      client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
     ECF_CHECK_EQUAL(server.persona_requests(), 3);
     ECF_CHECK_EQUAL(server.version_requests(), 3);
 }
@@ -445,7 +443,7 @@ ECF_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_reported_a
 
     ECF_CHECK(client.persona("read", "/s") == 1);
     const std::string error = client.errorMsg();
-    ECF_CHECK_MESSAGE(error.find("does not support the persona command") == std::string::npos, error);
+    ECF_CHECKM(error.find("does not support the persona command") == std::string::npos, error);
     ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
     ECF_CHECK_EQUAL(server.version_requests(), 1);
 
@@ -484,20 +482,17 @@ ECF_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
 
     // A single command, and a group holding one
     ECF_CHECK(client.persona("read", "/s") == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                      client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find("5.20.0 or later") != std::string::npos, client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("5.20.0 or later") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
 
     ECF_CHECK(client.group("persona read /s; ping") == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                      client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
 
     // Other commands are reported as before
     ECF_CHECK(client.pingServer() == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") == std::string::npos,
-                      client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") == std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
 }
 
 ECF_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server) {
@@ -525,8 +520,8 @@ ECF_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server)
     for (const auto& i : invalid) {
         // Reported through the return value and the error message
         client.set_throw_on_error(false);
-        ECF_CHECK_MESSAGE(client.persona(i.op, i.path, i.user) == 1, i.op << " " << i.path << " " << i.user);
-        ECF_CHECK_MESSAGE(client.errorMsg().find(i.expected_in_reason) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.persona(i.op, i.path, i.user) == 1, {i.op, " ", i.path, " ", i.user});
+        ECF_CHECKM(client.errorMsg().find(i.expected_in_reason) != std::string::npos, client.errorMsg());
 
         // Or by an exception
         client.set_throw_on_error(true);
@@ -550,7 +545,7 @@ ECF_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_
 
     // A request refused before it is sent is diagnosed afresh, not with the failure of the previous one
     ECF_CHECK_EQUAL(client.persona("create", "/s", "not a user"), 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("Invalid Persona") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("Invalid Persona") != std::string::npos, client.errorMsg());
     ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
     ECF_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
 }
@@ -567,9 +562,8 @@ ECF_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_is) {
     client.set_throw_on_error(false);
 
     ECF_CHECK(client.persona("read", "/s") == 1);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") == std::string::npos,
-                      client.errorMsg());
-    ECF_CHECK_MESSAGE(client.errorMsg().find(reply) != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") == std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(reply) != std::string::npos, client.errorMsg());
 }
 
 ECF_TEST_SUITE_END()

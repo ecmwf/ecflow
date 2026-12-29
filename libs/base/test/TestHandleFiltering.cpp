@@ -92,7 +92,7 @@ int register_handle(MockServer& server,
                     const std::vector<std::string>& suites,
                     bool auto_add) {
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, auto_add), user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return static_cast<int>(server.defs()->client_suite_mgr().clientSuites().back().handle());
 }
 
@@ -102,7 +102,7 @@ int register_handle(MockServer& server,
 std::set<std::string> suites_received(MockServer& server, const std::string& user, int handle) {
     const auto command = std::make_shared<CSyncCmd>(handle);
     const auto reply   = request(server, command, user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     ServerReply server_reply;
     const auto state_change_no  = Ecf::state_change_no();
     const auto modify_change_no = Ecf::modify_change_no();
@@ -139,7 +139,7 @@ void load(MockServer& server, const std::vector<std::string>& suites, const std:
         }
     }
     const auto reply = request(server, std::make_shared<LoadDefsCmd>(defs, true), "admin");
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -154,7 +154,7 @@ void replace_privsuite(MockServer& server, const std::string& attribute) {
     }
     const auto reply =
         request(server, std::make_shared<ReplaceNodeCmd>("/privsuite", false, replacement, true), "admin");
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -187,7 +187,7 @@ ECF_TEST_CASE(test_register_unreadable_suite_is_denied) {
     const auto refused = request(
         server, std::make_shared<ClientHandleCmd>(0, std::vector<std::string>{"pub", "privsuite"}, false), "bob");
     ECF_CHECK(denied(refused));
-    ECF_CHECK_MESSAGE(refused->error().find("role r required at /privsuite") != std::string::npos, refused->error());
+    ECF_CHECKM(refused->error().find("role r required at /privsuite") != std::string::npos, refused->error());
     ECF_CHECK_EQUAL(server.defs()->client_suite_mgr().clientSuites().size(), handles);
 
     const auto handle = register_handle(server, "bob", {"pub"}, false);
@@ -241,7 +241,7 @@ ECF_TEST_CASE(test_auto_added_suites_are_filtered) {
     newpriv->add_task("t");
     newpriv->add_permissions(Permissions::parse_cli(alice_only));
     const auto loaded = request(server, std::make_shared<LoadDefsCmd>(more, false), "admin");
-    ECF_REQUIRE_MESSAGE(loaded->error().empty(), loaded->error());
+    ECF_REQUIREM(loaded->error().empty(), loaded->error());
 
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub", "newpub"});
     CHECK_SUITES(registered(server, handle), {"pub", "newpub", "newpriv"}); // added, though not sent
@@ -262,17 +262,17 @@ ECF_TEST_CASE(test_pre_registration) {
         request(server,
                 std::make_shared<ClientHandleCmd>(handle, std::vector<std::string>{"future2"}, ClientHandleCmd::ADD),
                 "bob");
-    ECF_REQUIRE_MESSAGE(added->error().empty(), added->error());
+    ECF_REQUIREM(added->error().empty(), added->error());
     CHECK_SUITES(registered(server, handle), {"pub", "future", "future2"});
 
     std::string wire;
     request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    ECF_CHECK_MESSAGE(wire.find("future2") != std::string::npos, "the listing misses a suite not loaded yet");
+    ECF_CHECKM(wire.find("future2") != std::string::npos, "the listing misses a suite not loaded yet");
 
     load(server, {"future", "future2"}, {"future2"});
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub", "future"});
     request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    ECF_CHECK_MESSAGE(wire.find("future2") == std::string::npos, "the listing names an unreadable suite");
+    ECF_CHECKM(wire.find("future2") == std::string::npos, "the listing names an unreadable suite");
 }
 
 ///
@@ -286,10 +286,10 @@ ECF_TEST_CASE(test_listing_of_handles) {
 
     std::string wire;
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
-    ECF_CHECK_MESSAGE(wire.find("alice") == std::string::npos, "the listing names the handles of alice");
-    ECF_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "the listing names an unreadable suite");
-    ECF_CHECK_MESSAGE(wire.find("pub") != std::string::npos, "the listing misses the readable suite");
+    ECF_REQUIREM(reply->error().empty(), reply->error());
+    ECF_CHECKM(wire.find("alice") == std::string::npos, "the listing names the handles of alice");
+    ECF_CHECKM(wire.find("privsuite") == std::string::npos, "the listing names an unreadable suite");
+    ECF_CHECKM(wire.find("pub") != std::string::npos, "the listing misses the readable suite");
 }
 
 ECF_TEST_SUITE_END()

@@ -779,7 +779,7 @@ ECF_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
 
     std::vector<std::string> lines;
     {
-        ECF_REQUIRE_MESSAGE(fs::exists(log_path), "The server log file exists at " << log_path);
+        ECF_REQUIREM(fs::exists(log_path), {"The server log file exists at ", log_path});
         std::ifstream ifs(log_path);
         for (std::string line; std::getline(ifs, line);) {
             if (!line.empty()) {
@@ -805,9 +805,9 @@ ECF_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
     size_t refusals_charlie = 0;
     for (const auto& line : lines) {
         ECF_TEST_DBG("Log line: " << line);
-        ECF_CHECK_MESSAGE(std::regex_search(line, record_marker), "Line starts with a record marker: " << line);
-        ECF_CHECK_MESSAGE(!std::regex_search(line, embedded_record_marker),
-                          "Line holds a single record (no embedded record marker): " << line);
+        ECF_CHECKM(std::regex_search(line, record_marker), {"Line starts with a record marker: ", line});
+        ECF_CHECKM(!std::regex_search(line, embedded_record_marker),
+                   {"Line holds a single record (no embedded record marker): ", line});
         if (line.find(accepted_news_record) != std::string::npos) {
             accepted_news++;
         }

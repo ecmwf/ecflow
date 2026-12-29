@@ -19,31 +19,28 @@ ECF_TEST_SUITE(T_LogCmd)
 ECF_TEST_CASE(test_log_cmd) {
     {
         LogCmd log_cmd;
-        ECF_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::GET, " expected GET as the default");
-        ECF_REQUIRE_MESSAGE(log_cmd.new_path() == "", "expected empty path but found " << log_cmd.new_path());
+        ECF_REQUIREM(log_cmd.api() == LogCmd::GET, " expected GET as the default");
+        ECF_REQUIREM(log_cmd.new_path() == "", {"expected empty path but found ", log_cmd.new_path()});
     }
 
     {
         LogCmd log_cmd("/a/path");
-        ECF_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::NEW, " expected NEW as the default api when path provided");
-        ECF_REQUIRE_MESSAGE(log_cmd.new_path() == "/a/path", "expected 'a/path' but found " << log_cmd.new_path());
+        ECF_REQUIREM(log_cmd.api() == LogCmd::NEW, " expected NEW as the default api when path provided");
+        ECF_REQUIREM(log_cmd.new_path() == "/a/path", {"expected 'a/path' but found ", log_cmd.new_path()});
     }
 
     // ECFLOW-377
     {
         LogCmd log_cmd("/a/path ");
-        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECKM(log_cmd.new_path() == "/a/path", {"expected '/a/path' but found '", log_cmd.new_path(), "'"});
     }
     {
         LogCmd log_cmd(" /a/path");
-        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECKM(log_cmd.new_path() == "/a/path", {"expected '/a/path' but found '", log_cmd.new_path(), "'"});
     }
     {
         LogCmd log_cmd(" /a/path ");
-        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECKM(log_cmd.new_path() == "/a/path", {"expected '/a/path' but found '", log_cmd.new_path(), "'"});
     }
 
     // Create a new log file, equivalent --log=new .../Base/test/new_logfile.txt
@@ -59,29 +56,40 @@ ECF_TEST_CASE(test_log_cmd) {
     // variable. hence visible in GUI
     Defs defs;
     TestHelper::invokeRequest(&defs, Cmd_ptr(new LogCmd(new_log_file)), false /* check_change_numbers */);
-    ECF_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == expected_new_log_file,
-                      "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
-                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECKM(defs.server_state().find_variable("ECF_LOG") == expected_new_log_file,
+               {"expected to find ECF_LOG with value '",
+                expected_new_log_file,
+                "' but found '",
+                defs.server_state().find_variable("ECF_LOG"),
+                "'"});
     std::string value;
-    ECF_CHECK_MESSAGE(defs.server_state().find_user_variable("ECF_LOG", value) && (value == expected_new_log_file),
-                      "expected to find ECF_LOG in the *USER* variables '" << expected_new_log_file << "' but found '"
-                                                                           << value << "'");
-    ECF_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
-                      "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
-                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECKM(
+        defs.server_state().find_user_variable("ECF_LOG", value) && (value == expected_new_log_file),
+        {"expected to find ECF_LOG in the *USER* variables '", expected_new_log_file, "' but found '", value, "'"});
+    ECF_CHECKM(Log::instance()->path() == expected_new_log_file,
+               {"expected to find ECF_LOG with value '",
+                expected_new_log_file,
+                "' but found '",
+                defs.server_state().find_variable("ECF_LOG"),
+                "'"});
 
     // Update ECF_LOG to have a *SPACE* at the end.  ECFLOW-377
     defs.server_state().add_or_update_user_variables(ecf::environment::ECF_LOG, new_log_file);
-    ECF_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == new_log_file,
-                      "expected to find ECF_LOG with value '" << new_log_file << "' but found '"
-                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECKM(defs.server_state().find_variable("ECF_LOG") == new_log_file,
+               {"expected to find ECF_LOG with value '",
+                new_log_file,
+                "' but found '",
+                defs.server_state().find_variable("ECF_LOG"),
+                "'"});
 
     // INVOKE log command where we update log file from ECF_LOG, equivalent --log=new
     TestHelper::invokeRequest(&defs, Cmd_ptr(new LogCmd(LogCmd::NEW)), false /* check_change_numbers */);
-    ECF_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
-                      "expected to find Log::instance()->path() with value '"
-                          << expected_new_log_file << "' but found '" << defs.server_state().find_variable("ECF_LOG")
-                          << "'");
+    ECF_CHECKM(Log::instance()->path() == expected_new_log_file,
+               {"expected to find Log::instance()->path() with value '",
+                expected_new_log_file,
+                "' but found '",
+                defs.server_state().find_variable("ECF_LOG"),
+                "'"});
 
     // tidy up
     Log::instance()->destroy();

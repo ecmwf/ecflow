@@ -33,8 +33,8 @@ ECF_TEST_CASE(test_whitelist_swap_loaded_rules) {
     WhiteListFile active;
     WhiteListFile replacement;
     std::string error;
-    ECF_REQUIRE_MESSAGE(active.load(first.path().string(), error), error);
-    ECF_REQUIRE_MESSAGE(replacement.load(second.path().string(), error), error);
+    ECF_REQUIREM(active.load(first.path().string(), error), error);
+    ECF_REQUIREM(replacement.load(second.path().string(), error), error);
     static_assert(noexcept(active.swap(replacement)));
     ECF_REQUIRE(!active.verify_read_access("any_user", "/anywhere"));
     ECF_REQUIRE(!active.verify_write_access("any_user", "/anywhere"));
@@ -82,17 +82,13 @@ void test_white_list_files(const std::string& directory, bool pass) {
             bool parsedOk = theFile.load(relPath.string(), errorMsg);
             if (pass) {
                 // Test expected to pass
-                ECF_CHECK_MESSAGE(parsedOk,
-                                  "Failed to parse file " << relPath << "\n"
-                                                          << errorMsg << "\n"
-                                                          << theFile.dump_valid_users());
+                ECF_CHECKM(parsedOk,
+                           {"Failed to parse file ", relPath, "\n", errorMsg, "\n", theFile.dump_valid_users()});
             }
             else {
                 // test expected to fail
-                ECF_CHECK_MESSAGE(!parsedOk,
-                                  "Parse expected to fail for " << relPath << "\n"
-                                                                << errorMsg << "\n"
-                                                                << theFile.dump_valid_users());
+                ECF_CHECKM(!parsedOk,
+                           {"Parse expected to fail for ", relPath, "\n", errorMsg, "\n", theFile.dump_valid_users()});
 #if DEBUG_ME
                 cout << "\n" << errorMsg << "\n";
 #endif
@@ -121,23 +117,23 @@ ECF_TEST_CASE(test_parsing_for_bad_white_list_files) {
 ECF_TEST_CASE(test_white_list_default) {
     WhiteListFile theFile;
 
-    ECF_REQUIRE_MESSAGE(0 == theFile.read_access_size(),
-                        "expected 0 users with read access but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(0 == theFile.write_access_size(),
-                        "expected 0 users with write access but found " << theFile.write_access_size());
+    ECF_REQUIREM(0 == theFile.read_access_size(),
+                 {"expected 0 users with read access but found ", theFile.read_access_size()});
+    ECF_REQUIREM(0 == theFile.write_access_size(),
+                 {"expected 0 users with write access but found ", theFile.write_access_size()});
 
     // test random user
     std::vector<std::string> paths;
     paths.emplace_back("/a");
     paths.emplace_back("/b");
     paths.emplace_back("/c");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx"), "Expected user xxxx to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxtt", "/x"), "Expected user xxtt to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxtt", paths), "Expected user xxtt to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx"), "Expected user xxxx to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxtt", "/x"), "Expected user xxtt to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxtt", paths), "Expected user xxtt to have read access ");
 
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("yyyy"), "Expected user yyyy to have write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzz", "/y"), "Expected user zzzz to have write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("yyyy"), "Expected user yyyy to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzz", "/y"), "Expected user zzzz to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
 }
 
 ECF_TEST_CASE(test_white_list_empty_file) {
@@ -145,25 +141,25 @@ ECF_TEST_CASE(test_white_list_empty_file) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
-    ECF_REQUIRE_MESSAGE(0 == theFile.read_access_size(),
-                        "expected 0 users with read access but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(0 == theFile.write_access_size(),
-                        "expected 0 users with write access but found " << theFile.write_access_size());
+    ECF_REQUIREM(0 == theFile.read_access_size(),
+                 {"expected 0 users with read access but found ", theFile.read_access_size()});
+    ECF_REQUIREM(0 == theFile.write_access_size(),
+                 {"expected 0 users with write access but found ", theFile.write_access_size()});
 
     // test random user
     std::vector<std::string> paths;
     paths.emplace_back("/a");
     paths.emplace_back("/b");
     paths.emplace_back("/c");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx"), "Expected user xxxx to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxtt", "/x"), "Expected user xxtt to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxtt", paths), "Expected user xxtt to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx"), "Expected user xxxx to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxtt", "/x"), "Expected user xxtt to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxtt", paths), "Expected user xxtt to have read access ");
 
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("yyyy"), "Expected user yyyy to have write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzz", "/y"), "Expected user zzzz to have write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("yyyy"), "Expected user yyyy to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzz", "/y"), "Expected user zzzz to have write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
 }
 
 ECF_TEST_CASE(test_white_list) {
@@ -171,7 +167,7 @@ ECF_TEST_CASE(test_white_list) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     // make sure we find all the users and the access right are correct
     // 	uid1    # a comment
@@ -207,17 +203,18 @@ ECF_TEST_CASE(test_white_list) {
     std::vector<std::string> expected_users_with_write_access_to_paths_only;
     expected_users_with_write_access_to_paths_only.emplace_back("avi");
 
-    ECF_REQUIRE_MESSAGE(expected_users_with_read_access.size() + expected_users_with_read_access_to_paths_only.size() ==
-                            theFile.read_access_size(),
-                        " expected " << expected_users_with_read_access.size() +
-                                            expected_users_with_write_access_to_paths_only.size()
-                                     << " users with read access but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(expected_users_with_read_write_access.size() +
-                                expected_users_with_write_access_to_paths_only.size() ==
-                            theFile.write_access_size(),
-                        " expected " << expected_users_with_read_write_access.size() +
-                                            expected_users_with_write_access_to_paths_only.size()
-                                     << " users with write access but found " << theFile.write_access_size());
+    ECF_REQUIREM(expected_users_with_read_access.size() + expected_users_with_read_access_to_paths_only.size() ==
+                     theFile.read_access_size(),
+                 {" expected ",
+                  expected_users_with_read_access.size() + expected_users_with_write_access_to_paths_only.size(),
+                  " users with read access but found ",
+                  theFile.read_access_size()});
+    ECF_REQUIREM(expected_users_with_read_write_access.size() + expected_users_with_write_access_to_paths_only.size() ==
+                     theFile.write_access_size(),
+                 {" expected ",
+                  expected_users_with_read_write_access.size() + expected_users_with_write_access_to_paths_only.size(),
+                  " users with write access but found ",
+                  theFile.write_access_size()});
 
     // Users who have read access, to all including paths
     std::vector<std::string> paths;
@@ -226,14 +223,14 @@ ECF_TEST_CASE(test_white_list) {
     paths.emplace_back("/c");
     std::vector<std::string>::const_iterator i;
     for (i = expected_users_with_read_access.begin(); i != expected_users_with_read_access.end(); ++i) {
-        ECF_CHECK_MESSAGE(theFile.verify_read_access(*i), "Expected user " << *i << " to have read access ");
-        ECF_CHECK_MESSAGE(theFile.verify_read_access(*i, "/x"), "Expected user " << *i << " to have read access ");
-        ECF_CHECK_MESSAGE(theFile.verify_read_access(*i, paths), "Expected user " << *i << " to have read access ");
+        ECF_CHECKM(theFile.verify_read_access(*i), {"Expected user ", *i, " to have read access "});
+        ECF_CHECKM(theFile.verify_read_access(*i, "/x"), {"Expected user ", *i, " to have read access "});
+        ECF_CHECKM(theFile.verify_read_access(*i, paths), {"Expected user ", *i, " to have read access "});
     }
     for (i = expected_users_with_read_write_access.begin(); i != expected_users_with_read_write_access.end(); ++i) {
-        ECF_CHECK_MESSAGE(theFile.verify_write_access(*i), "Expected user " << *i << " to have write access ");
-        ECF_CHECK_MESSAGE(theFile.verify_write_access(*i, "/x"), "Expected user " << *i << " to have write access ");
-        ECF_CHECK_MESSAGE(theFile.verify_write_access(*i, paths), "Expected user " << *i << " to have write access ");
+        ECF_CHECKM(theFile.verify_write_access(*i), {"Expected user ", *i, " to have write access "});
+        ECF_CHECKM(theFile.verify_write_access(*i, "/x"), {"Expected user ", *i, " to have write access "});
+        ECF_CHECKM(theFile.verify_write_access(*i, paths), {"Expected user ", *i, " to have write access "});
     }
 
     // Users who have restricted read/write access to certain paths only.
@@ -244,16 +241,14 @@ ECF_TEST_CASE(test_white_list) {
     for (i = expected_users_with_read_access_to_paths_only.begin();
          i != expected_users_with_read_access_to_paths_only.end();
          ++i) {
-        ECF_CHECK_MESSAGE(theFile.verify_read_access(*i), "Expected user " << *i << " to have read access ");
-        ECF_CHECK_MESSAGE(theFile.verify_read_access(*i, read_paths),
-                          "Expected user " << *i << " to have read access to paths");
-        ECF_CHECK_MESSAGE(!theFile.verify_read_access(*i, paths),
-                          "Expected user " << *i << " to NOT have read access to paths /a, /b , /c");
-        ECF_CHECK_MESSAGE(!theFile.verify_read_access(*i, "/suite"),
-                          "Expected user " << *i << " to NOT have read access to paths /suite only /suite/read");
-        ECF_CHECK_MESSAGE(!theFile.verify_read_access(*i, "/suite/read_me"),
-                          "Expected user "
-                              << *i << " with path '/suite/read_me' to NOT have read access to path /suite/read");
+        ECF_CHECKM(theFile.verify_read_access(*i), {"Expected user ", *i, " to have read access "});
+        ECF_CHECKM(theFile.verify_read_access(*i, read_paths), {"Expected user ", *i, " to have read access to paths"});
+        ECF_CHECKM(!theFile.verify_read_access(*i, paths),
+                   {"Expected user ", *i, " to NOT have read access to paths /a, /b , /c"});
+        ECF_CHECKM(!theFile.verify_read_access(*i, "/suite"),
+                   {"Expected user ", *i, " to NOT have read access to paths /suite only /suite/read"});
+        ECF_CHECKM(!theFile.verify_read_access(*i, "/suite/read_me"),
+                   {"Expected user ", *i, " with path '/suite/read_me' to NOT have read access to path /suite/read"});
     }
 
     std::vector<std::string> write_paths;
@@ -263,28 +258,27 @@ ECF_TEST_CASE(test_white_list) {
     for (i = expected_users_with_write_access_to_paths_only.begin();
          i != expected_users_with_write_access_to_paths_only.end();
          ++i) {
-        ECF_CHECK_MESSAGE(!theFile.verify_write_access(*i),
-                          "Expected user " << *i << " to NOT have generic write access ");
-        ECF_CHECK_MESSAGE(theFile.verify_write_access(*i, write_paths),
-                          "Expected user " << *i << " to have write access to paths");
-        ECF_CHECK_MESSAGE(!theFile.verify_write_access(*i, paths),
-                          "Expected user " << *i << " to have NOT has write access to paths /a, /b , /c");
-        ECF_CHECK_MESSAGE(!theFile.verify_write_access(*i, "/suite"),
-                          "Expected user " << *i << " to NOT have write access to paths /suite only /suite/write");
-        ECF_CHECK_MESSAGE(!theFile.verify_write_access(*i, "/suite/write_me"),
-                          "Expected user "
-                              << *i << " with path '/suite/write_me' to NOT have write access to paths /suite/write");
+        ECF_CHECKM(!theFile.verify_write_access(*i), {"Expected user ", *i, " to NOT have generic write access "});
+        ECF_CHECKM(theFile.verify_write_access(*i, write_paths),
+                   {"Expected user ", *i, " to have write access to paths"});
+        ECF_CHECKM(!theFile.verify_write_access(*i, paths),
+                   {"Expected user ", *i, " to have NOT has write access to paths /a, /b , /c"});
+        ECF_CHECKM(!theFile.verify_write_access(*i, "/suite"),
+                   {"Expected user ", *i, " to NOT have write access to paths /suite only /suite/write"});
+        ECF_CHECKM(
+            !theFile.verify_write_access(*i, "/suite/write_me"),
+            {"Expected user ", *i, " with path '/suite/write_me' to NOT have write access to paths /suite/write"});
     }
 
     // test random user
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("xxxx"), "Expected user xxxx to NOT have read access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("xxxx", "/x"), "Expected user xxxx to NOT have read access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("xxxx", paths), "Expected user xxxx to NOT have read access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("*"), "Expected user *  to NOT have read access ");
+    ECF_REQUIREM(!theFile.verify_read_access("xxxx"), "Expected user xxxx to NOT have read access ");
+    ECF_REQUIREM(!theFile.verify_read_access("xxxx", "/x"), "Expected user xxxx to NOT have read access ");
+    ECF_REQUIREM(!theFile.verify_read_access("xxxx", paths), "Expected user xxxx to NOT have read access ");
+    ECF_REQUIREM(!theFile.verify_read_access("*"), "Expected user *  to NOT have read access ");
 
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("yyyy"), "Expected user yyyy  to NOT have write access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("zzzz", "/x"), "Expected user zzzz  to NOT have write access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("zzzz", paths), "Expected user zzzz  to NOT have write access ");
+    ECF_REQUIREM(!theFile.verify_write_access("yyyy"), "Expected user yyyy  to NOT have write access ");
+    ECF_REQUIREM(!theFile.verify_write_access("zzzz", "/x"), "Expected user zzzz  to NOT have write access ");
+    ECF_REQUIREM(!theFile.verify_write_access("zzzz", paths), "Expected user zzzz  to NOT have write access ");
 }
 
 ECF_TEST_CASE(test_white_list_all_users_have_read_access) {
@@ -292,7 +286,7 @@ ECF_TEST_CASE(test_white_list_all_users_have_read_access) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     // make sure we find all the users and the access right are correct
     // # These user have read and write access to the server
@@ -313,36 +307,38 @@ ECF_TEST_CASE(test_white_list_all_users_have_read_access) {
     expected_users_with_read_write_access.emplace_back("cog");
 
     // When all users have read access, the read access size should be empty
-    ECF_REQUIRE_MESSAGE(theFile.read_access_size() == 0, " expected 0  but found " << theFile.read_access_size());
+    ECF_REQUIREM(theFile.read_access_size() == 0, {" expected 0  but found ", theFile.read_access_size()});
 
-    ECF_REQUIRE_MESSAGE(expected_users_with_read_write_access.size() == theFile.write_access_size(),
-                        " expected " << expected_users_with_read_write_access.size()
-                                     << " users with write access but found " << theFile.write_access_size());
+    ECF_REQUIREM(expected_users_with_read_write_access.size() == theFile.write_access_size(),
+                 {" expected ",
+                  expected_users_with_read_write_access.size(),
+                  " users with write access but found ",
+                  theFile.write_access_size()});
 
     // Any user should have read access
     std::vector<std::string> paths;
     paths.emplace_back("/a");
     paths.emplace_back("/b");
     paths.emplace_back("/c");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("bill"), "Expected user bill  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx"), "Expected user xxxx  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("uid1"), "Expected user xxxx  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("uid2"), "Expected user xxxx  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("cog"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("bill"), "Expected user bill  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("uid1"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("uid2"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("cog"), "Expected user xxxx  to have read access ");
 
     std::vector<std::string>::const_iterator i;
     for (i = expected_users_with_read_write_access.begin(); i != expected_users_with_read_write_access.end(); ++i) {
-        ECF_REQUIRE_MESSAGE(theFile.verify_write_access(*i), "Expected user " << *i << " to have write access ");
-        ECF_REQUIRE_MESSAGE(theFile.verify_write_access(*i, "/x"), "Expected user " << *i << " to have write access ");
-        ECF_REQUIRE_MESSAGE(theFile.verify_write_access(*i, paths), "Expected user " << *i << " to have write access ");
+        ECF_REQUIREM(theFile.verify_write_access(*i), {"Expected user ", *i, " to have write access "});
+        ECF_REQUIREM(theFile.verify_write_access(*i, "/x"), {"Expected user ", *i, " to have write access "});
+        ECF_REQUIREM(theFile.verify_write_access(*i, paths), {"Expected user ", *i, " to have write access "});
     }
 
     // test random user for write access
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("yyyy"), "Expected user yyyy  to NOT have write access ");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("zzzz"), "Expected user zzzz  to NOT have write access ");
+    ECF_REQUIREM(!theFile.verify_write_access("yyyy"), "Expected user yyyy  to NOT have write access ");
+    ECF_REQUIREM(!theFile.verify_write_access("zzzz"), "Expected user zzzz  to NOT have write access ");
 }
 
 ECF_TEST_CASE(test_white_list_all_users_have_write_access) {
@@ -350,7 +346,7 @@ ECF_TEST_CASE(test_white_list_all_users_have_write_access) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     // make sure we find all the users and the access right are correct
     //   uid1  # a comment
@@ -365,29 +361,27 @@ ECF_TEST_CASE(test_white_list_all_users_have_write_access) {
     //   -jake # a comment
 
     // When all users have read access, the read access size should be empty
-    ECF_REQUIRE_MESSAGE(theFile.read_access_size() == 0, " expected 0  but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(theFile.write_access_size() == 0, " expected 0  but found " << theFile.read_access_size());
+    ECF_REQUIREM(theFile.read_access_size() == 0, {" expected 0  but found ", theFile.read_access_size()});
+    ECF_REQUIREM(theFile.write_access_size() == 0, {" expected 0  but found ", theFile.read_access_size()});
 
     // Any user should have read access
     std::vector<std::string> paths;
     paths.emplace_back("/a");
     paths.emplace_back("/b");
     paths.emplace_back("/c");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("bill"), "Expected user bill  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx"), "Expected user xxxx  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx", "/x"), "Expected user xxxx  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx", paths), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("bill"), "Expected user bill  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx", "/x"), "Expected user xxxx  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("xxxx", paths), "Expected user xxxx  to have read access ");
 
     // Any user should have read write access
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred"), "Expected user fred  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzzzz"), "Expected user zzzzzz  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzzzz", "/x"),
-                        "Expected user zzzzzz  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("zzzzzz", paths),
-                        "Expected user zzzzzz  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred"), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzzzz"), "Expected user zzzzzz  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzzzz", "/x"), "Expected user zzzzzz  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("zzzzzz", paths), "Expected user zzzzzz  to have read/write access ");
 }
 
 ECF_TEST_CASE(test_white_list_all_path_users_have_write_access) {
@@ -396,14 +390,14 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_write_access) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     //   4.4.14
     //   * /  # same as '*'
 
     // When all users have read/write access, the read/write access size should be empty
-    ECF_REQUIRE_MESSAGE(theFile.read_access_size() == 0, " expected 0  but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(theFile.write_access_size() == 0, " expected 0  but found " << theFile.write_access_size());
+    ECF_REQUIREM(theFile.read_access_size() == 0, {" expected 0  but found ", theFile.read_access_size()});
+    ECF_REQUIREM(theFile.write_access_size() == 0, {" expected 0  but found ", theFile.write_access_size()});
 
     std::vector<std::string> paths;
     paths.emplace_back("/a");
@@ -413,14 +407,14 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_write_access) {
     paths1.emplace_back("/a");
     paths1.emplace_back("/b");
     // Any user should have read/write access
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths1), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred"), "Expected user fred  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred", "/x"), "Expected user fred  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred", paths), "Expected user fred  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", "/x"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths1), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred"), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred", "/x"), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred", paths), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
 }
 
 ECF_TEST_CASE(test_white_list_all_path_users_have_read_access) {
@@ -429,14 +423,14 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_read_access) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     //   4.4.14
     //   -* /  # same as '*'
 
     // When all users have read/write access, the size should be empty
-    ECF_REQUIRE_MESSAGE(theFile.read_access_size() == 0, " expected 0  but found " << theFile.read_access_size());
-    ECF_REQUIRE_MESSAGE(theFile.write_access_size() == 0, " expected 0  but found " << theFile.write_access_size());
+    ECF_REQUIREM(theFile.read_access_size() == 0, {" expected 0  but found ", theFile.read_access_size()});
+    ECF_REQUIREM(theFile.write_access_size() == 0, {" expected 0  but found ", theFile.write_access_size()});
 
     // When no write access specified all user have write access
     std::vector<std::string> paths;
@@ -447,13 +441,13 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_read_access) {
     paths1.emplace_back("/a");
     paths1.emplace_back("/b");
     // Any user should have read/write access
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred"), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred"), "Expected user fred  to have read access ");
 
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("fred", paths1), "Expected user fred  to have read access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred", paths), "Expected user fred  to have read/write access ");
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_read_access("fred", paths1), "Expected user fred  to have read access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred", paths), "Expected user fred  to have read/write access ");
+    ECF_REQUIREM(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
 }
 
 ECF_TEST_CASE(test_white_list_path_access_list) {
@@ -461,7 +455,7 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
 
     WhiteListFile theFile;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(theFile.load(path, errorMsg), "Failed to parse file " << path << "\n" << errorMsg);
+    ECF_CHECKM(theFile.load(path, errorMsg), {"Failed to parse file ", path, "\n", errorMsg});
 
     //   4.4.14
     //
@@ -496,10 +490,10 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
     //-* /w /z   # all user have read access to suite /w /z
 
     // When all users have read access, the read access size should be empty
-    ECF_REQUIRE_MESSAGE(theFile.read_access_size() == 7,
-                        " expected 7  but found " << theFile.read_access_size() << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.write_access_size() == 7,
-                        " expected 7  but found " << theFile.write_access_size() << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.read_access_size() == 7,
+                 {" expected 7  but found ", theFile.read_access_size(), theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.write_access_size() == 7,
+                 {" expected 7  but found ", theFile.write_access_size(), theFile.dump_valid_users()});
 
     // When no write access specified all user have write access
     std::vector<std::string> paths;
@@ -511,80 +505,80 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
     partial_paths.emplace_back("/b");
 
     // read/write
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user1", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user1", partial_paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user1", paths),
-                        "Expected user to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user1", partial_paths),
-                        "Expected user to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user2", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user2", paths),
-                        "Expected user to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user3", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user3", paths),
-                        "Expected user to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userx", paths),
-                        "Expected userx to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("userx", paths),
-                        "Expected userx to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("usery", paths),
-                        "Expected userx to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("usery", paths),
-                        "Expected userx to have read/write access to /a,/b,/c" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("user1", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user1", partial_paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user1", paths),
+                 {"Expected user to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user1", partial_paths),
+                 {"Expected user to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user2", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user2", paths),
+                 {"Expected user to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user3", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user3", paths),
+                 {"Expected user to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userx", paths),
+                 {"Expected userx to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("userx", paths),
+                 {"Expected userx to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("usery", paths),
+                 {"Expected userx to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("usery", paths),
+                 {"Expected userx to have read/write access to /a,/b,/c", theFile.dump_valid_users()});
 
     // read only
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user4", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user5", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user6", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userxx", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("useryy", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userzz", paths),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("user4", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user5", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user6", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userxx", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("useryy", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userzz", paths),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
 
     // single path, read/write
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user1", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user1", "/a"),
-                        "Expected user to have read/write access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user2", "/a"),
-                        "Expected user to have read access to /a,/b,/c" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user2", "/a"),
-                        "Expected user to have read/write access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user3", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("user3", "/a"),
-                        "Expected user to have read/write access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userx", "/a"),
-                        "Expected userx to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("userx", "/a"),
-                        "Expected userx to have read/write access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("usery", "/a"),
-                        "Expected userx to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("usery", "/a"),
-                        "Expected userx to have read/write access to /a" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("user1", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user1", "/a"),
+                 {"Expected user to have read/write access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user2", "/a"),
+                 {"Expected user to have read access to /a,/b,/c", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user2", "/a"),
+                 {"Expected user to have read/write access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user3", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("user3", "/a"),
+                 {"Expected user to have read/write access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userx", "/a"),
+                 {"Expected userx to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("userx", "/a"),
+                 {"Expected userx to have read/write access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("usery", "/a"),
+                 {"Expected userx to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("usery", "/a"),
+                 {"Expected userx to have read/write access to /a", theFile.dump_valid_users()});
 
     // single path, read
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user4", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user5", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user6", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userxx", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("useryy", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("userzz", "/a"),
-                        "Expected user to have read access to /a" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("user4", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user5", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("user6", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userxx", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("useryy", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("userzz", "/a"),
+                 {"Expected user to have read access to /a", theFile.dump_valid_users()});
 
     // ============================================================================================
     // test * user, * means all users
@@ -592,25 +586,25 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
     //-* /w /z   # all user have read access to suite /w /z
     std::vector<std::string> single_pathx;
     single_pathx.emplace_back("/x");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx"),
-                        "Expected *ALL* user to have read access" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx", single_pathx),
-                        "Expected *ALL* user to have read access to /x" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("xxxx", single_pathx),
-                        "Expected *ALL* user to have read/write access to /x" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("xxxx"),
+                 {"Expected *ALL* user to have read access", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("xxxx", single_pathx),
+                 {"Expected *ALL* user to have read access to /x", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("xxxx", single_pathx),
+                 {"Expected *ALL* user to have read/write access to /x", theFile.dump_valid_users()});
 
     std::vector<std::string> single_pathw;
     single_pathw.emplace_back("/w");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx", single_pathw),
-                        "Expected *ALL* user to have read access to /w" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("xxxx", single_pathw),
-                        "Expected failure for write access to /w" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("xxxx", single_pathw),
+                 {"Expected *ALL* user to have read access to /w", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("xxxx", single_pathw),
+                 {"Expected failure for write access to /w", theFile.dump_valid_users()});
 
     std::vector<std::string> multiple_pathsxy;
     multiple_pathsxy.emplace_back("/x");
     multiple_pathsxy.emplace_back("/y");
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("xxxx", multiple_pathsxy),
-                        "Expected *ALL* user to have read access to /x,/y" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("xxxx", multiple_pathsxy),
+                 {"Expected *ALL* user to have read access to /x,/y", theFile.dump_valid_users()});
 
     // ============================================================================================
     // Failure
@@ -620,14 +614,14 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
     //   user1 /a,/b,/c  # user1 has read write access to suite /a /b /c
     std::vector<std::string> single_path_failure;
     single_path_failure.emplace_back("/fail");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("user1", "/fail"),
-                        "Expected user to not have read access to /fail" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("user1", single_path_failure),
-                        "Expected user to not have read access to /fail" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1", "/fail"),
-                        "Expected user to not have read/write access to /fail" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1", single_path_failure),
-                        "Expected user to not have read/write access to /fail" << theFile.dump_valid_users());
+    ECF_REQUIREM(!theFile.verify_read_access("user1", "/fail"),
+                 {"Expected user to not have read access to /fail", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_read_access("user1", single_path_failure),
+                 {"Expected user to not have read access to /fail", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1", "/fail"),
+                 {"Expected user to not have read/write access to /fail", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1", single_path_failure),
+                 {"Expected user to not have read/write access to /fail", theFile.dump_valid_users()});
 
     // multi path failure
     //   user1 /a,/b,/c  # user1 has read write access to suite /a /b /c
@@ -635,56 +629,44 @@ ECF_TEST_CASE(test_white_list_path_access_list) {
     multiple_paths_failure.emplace_back("/a");
     multiple_paths_failure.emplace_back("/b");
     multiple_paths_failure.emplace_back("/fail");
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("user1", multiple_paths_failure),
-                        "Expected user to not have read access to /fail\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1", multiple_paths_failure),
-                        "Expected user to not have read/write access to /fail\n"
-                            << theFile.dump_valid_users());
+    ECF_REQUIREM(!theFile.verify_read_access("user1", multiple_paths_failure),
+                 {"Expected user to not have read access to /fail\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1", multiple_paths_failure),
+                 {"Expected user to not have read/write access to /fail\n", theFile.dump_valid_users()});
 
     // Presence of *, should allow read access to all including unknown users
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("unknown"),
-                        "Expected unknown user to pass due to presence of *\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("unknown", "/x"), "Expected pass \n" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("unknown", "/y"), "Expected pass\n" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("unknown", "/w"), "Expected pass\n" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("unknown", "/z"), "Expected pass\n" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("unknown", "/x"), "Expected pass\n" << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(theFile.verify_write_access("unknown", "/y"), "Expected pass\n" << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("unknown"),
+                 {"Expected unknown user to pass due to presence of *\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("unknown", "/x"), {"Expected pass \n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("unknown", "/y"), {"Expected pass\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("unknown", "/w"), {"Expected pass\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_read_access("unknown", "/z"), {"Expected pass\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("unknown", "/x"), {"Expected pass\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(theFile.verify_write_access("unknown", "/y"), {"Expected pass\n", theFile.dump_valid_users()});
 
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("unknown", "/a"),
-                        "Expected failure for unknown user for path /a\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("unknown", "/a"),
-                        "Expected failure for unknown user for path /a\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("unknown", paths),
-                        "Expected failure for unknown user\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("unknown", paths),
-                        "Expected failure for unknown user\n"
-                            << theFile.dump_valid_users());
+    ECF_REQUIREM(!theFile.verify_read_access("unknown", "/a"),
+                 {"Expected failure for unknown user for path /a\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("unknown", "/a"),
+                 {"Expected failure for unknown user for path /a\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_read_access("unknown", paths),
+                 {"Expected failure for unknown user\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("unknown", paths),
+                 {"Expected failure for unknown user\n", theFile.dump_valid_users()});
 
     // user1 /a,/b,/c  # user1 has read write access to suite /a /b /c
-    ECF_REQUIRE_MESSAGE(theFile.verify_read_access("user1"),
-                        "Expected user1 to not have read access, EVEN if no paths specified, --news has no paths\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("user1", std::vector<std::string>()),
-                        "Expected user to not have read access if no paths specified\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_read_access("user1", ""),
-                        "Expected user to not have read access if no paths specified\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1"),
-                        "Expected user to not have read/write if no paths specified\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1", ""),
-                        "Expected user to not have read/write if no paths specified\n"
-                            << theFile.dump_valid_users());
-    ECF_REQUIRE_MESSAGE(!theFile.verify_write_access("user1", std::vector<std::string>()),
-                        "Expected user to not have read/write if no paths specified\n"
-                            << theFile.dump_valid_users());
+    ECF_REQUIREM(theFile.verify_read_access("user1"),
+                 {"Expected user1 to not have read access, EVEN if no paths specified, --news has no paths\n",
+                  theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_read_access("user1", std::vector<std::string>()),
+                 {"Expected user to not have read access if no paths specified\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_read_access("user1", ""),
+                 {"Expected user to not have read access if no paths specified\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1"),
+                 {"Expected user to not have read/write if no paths specified\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1", ""),
+                 {"Expected user to not have read/write if no paths specified\n", theFile.dump_valid_users()});
+    ECF_REQUIREM(!theFile.verify_write_access("user1", std::vector<std::string>()),
+                 {"Expected user to not have read/write if no paths specified\n", theFile.dump_valid_users()});
 }
 
 ///
@@ -698,7 +680,7 @@ std::vector<std::string> access_rules_of(const std::string& content, bool with_s
     ecf::test::scaffold::WithTestFile file(ecf::test::scaffold::AutomaticTestFile{"rules.lists"}, content);
     WhiteListFile whitelist;
     std::string error;
-    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
     if (with_server_user) {
         whitelist.allow_write_access_for_server_user();
     }
@@ -784,7 +766,7 @@ ECF_TEST_CASE(test_white_list_grants_write_access_to_the_server_user) {
     auto load        = [](WhiteListFile& whitelist, const std::string& content) {
         ecf::test::scaffold::WithTestFile file(ecf::test::scaffold::AutomaticTestFile{"server.lists"}, content);
         std::string error;
-        ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+        ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
         whitelist.allow_write_access_for_server_user();
     };
 
@@ -850,18 +832,18 @@ ECF_TEST_CASE(test_white_list_rejects_invalid_user_names) {
         WithTestFile file(AutomaticTestFile{"invalid.lists"}, "4.4.14\n# a comment\nbob\n" + line + "\n");
         WhiteListFile whitelist;
         std::string error;
-        ECF_CHECK_MESSAGE(!whitelist.load(file.path().string(), error), "accepted: " << printable_user_name(line));
-        ECF_CHECK_MESSAGE(error.find(file.path().string()) != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find("line 4") != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos, error);
-        ECF_CHECK_MESSAGE(error.find(reason) != std::string::npos, error);
+        ECF_CHECKM(!whitelist.load(file.path().string(), error), {"accepted: ", printable_user_name(line)});
+        ECF_CHECKM(error.find(file.path().string()) != std::string::npos, error);
+        ECF_CHECKM(error.find("line 4") != std::string::npos, error);
+        ECF_CHECKM(error.find("invalid user name") != std::string::npos, error);
+        ECF_CHECKM(error.find(reason) != std::string::npos, error);
     }
 
     // '-' and '*' are syntax; a name holding '*' with other characters is a name, not every user
     WithTestFile file(AutomaticTestFile{"valid.lists"}, "4.4.14\n-*\nbob\n-carol /s\n*dave /x\njos\xc3\xa9\n");
     WhiteListFile whitelist;
     std::string error;
-    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
     ECF_CHECK(whitelist.verify_read_access("anyone", "/x"));
     ECF_CHECK(whitelist.verify_write_access("*dave", "/x"));
     ECF_CHECK(!whitelist.verify_write_access("anyone", "/x"));

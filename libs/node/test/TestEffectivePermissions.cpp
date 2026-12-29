@@ -25,7 +25,7 @@ defs_ptr make(const std::string& server, const std::string& text) {
     auto defs = Defs::create();
     std::string error;
     std::string warning;
-    ECF_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
+    ECF_REQUIREM(defs->restore_from_string(text, error, warning), error);
     if (!server.empty()) {
         defs->server_state().set_permissions(Permissions::parse_cli(server));
     }

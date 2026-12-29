@@ -114,7 +114,7 @@ void check_server_recovery(const std::string& primary,
                                 fs::perms::owner_read | fs::perms::owner_write,
                                 fs::perm_options::replace,
                                 error);
-                ECF_CHECK_MESSAGE(!error, "Unable to restore checkpoint permissions: " << error.message());
+                ECF_CHECKM(!error, {"Unable to restore checkpoint permissions: ", error.message()});
             }
         }
     };
@@ -186,31 +186,31 @@ void check_server_recovery(const std::string& primary,
     if (refused) {
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
         stopped                             = true;
-        ECF_REQUIRE_MESSAGE(exited, "Unusable checkpoints did not reject startup: " << output);
+        ECF_REQUIREM(exited, {"Unusable checkpoints did not reject startup: ", output});
         ECF_CHECK_EQUAL(status, 1);
-        ECF_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
+        ECF_CHECKM(output.find("no usable checkpoint") != std::string::npos, output);
         for (size_t i = 0; i < kinds.size(); ++i) {
             // Each diagnostic names the setting together with its own file, so that the files cannot be confused
             const auto quoted = names[i] + " '" + (home / filenames[i]).string() + "'";
             if (kinds[i] == "missing") {
-                ECF_CHECK_MESSAGE(output.find(quoted + " is missing.") != std::string::npos, output);
+                ECF_CHECKM(output.find(quoted + " is missing.") != std::string::npos, output);
             }
             else {
-                ECF_CHECK_MESSAGE(output.find("Failed to load " + quoted + ": ") != std::string::npos, output);
+                ECF_CHECKM(output.find("Failed to load " + quoted + ": ") != std::string::npos, output);
                 const auto cause = kinds[i] == "directory"    ? "not a regular file"
                                    : kinds[i] == "unreadable" ? "Unable to open file"
                                                               : "UNKNOWN_CHECKPOINT_KEYWORD";
-                ECF_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+                ECF_CHECKM(output.find(cause) != std::string::npos, output);
             }
         }
     }
     else {
         const auto error = startup_report.wait_for(process, port.value());
-        ECF_REQUIRE_MESSAGE(error.empty(), "Recoverable server did not start: " << error);
+        ECF_REQUIREM(error.empty(), {"Recoverable server did not start: ", error});
 
         ClientInvoker client;
         ecf::test::foolproof::configure_client(client, host.value(), port.value());
-        ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
         ECF_REQUIRE(client.defs());
         const auto definition = client.defs();
         ECF_CHECK(definition->server_state().get_state() == SState::HALTED);
@@ -277,8 +277,8 @@ void check_server_recovery(const std::string& primary,
     }
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                      "Recovery fixture left a listener: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Recovery fixture left a listener: ", error.message()});
 }
 
 ///
@@ -311,7 +311,7 @@ void check_runtime_restore(const std::string& backup) {
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server without checkpoints did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server without checkpoints did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -324,8 +324,8 @@ void check_runtime_restore(const std::string& backup) {
         write_recovery_checkpoint(home / "backup.check", "backup", false);
     }
 
-    ECF_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     const auto definition = client.defs();
     ECF_REQUIRE(definition);
 

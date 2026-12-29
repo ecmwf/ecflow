@@ -38,7 +38,7 @@ struct Tree
 
 void check_resolved(const Node& node, const std::string& expected_user, const Node& expected_origin) {
     auto resolved = persona::resolve(node);
-    ECF_REQUIRE_MESSAGE(resolved.has_value(), "Expected an effective Persona for " << node.absNodePath());
+    ECF_REQUIREM(resolved.has_value(), {"Expected an effective Persona for ", node.absNodePath()});
     if (!resolved) {
         return;
     }
@@ -55,7 +55,7 @@ ECF_TEST_CASE(test_resolve_without_any_persona) {
                              static_cast<const Node*>(tree.f.get()),
                              static_cast<const Node*>(tree.t.get()),
                              static_cast<const Node*>(tree.a.get())}) {
-        ECF_CHECK_MESSAGE(!persona::resolve(*node).has_value(), "No Persona expected for " << node->absNodePath());
+        ECF_CHECKM(!persona::resolve(*node).has_value(), {"No Persona expected for ", node->absNodePath()});
     }
 }
 

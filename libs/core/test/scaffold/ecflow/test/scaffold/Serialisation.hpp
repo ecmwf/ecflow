@@ -19,9 +19,9 @@ void do_restore(const std::string& fileName, const T& saved) {
         ecf::restore(fileName, restored);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Restore failed because: " << e.what());
+        ECF_CHECKM(false, {"Restore failed because: ", e.what()});
     }
-    ECF_CHECK_MESSAGE(saved == restored, "save and restored don't match for " << fileName << "\n");
+    ECF_CHECKM(saved == restored, {"save and restored don't match for ", fileName, "\n"});
 }
 
 template <typename T>
@@ -36,7 +36,7 @@ void doSave(const std::string& fileName, const T& saved) {
         ecf::save(fileName, saved);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Save  failed because: " << e.what());
+        ECF_CHECKM(false, {"Save  failed because: ", e.what()});
     }
 }
 

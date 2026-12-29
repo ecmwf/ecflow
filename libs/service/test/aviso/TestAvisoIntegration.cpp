@@ -149,7 +149,7 @@ ECF_TEST_CASE(reports_refused_credentials) {
     auto errors = select<AvisoError>(drain_until(backend, has_error()));
     ECF_REQUIRE(!errors.empty());
     // The client reports a refused credential as an authentication error
-    ECF_CHECK_MESSAGE(errors[0].reason().find("Aviso error (auth)") != std::string::npos, errors[0].reason());
+    ECF_CHECKM(errors[0].reason().find("Aviso error (auth)") != std::string::npos, errors[0].reason());
 }
 
 ECF_TEST_CASE(reports_rejected_filter) {
@@ -162,9 +162,9 @@ ECF_TEST_CASE(reports_rejected_filter) {
     auto errors = select<AvisoError>(drain_until(backend, has_error()));
     ECF_REQUIRE(!errors.empty());
     const auto& reason = errors[0].reason();
-    ECF_CHECK_MESSAGE(reason.find("HTTP 400") != std::string::npos, reason);
-    ECF_CHECK_MESSAGE(reason.find('\'') == std::string::npos, reason);
-    ECF_CHECK_MESSAGE(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
+    ECF_CHECKM(reason.find("HTTP 400") != std::string::npos, reason);
+    ECF_CHECKM(reason.find('\'') == std::string::npos, reason);
+    ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
 ECF_TEST_CASE(reports_aviso_v1_pointer_for_server_without_aviso_v2) {
@@ -177,8 +177,8 @@ ECF_TEST_CASE(reports_aviso_v1_pointer_for_server_without_aviso_v2) {
     auto errors = select<AvisoError>(drain_until(backend, has_error()));
     ECF_REQUIRE(!errors.empty());
     const auto& reason = errors[0].reason();
-    ECF_CHECK_MESSAGE(reason.find("HTTP 404") != std::string::npos, reason);
-    ECF_CHECK_MESSAGE(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
+    ECF_CHECKM(reason.find("HTTP 404") != std::string::npos, reason);
+    ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
 ECF_TEST_CASE(routine_close_is_handled_by_the_client_library) {
@@ -234,8 +234,8 @@ ECF_TEST_CASE(recreated_watch_resumes_after_the_last_notification_received) {
     // The re-created watch resumes after that notification, which is not delivered again
     ECF_REQUIRE(server.wait_for_requests(2, 5s));
     auto requests = server.requests();
-    ECF_CHECK_MESSAGE(requests[1].body.find("from_id") != std::string::npos, requests[1].body);
-    ECF_CHECK_MESSAGE(requests[1].body.find("from_date") == std::string::npos, requests[1].body);
+    ECF_CHECKM(requests[1].body.find("from_id") != std::string::npos, requests[1].body);
+    ECF_CHECKM(requests[1].body.find("from_date") == std::string::npos, requests[1].body);
 
     server.publish("test_event", R"({ "date": "20261006" })");
     auto second        = drain_until(backend, has_notifications(1));
@@ -276,7 +276,7 @@ ECF_TEST_CASE(subscribing_again_replaces_the_watch) {
     backend.subscribe(AvisoSubscribe{"/s/t:a", listener, server.url(), 5, auth.path().string()});
     ECF_REQUIRE(server.wait_for_requests(2, 5s));
     auto requests = server.requests();
-    ECF_CHECK_MESSAGE(requests[1].body.find("from_id") != std::string::npos, requests[1].body);
+    ECF_CHECKM(requests[1].body.find("from_id") != std::string::npos, requests[1].body);
 
     // Only the notifications after the new revision are delivered, once
     for (int i = 0; i < 6; ++i) {
@@ -309,7 +309,7 @@ ECF_TEST_CASE(delivers_notification_published_while_watch_is_down) {
     // The re-created watch resumed from the time the first watch was opened
     auto requests = server.requests();
     ECF_REQUIRE_GE(requests.size(), 2u);
-    ECF_CHECK_MESSAGE(requests[1].body.find("from_date") != std::string::npos, requests[1].body);
+    ECF_CHECKM(requests[1].body.find("from_date") != std::string::npos, requests[1].body);
 }
 
 ECF_TEST_SUITE_END()

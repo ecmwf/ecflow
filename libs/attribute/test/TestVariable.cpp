@@ -30,15 +30,15 @@ ECF_TEST_CASE(test_multi_line_variable_values) {
 
         {
             auto actual = variable.name();
-            ECF_CHECK_MESSAGE(actual == name, "expected name '" << name << "', but found '" << actual << "'");
+            ECF_CHECKM(actual == name, {"expected name '", name, "', but found '", actual, "'"});
         }
         {
             auto actual = variable.value();
-            ECF_CHECK_MESSAGE(actual == value, "expected value '" << value << "', but found '" << actual << "'");
+            ECF_CHECKM(actual == value, {"expected value '", value, "', but found '", actual, "'"});
         }
         {
             auto actual = variable.toString();
-            ECF_CHECK_MESSAGE(actual == expected, "expected '" << expected << "', but found '" << actual << "'");
+            ECF_CHECKM(actual == expected, {"expected '", expected, "', but found '", actual, "'"});
         }
     }
 }
@@ -68,7 +68,7 @@ ECF_TEST_CASE(test_variable_integer_value) {
     for (const auto& [value, expected] : values) {
         auto variable = Variable::new_variable("name", value);
         auto actual   = variable.value<int>();
-        ECF_CHECK_MESSAGE(actual == expected, "expected '0' but found " << actual << " for " << value);
+        ECF_CHECKM(actual == expected, {"expected '0' but found ", actual, " for ", value});
     }
 }
 
@@ -77,13 +77,13 @@ ECF_TEST_CASE(test_variable_time_value) {
     for (int h = 0; h < 24; h++) {
         for (int m = 0; m < 60; m++) {
             int output_written = snprintf(smstime.data(), smstime.size(), "%02d%02d", h, m);
-            ECF_CHECK_MESSAGE(output_written == 4, " expected size 4 but found " << output_written);
+            ECF_CHECKM(output_written == 4, {" expected size 4 but found ", output_written});
             auto variable = Variable::new_variable("name", smstime.data());
 
             int actual   = variable.value<int>();
             int expected = stoi(std::string(smstime.data(), smstime.size()));
 
-            ECF_CHECK_MESSAGE(actual == expected, "expected '" << expected << "' but found '" << actual << "'");
+            ECF_CHECKM(actual == expected, {"expected '", expected, "' but found '", actual, "'"});
         }
     }
 }

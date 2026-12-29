@@ -80,13 +80,13 @@ struct InheritableDescriptors
         address.sun_path[0] = '\0';
         std::memcpy(address.sun_path + 1, name.c_str(), name.size());
         address_size = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + 1 + name.size());
-        ECF_REQUIRE_MESSAGE(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
-                            "Could not bind the abstract socket " << name << ": " << std::strerror(errno));
+        ECF_REQUIREM(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
+                     {"Could not bind the abstract socket ", name, ": ", std::strerror(errno)});
 #else
         ECF_REQUIRE(opened_.socket.size() < sizeof(address.sun_path));
         std::snprintf(address.sun_path, sizeof(address.sun_path), "%s", opened_.socket.c_str());
-        ECF_REQUIRE_MESSAGE(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
-                            "Could not bind " << opened_.socket << ": " << std::strerror(errno));
+        ECF_REQUIREM(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
+                     {"Could not bind ", opened_.socket, ": ", std::strerror(errno)});
 #endif
         ECF_REQUIRE(::listen(listener, 1) == 0);
         add(listener, true);
@@ -122,7 +122,7 @@ struct InheritableDescriptors
 
 private:
     void add(int fd, bool inheritable) {
-        ECF_REQUIRE_MESSAGE(fd >= 0, "Could not open a descriptor: " << std::strerror(errno));
+        ECF_REQUIREM(fd >= 0, {"Could not open a descriptor: ", std::strerror(errno)});
         opened_.descriptors.push_back(fd);
         if (inheritable) {
             inheritable_.push_back(fd);
@@ -191,8 +191,8 @@ private:
 ///
 void spawn_and_wait(const std::string& cmd) {
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
-                        "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
+                 {"System::instance()->spawn() failed: ", errorMsg});
     while (System::instance()->process() != 0) {
         // The child sends SIGCHLD when it terminates, which the parent catches while unblocked
         Signal unblock_on_destruction_then_reblock;
@@ -309,10 +309,10 @@ int close_in_child(const std::vector<int>& descriptors, bool allow_close_range) 
         ::_exit(status);
     }
 
-    ECF_REQUIRE_MESSAGE(pid > 0, "fork() failed: " << std::strerror(errno));
+    ECF_REQUIREM(pid > 0, {"fork() failed: ", std::strerror(errno)});
     int status = 0;
     ECF_REQUIRE(::waitpid(pid, &status, 0) == pid);
-    ECF_REQUIRE_MESSAGE(WIFEXITED(status), "The child did not exit normally");
+    ECF_REQUIREM(WIFEXITED(status), "The child did not exit normally");
     return WEXITSTATUS(status);
 }
 
@@ -330,14 +330,16 @@ ECF_TEST_CASE(test_spawned_command_holds_no_inherited_descriptor) {
     // Control: a command started without closing (std::system) holds every descriptor not marked close-on-exec,
     // which shows that the check sees an inherited descriptor
     ECF_REQUIRE(std::system(cmd.c_str()) == 0);
-    ECF_REQUIRE_MESSAGE(read_descriptors(file) == descriptors.inheritable(),
-                        "The check does not see the inherited descriptors: expected "
-                            << to_string(descriptors.inheritable()) << ", found " << to_string(read_descriptors(file)));
+    ECF_REQUIREM(read_descriptors(file) == descriptors.inheritable(),
+                 {"The check does not see the inherited descriptors: expected ",
+                  to_string(descriptors.inheritable()),
+                  ", found ",
+                  to_string(read_descriptors(file))});
 
     // A command spawned as the server spawns a job holds none of them
     spawn_and_wait(cmd);
-    ECF_CHECK_MESSAGE(read_descriptors(file).empty(),
-                      "The spawned command holds inherited descriptors: " << to_string(read_descriptors(file)));
+    ECF_CHECKM(read_descriptors(file).empty(),
+               {"The spawned command holds inherited descriptors: ", to_string(read_descriptors(file))});
 
     fs::remove(file);
 }
@@ -421,23 +423,23 @@ ECF_TEST_CASE(test_close_descriptors_with_the_loop) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), false);
 
-    ECF_CHECK_MESSAGE(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
-    ECF_CHECK_MESSAGE(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
-    ECF_CHECK_MESSAGE(!(observed & closed_by_syscall), "The close_range system call was used");
+    ECF_CHECKM(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
+    ECF_CHECKM(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
+    ECF_CHECKM(!(observed & closed_by_syscall), "The close_range system call was used");
 }
 
 ECF_TEST_CASE(test_close_descriptors_by_default) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), true);
 
-    ECF_CHECK_MESSAGE(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
-    ECF_CHECK_MESSAGE(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
+    ECF_CHECKM(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
+    ECF_CHECKM(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
 
     // The system call is used wherever the running kernel offers it, and every descriptor number is closed in turn
     // elsewhere
     const bool expected = close_range_available();
-    ECF_CHECK_MESSAGE(bool(observed & closed_by_syscall) == expected,
-                      "Expected the descriptors to be closed by " << (expected ? "close_range" : "the loop"));
+    ECF_CHECKM(bool(observed & closed_by_syscall) == expected,
+               {"Expected the descriptors to be closed by ", (expected ? "close_range" : "the loop")});
     ECF_TEST_MESSAGE("The descriptors were closed by "
                      << ((observed & closed_by_syscall) ? "the close_range system call" : "the loop"));
 }

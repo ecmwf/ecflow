@@ -38,7 +38,7 @@ defs_ptr make(const std::string& server, const std::string& text) {
     auto defs = Defs::create();
     std::string error;
     std::string warning;
-    ECF_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
+    ECF_REQUIREM(defs->restore_from_string(text, error, warning), error);
     if (!server.empty()) {
         defs->server_state().set_permissions(Permissions::parse_cli(server));
     }
@@ -389,14 +389,14 @@ ECF_TEST_CASE(test_no_archive_read_without_server_attribute) {
     ECF_CHECK_NO_THROW(replace.validate_transfer(*client->findSuite("s"), nullptr));
     ECF_CHECK(replace.changes().empty());
     auto text = log_text();
-    ECF_CHECK_MESSAGE(text.find("could not be read") == std::string::npos, text);
+    ECF_CHECKM(text.find("could not be read") == std::string::npos, text);
 
     // A delete of the suite
     PermissionsChange removal(*defs);
     removal.record_removal(*s);
     ECF_CHECK(removal.changes().empty());
     text = log_text();
-    ECF_CHECK_MESSAGE(text.find("could not be read") == std::string::npos, text);
+    ECF_CHECKM(text.find("could not be read") == std::string::npos, text);
 }
 
 ///
@@ -567,7 +567,7 @@ ECF_TEST_CASE(test_log_records) {
     std::string::size_type position = 0;
     for (const auto& line : expected) {
         const auto found = content.str().find(line, position);
-        ECF_CHECK_MESSAGE(found != std::string::npos, "missing, in order: " << line << "\n" << content.str());
+        ECF_CHECKM(found != std::string::npos, {"missing, in order: ", line, "\n", content.str()});
         position = found == std::string::npos ? position : found;
     }
     // A rejected change writes no record

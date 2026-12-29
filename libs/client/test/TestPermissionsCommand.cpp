@@ -51,7 +51,7 @@ void load(const PermissionsServer& server) {
     defs->add_suite("s")->add_family("f")->add_task("t");
     defs->add_suite("u")->add_task("t");
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -162,7 +162,7 @@ ECF_TEST_CASE(test_operations) {
     for (const std::string name : {"*", "al ice", "a:b"}) {
         ECF_TEST_CONTEXT("user '" << name << "'") {
             ECF_CHECK(client->invoke(std::vector<std::string>{"--permissions=effective", "/s", name}) != 0);
-            ECF_CHECK_MESSAGE(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
+            ECF_CHECKM(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
         }
     }
 
@@ -193,8 +193,7 @@ ECF_TEST_CASE(test_operations) {
         ECF_CHECK(reused->permissions("delete", "/s", "", false) != 0);
         ECF_CHECK(reused->server_reply().permission_denied());
         ECF_CHECK(reused->permissions("read", "s", "", false) != 0);
-        ECF_CHECK_MESSAGE(reused->errorMsg().find("the path must be absolute") != std::string::npos,
-                          reused->errorMsg());
+        ECF_CHECKM(reused->errorMsg().find("the path must be absolute") != std::string::npos, reused->errorMsg());
         ECF_CHECK(!reused->server_reply().permission_denied());
         ECF_CHECK(reused->connection_diagnosis().failure != ecf::ConnectionFailure::PermissionDenied);
         ECF_CHECK(reused->get_string().empty());
@@ -218,9 +217,8 @@ ECF_TEST_CASE(test_roles_required) {
         auto client       = server.client(bob);
         const auto path   = operation == "create" ? std::string("/s/f") : std::string("/s");
         const auto status = client->permissions(operation, path, value, false);
-        ECF_CHECK_MESSAGE(status != 0 && client->server_reply().permission_denied(), operation);
-        ECF_CHECK_MESSAGE(client->errorMsg().find("role p required at " + path) != std::string::npos,
-                          client->errorMsg());
+        ECF_CHECKM(status != 0 && client->server_reply().permission_denied(), operation);
+        ECF_CHECKM(client->errorMsg().find("role p required at " + path) != std::string::npos, client->errorMsg());
     }
     ECF_CHECK(failed(run(server, bob, "update", "/", "admin:rwxlop"), "role p required at /"));
     ECF_CHECK_EQUAL(run(server, alice, "read", "/s"), "alice:rwxp,bob:rwx");
@@ -253,7 +251,7 @@ ECF_TEST_CASE(test_log_records) {
     };
     ECF_REQUIRE_EQUAL(records.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
-        ECF_CHECK_MESSAGE(records[i].rfind(expected[i], 0) == 0, records[i] << " does not start with " << expected[i]);
+        ECF_CHECKM(records[i].rfind(expected[i], 0) == 0, {records[i], " does not start with ", expected[i]});
     }
 }
 
@@ -274,33 +272,35 @@ ECF_TEST_CASE(test_handover_and_synchronisation) {
         defs->add_suite("other")->add_task("t");
         defs->findSuite("sX")->add_permissions(ecf::Permissions::parse_cli("teamA:rwxp,teamB:r"));
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
 
     // The clients of a: without handle, and two copies sharing a handle on sX
     auto plain = server.client(a);
     auto first = server.client(a);
-    ECF_REQUIRE_MESSAGE(first->ch_register(false, {"sX"}) == 0, first->errorMsg());
+    ECF_REQUIREM(first->ch_register(false, {"sX"}) == 0, first->errorMsg());
     auto second = server.client(a);
     const_cast<ServerReply&>(second->server_reply()).set_client_handle(first->client_handle());
     std::vector<ClientInvoker*> clients{plain.get(), first.get(), second.get()};
     for (auto* client : clients) {
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
     }
 
     const auto check_copies = [&](const std::string& step) {
         auto fresh = server.client(a);
-        ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+        ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
         auto fresh_handle = server.client(a);
-        ECF_REQUIRE_MESSAGE(fresh_handle->ch_register(false, {"sX"}) == 0, fresh_handle->errorMsg());
-        ECF_REQUIRE_MESSAGE(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->ch_register(false, {"sX"}) == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
         for (auto* client : clients) {
-            ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+            ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
             const auto& reference = client == plain.get() ? fresh : fresh_handle;
-            ECF_CHECK_MESSAGE(text_of(*client->defs()) == text_of(*reference->defs()),
-                              step << ": the copy differs from a fresh synchronisation\n"
-                                   << text_of(*client->defs()) << "\n---\n"
-                                   << text_of(*reference->defs()));
+            ECF_CHECKM(text_of(*client->defs()) == text_of(*reference->defs()),
+                       {step,
+                        ": the copy differs from a fresh synchronisation\n",
+                        text_of(*client->defs()),
+                        "\n---\n",
+                        text_of(*reference->defs())});
         }
     };
 
@@ -322,28 +322,29 @@ ECF_TEST_CASE(test_handover_and_synchronisation) {
     const auto check_lost = [&](const std::string& step) {
         // a cannot register sX any more: the copies through the handle equal a fresh handle holding nothing
         auto fresh = server.client(a);
-        ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+        ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
         auto fresh_handle = server.client(a);
-        ECF_REQUIRE_MESSAGE(fresh_handle->ch_register(false, {}) == 0, fresh_handle->errorMsg());
-        ECF_REQUIRE_MESSAGE(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->ch_register(false, {}) == 0, fresh_handle->errorMsg());
+        ECF_REQUIREM(fresh_handle->sync_local() == 0, fresh_handle->errorMsg());
         for (auto* client : clients) {
-            ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
-            ECF_CHECK_MESSAGE(!client->defs()->findAbsNode("/sX"), step);
+            ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
+            ECF_CHECKM(!client->defs()->findAbsNode("/sX"), step);
             const auto& reference = client == plain.get() ? fresh : fresh_handle;
-            ECF_CHECK_MESSAGE(text_of(*client->defs()) == text_of(*reference->defs()),
-                              step << ": the copy differs from a fresh synchronisation\n"
-                                   << text_of(*client->defs()) << "\n---\n"
-                                   << text_of(*reference->defs()));
+            ECF_CHECKM(text_of(*client->defs()) == text_of(*reference->defs()),
+                       {step,
+                        ": the copy differs from a fresh synchronisation\n",
+                        text_of(*client->defs()),
+                        "\n---\n",
+                        text_of(*reference->defs())});
         }
     };
     check_lost("handover");
     auto client_of_b = server.client(b);
-    ECF_REQUIRE_MESSAGE(client_of_b->sync_local() == 0, client_of_b->errorMsg());
+    ECF_REQUIREM(client_of_b->sync_local() == 0, client_of_b->errorMsg());
     ECF_CHECK(client_of_b->defs()->findAbsNode("/sX/f/t"));
     const auto records = permissions_records(server);
     ECF_REQUIRE(!records.empty());
-    ECF_CHECK_MESSAGE(records.back().rfind("permissions /sX teamA:rwxp -> teamB:rwxp by teamA@", 0) == 0,
-                      records.back());
+    ECF_CHECKM(records.back().rfind("permissions /sX teamA:rwxp -> teamB:rwxp by teamA@", 0) == 0, records.back());
 
     // b gives a its access back: the handle of a, which still holds sX, sends it again to both copies
     ECF_REQUIRE_EQUAL(run(server, b, "update", "/sX", "teamA:rwxp,teamB:rwxp"), "");
@@ -359,20 +360,20 @@ ECF_TEST_CASE(test_handover_and_synchronisation) {
 ///
 ECF_TEST_CASE(test_changes_are_writes) {
     for (const auto& operation : {"create", "update", "delete"}) {
-        ECF_CHECK_MESSAGE(PermissionsCmd(operation, "/s", "alice:rwxp").isWrite(), operation);
+        ECF_CHECKM(PermissionsCmd(operation, "/s", "alice:rwxp").isWrite(), operation);
     }
     for (const auto& operation : {"read", "effective"}) {
-        ECF_CHECK_MESSAGE(!PermissionsCmd(operation, "/s").isWrite(), operation);
+        ECF_CHECKM(!PermissionsCmd(operation, "/s").isWrite(), operation);
     }
 
     PermissionsServer server(admin, {alice, bob}, server_attribute);
     load(server);
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->checkPtDefs(ecf::CheckPt::ALWAYS) == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->checkPtDefs(ecf::CheckPt::ALWAYS) == 0, administrator->errorMsg());
 
     auto client = server.client(alice);
     client->set_auto_sync(true);
-    ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+    ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
     const auto checkpoint   = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), Ecf::CHECKPT());
     const auto checkpointed = [&]() {
         std::ifstream file(checkpoint);
@@ -383,7 +384,7 @@ ECF_TEST_CASE(test_changes_are_writes) {
         {"create", "alice:rwxp,bob:r"}, {"update", "alice:rwxp,bob:rw"}, {"delete", ""}};
     for (const auto& [operation, value] : values) {
         ECF_TEST_CONTEXT(operation) {
-            ECF_REQUIRE_MESSAGE(client->permissions(operation, "/s", value, false) == 0, client->errorMsg());
+            ECF_REQUIREM(client->permissions(operation, "/s", value, false) == 0, client->errorMsg());
             // The copy of the client follows, without an explicit synchronisation
             const auto* copy = client->defs()->findAbsNode("/s")->permissions();
             ECF_CHECK_EQUAL(copy ? copy->to_cli() : std::string(), value);
@@ -391,12 +392,12 @@ ECF_TEST_CASE(test_changes_are_writes) {
             const auto text = checkpointed();
             if (value.empty()) {
                 const auto removed = ecf::Permissions::parse_cli("alice:rwxp,bob:rw").to_json();
-                ECF_CHECK_MESSAGE(text.find("permissions " + removed) == std::string::npos, text);
+                ECF_CHECKM(text.find("permissions " + removed) == std::string::npos, text);
             }
             else {
-                ECF_CHECK_MESSAGE(text.find("permissions " + ecf::Permissions::parse_cli(value).to_json()) !=
-                                      std::string::npos,
-                                  text);
+                ECF_CHECKM(text.find("permissions " + ecf::Permissions::parse_cli(value).to_json()) !=
+                               std::string::npos,
+                           text);
             }
         }
     }

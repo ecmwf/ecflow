@@ -20,15 +20,23 @@ ECF_TEST_SUITE(T_SetState)
 
 static void set_state(node_ptr n, NState::State set, NState::State expected) {
     n->set_state(set);
-    ECF_REQUIRE_MESSAGE(n->state() == expected,
-                        "Expected state " << NState::toString(expected) << " but found " << NState::toString(n->state())
-                                          << " for " << n->debugNodePath());
+    ECF_REQUIREM(n->state() == expected,
+                 {"Expected state ",
+                  NState::toString(expected),
+                  " but found ",
+                  NState::toString(n->state()),
+                  " for ",
+                  n->debugNodePath()});
 }
 
 static void test_state(node_ptr n, NState::State expected) {
-    ECF_REQUIRE_MESSAGE(n->state() == expected,
-                        "Expected state " << NState::toString(expected) << " but found " << NState::toString(n->state())
-                                          << " for " << n->debugNodePath());
+    ECF_REQUIREM(n->state() == expected,
+                 {"Expected state ",
+                  NState::toString(expected),
+                  " but found ",
+                  NState::toString(n->state()),
+                  " for ",
+                  n->debugNodePath()});
 }
 
 ECF_TEST_CASE(test_set_state) {
@@ -38,9 +46,9 @@ ECF_TEST_CASE(test_set_state) {
     Defs theDefs;
     for (NState::State state : stateVec) {
         theDefs.set_state(state);
-        ECF_REQUIRE_MESSAGE(theDefs.state() == state,
-                            "Expected defs state " << NState::toString(state) << " but found "
-                                                   << NState::toString(theDefs.state()));
+        ECF_REQUIREM(
+            theDefs.state() == state,
+            {"Expected defs state ", NState::toString(state), " but found ", NState::toString(theDefs.state())});
     }
     //  	theDefs.resume();                   // unset the suspended state. Start with default, for next set of
     //  test
@@ -95,9 +103,10 @@ ECF_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                          "No jobs should be submitted when task is complete but found " << jobsParam.submitted().size()
-                                                                                         << " submitted");
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"No jobs should be submitted when task is complete but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
     }
 
     t1->setStateOnly(NState::ABORTED, true /*force*/);
@@ -105,9 +114,10 @@ ECF_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                          "No jobs should be submitted when task is forcibly aborted but found "
-                              << jobsParam.submitted().size() << " submitted");
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"No jobs should be submitted when task is forcibly aborted but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
     }
 
     Node::Requeue_args args;
@@ -118,10 +128,11 @@ ECF_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 1,
-                          "Expected 1 job, when job aborts and ECF_TRIES > 1 but found " << jobsParam.submitted().size()
-                                                                                         << " submitted");
-        ECF_CHECK_MESSAGE(t1->try_no() == 1, " expected try_no to be 1 but found " << t1->try_no());
+        ECF_CHECKM(jobsParam.submitted().size() == 1,
+                   {"Expected 1 job, when job aborts and ECF_TRIES > 1 but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
+        ECF_CHECKM(t1->try_no() == 1, {" expected try_no to be 1 but found ", t1->try_no()});
     }
 
     /// Destroy System singleton to avoid valgrind from complaining

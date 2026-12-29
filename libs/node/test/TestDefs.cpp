@@ -44,7 +44,7 @@ ECF_TEST_CASE(test_defs_absorb) {
     }
 
     theDefs.absorb(&otherDefs, true);
-    ECF_CHECK_MESSAGE(otherDefs.suites().empty(), "absorb failed");
+    ECF_CHECKM(otherDefs.suites().empty(), "absorb failed");
 }
 
 ECF_TEST_CASE(test_defs_absorb_server_user_variables) {
@@ -57,13 +57,13 @@ ECF_TEST_CASE(test_defs_absorb_server_user_variables) {
         otherDefs.add_suite("suite");
     }
 
-    ECF_CHECK_MESSAGE(theDefs.server_state().user_variables().empty(), "Expected no server user variables");
+    ECF_CHECKM(theDefs.server_state().user_variables().empty(), "Expected no server user variables");
 
     theDefs.absorb(&otherDefs, true);
 
-    ECF_CHECK_MESSAGE(otherDefs.suites().empty(), "absorb failed");
-    ECF_CHECK_MESSAGE(theDefs.suites().size() == 1, "absorb failed");
-    ECF_CHECK_MESSAGE(theDefs.server_state().user_variables().size() == 3, "Expected 3 server user variables");
+    ECF_CHECKM(otherDefs.suites().empty(), "absorb failed");
+    ECF_CHECKM(theDefs.suites().size() == 1, "absorb failed");
+    ECF_CHECKM(theDefs.server_state().user_variables().size() == 3, "Expected 3 server user variables");
 }
 
 ECF_TEST_CASE(test_ECFLOW_1684) {
@@ -74,14 +74,14 @@ ECF_TEST_CASE(test_ECFLOW_1684) {
     defs.add_edit_history("/a/made/up/path2", "request2");
     defs.add_edit_history("/a/made/up/path3", "request2");
 
-    ECF_CHECK_MESSAGE(defs.get_edit_history().size() == 4,
-                      "Expected edit history of size 4 but found " << defs.get_edit_history().size());
+    ECF_CHECKM(defs.get_edit_history().size() == 4,
+               {"Expected edit history of size 4 but found ", defs.get_edit_history().size()});
 
     // This should remove all edit history, where the history paths do not exist as nodes in a defs, BUT need to leave
     // ROOT as is though.
     defs.handle_migration();
-    ECF_CHECK_MESSAGE(defs.get_edit_history().size() == 1,
-                      "Expected edit history of size 1 but found " << defs.get_edit_history().size());
+    ECF_CHECKM(defs.get_edit_history().size() == 1,
+               {"Expected edit history of size 1 but found ", defs.get_edit_history().size()});
 }
 
 ECF_TEST_SUITE_END()

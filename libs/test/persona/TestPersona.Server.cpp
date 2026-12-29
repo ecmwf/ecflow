@@ -36,7 +36,7 @@ ECF_TEST_CASE(test_server_runs_as_the_server_account_with_ambient_capabilities) 
 
     ClientInvoker client;
     server.configure(client, alice);
-    ECF_REQUIRE_MESSAGE(client.pingServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.pingServer() == 0, client.errorMsg());
 
     const auto status = status_of(server);
     ECF_CHECK_EQUAL(status.uids[0], ids_of(server_account).first);
@@ -62,14 +62,14 @@ ECF_TEST_CASE(test_server_authenticates_the_provisioned_users) {
     for (const auto& user : {alice, bob}) {
         ClientInvoker client;
         server.configure(client, user);
-        ECF_CHECK_MESSAGE(client.getDefs() == 0, user << ": " << client.errorMsg());
+        ECF_CHECKM(client.getDefs() == 0, {user, ": ", client.errorMsg()});
     }
 
     ClientInvoker intruder;
     server.configure(intruder, alice);
     intruder.set_password(PasswordEncryption::encrypt("not the password", alice));
     ECF_CHECK(intruder.getDefs() != 0);
-    ECF_CHECK_MESSAGE(intruder.errorMsg().find("uthentication") != std::string::npos, intruder.errorMsg());
+    ECF_CHECKM(intruder.errorMsg().find("uthentication") != std::string::npos, intruder.errorMsg());
 }
 
 ///
@@ -125,7 +125,7 @@ ECF_TEST_CASE(test_server_runs_from_a_private_copy_with_file_capabilities) {
     ECF_CHECK_EQUAL(status.ambient, 0U);
 
     const auto [other_status, other_output] = run_as(alice, false, copy.path(), {"--version"});
-    ECF_CHECK_MESSAGE(other_status == 126, "status " << other_status << ": " << other_output);
+    ECF_CHECKM(other_status == 126, {"status ", other_status, ": ", other_output});
 }
 
 ///
@@ -138,9 +138,8 @@ ECF_TEST_CASE(test_server_reads_its_configuration_file) {
     server.require_ready();
 
     const std::string log = server.log();
-    ECF_CHECK_MESSAGE(log.find("ecf.cfg (" + server.configuration_file().string() + ") = loaded") != std::string::npos,
-                      log);
-    ECF_CHECK_MESSAGE(log.find("ECF_CHECKINTERVAL = 47 @") != std::string::npos, log);
+    ECF_CHECKM(log.find("ecf.cfg (" + server.configuration_file().string() + ") = loaded") != std::string::npos, log);
+    ECF_CHECKM(log.find("ECF_CHECKINTERVAL = 47 @") != std::string::npos, log);
 }
 
 ///
@@ -153,9 +152,9 @@ ECF_TEST_CASE(test_server_refusing_its_configuration_exits) {
     LaunchedServer server(launch);
 
     const auto status = server.wait_for_exit();
-    ECF_REQUIRE_MESSAGE(status.has_value(), "The server did not exit:\n" << server.output());
+    ECF_REQUIREM(status.has_value(), {"The server did not exit:\n", server.output()});
     ECF_CHECK_NE(*status, 0);
-    ECF_CHECK_MESSAGE(server.output().find("ECF_CHECKINTERVAL") != std::string::npos, server.output());
+    ECF_CHECKM(server.output().find("ECF_CHECKINTERVAL") != std::string::npos, server.output());
 
     ClientInvoker client;
     server.configure(client, alice);

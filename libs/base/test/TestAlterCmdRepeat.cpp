@@ -84,8 +84,8 @@ std::string error_of(Defs& defs, Cmd_ptr cmd) {
 /// @brief Checks that the error contains the given fragment.
 ///
 void check_error(const std::string& error, const std::string& fragment) {
-    ECF_CHECK_MESSAGE(error.find(fragment) != std::string::npos,
-                      "expected '" << fragment << "' in the error, but found: '" << error << "'");
+    ECF_CHECKM(error.find(fragment) != std::string::npos,
+               {"expected '", fragment, "' in the error, but found: '", error, "'"});
 }
 
 ///
@@ -277,8 +277,8 @@ ECF_TEST_CASE(change_repeat_on_several_paths_is_applied_per_path) {
     auto error = error_of(
         defs, change_repeat(std::vector<std::string>{t1->absNodePath(), t2->absNodePath(), t3->absNodePath()}, "5"));
     check_error(error, "Alter (change) failed for /s/t2");
-    ECF_CHECK_MESSAGE(error.find("/s/t1") == std::string::npos, "unexpected error for /s/t1: " << error);
-    ECF_CHECK_MESSAGE(error.find("/s/t3") == std::string::npos, "unexpected error for /s/t3: " << error);
+    ECF_CHECKM(error.find("/s/t1") == std::string::npos, {"unexpected error for /s/t1: ", error});
+    ECF_CHECKM(error.find("/s/t3") == std::string::npos, {"unexpected error for /s/t3: ", error});
 
     ECF_CHECK_EQUAL(t1->repeat().value(), 5);
     ECF_CHECK_EQUAL(t2->repeat().value(), 0);
@@ -311,7 +311,7 @@ ECF_TEST_CASE(change_repeat_request_survives_a_round_trip) {
 
         ClientToServerRequest restored;
         ecf::restore_from_string(text, restored);
-        ECF_CHECK_MESSAGE(restored == request, "expected the request to survive a round trip: " << text);
+        ECF_CHECKM(restored == request, {"expected the request to survive a round trip: ", text});
 
         auto* cmd = dynamic_cast<AlterCmd*>(restored.get_cmd().get());
         ECF_REQUIRE(cmd);
@@ -351,7 +351,7 @@ ECF_TEST_CASE(change_repeat_request_is_printed_unquoted) {
         std::string printed;
         cmd.print(printed);
         const std::string expected = "--alter change repeat 20260101 /s/t1 /s/t2 :";
-        ECF_CHECK_MESSAGE(printed.rfind(expected, 0) == 0, "expected '" << expected << "...' but found " << printed);
+        ECF_CHECKM(printed.rfind(expected, 0) == 0, {"expected '", expected, "...' but found ", printed});
     }
 }
 
@@ -412,7 +412,7 @@ ECF_TEST_CASE(change_repeat_reaches_client_through_incremental_sync) {
     ECF_CHECK_EQUAL(client_f->labels().size(), 1u);
 
     DebugEquality debug_equality; // only has effect in DEBUG build
-    ECF_CHECK_MESSAGE(*server_defs == *client_defs, "expected client and server to be the same after sync");
+    ECF_CHECKM(*server_defs == *client_defs, "expected client and server to be the same after sync");
 }
 
 ECF_TEST_CASE(replaced_repeat_reaches_client_through_incremental_sync) {
@@ -500,7 +500,7 @@ ECF_TEST_CASE(value_change_of_every_kind_reaches_client_through_incremental_sync
          {"/s/datetime", "/s/datelist", "/s/datetimelist", "/s/enumerated", "/s/string", "/s/integer", "/s/date"}) {
         const auto& client = synced.client->findAbsNode(path)->repeat();
         const auto& server = synced.server->findAbsNode(path)->repeat();
-        ECF_CHECK_MESSAGE(client == server, path << ": expected " << server.dump() << " but found " << client.dump());
+        ECF_CHECKM(client == server, {path, ": expected ", server.dump(), " but found ", client.dump()});
     }
     ECF_CHECK_EQUAL(synced.client->findAbsNode("/s/integer")->repeat().value(), 3);
     ECF_CHECK(!synced.client->findAbsNode("/s/date")->repeat().valid());
@@ -755,7 +755,7 @@ ECF_TEST_CASE(change_repeat_is_logged) {
          {"Repeat at /s/t updating from 'repeat integer N 0 10 2 (current 0)' to 'repeat integer N 0 20 2 (current 4)'",
           "Repeat N at /s/t updating value from '4' to '6'",
           "--alter change repeat --end 20 --current 4 /s/t"}) {
-        ECF_CHECK_MESSAGE(text.find(expected) != std::string::npos, "expected '" << expected << "' in\n" << text);
+        ECF_CHECKM(text.find(expected) != std::string::npos, {"expected '", expected, "' in\n", text});
     }
 }
 
@@ -823,7 +823,7 @@ ECF_TEST_CASE(change_of_the_range_reaches_client_through_incremental_sync) {
     ECF_CHECK_EQUAL(synced.client->findAbsNode("/s/f/t")->repeat().value(), 5);
 
     DebugEquality debug_equality; // only has effect in DEBUG build
-    ECF_CHECK_MESSAGE(*synced.server == *synced.client, "expected client and server to be the same after sync");
+    ECF_CHECKM(*synced.server == *synced.client, "expected client and server to be the same after sync");
 }
 
 namespace {

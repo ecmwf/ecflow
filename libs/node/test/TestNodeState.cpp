@@ -35,50 +35,50 @@ ECF_TEST_CASE(test_state_hierarchy) {
     task_ptr t4   = f1->add_task("t4");
 
     NState::State result = s1->computedState(Node::IMMEDIATE_CHILDREN);
-    ECF_REQUIRE_MESSAGE(result == NState::UNKNOWN,
-                        "Expected NState::UNKNOWN for suite but found " << NState::toString(result));
+    ECF_REQUIREM(result == NState::UNKNOWN,
+                 {"Expected NState::UNKNOWN for suite but found ", NState::toString(result)});
 
     result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-    ECF_REQUIRE_MESSAGE(result == NState::UNKNOWN,
-                        "Expected NState::UNKNOWN for family but found " << NState::toString(result));
+    ECF_REQUIREM(result == NState::UNKNOWN,
+                 {"Expected NState::UNKNOWN for family but found ", NState::toString(result)});
 
     {
         f1->setStateOnlyHierarchically(NState::QUEUED);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::QUEUED,
-                            "Expected NState::QUEUED for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::QUEUED,
+                     {"Expected NState::QUEUED for family but found ", NState::toString(result)});
     }
 
     {
         f1->setStateOnlyHierarchically(NState::QUEUED);
         t1->set_state(NState::ABORTED);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::ABORTED,
-                            "Expected NState::ABORTED for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::ABORTED,
+                     {"Expected NState::ABORTED for family but found ", NState::toString(result)});
     }
 
     {
         f1->setStateOnlyHierarchically(NState::QUEUED);
         t2->set_state(NState::SUBMITTED);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::SUBMITTED,
-                            "Expected NState::SUBMITTED for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::SUBMITTED,
+                     {"Expected NState::SUBMITTED for family but found ", NState::toString(result)});
     }
 
     {
         f1->setStateOnlyHierarchically(NState::QUEUED);
         t3->set_state(NState::ACTIVE);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::ACTIVE,
-                            "Expected NState::ACTIVE for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::ACTIVE,
+                     {"Expected NState::ACTIVE for family but found ", NState::toString(result)});
     }
 
     {
         f1->setStateOnlyHierarchically(NState::QUEUED);
         t3->set_state(NState::ACTIVE);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::ACTIVE,
-                            "Expected NState::ACTIVE for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::ACTIVE,
+                     {"Expected NState::ACTIVE for family but found ", NState::toString(result)});
     }
 
     {
@@ -88,8 +88,8 @@ ECF_TEST_CASE(test_state_hierarchy) {
         t3->set_state(NState::COMPLETE);
         t4->set_state(NState::COMPLETE);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::COMPLETE,
-                            "Expected NState::COMPLETE for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::COMPLETE,
+                     {"Expected NState::COMPLETE for family but found ", NState::toString(result)});
     }
 
     {
@@ -99,8 +99,8 @@ ECF_TEST_CASE(test_state_hierarchy) {
         t3->set_state(NState::ACTIVE);
         t4->set_state(NState::QUEUED);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::ACTIVE,
-                            "Expected NState::ACTIVE for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::ACTIVE,
+                     {"Expected NState::ACTIVE for family but found ", NState::toString(result)});
     }
 
     {
@@ -110,16 +110,16 @@ ECF_TEST_CASE(test_state_hierarchy) {
         t3->set_state(NState::ABORTED);
         t4->set_state(NState::QUEUED);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::ABORTED,
-                            "Expected NState::ABORTED for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::ABORTED,
+                     {"Expected NState::ABORTED for family but found ", NState::toString(result)});
     }
 
     { // ECFLOW-347
         f1->setStateOnlyHierarchically(NState::UNKNOWN);
         t1->set_state(NState::COMPLETE);
         result = f1->computedState(Node::IMMEDIATE_CHILDREN);
-        ECF_REQUIRE_MESSAGE(result == NState::COMPLETE,
-                            "Expected NState::COMPLETE for family but found " << NState::toString(result));
+        ECF_REQUIREM(result == NState::COMPLETE,
+                     {"Expected NState::COMPLETE for family but found ", NState::toString(result)});
     }
 }
 

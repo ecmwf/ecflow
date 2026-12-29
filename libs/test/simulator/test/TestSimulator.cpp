@@ -47,11 +47,11 @@ void simulate(const std::string& directory, bool pass) {
             bool simPass = simulator.run(relPath.string(), errorMsg);
             if (pass) {
                 // Test expected to pass
-                ECF_CHECK_MESSAGE(simPass, "Simulator expected to pass for " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(simPass, {"Simulator expected to pass for ", relPath, "\n", errorMsg});
             }
             else {
                 // test expected to fail
-                ECF_CHECK_MESSAGE(!simPass, "Simulator expected to fail for " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(!simPass, {"Simulator expected to fail for ", relPath, "\n", errorMsg});
             }
 
             // remove generated log file. Comment out to debug

@@ -57,28 +57,28 @@ ECF_TEST_CASE(test_archive_and_restore_suite) {
     // cout << theDefs << "\n";
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, suite->absNodePath())));
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
-    ECF_CHECK_MESSAGE(fs::exists(suite->archive_path()), "Archive path" << suite->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(suite->children().empty(), "Children not removed");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
+    ECF_CHECKM(fs::exists(suite->archive_path()), {"Archive path", suite->archive_path(), " not created"});
+    ECF_CHECKM(suite->children().empty(), "Children not removed");
     // cout << theDefs << "\n";
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::RESTORE, suite->absNodePath())));
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not set");
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
-    ECF_CHECK_MESSAGE(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
-    ECF_CHECK_MESSAGE(!suite->children().empty(), "Children are not restored");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not set");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
+    ECF_CHECKM(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
+    ECF_CHECKM(!suite->children().empty(), "Children are not restored");
 
     // Archive again but restore via begin
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, suite->absNodePath())));
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
-    ECF_CHECK_MESSAGE(fs::exists(suite->archive_path()), "Archive path" << suite->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(suite->children().empty(), "Children not removed");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
+    ECF_CHECKM(fs::exists(suite->archive_path()), {"Archive path", suite->archive_path(), " not created"});
+    ECF_CHECKM(suite->children().empty(), "Children not removed");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new BeginCmd(suite->absNodePath(), true))); // nodes will be active
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::RESTORED), "restored flag not *cleared");
-    ECF_CHECK_MESSAGE(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
-    ECF_CHECK_MESSAGE(!suite->children().empty(), "Children are not restored");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::RESTORED), "restored flag not *cleared");
+    ECF_CHECKM(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
+    ECF_CHECKM(!suite->children().empty(), "Children are not restored");
 
     // PrintStyle::setStyle(PrintStyle::MIGRATE);
     // cout << theDefs << "\n";
@@ -101,28 +101,28 @@ ECF_TEST_CASE(test_archive_and_restore_family) {
     f3->add_task("t1");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, f3->absNodePath())));
-    ECF_CHECK_MESSAGE(f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
-    ECF_CHECK_MESSAGE(fs::exists(f3->archive_path()), "Archive path" << f3->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(f3->children().empty(), "Children not removed");
+    ECF_CHECKM(f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
+    ECF_CHECKM(fs::exists(f3->archive_path()), {"Archive path", f3->archive_path(), " not created"});
+    ECF_CHECKM(f3->children().empty(), "Children not removed");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::RESTORE, f3->absNodePath())));
-    ECF_CHECK_MESSAGE(f3->get_flag().is_set(ecf::Flag::RESTORED), "restored flag not set");
-    ECF_CHECK_MESSAGE(!f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
-    ECF_CHECK_MESSAGE(!fs::exists(f3->archive_path()), "Archived file has not been deleted after restore");
-    ECF_CHECK_MESSAGE(!f3->children().empty(), "Children are not restored");
+    ECF_CHECKM(f3->get_flag().is_set(ecf::Flag::RESTORED), "restored flag not set");
+    ECF_CHECKM(!f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
+    ECF_CHECKM(!fs::exists(f3->archive_path()), "Archived file has not been deleted after restore");
+    ECF_CHECKM(!f3->children().empty(), "Children are not restored");
 
     // Archive again but restore via begin
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, f3->absNodePath())));
-    ECF_CHECK_MESSAGE(f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
-    ECF_CHECK_MESSAGE(!f3->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not cleared");
-    ECF_CHECK_MESSAGE(fs::exists(f3->archive_path()), "Archive path" << suite->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(f3->children().empty(), "Children not removed");
+    ECF_CHECKM(f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
+    ECF_CHECKM(!f3->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not cleared");
+    ECF_CHECKM(fs::exists(f3->archive_path()), {"Archive path", suite->archive_path(), " not created"});
+    ECF_CHECKM(f3->children().empty(), "Children not removed");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new BeginCmd(suite->absNodePath(), true))); // nodes will be active
-    ECF_CHECK_MESSAGE(!f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
-    ECF_CHECK_MESSAGE(!f3->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not *cleared");
-    ECF_CHECK_MESSAGE(!fs::exists(f3->archive_path()), "Archived file has not been deleted after restore");
-    ECF_CHECK_MESSAGE(!f3->children().empty(), "Children are not restored");
+    ECF_CHECKM(!f3->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
+    ECF_CHECKM(!f3->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not *cleared");
+    ECF_CHECKM(!fs::exists(f3->archive_path()), "Archived file has not been deleted after restore");
+    ECF_CHECKM(!f3->children().empty(), "Children are not restored");
 
     //   PrintStyle::setStyle(PrintStyle::MIGRATE);
     //   cout << theDefs << "\n";
@@ -144,7 +144,7 @@ ECF_TEST_CASE(test_archive_and_restore_keep_aviso_and_mirror) {
 
     // The archived family keeps the attributes of its tasks, with their configuration and state
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, f1->absNodePath())));
-    ECF_REQUIRE_MESSAGE(f1->children().empty(), "Children not removed");
+    ECF_REQUIREM(f1->children().empty(), "Children not removed");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::RESTORE, f1->absNodePath())));
     ECF_REQUIRE_EQUAL(f1->children().size(), 2u);
@@ -219,49 +219,43 @@ ECF_TEST_CASE(test_archive_and_restore_all) {
             TestHelper::invokeRequest(
                 &theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, i, true))); // use force since jobs are active
             node_ptr node = theDefs.findAbsNode(i);
-            ECF_REQUIRE_MESSAGE(node, "Could not find node " << i);
+            ECF_REQUIREM(node, {"Could not find node ", i});
             NodeContainer* nc = node->isNodeContainer();
-            ECF_CHECK_MESSAGE(nc->get_flag().is_set(ecf::Flag::ARCHIVED),
-                              "Archived flag not set " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(fs::exists(nc->archive_path()), "Archive path" << nc->archive_path() << " not created");
-            ECF_CHECK_MESSAGE(nc->children().empty(), "Children not removed " << nc->absNodePath());
+            ECF_CHECKM(nc->get_flag().is_set(ecf::Flag::ARCHIVED), {"Archived flag not set ", nc->absNodePath()});
+            ECF_CHECKM(fs::exists(nc->archive_path()), {"Archive path", nc->archive_path(), " not created"});
+            ECF_CHECKM(nc->children().empty(), {"Children not removed ", nc->absNodePath()});
 
             TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::RESTORE, i)));
             node = theDefs.findAbsNode(i);
-            ECF_REQUIRE_MESSAGE(node, "Could not find node " << i);
+            ECF_REQUIREM(node, {"Could not find node ", i});
             nc = node->isNodeContainer();
-            ECF_CHECK_MESSAGE(nc->get_flag().is_set(ecf::Flag::RESTORED),
-                              "restored flag should be set " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!nc->get_flag().is_set(ecf::Flag::ARCHIVED),
-                              "Archived flag not *cleared " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!fs::exists(nc->archive_path()),
-                              "Archived file has not been deleted after restore " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!nc->children().empty(), "Children are not restored " << nc->absNodePath());
+            ECF_CHECKM(nc->get_flag().is_set(ecf::Flag::RESTORED), {"restored flag should be set ", nc->absNodePath()});
+            ECF_CHECKM(!nc->get_flag().is_set(ecf::Flag::ARCHIVED), {"Archived flag not *cleared ", nc->absNodePath()});
+            ECF_CHECKM(!fs::exists(nc->archive_path()),
+                       {"Archived file has not been deleted after restore ", nc->absNodePath()});
+            ECF_CHECKM(!nc->children().empty(), {"Children are not restored ", nc->absNodePath()});
         }
         {
             // Archive again but restore via re-queue
             TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, i, true)));
             node_ptr node = theDefs.findAbsNode(i);
-            ECF_REQUIRE_MESSAGE(node, "Could not find node " << i);
+            ECF_REQUIREM(node, {"Could not find node ", i});
             NodeContainer* nc = node->isNodeContainer();
-            ECF_CHECK_MESSAGE(nc->get_flag().is_set(ecf::Flag::ARCHIVED),
-                              "Archived flag not set " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!nc->get_flag().is_set(ecf::Flag::RESTORED),
-                              "Restored flag should be clear " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(fs::exists(nc->archive_path()), "Archive path" << nc->archive_path() << " not created");
-            ECF_CHECK_MESSAGE(nc->children().empty(), "Children not removed " << nc->absNodePath());
+            ECF_CHECKM(nc->get_flag().is_set(ecf::Flag::ARCHIVED), {"Archived flag not set ", nc->absNodePath()});
+            ECF_CHECKM(!nc->get_flag().is_set(ecf::Flag::RESTORED),
+                       {"Restored flag should be clear ", nc->absNodePath()});
+            ECF_CHECKM(fs::exists(nc->archive_path()), {"Archive path", nc->archive_path(), " not created"});
+            ECF_CHECKM(nc->children().empty(), {"Children not removed ", nc->absNodePath()});
 
             TestHelper::invokeRequest(&theDefs, Cmd_ptr(new RequeueNodeCmd(i, RequeueNodeCmd::FORCE)));
             node = theDefs.findAbsNode(i);
-            ECF_REQUIRE_MESSAGE(node, "Could not find node " << i);
+            ECF_REQUIREM(node, {"Could not find node ", i});
             nc = node->isNodeContainer();
-            ECF_CHECK_MESSAGE(!nc->get_flag().is_set(ecf::Flag::RESTORED),
-                              "Restored flag not *cleared " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!nc->get_flag().is_set(ecf::Flag::ARCHIVED),
-                              "Archived flag not *cleared " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!fs::exists(nc->archive_path()),
-                              "Archived file has not been deleted after restore " << nc->absNodePath());
-            ECF_CHECK_MESSAGE(!nc->children().empty(), "Children are not restored " << nc->absNodePath());
+            ECF_CHECKM(!nc->get_flag().is_set(ecf::Flag::RESTORED), {"Restored flag not *cleared ", nc->absNodePath()});
+            ECF_CHECKM(!nc->get_flag().is_set(ecf::Flag::ARCHIVED), {"Archived flag not *cleared ", nc->absNodePath()});
+            ECF_CHECKM(!fs::exists(nc->archive_path()),
+                       {"Archived file has not been deleted after restore ", nc->absNodePath()});
+            ECF_CHECKM(!nc->children().empty(), {"Children are not restored ", nc->absNodePath()});
         }
     }
     // cout << theDefs << "\n";
@@ -293,19 +287,19 @@ ECF_TEST_CASE(test_archive_and_restore_overlap) {
 
     TestHelper::invokeRequest(&theDefs,
                               Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, paths))); // family_ptr f1 removed from the suite
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
-    ECF_CHECK_MESSAGE(fs::exists(suite->archive_path()), "Archive path " << suite->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(suite->children().empty(), "Children not removed");
-    ECF_CHECK_MESSAGE(!theDefs.findAbsNode(f1_abs_node_path), "f1 should have been removed");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set");
+    ECF_CHECKM(fs::exists(suite->archive_path()), {"Archive path ", suite->archive_path(), " not created"});
+    ECF_CHECKM(suite->children().empty(), "Children not removed");
+    ECF_CHECKM(!theDefs.findAbsNode(f1_abs_node_path), "f1 should have been removed");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::RESTORE, suite->absNodePath())));
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not set");
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
-    ECF_CHECK_MESSAGE(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
-    ECF_CHECK_MESSAGE(!suite->children().empty(), "Children are not restored");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::RESTORED), "Restored flag not set");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not *cleared");
+    ECF_CHECKM(!fs::exists(suite->archive_path()), "Archived file has not been deleted after restore");
+    ECF_CHECKM(!suite->children().empty(), "Children are not restored");
     node_ptr f1 = theDefs.findAbsNode(f1_abs_node_path);
-    ECF_CHECK_MESSAGE(f1, "f1 should have been restored");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::RESTORED), "Family f1 should not have restored flag set");
+    ECF_CHECKM(f1, "f1 should have been restored");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::RESTORED), "Family f1 should not have restored flag set");
 }
 
 ECF_TEST_CASE(test_archive_and_delete_suite) {
@@ -327,22 +321,22 @@ ECF_TEST_CASE(test_archive_and_delete_suite) {
     // cout << theDefs << "\n";
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, family->absNodePath())));
-    ECF_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set on family");
-    ECF_CHECK_MESSAGE(family->has_archive(), "Archived flag not set on family");
+    ECF_CHECKM(family->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set on family");
+    ECF_CHECKM(family->has_archive(), "Archived flag not set on family");
     std::string family_archive_path = family->archive_path();
-    ECF_CHECK_MESSAGE(fs::exists(family_archive_path), "Archive path" << family->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(family->children().empty(), "Children of family not removed after archive");
+    ECF_CHECKM(fs::exists(family_archive_path), {"Archive path", family->archive_path(), " not created"});
+    ECF_CHECKM(family->children().empty(), "Children of family not removed after archive");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new PathsCmd(PathsCmd::ARCHIVE, suite->absNodePath())));
-    ECF_CHECK_MESSAGE(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set on suite");
-    ECF_CHECK_MESSAGE(suite->has_archive(), "Archived flag not set on family");
+    ECF_CHECKM(suite->get_flag().is_set(ecf::Flag::ARCHIVED), "Archived flag not set on suite");
+    ECF_CHECKM(suite->has_archive(), "Archived flag not set on family");
     std::string suite_archive_path = suite->archive_path();
-    ECF_CHECK_MESSAGE(fs::exists(suite_archive_path), "Archive path" << suite->archive_path() << " not created");
-    ECF_CHECK_MESSAGE(suite->children().empty(), "Children of suite not removed after archive");
+    ECF_CHECKM(fs::exists(suite_archive_path), {"Archive path", suite->archive_path(), " not created"});
+    ECF_CHECKM(suite->children().empty(), "Children of suite not removed after archive");
 
     TestHelper::invokeRequest(&theDefs, Cmd_ptr(new DeleteCmd(suite->absNodePath())));
-    ECF_CHECK_MESSAGE(!fs::exists(suite_archive_path), "Suite Archived file not removed after DeleteCmd");
-    ECF_CHECK_MESSAGE(!fs::exists(family_archive_path), "Family Archived file not removed after DeleteCmd");
+    ECF_CHECKM(!fs::exists(suite_archive_path), "Suite Archived file not removed after DeleteCmd");
+    ECF_CHECKM(!fs::exists(family_archive_path), "Family Archived file not removed after DeleteCmd");
 }
 
 ECF_TEST_CASE(test_archive_and_restore_errors) {

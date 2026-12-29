@@ -105,12 +105,12 @@ ECF_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_timeout) {
     client.set_connect_timeout(std::chrono::seconds{1});
 
     const auto start = std::chrono::steady_clock::now();
-    ECF_REQUIRE_MESSAGE(client.pingServer() == 1, "expected the request to fail");
+    ECF_REQUIREM(client.pingServer() == 1, "expected the request to fail");
     const auto elapsed =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
 
     // The request reached the peer, so the failure is not one that happened before any exchange
-    ECF_CHECK_MESSAGE(peer.received() > 0, "expected the request to reach the peer: " << client.errorMsg());
+    ECF_CHECKM(peer.received() > 0, {"expected the request to reach the peer: ", client.errorMsg()});
 
     // The reply did not arrive in time, on a connection that the peer kept open
     const auto& diagnosis = client.connection_diagnosis();
@@ -119,11 +119,10 @@ ECF_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_timeout) {
 
     // The client waited for the configured timeout, and not for the timeout of the ping command (10 seconds), nor
     // for the former fixed timeout (120 seconds); the upper bound leaves room for a loaded machine
-    ECF_CHECK_MESSAGE(elapsed >= std::chrono::milliseconds{900},
-                      "expected the request to wait for about 1 second, but it failed after " << elapsed.count()
-                                                                                              << "ms");
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds{5},
-                      "expected the request to time out after about 1 second, but it took " << elapsed.count() << "ms");
+    ECF_CHECKM(elapsed >= std::chrono::milliseconds{900},
+               {"expected the request to wait for about 1 second, but it failed after ", elapsed.count(), "ms"});
+    ECF_CHECKM(elapsed < std::chrono::seconds{5},
+               {"expected the request to time out after about 1 second, but it took ", elapsed.count(), "ms"});
 }
 
 ECF_TEST_SUITE_END()

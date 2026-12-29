@@ -188,10 +188,10 @@ ECF_TEST_CASE(test_invalid_checkpoint_without_backup) {
     const auto text                          = invalid_checkpoint("s", line);
     const auto [status, output, primary, _b] = start_expecting_exit(text, "");
     ECF_CHECK_NE(status, 0);
-    ECF_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos,
-                      "line " << line << " not named in: " << output);
+    ECF_CHECKM(output.find("no usable checkpoint") != std::string::npos, output);
+    ECF_CHECKM(output.find(primary) != std::string::npos, output);
+    ECF_CHECKM(output.find("line number " + std::to_string(line)) != std::string::npos,
+               {"line ", line, " not named in: ", output});
 }
 
 ///
@@ -203,10 +203,10 @@ ECF_TEST_CASE(test_unlisted_user_in_checkpoint_without_backup) {
     const auto line                          = line_of(text, R"("user":"dave")");
     const auto [status, output, primary, _b] = start_expecting_exit(text, "");
     ECF_CHECK_NE(status, 0);
-    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("/s names the user 'dave'") != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
-                      "line " << line << " not named in: " << output);
+    ECF_CHECKM(output.find(primary) != std::string::npos, output);
+    ECF_CHECKM(output.find("/s names the user 'dave'") != std::string::npos, output);
+    ECF_CHECKM(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
+               {"line ", line, " not named in: ", output});
 }
 
 ///
@@ -218,10 +218,10 @@ ECF_TEST_CASE(test_both_checkpoints_invalid) {
     const auto text                              = invalid_checkpoint("s", line);
     const auto [status, output, primary, backup] = start_expecting_exit(text, checkpoint("b", "admin:rwxlop,dave:r"));
     ECF_CHECK_NE(status, 0);
-    ECF_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos && output.find(backup) != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("/b names the user 'dave'") != std::string::npos, output);
+    ECF_CHECKM(output.find("no usable checkpoint") != std::string::npos, output);
+    ECF_CHECKM(output.find(primary) != std::string::npos && output.find(backup) != std::string::npos, output);
+    ECF_CHECKM(output.find("line number " + std::to_string(line)) != std::string::npos, output);
+    ECF_CHECKM(output.find("/b names the user 'dave'") != std::string::npos, output);
 }
 
 ///
@@ -233,12 +233,12 @@ ECF_TEST_CASE(test_node_attribute_in_checkpoint_without_server_attribute) {
     const auto line                          = line_of(text, R"("user":"alice")");
     const auto [status, output, primary, _b] = start_expecting_exit(text, "", "");
     ECF_CHECK_NE(status, 0);
-    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("The Permissions attribute of /s requires a server Permissions attribute") !=
-                          std::string::npos,
-                      output);
-    ECF_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
-                      "line " << line << " not named in: " << output);
+    ECF_CHECKM(output.find(primary) != std::string::npos, output);
+    ECF_CHECKM(output.find("The Permissions attribute of /s requires a server Permissions attribute") !=
+                   std::string::npos,
+               output);
+    ECF_CHECKM(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
+               {"line ", line, " not named in: ", output});
 }
 
 ///
@@ -262,17 +262,17 @@ ECF_TEST_CASE(test_start_from_backup) {
                              });
     const auto home = server.home();
     auto client     = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     ECF_CHECK(!client->defs()->findSuite("primary"));
     ECF_CHECK(client->defs()->findSuite("backup"));
 
     std::ifstream log(home / "server.log");
     std::stringstream text;
     text << log.rdbuf();
-    ECF_CHECK_MESSAGE(text.str().find("WAR:") != std::string::npos &&
-                          text.str().find("the backup may carry older Permissions attributes") != std::string::npos,
-                      text.str());
-    ECF_CHECK_MESSAGE(text.str().find("Nodes with permissions = 1") != std::string::npos, text.str());
+    ECF_CHECKM(text.str().find("WAR:") != std::string::npos &&
+                   text.str().find("the backup may carry older Permissions attributes") != std::string::npos,
+               text.str());
+    ECF_CHECKM(text.str().find("Nodes with permissions = 1") != std::string::npos, text.str());
 }
 
 ///
@@ -288,8 +288,8 @@ ECF_TEST_CASE(test_runtime_restore_from_backup) {
     std::ofstream(home / ecf::Host{}.prefix_host_and_port(port, Ecf::BACKUP_CHECKPT()))
         << checkpoint("backup", "admin:rwxlop,alice:r");
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->restoreDefsFromCheckPt() == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->restoreDefsFromCheckPt() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     ECF_CHECK(!client->defs()->findSuite("primary"));
     ECF_CHECK(client->defs()->findSuite("backup"));
     ECF_REQUIRE(client->defs()->server_state().permissions());
@@ -298,7 +298,7 @@ ECF_TEST_CASE(test_runtime_restore_from_backup) {
     std::ifstream log(home / "server.log");
     std::stringstream text;
     text << log.rdbuf();
-    ECF_CHECK_MESSAGE(text.str().find("Restored from the backup checkpoint") != std::string::npos, text.str());
+    ECF_CHECKM(text.str().find("Restored from the backup checkpoint") != std::string::npos, text.str());
 }
 
 ECF_TEST_SUITE_END()

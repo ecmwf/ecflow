@@ -93,23 +93,24 @@ ECF_TEST_CASE(test_file_cmd) {
 
             /// Expect KILL and STAT file types to fail, i.e since we have not called those commands
             if (fileTypesVec[i] == CFileCmd::KILL || fileTypesVec[i] == CFileCmd::STAT) {
-                ECF_CHECK_MESSAGE(theResult == 1,
-                                  args << " Expected " << CFileCmd::toString(fileTypesVec[i]) << " to fail");
+                ECF_CHECKM(theResult == 1, {args, " Expected ", CFileCmd::toString(fileTypesVec[i]), " to fail"});
                 continue;
             }
 
             if (node->isSubmittable() || fileTypesVec[i] == CFileCmd::MANUAL) {
                 // For suite and families only manual is valid
-                ECF_CHECK_MESSAGE(theResult == 0,
-                                  args << " failed for Node should return 0.\n"
-                                       << TestFixture::client().errorMsg());
-                ECF_CHECK_MESSAGE(!TestFixture::client().get_string().empty(), " file contents empty for  " << args);
+                ECF_CHECKM(theResult == 0,
+                           {args, " failed for Node should return 0.\n", TestFixture::client().errorMsg()});
+                ECF_CHECKM(!TestFixture::client().get_string().empty(), {" file contents empty for  ", args});
             }
             else {
                 // Should fail
-                ECF_CHECK_MESSAGE(theResult != 0,
-                                  args << " Expected failure for node " << node->debugNodePath()
-                                       << " with file= " << CFileCmd::toString(fileTypesVec[i]));
+                ECF_CHECKM(theResult != 0,
+                           {args,
+                            " Expected failure for node ",
+                            node->debugNodePath(),
+                            " with file= ",
+                            CFileCmd::toString(fileTypesVec[i])});
                 if (theResult == 0) {
                     std::cout << "Found file contents:''\n";
                     std::cout << TestFixture::client().get_string();

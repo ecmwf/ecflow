@@ -64,9 +64,9 @@ public:
 
         std::string theServerInvokePath = ecf::File::find_ecf_server_path();
 
-        ECF_REQUIRE_MESSAGE(!theServerInvokePath.empty(), "The server executable could not found");
-        ECF_REQUIRE_MESSAGE(fs::exists(theServerInvokePath),
-                            "The server executable does not exist at: " << theServerInvokePath);
+        ECF_REQUIREM(!theServerInvokePath.empty(), "The server executable could not found");
+        ECF_REQUIREM(fs::exists(theServerInvokePath),
+                     {"The server executable does not exist at: ", theServerInvokePath});
 
         ECF_TEST_MESSAGE("Using eclow_server from " << theServerInvokePath);
 
@@ -150,7 +150,7 @@ public:
             }
             killed = exited() != std::optional<bool>{true};
         }
-        ECF_CHECK_MESSAGE(!killed, "Failed to terminate the server on port " << port << ", killed instead");
+        ECF_CHECKM(!killed, {"Failed to terminate the server on port ", port, ", killed instead"});
         // Reaps the server, which has exited, or kills it, when it still runs
         process_->terminate();
 
@@ -167,15 +167,14 @@ public:
         }
         ecf::Host h;
         fs::remove(h.ecf_log_file(port), ignored);
-        ECF_CHECK_MESSAGE(!fs::exists(h.ecf_log_file(port), ignored),
-                          "log file " << h.ecf_log_file(port) << " not deleted\n");
+        ECF_CHECKM(!fs::exists(h.ecf_log_file(port), ignored), {"log file ", h.ecf_log_file(port), " not deleted\n"});
 
         fs::remove(h.ecf_checkpt_file(port), ignored);
         fs::remove(h.ecf_backup_checkpt_file(port), ignored);
-        ECF_CHECK_MESSAGE(!fs::exists(h.ecf_checkpt_file(port), ignored),
-                          "file " << h.ecf_checkpt_file(port) << " not deleted\n");
-        ECF_CHECK_MESSAGE(!fs::exists(h.ecf_backup_checkpt_file(port), ignored),
-                          "file " << h.ecf_backup_checkpt_file(port) << " not deleted\n");
+        ECF_CHECKM(!fs::exists(h.ecf_checkpt_file(port), ignored),
+                   {"file ", h.ecf_checkpt_file(port), " not deleted\n"});
+        ECF_CHECKM(!fs::exists(h.ecf_backup_checkpt_file(port), ignored),
+                   {"file ", h.ecf_backup_checkpt_file(port), " not deleted\n"});
     }
 
     InvokeServer(const InvokeServer&)            = delete;

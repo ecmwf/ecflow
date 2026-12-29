@@ -45,24 +45,24 @@ ECF_TEST_CASE(test_node_begin_requeue_hybrid) {
 
     // begin the suite, Under hybrid clock, nodes with day,date and cron attributes should be marked as complete
     the_defs->beginAll();
-    ECF_CHECK_MESSAGE(t1->state() == NState::COMPLETE, "Expected node to be complete");
-    ECF_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected node to be complete");
-    ECF_CHECK_MESSAGE(t3->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t1->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t3->state() == NState::COMPLETE, "Expected node to be complete");
 
     // Change the node state, so that we can test re-queue
     t1->set_state(NState::QUEUED);
     t2->set_state(NState::QUEUED);
     t3->set_state(NState::QUEUED);
-    ECF_CHECK_MESSAGE(t1->state() == NState::QUEUED, "Expected node to be QUEUED");
-    ECF_CHECK_MESSAGE(t2->state() == NState::QUEUED, "Expected node to be QUEUED");
-    ECF_CHECK_MESSAGE(t3->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t1->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t2->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t3->state() == NState::QUEUED, "Expected node to be QUEUED");
 
     // Now re-queue all and make sure re-queue also Under hybrid clock, nodes with day,date and cron
     // attributes should be marked as complete
     the_defs->requeue();
-    ECF_CHECK_MESSAGE(t1->state() == NState::COMPLETE, "Expected node to be complete");
-    ECF_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected node to be complete");
-    ECF_CHECK_MESSAGE(t3->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t1->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t3->state() == NState::COMPLETE, "Expected node to be complete");
 }
 
 ECF_TEST_CASE(test_node_already_complete_is_not_requeued_by_its_cron) {

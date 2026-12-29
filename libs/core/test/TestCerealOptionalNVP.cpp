@@ -56,7 +56,7 @@ ECF_TEST_CASE(test_cereal_optional) {
     } // archive goes out of scope, ensuring all contents are flushed
 
     {
-        ECF_CHECK_MESSAGE(fs::exists(path), " Expected file to exist");
+        ECF_CHECKM(fs::exists(path), " Expected file to exist");
 
         std::ifstream is(path);
         cereal::JSONInputArchive iarchive(is); // Create an input archive
@@ -64,8 +64,8 @@ ECF_TEST_CASE(test_cereal_optional) {
         Base restored;
         Base restored1;
         iarchive(restored, restored1); // Read the data from the archive
-        ECF_CHECK_MESSAGE(restored == original, "restored(" << restored << ") != original(" << original << ")");
-        ECF_CHECK_MESSAGE(restored1 == original1, "restored1(" << restored1 << ") != original1(" << original1 << ")");
+        ECF_CHECKM(restored == original, {"restored(", restored, ") != original(", original, ")"});
+        ECF_CHECKM(restored1 == original1, {"restored1(", restored1, ") != original1(", original1, ")"});
         fs::remove(path); // Remove the file. Comment out for debugging
     }
 }

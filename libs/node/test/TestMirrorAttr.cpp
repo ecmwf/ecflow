@@ -45,7 +45,7 @@ ECF_TEST_CASE(mirror_propagate_updates_parent_state) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     auto s = defs.findAbsNode("/s1");
     auto f = defs.findAbsNode("/s1/f1");

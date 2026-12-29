@@ -62,7 +62,7 @@ public:
     std::vector<std::string> ext_records() const {
         Log::instance()->flush_only();
         std::string contents;
-        ECF_REQUIRE_MESSAGE(File::open(log_path_, contents), "Could not open the log " << log_path_);
+        ECF_REQUIREM(File::open(log_path_, contents), {"Could not open the log ", log_path_});
 
         const std::regex record(R"(^EXT:\[[^\]]+\] (.*)$)");
         std::vector<std::string> records;
@@ -83,7 +83,7 @@ public:
     std::string contents() const {
         Log::instance()->flush_only();
         std::string contents;
-        ECF_REQUIRE_MESSAGE(File::open(log_path_, contents), "Could not open the log " << log_path_);
+        ECF_REQUIREM(File::open(log_path_, contents), {"Could not open the log ", log_path_});
         return contents;
     }
 
@@ -107,7 +107,7 @@ private:
 void wait_for_children() {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (System::instance()->process() != 0) {
-        ECF_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < deadline, "The spawned commands did not terminate");
+        ECF_REQUIREM(std::chrono::steady_clock::now() < deadline, "The spawned commands did not terminate");
         // Unblocks SIGCHLD while in scope, so that the terminations are caught
         Signal unblock_on_destruction_then_reblock;
         System::instance()->processTerminatedChildren();
@@ -123,8 +123,8 @@ void wait_for_children() {
 ///
 void spawn(System::CmdType cmd_type, const std::string& cmd, const System::Context& context = {}) {
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(System::instance()->spawn(cmd_type, cmd, cmd, context, "/s/t", errorMsg),
-                        "System::spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(cmd_type, cmd, cmd, context, "/s/t", errorMsg),
+                 {"System::spawn() failed: ", errorMsg});
 }
 
 ///
@@ -262,7 +262,7 @@ ECF_TEST_CASE(test_submittable_logs_no_credential_value) {
                     R"(ECF_KILL_CMD context pid(N) path(/s/t) {"API_TOKEN":"***","AUTH":"Bearer ***",)"
                     R"("DB_PASSWORD":"***","MY_SECRET":"***","ECF_RID":"4242"})");
     for (const auto* secret : {"abc123", "s3cr3t", "fallback", "literal"}) {
-        ECF_CHECK_MESSAGE(log.contents().find(secret) == std::string::npos, "Found '" << secret << "' in the log");
+        ECF_CHECKM(log.contents().find(secret) == std::string::npos, {"Found '", secret, "' in the log"});
     }
 }
 
@@ -322,7 +322,7 @@ ECF_TEST_CASE(test_system_identifies_the_records_of_concurrent_commands) {
         }
         const auto status = spawn_match[2].str() == "exit 5" ? "5" : "4";
         const auto exit   = "ECF_JOB_CMD exit pid(" + spawn_match[1].str() + ") path(/s/t) status(" + status + ")";
-        ECF_CHECK_MESSAGE(std::find(records.begin(), records.end(), exit) != records.end(), "Missing: " << exit);
+        ECF_CHECKM(std::find(records.begin(), records.end(), exit) != records.end(), {"Missing: ", exit});
         ++matched;
     }
     ECF_CHECK_EQUAL(matched, 2U);
@@ -384,9 +384,9 @@ ECF_TEST_CASE(test_submittable_logs_no_credential_value_of_an_alias_variable) {
 
     const auto records = without_pids(log.ext_records());
     ECF_REQUIRE_EQUAL(records.size(), 3U);
-    ECF_CHECK_MESSAGE(records[0].find("cmd[ echo *** > ") != std::string::npos, records[0]);
-    ECF_CHECK_MESSAGE(records[1].find(R"({"API_TOKEN:0":"***","ECF_RID":"4242"})") != std::string::npos, records[1]);
-    ECF_CHECK_MESSAGE(log.contents().find("abc123") == std::string::npos, "Found 'abc123' in the log");
+    ECF_CHECKM(records[0].find("cmd[ echo *** > ") != std::string::npos, records[0]);
+    ECF_CHECKM(records[1].find(R"({"API_TOKEN:0":"***","ECF_RID":"4242"})") != std::string::npos, records[1]);
+    ECF_CHECKM(log.contents().find("abc123") == std::string::npos, "Found 'abc123' in the log");
 }
 
 ECF_TEST_CASE(test_submittable_logs_no_record_when_the_substitution_fails) {
@@ -462,14 +462,13 @@ ECF_TEST_CASE(test_system_masks_the_command_of_a_failed_command_and_the_abort_re
             wait_for_children();
 
             const auto expected = "exited with status 3 [ true *** --password *** && exit 3 ]";
-            ECF_CHECK_MESSAGE(log.contents().find(expected) != std::string::npos, log.contents());
+            ECF_CHECKM(log.contents().find(expected) != std::string::npos, log.contents());
             ECF_CHECK_EQUAL(t->state(), NState::ABORTED);
-            ECF_CHECK_MESSAGE(t->abortedReason().find(expected) != std::string::npos, t->abortedReason());
+            ECF_CHECKM(t->abortedReason().find(expected) != std::string::npos, t->abortedReason());
             for (const auto* secret : {"abc123", "literal"}) {
-                ECF_CHECK_MESSAGE(log.contents().find(secret) == std::string::npos,
-                                  "Found '" << secret << "' in the log");
-                ECF_CHECK_MESSAGE(t->abortedReason().find(secret) == std::string::npos,
-                                  "Found '" << secret << "' in the abort reason");
+                ECF_CHECKM(log.contents().find(secret) == std::string::npos, {"Found '", secret, "' in the log"});
+                ECF_CHECKM(t->abortedReason().find(secret) == std::string::npos,
+                           {"Found '", secret, "' in the abort reason"});
             }
         }
     }
@@ -491,11 +490,10 @@ ECF_TEST_CASE(test_system_masks_the_command_of_a_command_killed_by_a_signal) {
             wait_for_children();
 
             const auto expected = "died of signal 9 [ true *** --password *** && kill -9 $$ ]";
-            ECF_CHECK_MESSAGE(log.contents().find(expected) != std::string::npos, log.contents());
-            ECF_CHECK_MESSAGE(t->abortedReason().find(expected) != std::string::npos, t->abortedReason());
+            ECF_CHECKM(log.contents().find(expected) != std::string::npos, log.contents());
+            ECF_CHECKM(t->abortedReason().find(expected) != std::string::npos, t->abortedReason());
             for (const auto* secret : {"abc123", "literal"}) {
-                ECF_CHECK_MESSAGE(log.contents().find(secret) == std::string::npos,
-                                  "Found '" << secret << "' in the log");
+                ECF_CHECKM(log.contents().find(secret) == std::string::npos, {"Found '", secret, "' in the log"});
             }
         }
     }
@@ -508,9 +506,8 @@ ECF_TEST_CASE(test_system_keeps_a_failed_command_without_credentials_unchanged) 
             spawn(System::ECF_JOB_CMD, "test -n 'a=b' && exit 3");
             wait_for_children();
 
-            ECF_CHECK_MESSAGE(log.contents().find("exited with status 3 [ test -n 'a=b' && exit 3 ]") !=
-                                  std::string::npos,
-                              log.contents());
+            ECF_CHECKM(log.contents().find("exited with status 3 [ test -n 'a=b' && exit 3 ]") != std::string::npos,
+                       log.contents());
         }
     }
 }
@@ -532,25 +529,25 @@ ECF_TEST_CASE(test_submittable_masks_the_command_of_a_failed_substitution) {
             // The kill and the status commands report the failure to the client
             try {
                 t->kill("4242");
-                ECF_CHECK_MESSAGE(false, "Submittable::kill() did not throw");
+                ECF_CHECKM(false, "Submittable::kill() did not throw");
             }
             catch (const std::runtime_error& e) {
-                ECF_CHECK_MESSAGE(std::string(e.what()).find(expected) != std::string::npos, e.what());
+                ECF_CHECKM(std::string(e.what()).find(expected) != std::string::npos, e.what());
             }
             t->set_state(NState::SUBMITTED);
             try {
                 t->status();
-                ECF_CHECK_MESSAGE(false, "Submittable::status() did not throw");
+                ECF_CHECKM(false, "Submittable::status() did not throw");
             }
             catch (const std::runtime_error& e) {
-                ECF_CHECK_MESSAGE(std::string(e.what()).find(expected) != std::string::npos, e.what());
+                ECF_CHECKM(std::string(e.what()).find(expected) != std::string::npos, e.what());
             }
 
             // The job command reports the failure to the job generation, which writes it to the log
             t->set_state(NState::QUEUED);
             JobsParam jobsParam;
             ECF_CHECK(!t->submitJob(jobsParam));
-            ECF_CHECK_MESSAGE(jobsParam.errorMsg().find(expected) != std::string::npos, jobsParam.errorMsg());
+            ECF_CHECKM(jobsParam.errorMsg().find(expected) != std::string::npos, jobsParam.errorMsg());
 
             ECF_CHECK_EQUAL(System::instance()->process(), 0);
             for (const auto* secret : {"abc123", "literal"}) {
@@ -586,7 +583,7 @@ ECF_TEST_CASE(test_submittable_masks_the_credential_of_an_authorization_scheme) 
     ECF_CHECK(records[0].find("cmd[ echo Bearer *** plain-secret > ") != std::string::npos);
     ECF_CHECK(records[1].find(R"("AUTH":"Bearer ***","PLAIN":"plain-secret")") != std::string::npos);
     ECF_CHECK(log.contents().find("exited with status 3 [ echo Bearer *** plain-secret > ") != std::string::npos);
-    ECF_CHECK_MESSAGE(log.contents().find("abc123") == std::string::npos, "Found 'abc123' in the log");
+    ECF_CHECKM(log.contents().find("abc123") == std::string::npos, "Found 'abc123' in the log");
 
     t->aborted("submit failed: Authorization: Bearer abc123");
     ECF_CHECK_EQUAL(t->abortedReason(), "submit failed: Authorization: Bearer ***");

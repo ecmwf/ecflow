@@ -44,7 +44,7 @@ ECF_TEST_CASE(test_accounts_resolved_from_the_system) {
         const passwd* expected = ::getpwnam(account.c_str());
         ECF_REQUIRE(expected);
         const auto resolved = eligibility.check(account);
-        ECF_REQUIRE_MESSAGE(resolved.ok(), account);
+        ECF_REQUIREM(resolved.ok(), account);
         const auto& identity = resolved.value();
         ECF_CHECK_EQUAL(identity.user, account);
         ECF_CHECK_EQUAL(identity.uid, expected->pw_uid);
@@ -63,14 +63,14 @@ ECF_TEST_CASE(test_accounts_resolved_from_the_system) {
         auto groups = identity.groups;
         std::sort(groups.begin(), groups.end());
         std::sort(expected_groups.begin(), expected_groups.end());
-        ECF_CHECK_MESSAGE(groups == expected_groups, account << ": unexpected groups");
+        ECF_CHECKM(groups == expected_groups, {account, ": unexpected groups"});
     }
 
     for (const auto& [account, reason] : std::initializer_list<std::pair<std::string, std::string>>{
              {server_account, "server account"}, {"root", "superuser"}, {"ecfnosuchaccount1958", "unknown"}}) {
         const auto refused = eligibility.check(account);
-        ECF_REQUIRE_MESSAGE(!refused.ok(), account);
-        ECF_CHECK_MESSAGE(refused.reason().find(reason) != std::string::npos, refused.reason());
+        ECF_REQUIREM(!refused.ok(), account);
+        ECF_CHECKM(refused.reason().find(reason) != std::string::npos, refused.reason());
     }
 }
 

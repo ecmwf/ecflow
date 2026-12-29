@@ -30,10 +30,8 @@ ECF_TEST_CASE(test_defs_history_parser) {
         std::vector<std::string> expected_messages;
         expected_messages.emplace_back("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");
 
-        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                          "Expected:\n"
-                              << dump(expected_messages) << "but found:\n"
-                              << dump(parser.parsed_messages()));
+        ECF_CHECKM(parser.parsed_messages() == expected_messages,
+                   {"Expected:\n", dump(expected_messages), "but found:\n", dump(parser.parsed_messages())});
     }
     {
         std::string str1("MSG:[12:03:55 21.8.2013] --shutdown=yes :mapMSG:[12:34:08 21.8.2013] --restart :map");
@@ -43,10 +41,8 @@ ECF_TEST_CASE(test_defs_history_parser) {
         std::vector<std::string> expected_messages;
         expected_messages.emplace_back("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("MSG:[12:34:08 21.8.2013] --restart :map");
-        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                          "Expected:\n"
-                              << dump(expected_messages) << "but found:\n"
-                              << dump(parser.parsed_messages()));
+        ECF_CHECKM(parser.parsed_messages() == expected_messages,
+                   {"Expected:\n", dump(expected_messages), "but found:\n", dump(parser.parsed_messages())});
     }
     {
         std::string str1(
@@ -66,10 +62,8 @@ ECF_TEST_CASE(test_defs_history_parser) {
             "MSG:[13:44:09 21.8.2013] --alter add variable SMSHOME /vol/emos/output /  :map");
         expected_messages.emplace_back("MSG:[15:36:14 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("MSG:[16:04:26 21.8.2013] --alter add variable SMSNODE 0 /  :map");
-        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                          "Expected:\n"
-                              << dump(expected_messages) << "but found:\n"
-                              << dump(parser.parsed_messages()));
+        ECF_CHECKM(parser.parsed_messages() == expected_messages,
+                   {"Expected:\n", dump(expected_messages), "but found:\n", dump(parser.parsed_messages())});
     }
     {
         std::string str1(
@@ -89,10 +83,8 @@ ECF_TEST_CASE(test_defs_history_parser) {
             "DBG:[13:44:09 21.8.2013] --alter add variable SMSHOME /vol/emos/output /  :map");
         expected_messages.emplace_back("OTH:[15:36:14 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("OTH:[16:04:26 21.8.2013] --alter add variable SMSNODE 0 /  :map");
-        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                          "Expected:\n"
-                              << dump(expected_messages) << "but found:\n"
-                              << dump(parser.parsed_messages()));
+        ECF_CHECKM(parser.parsed_messages() == expected_messages,
+                   {"Expected:\n", dump(expected_messages), "but found:\n", dump(parser.parsed_messages())});
     }
 }
 

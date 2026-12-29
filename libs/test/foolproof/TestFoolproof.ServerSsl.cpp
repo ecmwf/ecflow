@@ -147,7 +147,7 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
     });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "SSL server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"SSL server did not start: ", error});
 
     for (const auto& [ecf_ssl, ssl_option, connects] : clients) {
         ECF_TEST_CONTEXT("Client ECF_SSL: " << ecf_ssl.value_or("(unset)") << ", --ssl: " << ssl_option) {
@@ -165,16 +165,16 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
             }
 
             if (connects) {
-                ECF_CHECK_MESSAGE(client.invoke(args) == 0, client.errorMsg());
-                ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+                ECF_CHECKM(client.invoke(args) == 0, client.errorMsg());
+                ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
                 ECF_REQUIRE(client.defs());
                 ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_SSL"), exported);
             }
             else {
                 ECF_CHECK_NE(client.invoke(args), 0);
-                ECF_CHECK_MESSAGE(client.errorMsg().find("TLS handshake failed while verifying the server "
-                                                         "certificate") != std::string::npos,
-                                  client.errorMsg());
+                ECF_CHECKM(client.errorMsg().find("TLS handshake failed while verifying the server "
+                                                  "certificate") != std::string::npos,
+                           client.errorMsg());
             }
         }
     }

@@ -40,7 +40,7 @@ Defs make_defs(bool with_personas) {
 ECF_TEST_CASE(test_persona_survives_the_cereal_checkpoint) {
     Defs defs = make_defs(true);
     PersistHelper helper;
-    ECF_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(defs), helper.errorMsg());
+    ECF_CHECKM(helper.test_cereal_checkpt_and_reload(defs), helper.errorMsg());
 }
 
 ECF_TEST_CASE(test_persona_survives_the_cereal_transfer) {
@@ -50,7 +50,7 @@ ECF_TEST_CASE(test_persona_survives_the_cereal_transfer) {
 
     Defs restored;
     ecf::restore_from_string(json, restored);
-    ECF_CHECK_MESSAGE(restored == defs, "The Personas must survive the cereal serialisation:\n" << json);
+    ECF_CHECKM(restored == defs, {"The Personas must survive the cereal serialisation:\n", json});
     ECF_REQUIRE(restored.findAbsNode("/s/f/t1"));
     ECF_REQUIRE(restored.findAbsNode("/s/f/t1")->get_persona());
     ECF_CHECK_EQUAL(restored.findAbsNode("/s/f/t1")->get_persona()->user(), "bob");
@@ -60,7 +60,7 @@ ECF_TEST_CASE(test_no_persona_in_the_cereal_output_without_persona) {
     // A node without a Persona is serialised as before: the member is saved only when present
     std::string json;
     ecf::save_as_string(json, make_defs(false));
-    ECF_CHECK_MESSAGE(json.find("persona") == std::string::npos, "No Persona expected in:\n" << json);
+    ECF_CHECKM(json.find("persona") == std::string::npos, {"No Persona expected in:\n", json});
 }
 
 ECF_TEST_SUITE_END()

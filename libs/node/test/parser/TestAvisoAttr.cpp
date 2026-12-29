@@ -68,7 +68,7 @@ ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_default_parameters) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     const auto& suites = defs.suites();
     ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
@@ -107,7 +107,7 @@ ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_all_parameters) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     const auto& suites = defs.suites();
     ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
@@ -147,11 +147,10 @@ ECF_TEST_CASE(cannot_parse_aviso_attribute_with_aviso_v1_options) {
 
         std::string errorMsg, warningMsg;
         bool parsedOK = parser.doParse(errorMsg, warningMsg);
-        ECF_CHECK_MESSAGE(!parsedOK, "Expected failure to parse Aviso v1 option: " << option);
+        ECF_CHECKM(!parsedOK, {"Expected failure to parse Aviso v1 option: ", option});
         // The literal text (not the constant) guards the user-facing pointer to the last release supporting Aviso v1
-        ECF_CHECK_MESSAGE(errorMsg.find("ecFlow 5.19.x is the last release that supports Aviso v1") !=
-                              std::string::npos,
-                          "Expected the error to name the last release supporting Aviso v1, but got: " << errorMsg);
+        ECF_CHECKM(errorMsg.find("ecFlow 5.19.x is the last release that supports Aviso v1") != std::string::npos,
+                   {"Expected the error to name the last release supporting Aviso v1, but got: ", errorMsg});
     }
 }
 
@@ -171,7 +170,7 @@ endsuite
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_REQUIRE_MESSAGE(parsedOK, "Failed to parse checkpoint: " << errorMsg);
+    ECF_REQUIREM(parsedOK, {"Failed to parse checkpoint: ", errorMsg});
 
     const auto& avisos = defs.suites()[0]->taskVec()[0]->avisos();
     ECF_REQUIRE_EQUAL(avisos.size(), static_cast<size_t>(1));
@@ -250,7 +249,7 @@ ECF_TEST_CASE(can_parse_and_print_collapse_option) {
     DefsStructureParser parser(&defs, definition, true);
 
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     ECF_CHECK(defs.suites()[0]->taskVec()[0]->avisos()[0].collapse());
     ECF_CHECK(!defs.suites()[0]->taskVec()[1]->avisos()[0].collapse());
@@ -263,7 +262,7 @@ ECF_TEST_CASE(can_parse_and_print_collapse_option) {
 
     Defs reparsed;
     DefsStructureParser reparser(&reparsed, printed, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg), "Failed to re-parse: " << errorMsg);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg), {"Failed to re-parse: ", errorMsg});
     ECF_CHECK(reparsed.suites()[0]->taskVec()[0]->avisos()[0].collapse());
     ECF_CHECK(!reparsed.suites()[0]->taskVec()[1]->avisos()[0].collapse());
 }
@@ -299,7 +298,7 @@ ECF_TEST_CASE(can_parse_and_print_repeat_option) {
     DefsStructureParser parser(&defs, definition, true);
 
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     ECF_CHECK(defs.suites()[0]->taskVec()[0]->avisos()[0].repeat());
     ECF_CHECK(!defs.suites()[0]->taskVec()[1]->avisos()[0].repeat());
@@ -312,7 +311,7 @@ ECF_TEST_CASE(can_parse_and_print_repeat_option) {
 
     Defs reparsed;
     DefsStructureParser reparser(&reparsed, printed, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg), "Failed to re-parse: " << errorMsg);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg), {"Failed to re-parse: ", errorMsg});
     ECF_CHECK(reparsed.suites()[0]->taskVec()[0]->avisos()[0].repeat());
     ECF_CHECK(!reparsed.suites()[0]->taskVec()[1]->avisos()[0].repeat());
 }
@@ -332,13 +331,13 @@ ECF_TEST_CASE(writes_repeat_option_in_checkpoints) {
     Defs defs;
     DefsStructureParser parser(&defs, definition, true);
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     // The option and the revision survive a checkpoint and its restore
     std::string checkpoint = ecf::as_string(defs, PrintStyle::MIGRATE);
     Defs restored;
     DefsStructureParser reparser(&restored, checkpoint, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg), "Failed to parse checkpoint: " << errorMsg);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg), {"Failed to parse checkpoint: ", errorMsg});
 
     const auto& with = restored.suites()[0]->taskVec()[0]->avisos()[0];
     ECF_CHECK(with.repeat());
@@ -406,7 +405,7 @@ ECF_TEST_CASE(writes_event_in_checkpoints_only) {
     Defs defs;
     DefsStructureParser parser(&defs, definition, true);
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     // A payload holding single quotes and percent signs, which must survive the quoting of the option
     const std::string payload = R"({"location":"file:///it's/100%/x"})";
@@ -421,7 +420,7 @@ ECF_TEST_CASE(writes_event_in_checkpoints_only) {
 
     Defs restored;
     DefsStructureParser reparser(&restored, checkpoint, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg), "Failed to parse checkpoint: " << errorMsg);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg), {"Failed to parse checkpoint: ", errorMsg});
 
     const auto& restored_aviso = restored.suites()[0]->taskVec()[0]->avisos()[0];
     ECF_CHECK(restored_aviso.event() == event);
@@ -440,7 +439,7 @@ ECF_TEST_CASE(writes_free_in_checkpoints_only) {
     Defs defs;
     DefsStructureParser parser(&defs, definition, true);
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     auto& aviso = defs.suites()[0]->taskVec()[0]->avisos()[0];
     ECF_REQUIRE(!aviso.isSetFree());
@@ -453,7 +452,7 @@ ECF_TEST_CASE(writes_free_in_checkpoints_only) {
 
     Defs restored;
     DefsStructureParser reparser(&restored, checkpoint, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg), "Failed to parse checkpoint: " << errorMsg);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg), {"Failed to parse checkpoint: ", errorMsg});
     ECF_CHECK(restored.suites()[0]->taskVec()[0]->avisos()[0].isSetFree());
 }
 
@@ -513,7 +512,7 @@ ECF_TEST_CASE(cannot_parse_invalid_event) {
         Defs defs;
         DefsStructureParser parser(&defs, definition, true);
         std::string errorMsg, warningMsg;
-        ECF_CHECK_MESSAGE(!parser.doParse(errorMsg, warningMsg), "Expected invalid event to be rejected: " << event);
+        ECF_CHECKM(!parser.doParse(errorMsg, warningMsg), {"Expected invalid event to be rejected: ", event});
     }
 }
 
@@ -545,8 +544,8 @@ ECF_TEST_CASE(cannot_parse_aviso_on_family_or_suite) {
             Defs defs;
             DefsStructureParser parser(&defs, header + body, true);
             std::string errorMsg, warningMsg;
-            ECF_CHECK_MESSAGE(!parser.doParse(errorMsg, warningMsg), "Expected rejection of:\n" << header + body);
-            ECF_CHECK_MESSAGE(errorMsg.find("only allowed on a task") != std::string::npos, errorMsg);
+            ECF_CHECKM(!parser.doParse(errorMsg, warningMsg), {"Expected rejection of:\n", header + body});
+            ECF_CHECKM(errorMsg.find("only allowed on a task") != std::string::npos, errorMsg);
         }
     }
 }
@@ -564,8 +563,8 @@ ECF_TEST_CASE(cannot_parse_aviso_and_mirror_on_the_same_node) {
             Defs defs;
             DefsStructureParser parser(&defs, header + body, true);
             std::string errorMsg, warningMsg;
-            ECF_CHECK_MESSAGE(!parser.doParse(errorMsg, warningMsg), "Expected rejection of:\n" << header + body);
-            ECF_CHECK_MESSAGE(errorMsg.find("not allowed on a node with a") != std::string::npos, errorMsg);
+            ECF_CHECKM(!parser.doParse(errorMsg, warningMsg), {"Expected rejection of:\n", header + body});
+            ECF_CHECKM(errorMsg.find("not allowed on a node with a") != std::string::npos, errorMsg);
         }
     }
 }

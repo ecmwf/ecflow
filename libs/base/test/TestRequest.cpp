@@ -323,11 +323,11 @@ populateCmdVec(std::vector<Cmd_ptr>& cmd_vec, std::vector<STC_Cmd_ptr>& stc_cmd_
     theGroupCmd->addChild(Cmd_ptr(new ForceCmd("/suiteName", "complete", true, true)));
     theGroupCmd->addChild(Cmd_ptr(new FreeDepCmd("/suiteName", false, true)));
 
-    ECF_CHECK_MESSAGE(theGroupCmd->isWrite(), "Expected isWrite() to return true");
-    ECF_CHECK_MESSAGE(theGroupCmd->get_cmd(), "Expected get_cmd() to return true");
-    ECF_CHECK_MESSAGE(theGroupCmd->task_cmd(), "Expected task_cmd() to return true");
-    ECF_CHECK_MESSAGE(theGroupCmd->terminate_cmd(), "Expected terminate_cmd() to return true");
-    ECF_CHECK_MESSAGE(theGroupCmd->group_cmd(), "Expected group_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->isWrite(), "Expected isWrite() to return true");
+    ECF_CHECKM(theGroupCmd->get_cmd(), "Expected get_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->task_cmd(), "Expected task_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->terminate_cmd(), "Expected terminate_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->group_cmd(), "Expected group_cmd() to return true");
     cmd_vec.push_back(theGroupCmd);
 
     // Last, since it deletes the suite the commands above address
@@ -375,8 +375,8 @@ static void test_persistence(const Defs& theFixtureDefs) {
 
         // std::cout << "TheCmd "; theCmd->print(std::cout); std::cout << "\n";
         if (theCmd->connect_to_different_servers()) {
-            ECF_CHECK_MESSAGE(theCmd->task_cmd(),
-                              "Currently only tasks commands, are allowed to connect to different servers");
+            ECF_CHECKM(theCmd->task_cmd(),
+                       "Currently only tasks commands, are allowed to connect to different servers");
         }
 
         ClientToServerRequest cmd_request;
@@ -391,12 +391,12 @@ static void test_persistence(const Defs& theFixtureDefs) {
                     if (ok_or_error_cmd) {
                         // Commands like ErrorCmd, OkCmd do not return a cmd_ptr from handleRequest
                         // those that do, check OkCmd returned, else if ErrorCmd show the error
-                        ECF_CHECK_MESSAGE(ok_or_error_cmd->ok(),
-                                          "Request '" << cmd_request << "' returned " << ok_or_error_cmd->error());
+                        ECF_CHECKM(ok_or_error_cmd->ok(),
+                                   {"Request '", cmd_request, "' returned ", ok_or_error_cmd->error()});
                     }
                 }
                 catch (std::exception& e) {
-                    ECF_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << cmd_request);
+                    ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", cmd_request});
                 }
             }
         }
@@ -413,8 +413,8 @@ static void test_persistence(const Defs& theFixtureDefs) {
         {
             ClientToServerRequest restoredRequest;
             ECF_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
-            ECF_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                                "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+            ECF_REQUIREM(restoredRequest == cmd_request,
+                         {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
 
             if (restoredRequest.getRequest()) {
                 getRequest++;
@@ -429,16 +429,16 @@ static void test_persistence(const Defs& theFixtureDefs) {
         {
             ClientToServerRequest restoredRequest;
             ecf::restore_from_string(saved_request, restoredRequest);
-            ECF_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                                "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+            ECF_REQUIREM(restoredRequest == cmd_request,
+                         {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
         }
 
         fs::remove("request.txt");
     }
 
-    ECF_CHECK_MESSAGE(getRequest == 3, " expected 3 get Request  but found " << getRequest);
-    ECF_CHECK_MESSAGE(terminateRequest == 2, " expected 2 terminate Request but found " << terminateRequest);
-    ECF_CHECK_MESSAGE(groupRequest == 1, " expected 1 group Request but found " << groupRequest);
+    ECF_CHECKM(getRequest == 3, {" expected 3 get Request  but found ", getRequest});
+    ECF_CHECKM(terminateRequest == 2, {" expected 2 terminate Request but found ", terminateRequest});
+    ECF_CHECKM(groupRequest == 1, {" expected 1 group Request but found ", groupRequest});
 
     for (const STC_Cmd_ptr& theCmd : stc_cmd_vec) {
         //		std::cout << "TheCmd "; theCmd->print(std::cout); std::cout << "\n";
@@ -448,8 +448,8 @@ static void test_persistence(const Defs& theFixtureDefs) {
 
         ServerToClientResponse restoredRequest;
         ECF_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
-        ECF_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                            "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+        ECF_REQUIREM(restoredRequest == cmd_request,
+                     {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
         fs::remove("request.txt");
     }
 }
@@ -479,20 +479,20 @@ ECF_TEST_CASE(test_query_evaluate_request_persistence) {
     std::string raw_text;
     ecf::save_as_string(raw_text, raw);
 
-    ECF_CHECK_MESSAGE(evaluated_text.find("evaluate_") != std::string::npos,
-                      "expected the serialised request to carry the evaluate flag: " << evaluated_text);
-    ECF_CHECK_MESSAGE(raw_text.find("evaluate_") == std::string::npos,
-                      "expected the serialised request to omit an unset evaluate flag: " << raw_text);
+    ECF_CHECKM(evaluated_text.find("evaluate_") != std::string::npos,
+               {"expected the serialised request to carry the evaluate flag: ", evaluated_text});
+    ECF_CHECKM(raw_text.find("evaluate_") == std::string::npos,
+               {"expected the serialised request to omit an unset evaluate flag: ", raw_text});
 
     ClientToServerRequest restored_evaluated;
     ecf::restore_from_string(evaluated_text, restored_evaluated);
     ClientToServerRequest restored_raw;
     ecf::restore_from_string(raw_text, restored_raw);
 
-    ECF_CHECK_MESSAGE(restored_evaluated == evaluated, "expected the evaluated request to survive a round trip");
-    ECF_CHECK_MESSAGE(restored_raw == raw, "expected the raw request to survive a round trip");
-    ECF_CHECK_MESSAGE(!(restored_evaluated == raw), "expected requests differing only in evaluate to differ");
-    ECF_CHECK_MESSAGE(!(restored_raw == evaluated), "expected requests differing only in evaluate to differ");
+    ECF_CHECKM(restored_evaluated == evaluated, "expected the evaluated request to survive a round trip");
+    ECF_CHECKM(restored_raw == raw, "expected the raw request to survive a round trip");
+    ECF_CHECKM(!(restored_evaluated == raw), "expected requests differing only in evaluate to differ");
+    ECF_CHECKM(!(restored_raw == evaluated), "expected requests differing only in evaluate to differ");
 }
 
 ECF_TEST_CASE(test_request_authenticate) {

@@ -68,7 +68,7 @@ template <typename Socket>
         if (!error) {
             return port;
         }
-        ECF_REQUIRE_MESSAGE(error == boost::asio::error::address_in_use, error.message());
+        ECF_REQUIREM(error == boost::asio::error::address_in_use, error.message());
         from = port->value() + 1;
     }
 }
@@ -105,7 +105,7 @@ ECF_TEST_CASE(test_bound_ports_of_a_process) {
                 ECF_TEST_MESSAGE("IPv6 is not available: " << error.message());
                 continue;
             }
-            ECF_REQUIRE_MESSAGE(!error, error.message());
+            ECF_REQUIREM(!error, error.message());
             reservations.push_back(bind_to_a_free_port(not_listening, ipv6));
 
             std::array<tcp::acceptor, 2> listeners{tcp::acceptor(io), tcp::acceptor(io)};

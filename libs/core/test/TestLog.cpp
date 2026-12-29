@@ -47,7 +47,7 @@ ECF_TEST_CASE(test_log) {
 
     // delete the log file if it exists.
     fs::remove(path);
-    ECF_REQUIRE_MESSAGE(!fs::exists(path), "log file not deleted " << path);
+    ECF_REQUIREM(!fs::exists(path), {"log file not deleted ", path});
 
     LogFlusher logFlusher;
     Log::create(path);
@@ -63,13 +63,13 @@ ECF_TEST_CASE(test_log) {
 
     Log::instance()->log(Log::OTH, "OTHER2");
 
-    ECF_CHECK_MESSAGE(fs::exists(path), "log file " << path << " not created \n");
+    ECF_CHECKM(fs::exists(path), {"log file ", path, " not created \n"});
 }
 
 ECF_TEST_CASE(test_log_flusher) {
     std::string path = getLogPath();
 
-    ECF_REQUIRE_MESSAGE(fs::exists(path), "log file " << path << " not created by previous test\n");
+    ECF_REQUIREM(fs::exists(path), {"log file ", path, " not created by previous test\n"});
 
     {
         LogFlusher logFlusher;
@@ -78,18 +78,18 @@ ECF_TEST_CASE(test_log_flusher) {
 
     // Load the log file into a vector, of strings, and test content
     std::vector<std::string> lines;
-    ECF_REQUIRE_MESSAGE(File::splitFileIntoLines(path, lines, true /*IGNORE EMPTY LINE AT THE END*/),
-                        "Failed to open log file" << " (" << strerror(errno) << ")");
+    ECF_REQUIREM(File::splitFileIntoLines(path, lines, true /*IGNORE EMPTY LINE AT THE END*/),
+                 {"Failed to open log file", " (", strerror(errno), ")"});
     ECF_REQUIRE(lines.size() != 0);
-    ECF_CHECK_MESSAGE(lines.size() == 10, " Expected 10 lines in log, but found " << lines.size() << "\n");
-    ECF_CHECK_MESSAGE(lines[0].find("First Message") != std::string::npos,
-                      "Expected first line to contain 'First Message' but found " << lines[0] << "\n");
-    ECF_CHECK_MESSAGE(lines.back().find("Last Message") != std::string::npos,
-                      "Expected last line to contain 'Last Message' but found " << lines.back() << "\n");
+    ECF_CHECKM(lines.size() == 10, {" Expected 10 lines in log, but found ", lines.size(), "\n"});
+    ECF_CHECKM(lines[0].find("First Message") != std::string::npos,
+               {"Expected first line to contain 'First Message' but found ", lines[0], "\n"});
+    ECF_CHECKM(lines.back().find("Last Message") != std::string::npos,
+               {"Expected last line to contain 'Last Message' but found ", lines.back(), "\n"});
 
     // Clear the log file. Comment out for debugging
     Log::instance()->clear();
-    ECF_CHECK_MESSAGE(fs::file_size(path) == 0, "Clear of log file failed\n");
+    ECF_CHECKM(fs::file_size(path) == 0, "Clear of log file failed\n");
 
     // Remove the log file. Comment out for debugging
     fs::remove(path);
@@ -103,7 +103,7 @@ ECF_TEST_CASE(test_log_path) {
 
     // make sure path returned is absolute
     std::string path = Log::instance()->path();
-    ECF_REQUIRE_MESSAGE(path[0] == '/', "Expected absolute paths for log file but found " << path);
+    ECF_REQUIREM(path[0] == '/', {"Expected absolute paths for log file but found ", path});
 
     // Remove the log file. Comment out for debugging
     fs::remove(path);
@@ -152,8 +152,8 @@ ECF_TEST_CASE(test_log_new_path) {
 
     // create a new log file.
     Log::create(path);
-    ECF_CHECK_MESSAGE(fs::exists(Log::instance()->path()),
-                      "Log file should be created after explicit call to Log::create()\n");
+    ECF_CHECKM(fs::exists(Log::instance()->path()),
+               "Log file should be created after explicit call to Log::create()\n");
     LOG(Log::LOG, "LOG");
     fs::remove(Log::instance()->path());
 
@@ -161,21 +161,18 @@ ECF_TEST_CASE(test_log_new_path) {
     std::string relative_path = File::test_data("libs/core/test/logfile.log", "libs/core");
 
     ECF_REQUIRE_NO_THROW(Log::instance()->new_path(relative_path));
-    ECF_CHECK_MESSAGE(!fs::exists(Log::instance()->path()),
-                      "Log file should *NOT* be created until first message is logged\n");
+    ECF_CHECKM(!fs::exists(Log::instance()->path()),
+               "Log file should *NOT* be created until first message is logged\n");
     LOG(Log::LOG, "LOG");
-    ECF_CHECK_MESSAGE(fs::exists(Log::instance()->path()),
-                      "Log file should be created after first message is logged\n");
+    ECF_CHECKM(fs::exists(Log::instance()->path()), "Log file should be created after first message is logged\n");
     fs::remove(Log::instance()->path());
 
     // Specify a new log path. This time we just specify a file name, without a path.
     ECF_REQUIRE_NO_THROW(Log::instance()->new_path("testlog.log"));
-    ECF_CHECK_MESSAGE(!fs::exists(Log::instance()->path()),
-                      "Log file should not be created until first message is logged\n");
+    ECF_CHECKM(!fs::exists(Log::instance()->path()), "Log file should not be created until first message is logged\n");
     // File not created until a message is logged
     LOG(Log::LOG, "LOG");
-    ECF_CHECK_MESSAGE(fs::exists(Log::instance()->path()),
-                      "Log file should be created after first message is logged\n");
+    ECF_CHECKM(fs::exists(Log::instance()->path()), "Log file should be created after first message is logged\n");
 
     fs::remove(Log::instance()->path());
 
@@ -187,18 +184,18 @@ ECF_TEST_CASE(test_get_last_n_lines_from_log) {
     // delete the log file if it exists.
     std::string path = getLogPath();
     fs::remove(path);
-    ECF_REQUIRE_MESSAGE(!fs::exists(path), "log file not deleted " << path);
+    ECF_REQUIREM(!fs::exists(path), {"log file not deleted ", path});
 
     // Create the log file;
     Log::create(path);
-    ECF_CHECK_MESSAGE(fs::exists(path), "log file " << path << " not created \n");
+    ECF_CHECKM(fs::exists(path), {"log file ", path, " not created \n"});
 
     // Log file should be empty
     const int NO_OF_LINES_IN_LOG_FILE = 200;
     {
         for (int i = 0; i < NO_OF_LINES_IN_LOG_FILE; i++) {
             std::string line = Log::instance()->contents(i);
-            ECF_CHECK_MESSAGE(line.empty(), "Expected empty string but found\n" << line);
+            ECF_CHECKM(line.empty(), {"Expected empty string but found\n", line});
         }
     }
 
@@ -211,14 +208,14 @@ ECF_TEST_CASE(test_get_last_n_lines_from_log) {
     // Now check, getting the lines
     {
         std::string line = Log::instance()->contents(0);
-        ECF_CHECK_MESSAGE(line.empty(), "Expected empty string but found\n" << line);
+        ECF_CHECKM(line.empty(), {"Expected empty string but found\n", line});
     }
     {
         // Check we get back the number of line requested
         for (int i = 0; i < NO_OF_LINES_IN_LOG_FILE; i++) {
             std::string lines = Log::instance()->contents(i);
             int newlineCount  = std::count(lines.begin(), lines.end(), '\n');
-            ECF_CHECK_MESSAGE(i == newlineCount, "expected to  " << i << " newlines but found " << newlineCount);
+            ECF_CHECKM(i == newlineCount, {"expected to  ", i, " newlines but found ", newlineCount});
         }
     }
     {
@@ -226,8 +223,7 @@ ECF_TEST_CASE(test_get_last_n_lines_from_log) {
         std::string lines = Log::instance()->contents(NO_OF_LINES_IN_LOG_FILE);
         for (int i = 0; i < NO_OF_LINES_IN_LOG_FILE; i++) {
             std::string expected = MESSAGE(msg << i);
-            ECF_CHECK_MESSAGE(lines.find(expected) != std::string::npos,
-                              "expected to find " << expected << " in the log file");
+            ECF_CHECKM(lines.find(expected) != std::string::npos, {"expected to find ", expected, " in the log file"});
         }
     }
 
@@ -235,8 +231,8 @@ ECF_TEST_CASE(test_get_last_n_lines_from_log) {
         // Request more than is available, should only get back what is there
         std::string lines = Log::instance()->contents(NO_OF_LINES_IN_LOG_FILE * 2);
         int newlineCount  = std::count(lines.begin(), lines.end(), '\n');
-        ECF_CHECK_MESSAGE(NO_OF_LINES_IN_LOG_FILE == newlineCount,
-                          "expected " << NO_OF_LINES_IN_LOG_FILE << " newlines but found " << newlineCount);
+        ECF_CHECKM(NO_OF_LINES_IN_LOG_FILE == newlineCount,
+                   {"expected ", NO_OF_LINES_IN_LOG_FILE, " newlines but found ", newlineCount});
     }
 
     fs::remove(Log::instance()->path());
@@ -249,11 +245,11 @@ ECF_TEST_CASE(test_get_first_n_lines_from_log) {
     // delete the log file if it exists.
     std::string path = getLogPath();
     fs::remove(path);
-    ECF_REQUIRE_MESSAGE(!fs::exists(path), "log file not deleted " << path << " not created \n");
+    ECF_REQUIREM(!fs::exists(path), {"log file not deleted ", path, " not created \n"});
 
     // Create the log file;
     Log::create(path);
-    ECF_CHECK_MESSAGE(fs::exists(path), "log file " << path << " not created \n");
+    ECF_CHECKM(fs::exists(path), {"log file ", path, " not created \n"});
 
     // Populate the log file
     const int NO_OF_LINES_IN_LOG_FILE = 200;
@@ -267,36 +263,29 @@ ECF_TEST_CASE(test_get_first_n_lines_from_log) {
         // Get the first line
         std::string line     = Log::instance()->contents(-1);
         std::string expected = msg + "0";
-        ECF_CHECK_MESSAGE(line.find(expected) != std::string::npos,
-                          "Expected '" << expected << "' but found\n"
-                                       << line);
+        ECF_CHECKM(line.find(expected) != std::string::npos, {"Expected '", expected, "' but found\n", line});
     }
     {
         // Get the first & second line
         std::string line      = Log::instance()->contents(-2);
         std::string expected0 = msg + "0";
         std::string expected1 = msg + "1";
-        ECF_CHECK_MESSAGE(line.find(expected0) != std::string::npos,
-                          "Expected '" << expected0 << "' but found\n"
-                                       << line);
-        ECF_CHECK_MESSAGE(line.find(expected1) != std::string::npos,
-                          "Expected '" << expected1 << "' but found\n"
-                                       << line);
+        ECF_CHECKM(line.find(expected0) != std::string::npos, {"Expected '", expected0, "' but found\n", line});
+        ECF_CHECKM(line.find(expected1) != std::string::npos, {"Expected '", expected1, "' but found\n", line});
     }
     {
         // Check we get back the number of line requested
         for (int i = 0; i < NO_OF_LINES_IN_LOG_FILE; i++) {
             std::string lines = Log::instance()->contents(-i);
             int newlineCount  = std::count(lines.begin(), lines.end(), '\n');
-            ECF_CHECK_MESSAGE(i == newlineCount, "expected to  " << i << " newlines but found " << newlineCount);
+            ECF_CHECKM(i == newlineCount, {"expected to  ", i, " newlines but found ", newlineCount});
         }
     }
     {
         std::string lines = Log::instance()->contents(-NO_OF_LINES_IN_LOG_FILE);
         for (int i = 0; i < NO_OF_LINES_IN_LOG_FILE; i++) {
             std::string expected = MESSAGE(msg << i);
-            ECF_CHECK_MESSAGE(lines.find(expected) != std::string::npos,
-                              "Expected '" << expected << "' but found for i " << i);
+            ECF_CHECKM(lines.find(expected) != std::string::npos, {"Expected '", expected, "' but found for i ", i});
         }
     }
 
@@ -304,8 +293,8 @@ ECF_TEST_CASE(test_get_first_n_lines_from_log) {
         // Request more than is available, should only get back what is there
         std::string lines = Log::instance()->contents(-NO_OF_LINES_IN_LOG_FILE * 2);
         int newlineCount  = std::count(lines.begin(), lines.end(), '\n');
-        ECF_CHECK_MESSAGE(NO_OF_LINES_IN_LOG_FILE == newlineCount,
-                          "expected " << NO_OF_LINES_IN_LOG_FILE << " newlines but found " << newlineCount);
+        ECF_CHECKM(NO_OF_LINES_IN_LOG_FILE == newlineCount,
+                   {"expected ", NO_OF_LINES_IN_LOG_FILE, " newlines but found ", newlineCount});
     }
 
     fs::remove(Log::instance()->path());
@@ -326,7 +315,7 @@ ECF_TEST_CASE(test_log_ext_record_carries_the_current_time_and_keeps_the_cached_
     ECF_TEST_DBG("using log file:" << path);
 
     fs::remove(path);
-    ECF_REQUIRE_MESSAGE(!fs::exists(path), "log file not deleted " << path);
+    ECF_REQUIREM(!fs::exists(path), {"log file not deleted ", path});
     Log::create(path);
 
     // The time stamp of a request, reused by the MSG, LOG and OTH records that follow; set in the past, so that it
@@ -346,8 +335,8 @@ ECF_TEST_CASE(test_log_ext_record_carries_the_current_time_and_keeps_the_cached_
     const auto& ext = lines[lines.size() - 2];
     // The EXT record carries the current time, not the cached one
     const std::regex record(R"(EXT:\[\d{2}:\d{2}:\d{2} \d{1,2}\.\d{1,2}\.\d{4}\] extra information)");
-    ECF_CHECK_MESSAGE(std::regex_match(ext, record), "unexpected EXT record: " << ext);
-    ECF_CHECK_MESSAGE(ext.find(cached) == std::string::npos, "EXT record with the cached time stamp: " << ext);
+    ECF_CHECKM(std::regex_match(ext, record), {"unexpected EXT record: ", ext});
+    ECF_CHECKM(ext.find(cached) == std::string::npos, {"EXT record with the cached time stamp: ", ext});
     ECF_CHECK_EQUAL(lines.back(), "MSG:" + cached + "request");
 
     fs::remove(path);
@@ -364,11 +353,11 @@ ECF_TEST_CASE(test_get_log_timing) {
     // delete the log file if it exists.
     std::string path = getLogPath();
     fs::remove(getLogPath());
-    ECF_REQUIRE_MESSAGE(!fs::exists(path), "log file not deleted " << path << " not created \n");
+    ECF_REQUIREM(!fs::exists(path), {"log file not deleted ", path, " not created \n"});
 
     // Create the log file;
     Log::create(path);
-    ECF_CHECK_MESSAGE(fs::exists(path), "log file " << path << " not created \n");
+    ECF_CHECKM(fs::exists(path), {"log file ", path, " not created \n"});
 
     // Populate the log file
     const int NO_OF_LINES_IN_LOG_FILE = 20000;
@@ -383,7 +372,7 @@ ECF_TEST_CASE(test_get_log_timing) {
         const int LOOP = 100;
         for (int i = 0; i < LOOP; i++) {
             std::string lines = Log::instance()->contents(1);
-            ECF_CHECK_MESSAGE(!lines.empty(), "expected entry");
+            ECF_CHECKM(!lines.empty(), "expected entry");
         }
     }
 

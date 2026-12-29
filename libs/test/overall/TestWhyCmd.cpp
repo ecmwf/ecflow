@@ -34,14 +34,12 @@ static unsigned int waitForWhy(const std::string& path, const std::string& why, 
     while (true) {
 
         /// Why command relies on the Suite serializing the calendar. If this is changed we need to get the full defs
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
 
         /// called to test that sync suite clock works
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr server_defs = TestFixture::client().defs();
         updateCalendarCount  = server_defs->updateCalendarCount();
 
@@ -55,11 +53,13 @@ static unsigned int waitForWhy(const std::string& path, const std::string& why, 
             break;
         }
 
-        ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                            "waitForWhy Test wait " << assertTimer.duration()
-                                                    << " taking longer than time constraint of "
-                                                    << assertTimer.timeConstraint() << " aborting\n"
-                                                    << ecf::as_string(*server_defs, PrintStyle::DEFS));
+        ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                     {"waitForWhy Test wait ",
+                      assertTimer.duration(),
+                      " taking longer than time constraint of ",
+                      assertTimer.timeConstraint(),
+                      " aborting\n",
+                      ecf::as_string(*server_defs, PrintStyle::DEFS)});
         sleep(1);
     }
     return updateCalendarCount;
@@ -322,9 +322,8 @@ ECF_TEST_CASE(test_why_limit) {
     {
         AssertTimer assertTimer(50, false); // Bomb out after n seconds, fall back if test fail
         while (true) {
-            ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                                CtsApi::get() << " failed should return 0\n"
-                                              << TestFixture::client().errorMsg());
+            ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                         {CtsApi::get(), " failed should return 0\n", TestFixture::client().errorMsg()});
             defs_ptr defs       = TestFixture::client().defs();
             updateCalendarCount = defs->updateCalendarCount();
             bool wait           = false;

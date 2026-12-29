@@ -65,7 +65,7 @@ ECF_TEST_CASE(add_repeat_twice_is_refused) {
     t->addRepeat(RepeatInteger("N", 0, 10, 1));
 
     auto error = error_of([&]() { t->addRepeat(RepeatDate("YMD", 20260101, 20261231, 1)); });
-    ECF_CHECK_MESSAGE(error.find("Repeat of name 'N' already exists") != std::string::npos, error);
+    ECF_CHECKM(error.find("Repeat of name 'N' already exists") != std::string::npos, error);
     ECF_CHECK(t->repeat().repeatBase()->isInteger());
 }
 
@@ -78,7 +78,7 @@ ECF_TEST_CASE(repeat_and_cron_conflict_depends_on_the_order) {
         task_ptr t = s->add_task("cron_first");
         t->addCron(ecf::CronAttr::create("10:00"));
         auto error = error_of([&]() { t->addRepeat(RepeatInteger("N", 0, 10, 1)); });
-        ECF_CHECK_MESSAGE(error.find("already has a cron") != std::string::npos, error);
+        ECF_CHECKM(error.find("already has a cron") != std::string::npos, error);
         ECF_CHECK(t->repeat().empty());
     }
     {
@@ -128,13 +128,13 @@ ECF_TEST_CASE(refused_add_repeat_leaves_the_repeat_on_the_node) {
 
     // A Repeat without name is assigned before its generated variables are named, which then fails
     auto error = error_of([&]() { t->addRepeat(RepeatEnumerated()); });
-    ECF_CHECK_MESSAGE(error.find("Invalid name") != std::string::npos, error);
+    ECF_CHECKM(error.find("Invalid name") != std::string::npos, error);
     ECF_CHECK(!t->repeat().empty());
     ECF_CHECK(t->repeat().name().empty());
 
     // ... so that no other Repeat can be added
     error = error_of([&]() { t->addRepeat(RepeatInteger("N", 0, 10, 1)); });
-    ECF_CHECK_MESSAGE(error.find("Repeat of name '' already exists") != std::string::npos, error);
+    ECF_CHECKM(error.find("Repeat of name '' already exists") != std::string::npos, error);
 }
 
 ECF_TEST_SUITE_END() // add_delete

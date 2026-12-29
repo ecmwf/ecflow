@@ -52,7 +52,7 @@ defs_ptr make_defs() {
     defs_ptr defs = Defs::create();
     DefsStructureParser parser(defs.get(), definition, true);
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
     return defs;
 }
 

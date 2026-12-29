@@ -75,28 +75,28 @@ ECF_TEST_CASE(test_class_data_member_init) {
     {
         MyType type("ABC");
         auto tmoved = std::move(type);
-        ECF_CHECK_MESSAGE(tmoved.my_int() == 3, "Error found");
-        ECF_CHECK_MESSAGE(tmoved.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tmoved.my_int() == 3, "Error found");
+        ECF_CHECKM(tmoved.my_ptr() == nullptr, "Error found");
     }
     {
         MyType type("ABC");
         auto tcopied = MyType(type);
-        ECF_CHECK_MESSAGE(tcopied.my_int() == 3, "Error found");
-        ECF_CHECK_MESSAGE(tcopied.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tcopied.my_int() == 3, "Error found");
+        ECF_CHECKM(tcopied.my_ptr() == nullptr, "Error found");
     }
     {
         MyType tassigned("XYZ");
         MyType type("ABC");
         tassigned = type;
-        ECF_CHECK_MESSAGE(tassigned.my_int() == 3, "Error found");
-        ECF_CHECK_MESSAGE(tassigned.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tassigned.my_int() == 3, "Error found");
+        ECF_CHECKM(tassigned.my_ptr() == nullptr, "Error found");
     }
     {
         MyType tassigned("XYZ");
         MyType temp("ABC");
         tassigned = std::move(temp);
-        ECF_CHECK_MESSAGE(tassigned.my_int() == 3, "Error found");
-        ECF_CHECK_MESSAGE(tassigned.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tassigned.my_int() == 3, "Error found");
+        ECF_CHECKM(tassigned.my_ptr() == nullptr, "Error found");
     }
 }
 

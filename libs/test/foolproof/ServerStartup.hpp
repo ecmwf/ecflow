@@ -247,9 +247,9 @@ inline void configure_client(ClientInvoker& client, const std::string& host, std
 ///
 inline std::string read_file_bytes(const fs::path& path) {
     std::ifstream input(path, std::ios::binary);
-    ECF_REQUIRE_MESSAGE(input.is_open(), "Unable to read test file: " << path);
+    ECF_REQUIREM(input.is_open(), {"Unable to read test file: ", path});
     std::string result{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-    ECF_REQUIRE_MESSAGE(!input.bad(), "Unable to finish reading test file: " << path);
+    ECF_REQUIREM(!input.bad(), {"Unable to finish reading test file: ", path});
     return result;
 }
 

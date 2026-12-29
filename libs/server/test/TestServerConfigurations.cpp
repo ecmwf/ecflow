@@ -231,17 +231,17 @@ ECF_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up) {
         const std::string kind     = shared_selected ? "shared" : "server-specific";
         const auto selected        = (directory.path() / (shared_selected ? "server.crt" : specific_name)).string();
         const auto info            = line_with(log, "  SSL certificate = " + selected + " (" + kind + ")");
-        ECF_CHECK_MESSAGE(info.rfind("MSG:", 0) == 0, "Expected a MSG record of the selection in:\n" << log);
+        ECF_CHECKM(info.rfind("MSG:", 0) == 0, {"Expected a MSG record of the selection in:\n", log});
 
         const auto missing = (directory.path() / (shared_first ? "server.crt" : specific_name)).string();
         const auto warning = line_with(log, "not found; using the");
         if (shared_selected != shared_first) {
             const auto expected = "SSL certificate '" + missing + "' not found; using the " + kind + " certificate";
-            ECF_CHECK_MESSAGE(warning.rfind("WAR:", 0) == 0, "Expected a WAR record of the fallback in:\n" << log);
-            ECF_CHECK_MESSAGE(warning.find(expected) != std::string::npos, "Expected '" << expected << "'");
+            ECF_CHECKM(warning.rfind("WAR:", 0) == 0, {"Expected a WAR record of the fallback in:\n", log});
+            ECF_CHECKM(warning.find(expected) != std::string::npos, {"Expected '", expected, "'"});
         }
         else {
-            ECF_CHECK_MESSAGE(warning.empty(), "Expected no fallback warning in:\n" << log);
+            ECF_CHECKM(warning.empty(), {"Expected no fallback warning in:\n", log});
         }
     };
 

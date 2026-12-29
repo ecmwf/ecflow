@@ -55,7 +55,7 @@ ECF_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     std::cout << "dodgy pointer:" << *pointer << "\n"; // Error: invalid access of stack memory out of declaration scope
     *pointer = 42;
     std::cout << "dodgy pointer:" << *pointer << "\n";
-    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
+    ECF_CHECKM(true, "the test case has at least one assertion");
 }
 
 #if defined(__GNUC__) and !defined(__clang__)
@@ -80,7 +80,7 @@ ECF_TEST_CASE(test_sanitizer_vector_overflow) {
     std::vector<int> vector{0, 1, 2};
     auto* pointer = &vector[0];
     std::cout << pointer[3]; // Error: out of bounds access for vector
-    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
+    ECF_CHECKM(true, "the test case has at least one assertion");
 }
 
 #if defined(__GNUC__) and !defined(__clang__)

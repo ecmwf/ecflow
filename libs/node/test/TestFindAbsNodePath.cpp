@@ -47,24 +47,21 @@ ECF_TEST_CASE(test_find_abs_node_path) {
 
     // Test ecf::get_all_nodes()
     auto all_nodes = ecf::get_all_nodes(theDefs);
-    ECF_CHECK_MESSAGE(all_nodes.size() == no_of_nodes,
-                      "Expected theDefs.getAllNodes() to return " << no_of_nodes << " node, but found "
-                                                                  << all_nodes.size());
+    ECF_CHECKM(all_nodes.size() == no_of_nodes,
+               {"Expected theDefs.getAllNodes() to return ", no_of_nodes, " node, but found ", all_nodes.size()});
 
     // Test Defs::get_all_aliases()
     auto alias_vec = ecf::get_all_aliases(theDefs);
-    ECF_CHECK_MESSAGE(alias_vec.size() == no_of_alias,
-                      "Expected theDefs.get_all_aliases() to return " << no_of_alias << " node, but found "
-                                                                      << alias_vec.size());
+    ECF_CHECKM(alias_vec.size() == no_of_alias,
+               {"Expected theDefs.get_all_aliases() to return ", no_of_alias, " node, but found ", alias_vec.size()});
 
     // Test Defs::findAbsNode()
     //   PrintStyle style(PrintStyle::STATE); std::cout << theDefs;
     for (auto node : all_nodes) {
         node_ptr found_node = theDefs.findAbsNode(node->absNodePath());
-        ECF_CHECK_MESSAGE(found_node.get(), "Could not find node " << node->debugNodePath());
-        ECF_CHECK_MESSAGE(found_node.get() == node,
-                          " Expected to find " << node->debugNodePath() << " but found "
-                                               << found_node->debugNodePath());
+        ECF_CHECKM(found_node.get(), {"Could not find node ", node->debugNodePath()});
+        ECF_CHECKM(found_node.get() == node,
+                   {" Expected to find ", node->debugNodePath(), " but found ", found_node->debugNodePath()});
     }
 }
 

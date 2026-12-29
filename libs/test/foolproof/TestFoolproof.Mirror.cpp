@@ -217,13 +217,13 @@ ECF_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
         suites << "  task t\n";
         suites << "endsuite\n";
         auto defs = MakeTestFile{}.with(SpecificFileLocation{"remote.def", remote_cwd}).with(suites.str()).create();
-        ECF_REQUIRE_MESSAGE(remote_client.loadDefs(defs.path().string()) == 0, remote_client.errorMsg());
-        ECF_REQUIRE_MESSAGE(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
-        ECF_REQUIRE_MESSAGE(remote_client.force("/rs1/t", "aborted") == 0, remote_client.errorMsg());
-        ECF_REQUIRE_MESSAGE(remote_client.force("/rs2/t", "complete") == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.loadDefs(defs.path().string()) == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.force("/rs1/t", "aborted") == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.force("/rs2/t", "complete") == 0, remote_client.errorMsg());
         const auto registered = registered_suites(remote_client);
-        ECF_REQUIRE_MESSAGE(registered && registered->empty(),
-                            "Expected no handle on the remote server, found " << describe(registered));
+        ECF_REQUIREM(registered && registered->empty(),
+                     {"Expected no handle on the remote server, found ", describe(registered)});
     }
 
     auto local_suite = [&](const std::string& remote_path) {
@@ -245,49 +245,49 @@ ECF_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
 
     // The local task mirrors /rs1/t
     auto first = MakeTestFile{}.with(SpecificFileLocation{"first.def", local_cwd}).with(local_suite("/rs1/t")).create();
-    ECF_REQUIRE_MESSAGE(local_client.loadDefs(first.path().string()) == 0, local_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(local_client.begin("ls") == 0, local_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(local_client.restartServer() == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.loadDefs(first.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.begin("ls") == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.restartServer() == 0, local_client.errorMsg());
 
-    ECF_REQUIRE_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
-                        "The mirror did not synchronise with /rs1/t");
+    ECF_REQUIREM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
+                 "The mirror did not synchronise with /rs1/t");
     std::optional<Registrations> before;
-    ECF_REQUIRE_MESSAGE(eventually([&] {
-                            before = registered_suites(remote_client);
-                            return before == Registrations{{"rs1"}};
-                        }),
-                        "Expected only the poller of /rs1/t on the remote server, found " << describe(before));
+    ECF_REQUIREM(eventually([&] {
+                     before = registered_suites(remote_client);
+                     return before == Registrations{{"rs1"}};
+                 }),
+                 {"Expected only the poller of /rs1/t on the remote server, found ", describe(before)});
 
     // The family holding the mirrored task is replaced; the new task mirrors /rs2/t
     auto second =
         MakeTestFile{}.with(SpecificFileLocation{"second.def", local_cwd}).with(local_suite("/rs2/t")).create();
-    ECF_REQUIRE_MESSAGE(local_client.replace("/ls/f", second.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.replace("/ls/f", second.path().string()) == 0, local_client.errorMsg());
 
     // The new node polls its own remote node
-    ECF_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::COMPLETE; }),
-                      "The replacing mirror did not synchronise with /rs2/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::COMPLETE; }),
+               "The replacing mirror did not synchronise with /rs2/t");
 
     // The poller of the node replaced has dropped its handle, and only the new poller remains
     std::optional<Registrations> after;
-    ECF_CHECK_MESSAGE(eventually([&] {
-                          after = registered_suites(remote_client);
-                          return after == Registrations{{"rs2"}};
-                      }),
-                      "Expected only the poller of /rs2/t on the remote server, found " << describe(after));
+    ECF_CHECKM(eventually([&] {
+                   after = registered_suites(remote_client);
+                   return after == Registrations{{"rs2"}};
+               }),
+               {"Expected only the poller of /rs2/t on the remote server, found ", describe(after)});
 
     // The mirrored task itself is replaced; the new task mirrors /rs1/t again
     auto third = MakeTestFile{}.with(SpecificFileLocation{"third.def", local_cwd}).with(local_suite("/rs1/t")).create();
-    ECF_REQUIRE_MESSAGE(local_client.replace("/ls/f/t", third.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.replace("/ls/f/t", third.path().string()) == 0, local_client.errorMsg());
 
-    ECF_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
-                      "The replacing mirror did not synchronise with /rs1/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
+               "The replacing mirror did not synchronise with /rs1/t");
 
     std::optional<Registrations> last;
-    ECF_CHECK_MESSAGE(eventually([&] {
-                          last = registered_suites(remote_client);
-                          return last == Registrations{{"rs1"}};
-                      }),
-                      "Expected only the poller of /rs1/t on the remote server, found " << describe(last));
+    ECF_CHECKM(eventually([&] {
+                   last = registered_suites(remote_client);
+                   return last == Registrations{{"rs1"}};
+               }),
+               {"Expected only the poller of /rs1/t on the remote server, found ", describe(last)});
 }
 
 ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test) {
@@ -332,11 +332,11 @@ ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test)
 
     auto remote_cwd   = MakeDirectory{}.create();
     const auto remote = MakeServer{}.with(host).with(remote_port).with(remote_cwd).launch();
-    ECF_REQUIRE_MESSAGE(remote.ok(), (remote.ok() ? std::string{} : remote.reason()));
+    ECF_REQUIREM(remote.ok(), (remote.ok() ? std::string{} : remote.reason()));
 
     auto local_cwd   = MakeDirectory{}.create();
     const auto local = MakeServer{}.with(host).with(local_port).with(local_cwd).launch();
-    ECF_REQUIRE_MESSAGE(local.ok(), (local.ok() ? std::string{} : local.reason()));
+    ECF_REQUIREM(local.ok(), (local.ok() ? std::string{} : local.reason()));
 
     ClientInvoker remote_client;
     ecf::test::foolproof::configure_client(remote_client, host.value(), remote_port.value());
@@ -347,9 +347,9 @@ ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test)
                            .with(SpecificFileLocation{"remote.def", remote_cwd})
                            .with(std::string{"suite rs\n  defstatus suspended\n  task t\nendsuite\n"})
                            .create();
-    ECF_REQUIRE_MESSAGE(remote_client.loadDefs(remote_defs.path().string()) == 0, remote_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(remote_client.force("/rs/t", "aborted") == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.loadDefs(remote_defs.path().string()) == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.force("/rs/t", "aborted") == 0, remote_client.errorMsg());
 
     std::ostringstream suite;
     suite << "suite ls\n";
@@ -361,12 +361,12 @@ ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test)
     suite << "    mirror --name m --remote_path /rs/t\n";
     suite << "endsuite\n";
     auto local_defs = MakeTestFile{}.with(SpecificFileLocation{"local.def", local_cwd}).with(suite.str()).create();
-    ECF_REQUIRE_MESSAGE(local_client.loadDefs(local_defs.path().string()) == 0, local_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(local_client.begin("ls") == 0, local_client.errorMsg());
-    ECF_REQUIRE_MESSAGE(local_client.restartServer() == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.loadDefs(local_defs.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.begin("ls") == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.restartServer() == 0, local_client.errorMsg());
 
-    ECF_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/t") == NState::ABORTED; }),
-                      "The mirror did not synchronise with /rs/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/t") == NState::ABORTED; }),
+               "The mirror did not synchronise with /rs/t");
 }
 
 ECF_TEST_SUITE_END()

@@ -52,8 +52,8 @@ ECF_TEST_CASE(reports_error_when_no_credentials_are_given) {
     ECF_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
 
     const auto& reason = std::get<AvisoError>(responses[1]).reason();
-    ECF_CHECK_MESSAGE(reason.find("no Aviso credentials file given") != std::string::npos, reason);
-    ECF_CHECK_MESSAGE(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
+    ECF_CHECKM(reason.find("no Aviso credentials file given") != std::string::npos, reason);
+    ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
 ECF_TEST_CASE(reports_error_when_listener_is_invalid) {
@@ -69,7 +69,7 @@ ECF_TEST_CASE(reports_error_when_listener_is_invalid) {
     ECF_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
 
     const auto& reason = std::get<AvisoError>(responses[1]).reason();
-    ECF_CHECK_MESSAGE(reason.find("must define the event") != std::string::npos, reason);
+    ECF_CHECKM(reason.find("must define the event") != std::string::npos, reason);
 }
 
 ECF_TEST_CASE(retries_after_error) {

@@ -70,11 +70,11 @@ ECF_TEST_CASE(test_server_configuration_file_alone) {
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server configured by its file did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server configured by its file did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
 
     const auto& server = client.defs()->server_state();
@@ -100,8 +100,8 @@ ECF_TEST_CASE(test_server_configuration_file_alone) {
                                   "    ECF_URL = file/url @ ecf.cfg",
                                   "    Port = " + std::to_string(port.value()) + " @ commandline",
                                   "    --http = false @ defaults"}) {
-        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                          "Missing expected log entry: " << expected_line);
+        ECF_CHECKM(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                   {"Missing expected log entry: ", expected_line});
     }
 }
 
@@ -123,18 +123,18 @@ ECF_TEST_CASE(test_server_configuration_file_of_another_port) {
 
     auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "Configuration file of another port did not stop start-up: " << output);
+    ECF_REQUIREM(exited, {"Configuration file of another port did not stop start-up: ", output});
     ECF_CHECK_EQUAL(status, 1);
-    ECF_CHECK_MESSAGE(output.find(file.filename().string() +
-                                  ": /ecflow/server/variables/ECF_PORT: invalid value 1024: expected the port of "
-                                  "the file name, " +
-                                  std::to_string(port.value())) != std::string::npos,
-                      output);
+    ECF_CHECKM(output.find(file.filename().string() +
+                           ": /ecflow/server/variables/ECF_PORT: invalid value 1024: expected the port of "
+                           "the file name, " +
+                           std::to_string(port.value())) != std::string::npos,
+               output);
     ECF_CHECK(!fs::exists(startup.path() / "server.log"));
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                      "Expected connection refusal after failed startup, found: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Expected connection refusal after failed startup, found: ", error.message()});
 }
 
 ECF_TEST_SUITE_END()

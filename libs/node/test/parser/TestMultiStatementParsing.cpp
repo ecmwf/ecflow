@@ -43,7 +43,7 @@ std::string two_suites() {
 ///
 void write_verbatim(const std::string& path, const std::string& content) {
     std::ofstream file(path, std::ios::binary);
-    ECF_REQUIRE_MESSAGE(file.good(), "Could not open temporary file " << path);
+    ECF_REQUIREM(file.good(), {"Could not open temporary file ", path});
     file << content;
 }
 
@@ -84,15 +84,15 @@ bool parse_as_string(const std::string& content, Defs& defs, std::string& errorM
 ///
 void check_single_line_suite(const Defs& defs) {
     auto suite = defs.findAbsNode("/s2");
-    ECF_REQUIRE_MESSAGE(suite, "Expected to find suite /s2");
+    ECF_REQUIREM(suite, "Expected to find suite /s2");
 
     auto as_suite = std::dynamic_pointer_cast<Suite>(suite);
-    ECF_REQUIRE_MESSAGE(as_suite, "Expected /s2 to be a suite");
-    ECF_CHECK_MESSAGE(as_suite->clockAttr(), "Expected a clock on /s2");
-    ECF_CHECK_MESSAGE(as_suite->clock_end_attr(), "Expected an end clock on /s2");
+    ECF_REQUIREM(as_suite, "Expected /s2 to be a suite");
+    ECF_CHECKM(as_suite->clockAttr(), "Expected a clock on /s2");
+    ECF_CHECKM(as_suite->clock_end_attr(), "Expected an end clock on /s2");
 
     for (const auto& path : {"/s2/ta", "/s2/f1", "/s2/f1/fa", "/s2/tb"}) {
-        ECF_CHECK_MESSAGE(defs.findAbsNode(path), "Expected to find node " << path);
+        ECF_CHECKM(defs.findAbsNode(path), {"Expected to find node ", path});
     }
 }
 
@@ -106,14 +106,14 @@ ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements) {
 
         Defs from_file;
         std::string errorMsg;
-        ECF_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
+        ECF_REQUIREM(parse_as_file(content, from_file, errorMsg), errorMsg);
         check_single_line_suite(from_file);
 
         Defs from_string;
-        ECF_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
+        ECF_REQUIREM(parse_as_string(content, from_string, errorMsg), errorMsg);
         check_single_line_suite(from_string);
 
-        ECF_CHECK_MESSAGE(from_file == from_string, "Parse by string != parse by filename");
+        ECF_CHECKM(from_file == from_string, "Parse by string != parse by filename");
     }
 }
 
@@ -122,7 +122,7 @@ ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements_and_comment) {
 
     Defs defs;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(parse_as_file(content, defs, errorMsg), errorMsg);
+    ECF_REQUIREM(parse_as_file(content, defs, errorMsg), errorMsg);
     check_single_line_suite(defs);
 }
 
@@ -131,7 +131,7 @@ ECF_TEST_CASE(test_parsing_last_line_with_trailing_semicolon) {
 
     Defs defs;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(parse_as_file(content, defs, errorMsg), errorMsg);
+    ECF_REQUIREM(parse_as_file(content, defs, errorMsg), errorMsg);
     check_single_line_suite(defs);
 }
 
@@ -145,8 +145,8 @@ ECF_TEST_CASE(test_parsing_line_without_any_statement) {
 
         std::string errorMsg;
         Defs reference;
-        ECF_REQUIRE_MESSAGE(parse_as_string(expected, reference, errorMsg), errorMsg);
-        ECF_REQUIRE_MESSAGE(reference.findAbsNode("/s1/t1"), "Expected to find node /s1/t1");
+        ECF_REQUIREM(parse_as_string(expected, reference, errorMsg), errorMsg);
+        ECF_REQUIREM(reference.findAbsNode("/s1/t1"), "Expected to find node /s1/t1");
 
         for (const std::string line : {";", ";;", ";# note", ";;# task x; task y"}) {
             for (const std::string& content : {line + "\n" + expected,                        // first line
@@ -155,12 +155,12 @@ ECF_TEST_CASE(test_parsing_line_without_any_statement) {
                                                expected + "\n" + line + "\n"}) {              // last line, ended
                 ECF_TEST_CONTEXT("Definition:\n" << content) {
                     Defs from_file;
-                    ECF_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
-                    ECF_CHECK_MESSAGE(from_file == reference, "Unexpected definition, parsed from a file");
+                    ECF_REQUIREM(parse_as_file(content, from_file, errorMsg), errorMsg);
+                    ECF_CHECKM(from_file == reference, "Unexpected definition, parsed from a file");
 
                     Defs from_string;
-                    ECF_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
-                    ECF_CHECK_MESSAGE(from_string == reference, "Unexpected definition, parsed from a string");
+                    ECF_REQUIREM(parse_as_string(content, from_string, errorMsg), errorMsg);
+                    ECF_CHECKM(from_string == reference, "Unexpected definition, parsed from a string");
                 }
             }
         }
@@ -180,7 +180,7 @@ ECF_TEST_CASE(test_parsing_expression_continued_onto_blank_line) {
 
             std::string errorMsg;
             Defs reference;
-            ECF_REQUIRE_MESSAGE(parse_as_string(start + joined + "\nendsuite", reference, errorMsg), errorMsg);
+            ECF_REQUIREM(parse_as_string(start + joined + "\nendsuite", reference, errorMsg), errorMsg);
 
             for (const std::string rest : {"",
                                            "\n",
@@ -194,12 +194,12 @@ ECF_TEST_CASE(test_parsing_expression_continued_onto_blank_line) {
                 const std::string content = start + continued + rest;
                 ECF_TEST_CONTEXT("Definition:\n" << content) {
                     Defs from_file;
-                    ECF_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
-                    ECF_CHECK_MESSAGE(from_file == reference, "Unexpected definition, parsed from a file");
+                    ECF_REQUIREM(parse_as_file(content, from_file, errorMsg), errorMsg);
+                    ECF_CHECKM(from_file == reference, "Unexpected definition, parsed from a file");
 
                     Defs from_string;
-                    ECF_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
-                    ECF_CHECK_MESSAGE(from_string == reference, "Unexpected definition, parsed from a string");
+                    ECF_REQUIREM(parse_as_string(content, from_string, errorMsg), errorMsg);
+                    ECF_CHECKM(from_string == reference, "Unexpected definition, parsed from a string");
                 }
             }
         }
@@ -214,8 +214,8 @@ ECF_TEST_CASE(test_parsing_statement_after_expression_continued_onto_blank_line)
         for (const std::string rest : {"    edit V 'x'\n  task u\nendsuite", "  task u\nendsuite"}) {
             std::string errorMsg;
             Defs reference;
-            ECF_REQUIRE_MESSAGE(parse_as_string(start + "\n" + rest, reference, errorMsg), errorMsg);
-            ECF_REQUIRE_MESSAGE(reference.findAbsNode("/s1/u"), "Expected to find node /s1/u");
+            ECF_REQUIREM(parse_as_string(start + "\n" + rest, reference, errorMsg), errorMsg);
+            ECF_REQUIREM(reference.findAbsNode("/s1/u"), "Expected to find node /s1/u");
 
             for (const std::string continuation : {" \\\n", "\\\n", " \\\n\\\n"}) {
                 for (const std::string blank : {"\n", "\n\n", "   \n", ";\n", "# x\n"}) {
@@ -223,8 +223,8 @@ ECF_TEST_CASE(test_parsing_statement_after_expression_continued_onto_blank_line)
                     ECF_TEST_CONTEXT("Definition:\n" << content) {
                         for (auto parse : {parse_as_file, parse_as_string}) {
                             Defs defs;
-                            ECF_REQUIRE_MESSAGE(parse(content, defs, errorMsg), errorMsg);
-                            ECF_CHECK_MESSAGE(defs == reference, "Unexpected definition");
+                            ECF_REQUIREM(parse(content, defs, errorMsg), errorMsg);
+                            ECF_CHECKM(defs == reference, "Unexpected definition");
                         }
                     }
                 }
@@ -240,7 +240,7 @@ ECF_TEST_CASE(test_parsing_expression_continued_over_line_with_only_continuation
 
         std::string errorMsg;
         Defs reference;
-        ECF_REQUIRE_MESSAGE(parse_as_string(start + " and b == complete\nendsuite", reference, errorMsg), errorMsg);
+        ECF_REQUIREM(parse_as_string(start + " and b == complete\nendsuite", reference, errorMsg), errorMsg);
 
         for (const std::string first : {" \\\n", "\\\n"}) {
             for (const std::string only : {"\\\n", "    \\\n", "\\  \n", "\\\n\\\n"}) {
@@ -248,17 +248,17 @@ ECF_TEST_CASE(test_parsing_expression_continued_over_line_with_only_continuation
                 ECF_TEST_CONTEXT("Definition:\n" << content) {
                     for (auto parse : {parse_as_file, parse_as_string}) {
                         Defs defs;
-                        ECF_REQUIRE_MESSAGE(parse(content + " and b == complete\nendsuite", defs, errorMsg), errorMsg);
-                        ECF_CHECK_MESSAGE(defs == reference, "Unexpected definition");
+                        ECF_REQUIREM(parse(content + " and b == complete\nendsuite", defs, errorMsg), errorMsg);
+                        ECF_CHECKM(defs == reference, "Unexpected definition");
 
                         // The lines are joined as they are, and two expressions need an operator
                         Defs invalid;
                         std::string reason;
-                        ECF_CHECK_MESSAGE(!parse(content + "b == complete\nendsuite", invalid, reason),
-                                          "Expected the parsing to fail");
-                        ECF_CHECK_MESSAGE(reason.find("Failed to parse " + keyword + " a == complete b == complete") !=
-                                              std::string::npos,
-                                          reason);
+                        ECF_CHECKM(!parse(content + "b == complete\nendsuite", invalid, reason),
+                                   "Expected the parsing to fail");
+                        ECF_CHECKM(reason.find("Failed to parse " + keyword + " a == complete b == complete") !=
+                                       std::string::npos,
+                                   reason);
                     }
                 }
             }
@@ -281,9 +281,9 @@ ECF_TEST_CASE(test_parsing_expression_detached_by_blank_line_fails) {
                         for (auto parse : {parse_as_file, parse_as_string}) {
                             Defs defs;
                             std::string errorMsg;
-                            ECF_CHECK_MESSAGE(!parse(content, defs, errorMsg), "Expected the parsing to fail");
-                            ECF_CHECK_MESSAGE(errorMsg.find("Could not parse '" + detached + "'") != std::string::npos,
-                                              errorMsg);
+                            ECF_CHECKM(!parse(content, defs, errorMsg), "Expected the parsing to fail");
+                            ECF_CHECKM(errorMsg.find("Could not parse '" + detached + "'") != std::string::npos,
+                                       errorMsg);
                         }
                     }
                 }
@@ -297,8 +297,8 @@ ECF_TEST_CASE(test_parsing_error_reports_line_number_counting_empty_lines) {
     for (auto parse : {parse_as_file, parse_as_string}) {
         Defs defs;
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(!parse(content, defs, errorMsg), "Expected the parsing to fail");
-        ECF_CHECK_MESSAGE(errorMsg.find("around line number 6") != std::string::npos, errorMsg);
+        ECF_CHECKM(!parse(content, defs, errorMsg), "Expected the parsing to fail");
+        ECF_CHECKM(errorMsg.find("around line number 6") != std::string::npos, errorMsg);
     }
 }
 
@@ -315,8 +315,8 @@ ECF_TEST_CASE(test_parsing_incomplete_expression_continued_onto_blank_line_fails
                     for (auto parse : {parse_as_file, parse_as_string}) {
                         Defs defs;
                         std::string errorMsg;
-                        ECF_CHECK_MESSAGE(!parse(content, defs, errorMsg), "Expected the parsing to fail");
-                        ECF_CHECK_MESSAGE(errorMsg.find(reason) != std::string::npos, errorMsg);
+                        ECF_CHECKM(!parse(content, defs, errorMsg), "Expected the parsing to fail");
+                        ECF_CHECKM(errorMsg.find(reason) != std::string::npos, errorMsg);
                     }
                 }
             }
@@ -327,7 +327,7 @@ ECF_TEST_CASE(test_parsing_incomplete_expression_continued_onto_blank_line_fails
 ECF_TEST_CASE(test_parsing_definition_made_of_a_single_line) {
     Defs defs;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(parse_as_file(single_line_suite, defs, errorMsg), errorMsg);
+    ECF_REQUIREM(parse_as_file(single_line_suite, defs, errorMsg), errorMsg);
     check_single_line_suite(defs);
     ECF_CHECK_EQUAL(defs.suites().size(), static_cast<size_t>(1));
 }
@@ -339,12 +339,12 @@ ECF_TEST_CASE(test_parsing_invalid_statement_in_last_line_fails) {
     {
         Defs defs;
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(!parse_as_file(content, defs, errorMsg), "Expected parsing of file to fail");
+        ECF_CHECKM(!parse_as_file(content, defs, errorMsg), "Expected parsing of file to fail");
     }
     {
         Defs defs;
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(!parse_as_string(content, defs, errorMsg), "Expected parsing of string to fail");
+        ECF_CHECKM(!parse_as_string(content, defs, errorMsg), "Expected parsing of string to fail");
     }
 }
 
@@ -371,7 +371,7 @@ ECF_TEST_CASE(test_defs_string_provides_every_line) {
 ECF_TEST_CASE(test_parsing_ignores_empty_statements) {
     Defs expected;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(parse_as_string("suite s\n task a\n task b\nendsuite\n", expected, errorMsg), errorMsg);
+    ECF_REQUIREM(parse_as_string("suite s\n task a\n task b\nendsuite\n", expected, errorMsg), errorMsg);
 
     for (const std::string content : {"suite s; task a; task b; endsuite",
                                       "suite s;; task a;;; task b; endsuite;;",
@@ -380,12 +380,12 @@ ECF_TEST_CASE(test_parsing_ignores_empty_statements) {
                                       "suite s;task a;task b;endsuite;# task c; task d",
                                       "# task c; task d\nsuite s; task a; task b; endsuite"}) {
         Defs from_file;
-        ECF_REQUIRE_MESSAGE(parse_as_file(content, from_file, errorMsg), errorMsg);
-        ECF_CHECK_MESSAGE(from_file == expected, "Unexpected definition, parsed from a file: " << content);
+        ECF_REQUIREM(parse_as_file(content, from_file, errorMsg), errorMsg);
+        ECF_CHECKM(from_file == expected, {"Unexpected definition, parsed from a file: ", content});
 
         Defs from_string;
-        ECF_REQUIRE_MESSAGE(parse_as_string(content, from_string, errorMsg), errorMsg);
-        ECF_CHECK_MESSAGE(from_string == expected, "Unexpected definition, parsed from a string: " << content);
+        ECF_REQUIREM(parse_as_string(content, from_string, errorMsg), errorMsg);
+        ECF_CHECKM(from_string == expected, {"Unexpected definition, parsed from a string: ", content});
     }
 }
 
@@ -393,12 +393,12 @@ ECF_TEST_CASE(test_parsing_separator_in_variable_value) {
     // The separator belongs to the value, unless every statement of the line is an 'edit'
     Defs defs;
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         parse_as_string("suite s\n edit A 'x;y'\n edit B '1';; edit C '2';\n task t\nendsuite\n", defs, errorMsg),
         errorMsg);
 
     auto suite = defs.findAbsNode("/s");
-    ECF_REQUIRE_MESSAGE(suite, "Expected to find suite /s");
+    ECF_REQUIREM(suite, "Expected to find suite /s");
     ECF_CHECK_EQUAL(suite->variables().size(), 3u);
     ECF_CHECK_EQUAL(suite->findVariable("A").value(), "x;y");
     ECF_CHECK_EQUAL(suite->findVariable("B").value(), "1");

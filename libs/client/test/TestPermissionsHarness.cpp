@@ -53,7 +53,7 @@ ECF_TEST_CASE(test_permissions_harness_identities) {
         admin, {alice}, R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "alice", "permissions": "r"}])");
 
     auto client = server.client(alice);
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     ECF_REQUIRE(client->defs()->server_state().permissions() != nullptr);
     ECF_CHECK_EQUAL(client->defs()->server_state().permissions()->to_cli(), "admin:rwxlops,alice:r");
 
@@ -83,7 +83,7 @@ ECF_TEST_CASE(test_permissions_harness_without_server_attribute) {
     PermissionsServer server(Credentials{"admin", "admin-secret"}, {}, "");
 
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     ECF_CHECK(client->defs()->server_state().permissions() == nullptr);
 }
 
@@ -226,13 +226,13 @@ ECF_TEST_CASE(test_permissions_harness_ownership_mismatch_spares_foreign_server)
     }
     catch (const std::runtime_error& e) {
         const std::string message = e.what();
-        ECF_CHECK_MESSAGE(message.find("exited before reporting that it listens") != std::string::npos, message);
+        ECF_CHECKM(message.find("exited before reporting that it listens") != std::string::npos, message);
         // The message carries the output of the server, which states why it exited
-        ECF_CHECK_MESSAGE(message.find("Could not bind port " + foreign.port()) != std::string::npos, message);
+        ECF_CHECKM(message.find("Could not bind port " + foreign.port()) != std::string::npos, message);
     }
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"reported after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     ECF_CHECK(foreign.running());
     ECF_CHECK_EQUAL(foreign.administrator()->pingServer(), 0);
@@ -260,12 +260,12 @@ ECF_TEST_CASE(test_permissions_harness_kills_a_server_that_does_not_report) {
     }
     catch (const std::runtime_error& e) {
         const std::string message = e.what();
-        ECF_CHECK_MESSAGE(message.find("did not report that it listens") != std::string::npos, message);
+        ECF_CHECKM(message.find("did not report that it listens") != std::string::npos, message);
         port = port_named_by(message);
     }
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"failed after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     // The message names the port; the release of the port is not checked here, since another test can reserve
     // the port as soon as it is released

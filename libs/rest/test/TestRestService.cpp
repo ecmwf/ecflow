@@ -111,8 +111,8 @@ bool is_refusal(const httplib::Result& response) {
 /// @param[in] what The request, named in the messages of failed checks
 ///
 void check_refused(const httplib::Result& response, const std::string& what) {
-    ECF_REQUIRE_MESSAGE(response, what << ": no response");
-    ECF_CHECK_MESSAGE(is_refusal(response), what << ": status " << response->status << ", " << response->body);
+    ECF_REQUIREM(response, {what, ": no response"});
+    ECF_CHECKM(is_refusal(response), {what, ": status ", response->status, ", ", response->body});
 }
 
 ///
@@ -152,13 +152,13 @@ void check_every_request_refused(const RestService& service) {
 void check_served(const RestService& service) {
     for (const auto* path : {"/v1/suites", "/v1/suites/s/tree", "/v1/server/ping", "/v1/statistics"}) {
         auto response = service.get(path);
-        ECF_REQUIRE_MESSAGE(response, path);
-        ECF_CHECK_MESSAGE(response->status == 200, path << ": status " << response->status);
-        ECF_CHECK_MESSAGE(response->body.find(refusal) == std::string::npos, path << ": " << response->body);
+        ECF_REQUIREM(response, path);
+        ECF_CHECKM(response->status == 200, {path, ": status ", response->status});
+        ECF_CHECKM(response->body.find(refusal) == std::string::npos, {path, ": ", response->body});
     }
     auto suites = service.get("/v1/suites");
     ECF_REQUIRE(suites);
-    ECF_CHECK_MESSAGE(suites->body.find("\"s\"") != std::string::npos, suites->body);
+    ECF_CHECKM(suites->body.find("\"s\"") != std::string::npos, suites->body);
 }
 
 ///
@@ -211,7 +211,7 @@ void load(const PermissionsServer& server) {
     auto defs = Defs::create();
     defs->add_suite("s")->add_task("t");
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -225,7 +225,7 @@ void load(const PermissionsServer& server) {
 ///
 bool refused_as_in_use(const std::string& port) {
     const int sock = ::socket(AF_INET, SOCK_STREAM, 0);
-    ECF_REQUIRE_MESSAGE(sock >= 0, "socket(2) failed: " << std::strerror(errno));
+    ECF_REQUIREM(sock >= 0, {"socket(2) failed: ", std::strerror(errno)});
     sockaddr_in address{};
     address.sin_family      = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -233,7 +233,7 @@ bool refused_as_in_use(const std::string& port) {
     const int bound         = ::bind(sock, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
     const int error         = errno;
     ::close(sock);
-    ECF_REQUIRE_MESSAGE(bound == 0 || error == EADDRINUSE, "bind(2) failed: " << std::strerror(error));
+    ECF_REQUIREM(bound == 0 || error == EADDRINUSE, {"bind(2) failed: ", std::strerror(error)});
     return bound != 0;
 }
 
@@ -533,9 +533,10 @@ std::unique_ptr<ecf::test::scaffold::Port> reserve_port() {
 ///
 void check_reported_promptly(std::chrono::steady_clock::time_point start) {
     const auto elapsed = std::chrono::steady_clock::now() - start;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(20),
-                      "the start failure took " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count()
-                                                << " s, more than 20 s, although the failing service exits at once");
+    ECF_CHECKM(elapsed < std::chrono::seconds(20),
+               {"the start failure took ",
+                std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(),
+                " s, more than 20 s, although the failing service exits at once"});
 }
 
 ///
@@ -709,8 +710,8 @@ ECF_TEST_CASE(test_rest_service_information_ignores_the_port) {
                     ecf::test::scaffold::Process service(RestService::executable(), arguments);
                     ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 0);
                     const auto output = service.read_stdout();
-                    ECF_CHECK_MESSAGE(
-                        output.find(option == "--help" ? "Allowed options" : version) != std::string::npos, output);
+                    ECF_CHECKM(output.find(option == "--help" ? "Allowed options" : version) != std::string::npos,
+                               output);
                 }
             }
         }
@@ -759,7 +760,7 @@ ECF_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
             const auto file = directory.path() / "listen";
             Launched service(*server, selected, directory.path(), {"--listen_report_file", file.string()}, option);
 
-            ECF_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << selected);
+            ECF_REQUIREM(service.answers(), {"the service does not answer on port ", selected});
             ECF_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(selected)));
             ECF_CHECK(ecf::test::scaffold::listening_tcp_ports(service.pid()) == std::set<int>{std::stoi(selected)});
         }
@@ -810,7 +811,7 @@ ECF_TEST_CASE(test_rest_service_start_failure_cleans_up) {
                         std::runtime_error,
                         exited_before_reporting(std::to_string(number), "Authentication (user) failed"));
     check_reported_promptly(start);
-    ECF_CHECK_MESSAGE(lock.removed(), "the port of the service is still locked: " << number);
+    ECF_CHECKM(lock.removed(), {"the port of the service is still locked: ", number});
 }
 
 ///
@@ -883,8 +884,8 @@ ECF_TEST_CASE(test_rest_service_starts_after_a_foreign_listener_closed_its_conne
         }
         idle.stop();
     }
-    ECF_REQUIRE_MESSAGE(refused_as_in_use(std::to_string(number)),
-                        "no connection on port " << number << " in TIME_WAIT: the test cannot verify the start");
+    ECF_REQUIREM(refused_as_in_use(std::to_string(number)),
+                 {"no connection on port ", number, " in TIME_WAIT: the test cannot verify the start"});
     // Released for the service to reserve it again: a concurrent test that takes the port in between makes this test
     // fail ("no free port"), never pass on another port
     port.reset();
@@ -966,7 +967,7 @@ ECF_TEST_CASE(test_rest_service_exit_status_when_its_listen_report_cannot_be_wri
 
     Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
     const auto status = service.exit_within(std::chrono::seconds(30));
-    ECF_REQUIRE_MESSAGE(status, "the service still runs, although it cannot write its listen report");
+    ECF_REQUIREM(status, "the service still runs, although it cannot write its listen report");
     ECF_CHECK_EQUAL(status.value_or(-1), 1);
     ECF_CHECK(service.output().find("Failed to write the listen report") != std::string::npos);
 }
@@ -1037,10 +1038,10 @@ ECF_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_service) {
     Launched second(*server, first.port(), directory.path());
 
     const auto status = second.exit_within(std::chrono::seconds(30));
-    ECF_REQUIRE_MESSAGE(status, "the second service still runs on port " << first.port());
+    ECF_REQUIREM(status, {"the second service still runs on port ", first.port()});
     ECF_CHECK_NE(status.value_or(0), 0);
     const auto output = second.output();
-    ECF_CHECK_MESSAGE(output.find("Failed to bind to port " + first.port()) != std::string::npos, output);
+    ECF_CHECKM(output.find("Failed to bind to port " + first.port()) != std::string::npos, output);
 
     auto response = first.get("/v1/server/ping");
     ECF_REQUIRE(response);
@@ -1060,12 +1061,12 @@ void check_clean_stop_on(int signal) {
     const auto file = directory.path() / "listen";
 
     Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
-    ECF_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << held->value());
+    ECF_REQUIREM(service.answers(), {"the service does not answer on port ", held->value()});
     ECF_REQUIRE(ecf::ListenReport::reports(file, service.pid(), static_cast<int>(held->value())));
 
     ECF_REQUIRE_EQUAL(::kill(service.pid(), signal), 0);
     const auto status = service.exit_within(std::chrono::seconds(10));
-    ECF_REQUIRE_MESSAGE(status, "the service still runs after signal " << signal);
+    ECF_REQUIREM(status, {"the service still runs after signal ", signal});
     ECF_CHECK_EQUAL(status.value_or(-1), 0);
     ECF_CHECK(!fs::exists(file));
 }
@@ -1168,8 +1169,8 @@ ECF_TEST_CASE(test_rest_service_ends_on_sigterm_before_it_listens) {
                                           "--listen_report_file",
                                           (directory.path() / "listen").string()},
                                          directory.path());
-    ECF_REQUIRE_MESSAGE(silent.connection_within(std::chrono::seconds(30)),
-                        "the service did not attempt to connect to its server");
+    ECF_REQUIREM(silent.connection_within(std::chrono::seconds(30)),
+                 "the service did not attempt to connect to its server");
 
     ECF_REQUIRE_EQUAL(::kill(service.pid(), SIGTERM), 0);
     // The status of a child ended by a signal is the number of the signal
@@ -1227,7 +1228,7 @@ ECF_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) {
                                              directory.path(),
                                              std::vector<std::string>{"--listen_report_file", file.string()});
     }
-    ECF_REQUIRE_MESSAGE(service->answers(), "the service does not answer on port " << held->value());
+    ECF_REQUIREM(service->answers(), {"the service does not answer on port ", held->value()});
     ECF_REQUIRE(ecf::ListenReport::reports(file, service->pid(), static_cast<int>(held->value())));
 
     ECF_REQUIRE_EQUAL(::kill(service->pid(), SIGTERM), 0);
@@ -1238,7 +1239,7 @@ ECF_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) {
 
     ECF_REQUIRE(Launched::get(std::to_string(held->value()), "/v1/shutdown"));
     const auto status = service->exit_within(std::chrono::seconds(10));
-    ECF_REQUIRE_MESSAGE(status, "the service still runs after the shutdown request");
+    ECF_REQUIREM(status, "the service still runs after the shutdown request");
     ECF_CHECK_EQUAL(status.value_or(-1), 0);
     ECF_CHECK(!fs::exists(file));
 }
@@ -1261,19 +1262,19 @@ ECF_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
         idle.set_read_timeout(std::chrono::seconds(10));
         {
             Launched first(*server, port, first_directory.path());
-            ECF_REQUIRE_MESSAGE(first.answers(), "the first service does not answer on port " << port);
+            ECF_REQUIREM(first.answers(), {"the first service does not answer on port ", port});
             auto response = idle.Get("/v1/server/ping");
             ECF_REQUIRE(response);
             ECF_REQUIRE_EQUAL(response->status, 200);
         }
         idle.stop();
     }
-    ECF_REQUIRE_MESSAGE(refused_as_in_use(port),
-                        "no connection on port " << port << " in TIME_WAIT: the test cannot verify the restart");
+    ECF_REQUIREM(refused_as_in_use(port),
+                 {"no connection on port ", port, " in TIME_WAIT: the test cannot verify the restart"});
 
     auto second_directory = ecf::test::scaffold::MakeDirectory{}.create();
     Launched second(*server, port, second_directory.path());
-    ECF_CHECK_MESSAGE(second.answers(), "the second service does not answer on port " << port);
+    ECF_CHECKM(second.answers(), {"the second service does not answer on port ", port});
 }
 
 ECF_TEST_SUITE_END()
@@ -1343,13 +1344,12 @@ ECF_TEST_CASE(test_transitions) {
 
     // The account of the service is listed: the refresh succeeds, the tree carries the server attribute
     auto admin = server->administrator();
-    ECF_REQUIRE_MESSAGE(admin->permissions("update", "/", listing_login_user(), false) == 0, admin->errorMsg());
+    ECF_REQUIREM(admin->permissions("update", "/", listing_login_user(), false) == 0, admin->errorMsg());
     ECF_CHECK(stays(service, true));
 
     // The account is no longer listed: its news are denied, and so is its refresh
-    ECF_REQUIRE_MESSAGE(admin->permissions("update", "/", R"([{"user": "admin", "permissions": "rwxlops"}])", false) ==
-                            0,
-                        admin->errorMsg());
+    ECF_REQUIREM(admin->permissions("update", "/", R"([{"user": "admin", "permissions": "rwxlops"}])", false) == 0,
+                 admin->errorMsg());
     ECF_CHECK(stays(service, true));
 
     // The server is unreachable: the refusal holds

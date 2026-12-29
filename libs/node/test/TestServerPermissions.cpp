@@ -88,7 +88,7 @@ ECF_TEST_CASE(test_server_permissions_state_styles) {
     auto defs = make_defs();
 
     const auto defs_style = ecf::as_string(*defs, PrintStyle::DEFS);
-    ECF_CHECK_MESSAGE(defs_style.find("admin") == std::string::npos, defs_style);
+    ECF_CHECKM(defs_style.find("admin") == std::string::npos, defs_style);
 
     for (auto style : {PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         const auto text = ecf::as_string(*defs, style);
@@ -96,7 +96,7 @@ ECF_TEST_CASE(test_server_permissions_state_styles) {
             auto copy = Defs::create();
             std::string error;
             std::string warning;
-            ECF_REQUIRE_MESSAGE(copy->restore_from_string(text, error, warning), error << "\n" << text);
+            ECF_REQUIREM(copy->restore_from_string(text, error, warning), {error, "\n", text});
             ECF_REQUIRE(copy->server_state().permissions() != nullptr);
             ECF_CHECK(*copy->server_state().permissions() == *defs->server_state().permissions());
             ECF_REQUIRE(copy->findAbsNode("/s")->permissions() != nullptr);
@@ -114,7 +114,7 @@ ECF_TEST_CASE(test_server_permissions_refused_in_definitions) {
     std::string warning;
     ECF_CHECK(!defs->restore_from_string(
         "permissions [{\"user\":\"alice\",\"permissions\":\"r\"}]\nsuite s\nendsuite\n", error, warning));
-    ECF_CHECK_MESSAGE(error.find("permissions") != std::string::npos, error);
+    ECF_CHECKM(error.find("permissions") != std::string::npos, error);
     ECF_CHECK(defs->server_state().permissions() == nullptr);
 }
 
@@ -124,14 +124,14 @@ ECF_TEST_CASE(test_server_permissions_refused_in_definitions) {
 ECF_TEST_CASE(test_server_permissions_invalid_in_state_file) {
     auto text     = ecf::as_string(*make_defs(), PrintStyle::MIGRATE);
     const auto at = text.find("\"rwxlops\"");
-    ECF_REQUIRE_MESSAGE(at != std::string::npos, text);
+    ECF_REQUIREM(at != std::string::npos, text);
     text.replace(at, 9, "\"rwxlqs\"");
 
     auto copy = Defs::create();
     std::string error;
     std::string warning;
     ECF_CHECK(!copy->restore_from_string(text, error, warning));
-    ECF_CHECK_MESSAGE(error.find("permissions") != std::string::npos, error);
+    ECF_CHECKM(error.find("permissions") != std::string::npos, error);
 }
 
 ///
@@ -144,7 +144,7 @@ ECF_TEST_CASE(test_server_permissions_restored_twice) {
         ECF_TEST_CONTEXT("round " << round) {
             std::string error;
             std::string warning;
-            ECF_REQUIRE_MESSAGE(copy->restore_from_string(text, error, warning), error);
+            ECF_REQUIREM(copy->restore_from_string(text, error, warning), error);
             ECF_REQUIRE(copy->server_state().permissions() != nullptr);
             ECF_CHECK_EQUAL(copy->server_state().permissions()->to_cli(),
                             make_defs()->server_state().permissions()->to_cli());
@@ -159,7 +159,7 @@ ECF_TEST_CASE(test_server_permissions_restored_twice) {
 ECF_TEST_CASE(test_server_permissions_repeated_in_state_file) {
     auto text     = ecf::as_string(*make_defs(), PrintStyle::MIGRATE);
     const auto at = text.find("\npermissions ");
-    ECF_REQUIRE_MESSAGE(at != std::string::npos, text);
+    ECF_REQUIREM(at != std::string::npos, text);
     const auto end  = text.find('\n', at + 1);
     const auto line = text.substr(at + 1, end - at); // the attribute, with its line break
     text.insert(end + 1, line);
@@ -168,8 +168,8 @@ ECF_TEST_CASE(test_server_permissions_repeated_in_state_file) {
     std::string error;
     std::string warning;
     ECF_CHECK(!copy->restore_from_string(text, error, warning));
-    ECF_CHECK_MESSAGE(error.find("only have one permissions attribute") != std::string::npos, error);
-    ECF_CHECK_MESSAGE(error.find("line") != std::string::npos || error.find("Line") != std::string::npos, error);
+    ECF_CHECKM(error.find("only have one permissions attribute") != std::string::npos, error);
+    ECF_CHECKM(error.find("line") != std::string::npos || error.find("Line") != std::string::npos, error);
 }
 
 ///
@@ -228,7 +228,7 @@ ECF_TEST_CASE(test_server_permissions_cereal) {
 
     auto corrupted = data;
     const auto at  = corrupted.find("\\\"rs\\\"");
-    ECF_REQUIRE_MESSAGE(at != std::string::npos, data);
+    ECF_REQUIREM(at != std::string::npos, data);
     corrupted.replace(at, 6, "\\\"rq\\\"");
     ServerState rejected;
     ECF_CHECK_THROW(ecf::restore_from_string(corrupted, rejected), std::exception);

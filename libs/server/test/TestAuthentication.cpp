@@ -60,7 +60,7 @@ std::string passwd_file_content(std::initializer_list<std::pair<std::string, std
 void configure_and_validate(AuthenticationService& service, const std::string& passwd_file) {
     service.set_passwd_file(passwd_file);
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), "unexpected validation failure: " << error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), {"unexpected validation failure: ", error});
 }
 
 } // namespace
@@ -207,7 +207,7 @@ ECF_TEST_CASE(test_authentication_valid_with_well_formed_files) {
     service.set_custom_passwd_file(custom.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
     ECF_CHECK(error.empty());
 }
 
@@ -218,7 +218,7 @@ ECF_TEST_CASE(test_authentication_valid_with_only_regular_file) {
     service.set_passwd_file(passwd.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
 }
 
 ECF_TEST_CASE(test_authentication_valid_with_only_custom_file) {
@@ -228,7 +228,7 @@ ECF_TEST_CASE(test_authentication_valid_with_only_custom_file) {
     service.set_custom_passwd_file(custom.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
 }
 
 ECF_TEST_CASE(test_authentication_valid_tolerates_comments_and_blank_lines) {
@@ -245,7 +245,7 @@ ECF_TEST_CASE(test_authentication_valid_tolerates_comments_and_blank_lines) {
     service.set_passwd_file(passwd.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
 }
 
@@ -339,7 +339,7 @@ ECF_TEST_CASE(test_authentication_valid_when_at_least_one_user_targets_this_serv
     service.set_passwd_file(passwd.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
 }
 
 ECF_TEST_CASE(test_authentication_invalid_when_file_is_empty) {
@@ -402,7 +402,7 @@ ECF_TEST_CASE(test_authentication_valid_loads_the_files_for_subsequent_authentic
     ECF_CHECK(!service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
@@ -416,7 +416,7 @@ ECF_TEST_CASE(test_authentication_valid_with_debug_enabled) {
     service.set_passwd_file(passwd.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_CHECKM(service.valid(test_host, test_port, error), error);
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
 }
 
@@ -593,7 +593,7 @@ ECF_TEST_CASE(test_authentication_custom_user_is_checked_against_custom_file_onl
     service.set_passwd_file(passwd.path().string());
     service.set_custom_passwd_file(custom.path().string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     // Each identity kind is authenticated against its own file
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
@@ -612,7 +612,7 @@ ECF_TEST_CASE(test_authentication_same_user_with_different_passwords_in_each_fil
     service.set_passwd_file(passwd.path().string());
     service.set_custom_passwd_file(custom.path().string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "regular"))));
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", encrypted("alice", "custom"))));
@@ -640,7 +640,7 @@ ECF_TEST_CASE(test_authentication_regular_user_without_regular_file_behaves_as_w
     AuthenticationService service;
     service.set_custom_passwd_file(custom.path().string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", "")));
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", "anything")));
@@ -720,7 +720,7 @@ ECF_TEST_CASE(test_authentication_reload_loads_regular_file_without_prior_valida
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_passwd_file(error), error);
     ECF_CHECK(error.empty());
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
@@ -735,7 +735,7 @@ ECF_TEST_CASE(test_authentication_reload_loads_custom_file_without_prior_validat
     ECF_CHECK(!service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.reload_custom_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_custom_passwd_file(error), error);
     ECF_CHECK(error.empty());
 
     ECF_CHECK(service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
@@ -750,7 +750,7 @@ ECF_TEST_CASE(test_authentication_reload_does_not_check_users_for_host_and_port)
     service.set_passwd_file(passwd.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_CHECKM(service.reload_passwd_file(error), error);
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
 }
 
@@ -769,7 +769,7 @@ ECF_TEST_CASE(test_authentication_reload_picks_up_added_user) {
     }
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_passwd_file(error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(service.is_authentic(Identity::make_user("carol", encrypted("carol", "s3cr3t"))));
@@ -790,7 +790,7 @@ ECF_TEST_CASE(test_authentication_reload_picks_up_removed_user) {
     }
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_passwd_file(error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(!service.is_authentic(Identity::make_user("carol", encrypted("carol", "s3cr3t"))));
@@ -808,7 +808,7 @@ ECF_TEST_CASE(test_authentication_reload_picks_up_changed_password) {
     }
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_passwd_file(error), error);
 
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "rotated"))));
@@ -820,14 +820,14 @@ ECF_TEST_CASE(test_authentication_reload_of_custom_file_picks_up_changes) {
     AuthenticationService service;
     service.set_custom_passwd_file(custom.path().string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     {
         std::ofstream os(custom.path().string(), std::ios::out | std::ios::trunc);
         os << passwd_file_content({{"dave", "other"}});
     }
 
-    ECF_REQUIRE_MESSAGE(service.reload_custom_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_custom_passwd_file(error), error);
 
     ECF_CHECK(!service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
     ECF_CHECK(service.is_authentic(Identity::make_custom_user("dave", encrypted("dave", "other"))));
@@ -841,14 +841,14 @@ ECF_TEST_CASE(test_authentication_reload_of_regular_file_does_not_affect_custom_
     service.set_passwd_file(passwd.path().string());
     service.set_custom_passwd_file(custom.path().string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     {
         std::ofstream os(passwd.path().string(), std::ios::out | std::ios::trunc);
         os << passwd_file_content({{"carol", "s3cr3t"}});
     }
 
-    ECF_REQUIRE_MESSAGE(service.reload_passwd_file(error), error);
+    ECF_REQUIREM(service.reload_passwd_file(error), error);
 
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(service.is_authentic(Identity::make_user("carol", encrypted("carol", "s3cr3t"))));
@@ -880,8 +880,8 @@ ECF_TEST_CASE(test_authentication_reload_with_debug_enabled) {
     service.set_custom_passwd_file(custom.path().string());
 
     std::string error;
-    ECF_CHECK_MESSAGE(service.reload_passwd_file(error), error);
-    ECF_CHECK_MESSAGE(service.reload_custom_passwd_file(error), error);
+    ECF_CHECKM(service.reload_passwd_file(error), error);
+    ECF_CHECKM(service.reload_custom_passwd_file(error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(service.is_authentic(Identity::make_custom_user("bob", encrypted("bob", "hidden"))));
@@ -920,7 +920,7 @@ ECF_TEST_CASE(test_authentication_failed_reload_keeps_previous_users) {
                     service.set_passwd_file(path.string());
                 }
                 std::string error;
-                ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+                ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
                 const auto make = [custom](const std::string& user, const std::string& password) {
                     return custom ? Identity::make_custom_user(user, encrypted(user, password))
@@ -944,11 +944,11 @@ ECF_TEST_CASE(test_authentication_failed_reload_keeps_previous_users) {
                     custom ? service.reload_custom_passwd_file(error) : service.reload_passwd_file(error);
                 ECF_CHECK(!reloaded);
                 ECF_CHECK_EQUAL(error.rfind("prefix: ", 0), 0u);
-                ECF_CHECK_MESSAGE(error.find(path.string()) != std::string::npos, error);
+                ECF_CHECKM(error.find(path.string()) != std::string::npos, error);
                 const std::string cause = replacement == "directory" ? "is not a regular file"
                                           : custom                   ? "Could not reload ECF_CUSTOM_PASSWD file"
                                                                      : "Could not reload ECF_PASSWD file";
-                ECF_CHECK_MESSAGE(error.find(cause) != std::string::npos, error);
+                ECF_CHECKM(error.find(cause) != std::string::npos, error);
 
                 ECF_CHECK(service.is_authentic(make("alice", "secret")));
                 ECF_CHECK(!service.is_authentic(make("mallory", "intruder")));
@@ -983,7 +983,7 @@ ECF_TEST_CASE(test_authentication_server_start_up_sequence_with_default_file_nam
     ECF_CHECK_EQUAL(service.custom_passwd_file(), custom_name);
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(service.valid(test_host, test_port, error), error);
+    ECF_REQUIREM(service.valid(test_host, test_port, error), error);
 
     ECF_CHECK(service.is_authentic(Identity::make_user("alice", encrypted("alice", "secret"))));
     ECF_CHECK(!service.is_authentic(Identity::make_user("alice", encrypted("alice", "wrong"))));

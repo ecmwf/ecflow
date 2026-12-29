@@ -80,62 +80,57 @@ ECF_TEST_CASE(test_restore_defs_from_check_pt) {
     TestFixture::client().set_throw_on_error(false);
 
     // Disable server check pointing
-    ECF_REQUIRE_MESSAGE(TestFixture::client().checkPtDefs(ecf::CheckPt::NEVER) == 0,
-                        CtsApi::checkPtDefs(ecf::CheckPt::NEVER) << " failed should return 0\n"
-                                                                 << TestFixture::client().errorMsg());
+    ECF_REQUIREM(
+        TestFixture::client().checkPtDefs(ecf::CheckPt::NEVER) == 0,
+        {CtsApi::checkPtDefs(ecf::CheckPt::NEVER), " failed should return 0\n", TestFixture::client().errorMsg()});
 
     Host h;
     std::string check_pt_file_name = h.ecf_checkpt_file(TestFixture::port());
 
     // make sure we have a valid definition with at least one suite before start
-    ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0, "Expected getDefs() to succeed\n");
-    ECF_REQUIRE_MESSAGE(TestFixture::client().defs()->suites().size() == 1, "Expected 1 suite at the start\n");
+    ECF_REQUIREM(TestFixture::client().getDefs() == 0, "Expected getDefs() to succeed\n");
+    ECF_REQUIREM(TestFixture::client().defs()->suites().size() == 1, "Expected 1 suite at the start\n");
 
     // Check pt, make sure file exist on disk and has a non zero file size\n";
-    ECF_REQUIRE_MESSAGE(TestFixture::client().checkPtDefs() == 0,
-                        "Expected Check-pt to succeed.\n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(fs::exists(check_pt_file_name),
-                        CtsApi::checkPtDefs() << " failed file(" << check_pt_file_name << ") not saved");
-    ECF_REQUIRE_MESSAGE(fs::file_size(check_pt_file_name) != 0,
-                        "Expected check point file(" << check_pt_file_name << ") to have file size > 0");
+    ECF_REQUIREM(TestFixture::client().checkPtDefs() == 0,
+                 {"Expected Check-pt to succeed.\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(fs::exists(check_pt_file_name),
+                 {CtsApi::checkPtDefs(), " failed file(", check_pt_file_name, ") not saved"});
+    ECF_REQUIREM(fs::file_size(check_pt_file_name) != 0,
+                 {"Expected check point file(", check_pt_file_name, ") to have file size > 0"});
 
     // Make sure restore from check pt, only works if server is halted and there are no suites\n";
-    ECF_REQUIRE_MESSAGE(TestFixture::client().restoreDefsFromCheckPt() == 1,
-                        "Expected restoreDefsFromCheckPt to *FAIL* since server not halted\n");
-    ECF_REQUIRE_MESSAGE(TestFixture::client().haltServer() == 0,
-                        "Expected halt server to succeed\n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(TestFixture::client().restoreDefsFromCheckPt() == 1,
-                        "Expected restoreDefsFromCheckPt to *FAIL* since definition not deleted yet\n");
-    ECF_REQUIRE_MESSAGE(TestFixture::client().delete_all() == 0,
-                        "Expected delete all nodes to succeed\n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                        "Expected getDefs() to succeed, i.e expected empty defs\n");
-    ECF_REQUIRE_MESSAGE(TestFixture::client().defs()->suites().empty(), "Expected no suites, after delete_all()\n");
+    ECF_REQUIREM(TestFixture::client().restoreDefsFromCheckPt() == 1,
+                 "Expected restoreDefsFromCheckPt to *FAIL* since server not halted\n");
+    ECF_REQUIREM(TestFixture::client().haltServer() == 0,
+                 {"Expected halt server to succeed\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().restoreDefsFromCheckPt() == 1,
+                 "Expected restoreDefsFromCheckPt to *FAIL* since definition not deleted yet\n");
+    ECF_REQUIREM(TestFixture::client().delete_all() == 0,
+                 {"Expected delete all nodes to succeed\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().getDefs() == 0, "Expected getDefs() to succeed, i.e expected empty defs\n");
+    ECF_REQUIREM(TestFixture::client().defs()->suites().empty(), "Expected no suites, after delete_all()\n");
 
     // make sure check pt file still exists, sanity test\n";
-    ECF_REQUIRE_MESSAGE(fs::exists(check_pt_file_name),
-                        CtsApi::checkPtDefs() << " failed file(" << check_pt_file_name << ") not saved");
-    ECF_REQUIRE_MESSAGE(fs::file_size(check_pt_file_name) != 0,
-                        "Expected check point file(" << check_pt_file_name << ") to have file size > 0");
+    ECF_REQUIREM(fs::exists(check_pt_file_name),
+                 {CtsApi::checkPtDefs(), " failed file(", check_pt_file_name, ") not saved"});
+    ECF_REQUIREM(fs::file_size(check_pt_file_name) != 0,
+                 {"Expected check point file(", check_pt_file_name, ") to have file size > 0"});
 
     // make sure restore actually worked, by retrieving the definition and counting the suites\n";
-    ECF_REQUIRE_MESSAGE(TestFixture::client().restoreDefsFromCheckPt() == 0,
-                        "Expected restoreDefsFromCheckPt to *SUCCEED*, since server halted and defs deleted \n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                        "Get defs failed should return 0\n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(TestFixture::client().defs()->suites().size() == 1,
-                        "Restore from check pt did not work. expected 1 suite but found "
-                            << TestFixture::client().defs()->suites().size());
+    ECF_REQUIREM(TestFixture::client().restoreDefsFromCheckPt() == 0,
+                 {"Expected restoreDefsFromCheckPt to *SUCCEED*, since server halted and defs deleted \n",
+                  TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                 {"Get defs failed should return 0\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().defs()->suites().size() == 1,
+                 {"Restore from check pt did not work. expected 1 suite but found ",
+                  TestFixture::client().defs()->suites().size()});
 
     // restore default check pointing, for test that follow
-    ECF_REQUIRE_MESSAGE(TestFixture::client().checkPtDefs(ecf::CheckPt::ON_TIME, 120) == 0,
-                        CtsApi::checkPtDefs(ecf::CheckPt::ON_TIME) << " failed should return 0\n"
-                                                                   << TestFixture::client().errorMsg());
+    ECF_REQUIREM(
+        TestFixture::client().checkPtDefs(ecf::CheckPt::ON_TIME, 120) == 0,
+        {CtsApi::checkPtDefs(ecf::CheckPt::ON_TIME), " failed should return 0\n", TestFixture::client().errorMsg()});
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";

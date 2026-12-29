@@ -131,9 +131,9 @@ ecf::AvisoAttr::revision_t revision_of(ClientInvoker& client) {
 }
 
 void start(ClientInvoker& client, const defs_ptr& defs) {
-    ECF_REQUIRE_MESSAGE(client.load(defs) == 0, "load failed: " << client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.begin("s") == 0, "begin failed: " << client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, {"load failed: ", client.errorMsg()});
+    ECF_REQUIREM(client.restartServer() == 0, {"restart failed: ", client.errorMsg()});
+    ECF_REQUIREM(client.begin("s") == 0, {"begin failed: ", client.errorMsg()});
 }
 
 } // namespace
@@ -144,7 +144,7 @@ ECF_TEST_SUITE_WITH(T_AvisoAgainstServer, WithLocalAvisoServer)
 
 ECF_TEST_CASE(releases_task_when_notification_is_published) {
     InvokeServer invokeServer("Client:: ...releases_task_when_notification_is_published", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -155,7 +155,7 @@ ECF_TEST_CASE(releases_task_when_notification_is_published) {
 
     server.publish("test_event", R"({ "date": "20261006", "time": "1200" })", R"({ "location": "file:///x" })");
 
-    ECF_CHECK_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by the notification");
+    ECF_CHECKM(wait_for_task(client, is_released), "Expected the task to be released by the notification");
     ECF_CHECK_EQUAL(revision_of(client), 1u);
 
     // The notification that released the task is available, as generated variables
@@ -170,7 +170,7 @@ ECF_TEST_CASE(releases_task_when_notification_is_published) {
 
 ECF_TEST_CASE(waits_for_new_notification_after_requeue) {
     InvokeServer invokeServer("Client:: ...waits_for_new_notification_after_requeue", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -181,12 +181,12 @@ ECF_TEST_CASE(waits_for_new_notification_after_requeue) {
     ECF_REQUIRE(wait_for_task(client, is_released));
 
     // Once requeued, the task resumes after the notification already consumed, and waits for a new one
-    ECF_REQUIRE_MESSAGE(client.requeue("/s/t") == 0, "requeue failed: " << client.errorMsg());
+    ECF_REQUIREM(client.requeue("/s/t") == 0, {"requeue failed: ", client.errorMsg()});
     ECF_REQUIRE(server.wait_for_requests(2, 10s));
     ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
     server.publish("test_event", R"({ "date": "20261006", "time": "1800" })");
-    ECF_CHECK_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by the new notification");
+    ECF_CHECKM(wait_for_task(client, is_released), "Expected the task to be released by the new notification");
     ECF_CHECK_EQUAL(revision_of(client), 2u);
 
     System::destroy();
@@ -199,13 +199,13 @@ ECF_TEST_CASE(resumes_after_stored_revision) {
     }
 
     InvokeServer invokeServer("Client:: ...resumes_after_stored_revision", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
     start(client, make_defs(server.url(), auth.path(), 2));
 
-    ECF_CHECK_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by notification 3");
+    ECF_CHECKM(wait_for_task(client, is_released), "Expected the task to be released by notification 3");
     ECF_CHECK_EQUAL(revision_of(client), 3u);
 
     System::destroy();
@@ -213,7 +213,7 @@ ECF_TEST_CASE(resumes_after_stored_revision) {
 
 ECF_TEST_CASE(releases_task_once_per_notification) {
     InvokeServer invokeServer("Client:: ...releases_task_once_per_notification", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -226,9 +226,9 @@ ECF_TEST_CASE(releases_task_once_per_notification) {
 
     // A burst of three notifications releases the task three times, once per notification, in order
     for (ecf::AvisoAttr::revision_t expected = 1; expected <= 3; ++expected) {
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected release by notification " << expected);
+        ECF_REQUIREM(wait_for_task(client, is_released), {"Expected release by notification ", expected});
         ECF_CHECK_EQUAL(revision_of(client), expected);
-        ECF_REQUIRE_MESSAGE(client.requeue("/s/t") == 0, "requeue failed: " << client.errorMsg());
+        ECF_REQUIREM(client.requeue("/s/t") == 0, {"requeue failed: ", client.errorMsg()});
     }
     ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
@@ -237,7 +237,7 @@ ECF_TEST_CASE(releases_task_once_per_notification) {
 
 ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     InvokeServer invokeServer("Client:: ...releases_task_once_for_all_notifications_when_collapsing", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -246,7 +246,7 @@ ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     ECF_REQUIRE(server.wait_for_requests(1, 10s));
 
     // Keep the task suspended until its Aviso backend has queued the entire burst.
-    ECF_REQUIRE_MESSAGE(client.suspend("/s/t") == 0, "suspend failed: " << client.errorMsg());
+    ECF_REQUIREM(client.suspend("/s/t") == 0, {"suspend failed: ", client.errorMsg()});
     for (int i = 0; i < 3; ++i) {
         server.publish("test_event", R"({ "date": "20261006", "time": "1800" })");
     }
@@ -254,13 +254,13 @@ ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     // A stream write can finish before the backend queues the notifications. The terminal error is
     // reported by that backend only after the preceding notification callbacks have finished.
     server.fail_streams_after(0ms);
-    ECF_REQUIRE_MESSAGE(wait_for_stream_error(client, 10s), "Expected ecFlow to report the end of the Aviso stream");
-    ECF_REQUIRE_MESSAGE(client.resume("/s/t") == 0, "resume failed: " << client.errorMsg());
+    ECF_REQUIREM(wait_for_stream_error(client, 10s), "Expected ecFlow to report the end of the Aviso stream");
+    ECF_REQUIREM(client.resume("/s/t") == 0, {"resume failed: ", client.errorMsg()});
 
-    ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by the burst");
+    ECF_REQUIREM(wait_for_task(client, is_released), "Expected the task to be released by the burst");
     ECF_CHECK_EQUAL(revision_of(client), 3u);
 
-    ECF_REQUIRE_MESSAGE(client.requeue("/s/t") == 0, "requeue failed: " << client.errorMsg());
+    ECF_REQUIREM(client.requeue("/s/t") == 0, {"requeue failed: ", client.errorMsg()});
     ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
     System::destroy();
@@ -268,7 +268,7 @@ ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
 
 ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
     InvokeServer invokeServer("Client:: ...requeues_task_on_completion_when_repeating", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -276,21 +276,20 @@ ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
 
     ECF_REQUIRE(server.wait_for_requests(1, 10s));
     server.publish("test_event", R"({ "date": "20261006", "time": "1200" })");
-    ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected the task to be released by notification 1");
+    ECF_REQUIREM(wait_for_task(client, is_released), "Expected the task to be released by notification 1");
     ECF_CHECK_EQUAL(revision_of(client), 1u);
 
     // A notification published while the task runs releases the task again, once it completes and is re-queued
     server.publish("test_event", R"({ "date": "20261006", "time": "1800" })");
-    ECF_REQUIRE_MESSAGE(client.force("/s/t", "complete") == 0, "force failed: " << client.errorMsg());
+    ECF_REQUIREM(client.force("/s/t", "complete") == 0, {"force failed: ", client.errorMsg()});
 
     ECF_REQUIRE(server.wait_for_requests(2, 10s));
-    ECF_CHECK_MESSAGE(
-        wait_for_task(client,
-                      [](const Task& task) { return is_released(task) && task.avisos().front().revision() == 2; }),
-        "Expected the re-queued task to be released by notification 2");
+    ECF_CHECKM(wait_for_task(
+                   client, [](const Task& task) { return is_released(task) && task.avisos().front().revision() == 2; }),
+               "Expected the re-queued task to be released by notification 2");
 
     // Once completed again, the task waits for a new notification
-    ECF_REQUIRE_MESSAGE(client.force("/s/t", "complete") == 0, "force failed: " << client.errorMsg());
+    ECF_REQUIREM(client.force("/s/t", "complete") == 0, {"force failed: ", client.errorMsg()});
     ECF_REQUIRE(server.wait_for_requests(3, 10s));
     ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
@@ -301,7 +300,7 @@ ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
     InvokeServer invokeServer("Client:: ...requeues_task_when_its_job_completes_when_repeating",
                               SCPort::next(),
                               true /* disable_job_generation */);
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -316,18 +315,17 @@ ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
     for (ecf::AvisoAttr::revision_t expected = 1; expected <= 2; ++expected) {
         ECF_REQUIRE(server.wait_for_requests(expected, 10s));
         server.publish("test_event", R"({ "date": "20261006", "time": "1200" })");
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released),
-                            "Expected the task to be released by notification " << expected);
+        ECF_REQUIREM(wait_for_task(client, is_released),
+                     {"Expected the task to be released by notification ", expected});
         ECF_CHECK_EQUAL(revision_of(client), expected);
         ECF_CHECK_EQUAL(genvar_of(client, ecf::AvisoAttr::genvar_event_sequence), std::to_string(expected));
 
-        ECF_REQUIRE_MESSAGE(job.initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0,
-                            "--init failed: " << job.errorMsg());
-        ECF_REQUIRE_MESSAGE(job.completeTask() == 0, "--complete failed: " << job.errorMsg());
+        ECF_REQUIREM(job.initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0, {"--init failed: ", job.errorMsg()});
+        ECF_REQUIREM(job.completeTask() == 0, {"--complete failed: ", job.errorMsg()});
 
         // The task is queued again, keeping the consumed notification
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, [](const Task& task) { return task.state() == NState::QUEUED; }),
-                            "Expected the task to be queued again after notification " << expected);
+        ECF_REQUIREM(wait_for_task(client, [](const Task& task) { return task.state() == NState::QUEUED; }),
+                     {"Expected the task to be queued again after notification ", expected});
         ECF_CHECK_EQUAL(revision_of(client), expected);
     }
 
@@ -348,7 +346,7 @@ ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
                                   false /* disable_job_generation */,
                                   true /* remove_checkpt_file_before_server_start */,
                                   false /* remove_checkpt_file_after_server_exit */);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << port);
+        ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
         client.set_throw_on_error(false);
@@ -359,12 +357,12 @@ ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
             server.publish("test_event", R"({ "date": "20261006", "time": "1200" })");
         }
 
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected release by notification 1");
+        ECF_REQUIREM(wait_for_task(client, is_released), "Expected release by notification 1");
         ECF_CHECK_EQUAL(revision_of(client), 1u);
 
-        ECF_REQUIRE_MESSAGE(client.haltServer() == 0, "halt failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.requeue("/s/t") == 0, "requeue failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, "checkpoint failed: " << client.errorMsg());
+        ECF_REQUIREM(client.haltServer() == 0, {"halt failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.requeue("/s/t") == 0, {"requeue failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.checkPtDefs() == 0, {"checkpoint failed: ", client.errorMsg()});
     }
 
     {
@@ -374,21 +372,21 @@ ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
                                   false /* disable_job_generation */,
                                   false /* remove_checkpt_file_before_server_start */,
                                   true /* remove_checkpt_file_after_server_exit */);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to restart on port " << port);
+        ECF_REQUIREM(invokeServer.server_started(), {"Server failed to restart on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
         client.set_throw_on_error(false);
-        ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
+        ECF_REQUIREM(client.restartServer() == 0, {"restart failed: ", client.errorMsg()});
 
         ECF_CHECK_EQUAL(revision_of(client), 1u);
         // The notification that released the task before the restart is still available
         ECF_CHECK_EQUAL(genvar_of(client, ecf::AvisoAttr::genvar_event_sequence), "1");
         for (ecf::AvisoAttr::revision_t expected = 2; expected <= 3; ++expected) {
-            ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released),
-                                "Expected release by notification " << expected << " after the restart");
+            ECF_REQUIREM(wait_for_task(client, is_released),
+                         {"Expected release by notification ", expected, " after the restart"});
             ECF_CHECK_EQUAL(revision_of(client), expected);
             ECF_CHECK_EQUAL(genvar_of(client, ecf::AvisoAttr::genvar_event_sequence), std::to_string(expected));
-            ECF_REQUIRE_MESSAGE(client.requeue("/s/t") == 0, "requeue failed: " << client.errorMsg());
+            ECF_REQUIREM(client.requeue("/s/t") == 0, {"requeue failed: ", client.errorMsg()});
         }
         ECF_CHECK(!wait_for_task(client, is_released, 1s));
     }
@@ -416,7 +414,7 @@ ECF_TEST_CASE(continues_repeating_after_server_restart) {
                                   true /* disable_job_generation */,
                                   true /* remove_checkpt_file_before_server_start */,
                                   false /* remove_checkpt_file_after_server_exit */);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to start on port " << port);
+        ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
         client.set_throw_on_error(false);
@@ -426,13 +424,13 @@ ECF_TEST_CASE(continues_repeating_after_server_restart) {
         server.publish("test_event", R"({ "date": "20261006", "time": "1200" })");
         server.publish("test_event", R"({ "date": "20261006", "time": "1800" })");
 
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_released), "Expected release by notification 1");
+        ECF_REQUIREM(wait_for_task(client, is_released), "Expected release by notification 1");
         auto job = make_job(invokeServer);
-        ECF_REQUIRE_MESSAGE(job->initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0,
-                            "--init failed: " << job->errorMsg());
+        ECF_REQUIREM(job->initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0,
+                     {"--init failed: ", job->errorMsg()});
 
-        ECF_REQUIRE_MESSAGE(client.haltServer() == 0, "halt failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, "checkpoint failed: " << client.errorMsg());
+        ECF_REQUIREM(client.haltServer() == 0, {"halt failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.checkPtDefs() == 0, {"checkpoint failed: ", client.errorMsg()});
     }
 
     {
@@ -443,33 +441,33 @@ ECF_TEST_CASE(continues_repeating_after_server_restart) {
                                   true /* disable_job_generation */,
                                   false /* remove_checkpt_file_before_server_start */,
                                   false /* remove_checkpt_file_after_server_exit */);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to restart on port " << port);
+        ECF_REQUIREM(invokeServer.server_started(), {"Server failed to restart on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
         client.set_throw_on_error(false);
-        ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
+        ECF_REQUIREM(client.restartServer() == 0, {"restart failed: ", client.errorMsg()});
 
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, [](const Task& task) { return task.state() == NState::ACTIVE; }),
-                            "Expected the task to be restored active");
+        ECF_REQUIREM(wait_for_task(client, [](const Task& task) { return task.state() == NState::ACTIVE; }),
+                     "Expected the task to be restored active");
         ECF_CHECK(client.defs()->findAbsNode("/s/t")->avisos().front().repeat());
         ECF_CHECK_EQUAL(revision_of(client), 1u);
 
         auto job = make_job(invokeServer);
-        ECF_REQUIRE_MESSAGE(job->completeTask() == 0, "--complete failed: " << job->errorMsg());
-        ECF_REQUIRE_MESSAGE(
+        ECF_REQUIREM(job->completeTask() == 0, {"--complete failed: ", job->errorMsg()});
+        ECF_REQUIREM(
             wait_for_task(client,
                           [](const Task& task) { return is_released(task) && task.avisos().front().revision() == 2; }),
             "Expected the re-queued task to be released by notification 2");
         ECF_CHECK_EQUAL(genvar_of(client, ecf::AvisoAttr::genvar_event_sequence), "2");
 
-        ECF_REQUIRE_MESSAGE(job->initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0,
-                            "--init failed: " << job->errorMsg());
-        ECF_REQUIRE_MESSAGE(job->completeTask() == 0, "--complete failed: " << job->errorMsg());
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_queued), "Expected the task to be queued again");
+        ECF_REQUIREM(job->initTask(Submittable::DUMMY_PROCESS_OR_REMOTE_ID()) == 0,
+                     {"--init failed: ", job->errorMsg()});
+        ECF_REQUIREM(job->completeTask() == 0, {"--complete failed: ", job->errorMsg()});
+        ECF_REQUIREM(wait_for_task(client, is_queued), "Expected the task to be queued again");
         ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
-        ECF_REQUIRE_MESSAGE(client.haltServer() == 0, "halt failed: " << client.errorMsg());
-        ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, "checkpoint failed: " << client.errorMsg());
+        ECF_REQUIREM(client.haltServer() == 0, {"halt failed: ", client.errorMsg()});
+        ECF_REQUIREM(client.checkPtDefs() == 0, {"checkpoint failed: ", client.errorMsg()});
     }
 
     {
@@ -479,19 +477,19 @@ ECF_TEST_CASE(continues_repeating_after_server_restart) {
                                   true /* disable_job_generation */,
                                   false /* remove_checkpt_file_before_server_start */,
                                   true /* remove_checkpt_file_after_server_exit */);
-        ECF_REQUIRE_MESSAGE(invokeServer.server_started(), "Server failed to restart on port " << port);
+        ECF_REQUIREM(invokeServer.server_started(), {"Server failed to restart on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
         client.set_throw_on_error(false);
-        ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
+        ECF_REQUIREM(client.restartServer() == 0, {"restart failed: ", client.errorMsg()});
 
-        ECF_REQUIRE_MESSAGE(wait_for_task(client, is_queued), "Expected the task to be restored queued");
+        ECF_REQUIREM(wait_for_task(client, is_queued), "Expected the task to be restored queued");
         ECF_CHECK(client.defs()->findAbsNode("/s/t")->avisos().front().repeat());
         ECF_CHECK_EQUAL(revision_of(client), 2u);
         ECF_CHECK(!wait_for_task(client, is_released, 1s));
 
         server.publish("test_event", R"({ "date": "20261006", "time": "2359" })");
-        ECF_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             wait_for_task(client,
                           [](const Task& task) { return is_released(task) && task.avisos().front().revision() == 3; }),
             "Expected the restored task to be released by notification 3");

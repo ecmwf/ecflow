@@ -127,10 +127,10 @@ sync_change(bool with_persona, const std::function<void(Family&)>& change, defs_
     SSyncCmd cmd(0, state_change_no, modify_change_no, &mock_server);
     ECF_CHECK(cmd.do_sync(reply));
     ECF_CHECK(reply.in_sync());
-    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECKM(!reply.full_sync(), "Expected an incremental synchronisation");
 
     client->findAbsNode("/s/f")->detach(&on_f);
-    ECF_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
+    ECF_CHECKM(*server == *client, "Server and client should be the same after the synchronisation");
     ECF_CHECK(on_f.start_aspects == on_f.aspects);
     return on_f.aspects;
 }
@@ -149,10 +149,10 @@ std::vector<ecf::Aspect::Type> sync_client(const defs_ptr& server,
     MockServer mock_server(server);
     SSyncCmd cmd(0, state_change_no, modify_change_no, &mock_server);
     ECF_CHECK(cmd.do_sync(reply));
-    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECKM(!reply.full_sync(), "Expected an incremental synchronisation");
 
     client->findAbsNode("/s/f")->detach(&on_f);
-    ECF_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
+    ECF_CHECKM(*server == *client, "Server and client should be the same after the synchronisation");
     return on_f.aspects;
 }
 
@@ -263,10 +263,10 @@ ECF_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
     ECF_CHECK(cmd.do_sync(reply));
     client->findAbsNode("/s/f/t")->detach(&on_t);
 
-    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECKM(!reply.full_sync(), "Expected an incremental synchronisation");
     ECF_CHECK(client->findAbsNode("/s/f/t")->get_persona() == nullptr);
     ECF_CHECK(!client->findAbsNode("/s/f/t")->findEvent(Event("e")).empty());
-    ECF_CHECK_MESSAGE(!on_t.has(ecf::Aspect::PERSONA), "A Persona removal was sent after the assignment");
+    ECF_CHECKM(!on_t.has(ecf::Aspect::PERSONA), "A Persona removal was sent after the assignment");
 }
 
 ECF_TEST_CASE(test_persona_removal_reaches_each_client_once) {
@@ -292,7 +292,7 @@ ECF_TEST_CASE(test_persona_removal_reaches_each_client_once) {
     // The first client was told of the removal already: it is not told again
     aspects_a = sync_client(server, client_a, after_state, after_modify);
     ECF_CHECK(has(aspects_a, ecf::Aspect::ADD_REMOVE_ATTR));
-    ECF_CHECK_MESSAGE(!has(aspects_a, ecf::Aspect::PERSONA), "The removal was sent again to an up-to-date client");
+    ECF_CHECKM(!has(aspects_a, ecf::Aspect::PERSONA), "The removal was sent again to an up-to-date client");
 
     // The second client is still told of the removal, with the other change
     auto aspects_b = sync_client(server, client_b, before_state, before_modify);
@@ -333,13 +333,11 @@ ECF_TEST_CASE(test_sync_without_persona_is_unchanged) {
 
     std::string path = File::test_data("libs/base/test/data/persona/sync_without_persona.cereal.json", "libs/base");
     std::ifstream in(path);
-    ECF_REQUIRE_MESSAGE(in, "Missing reference " << path);
+    ECF_REQUIREM(in, {"Missing reference ", path});
     std::stringstream expected;
     expected << in.rdbuf();
-    ECF_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
-                          ecf::test::scaffold::canonical_cereal(expected.str()),
-                      "The synchronisation differs from " << path << ":\n"
-                                                          << json);
+    ECF_CHECKM(ecf::test::scaffold::canonical_cereal(json) == ecf::test::scaffold::canonical_cereal(expected.str()),
+               {"The synchronisation differs from ", path, ":\n", json});
 }
 
 ECF_TEST_SUITE_END()

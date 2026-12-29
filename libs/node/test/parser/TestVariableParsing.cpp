@@ -21,7 +21,7 @@ ECF_TEST_CASE(test_single_defs) {
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIREM(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     // suite edit
     //     edit ECF_INCLUDE /home/ma/map/sms/example/x              # comment line
@@ -39,26 +39,24 @@ ECF_TEST_CASE(test_single_defs) {
     //     endfamily
     // endsuite
     suite_ptr editSuite = defs.findSuite("edit");
-    ECF_REQUIRE_MESSAGE(editSuite, "Could not find the edit suite");
+    ECF_REQUIREM(editSuite, "Could not find the edit suite");
 
     const Variable& int1 = editSuite->findVariable("INT1");
-    ECF_REQUIRE_MESSAGE(!int1.empty(), "Could not find variable INT1");
-    ECF_REQUIRE_MESSAGE(int1.value<int>() == 10,
-                        "Expected INT1 to have a value of 10, but found " << int1.value<int>());
+    ECF_REQUIREM(!int1.empty(), "Could not find variable INT1");
+    ECF_REQUIREM(int1.value<int>() == 10, {"Expected INT1 to have a value of 10, but found ", int1.value<int>()});
 
     const Variable& int2 = editSuite->findVariable("INT2");
-    ECF_REQUIRE_MESSAGE(!int2.empty(), "Could not find variable INT2");
-    ECF_REQUIRE_MESSAGE(int2.value<int>() == 11,
-                        "Expected INT2 to have a value of 11, but found " << int2.value<int>());
+    ECF_REQUIREM(!int2.empty(), "Could not find variable INT2");
+    ECF_REQUIREM(int2.value<int>() == 11, {"Expected INT2 to have a value of 11, but found ", int2.value<int>()});
 
     const Variable& ymd = editSuite->findVariable("YMD");
-    ECF_REQUIRE_MESSAGE(!ymd.empty(), "Could not find variable YMD");
-    ECF_REQUIRE_MESSAGE(ymd.value<int>() == 20091012,
-                        "Expected YMD to have a value of 20091012, but found " << ymd.value<int>());
+    ECF_REQUIREM(!ymd.empty(), "Could not find variable YMD");
+    ECF_REQUIREM(ymd.value<int>() == 20091012,
+                 {"Expected YMD to have a value of 20091012, but found ", ymd.value<int>()});
 
     const Variable& user = editSuite->findVariable("USER");
-    ECF_REQUIRE_MESSAGE(!user.empty(), "Could not find variable USER");
-    ECF_REQUIRE_MESSAGE(user.value<int>() == 0, "Expected user to have a value of 0, but found " << user.value<int>());
+    ECF_REQUIREM(!user.empty(), "Could not find variable USER");
+    ECF_REQUIREM(user.value<int>() == 0, {"Expected user to have a value of 0, but found ", user.value<int>()});
 }
 
 struct Expected
@@ -553,8 +551,7 @@ edit k valuek # not a server variable
             ECF_CHECK_EQUAL(variable.value(), e.expected_value);
         }
         catch (std::runtime_error& error) {
-            ECF_CHECK_MESSAGE(false,
-                              "Failed to find variable '" << e.expected_name << "' with error: " << error.what());
+            ECF_CHECKM(false, {"Failed to find variable '", e.expected_name, "' with error: ", error.what()});
         }
     }
 }
@@ -594,10 +591,10 @@ endsuite
         defs.restore_from_string(content);
     }
     catch (std::runtime_error& error) {
-        ECF_CHECK_MESSAGE(false,
-                          "This is known to fail, due to the current implementation of handling multiple statements "
-                          "on a single line. Currently produced the error: "
-                              << error.what());
+        ECF_CHECKM(false,
+                   {"This is known to fail, due to the current implementation of handling multiple statements "
+                    "on a single line. Currently produced the error: ",
+                    error.what()});
     }
 
     auto suite = defs.find_node("suite", "/x");
@@ -621,12 +618,12 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -639,12 +636,12 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -658,12 +655,12 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("Mismatched quote detected (only one quote found)") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Mismatched quote detected (only one quote found)") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -676,12 +673,12 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -694,12 +691,12 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("Invalid name 'a:out'") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid name 'a:out'") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -714,12 +711,12 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("Mismatched quote detected (only one quote found) in line") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Mismatched quote detected (only one quote found) in line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -738,12 +735,12 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("Invalid comment at line") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid comment at line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
@@ -762,12 +759,12 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        ECF_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        ECF_CHECK_MESSAGE(msg.find("Invalid comment at line") != std::string::npos,
-                          "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid comment at line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 

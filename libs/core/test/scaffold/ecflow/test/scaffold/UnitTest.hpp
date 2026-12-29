@@ -348,6 +348,40 @@ private:
 };
 
 ///
+/// @brief The message of an assertion, given by its parts: {"found ", value, ", expected ", 2}.
+///
+class Message {
+public:
+    ///
+    /// @brief Joins the parts, without anything between them.
+    ///
+    /// The conversion is implicit, so that an assertion accepts the parts in braces, and a single part without them.
+    /// A message has at least one part: empty braces do not compile.
+    ///
+    /// @tparam First Type of the first part; it has a stream operator
+    /// @tparam Rest  Types of the other parts; each has a stream operator
+    /// @param[in] first The first part
+    /// @param[in] rest  The other parts
+    ///
+    template <typename First, typename... Rest>
+    Message(const First& first, const Rest&... rest) { // NOLINT(google-explicit-constructor)
+        std::ostringstream out;
+        ((out << first) << ... << rest);
+        text_ = out.str();
+    }
+
+    ///
+    /// @brief Returns the text of the message.
+    ///
+    /// @return The text
+    ///
+    const std::string& text() const { return text_; }
+
+private:
+    std::string text_; ///< The parts, joined
+};
+
+///
 /// @brief The descriptions attached to the assertions of a thread.
 ///
 struct Context
@@ -444,6 +478,40 @@ void fail(Severity severity, const char* file, int line, const std::string& text
 [[noreturn]] inline void fail_and_end(const char* file, int line, const std::string& text) {
     fail(Severity::require, file, line, text);
     throw Abort{};
+}
+
+///
+/// @brief Records a check that does not hold, with a message.
+///
+/// @param[in] message The message
+/// @param[in] file    Source file of the assertion
+/// @param[in] line    Line of the assertion
+///
+inline void check_failed(const Message& message, const char* file, int line) {
+    fail(Severity::check, file, line, message.text());
+}
+
+///
+/// @brief Records a requirement that does not hold, with a message, and ends the test case.
+///
+/// @param[in] message The message
+/// @param[in] file    Source file of the assertion
+/// @param[in] line    Line of the assertion
+/// @throws Abort always
+///
+[[noreturn]] inline void require_failed(const Message& message, const char* file, int line) {
+    fail_and_end(file, line, message.text());
+}
+
+///
+/// @brief Records a warning, with a message.
+///
+/// @param[in] message The message
+/// @param[in] file    Source file of the assertion
+/// @param[in] line    Line of the assertion
+///
+inline void warn_failed(const Message& message, const char* file, int line) {
+    fail(Severity::warn, file, line, message.text());
 }
 
 ///
@@ -870,8 +938,8 @@ struct EcfTestFixture
 //
 // Assertions
 //
-// ECF_CHECK_* records a failure, and the test case continues; ECF_REQUIRE_* also ends the test case. A message is a
-// stream expression, evaluated only on failure: it has no side effect.
+// ECF_CHECK_* records a failure, and the test case continues; ECF_REQUIRE_* also ends the test case. The forms
+// that end with M have a message, evaluated only on failure: it has no side effect.
 //
 // Each macro only captures what a function cannot, which is the location, the text of the arguments, and the evaluation
 // of a message or a statement at the right moment. The functions of ecf::test do the rest.
@@ -894,34 +962,29 @@ struct EcfTestFixture
 ///
 /// @brief Checks that a condition holds, and writes a message otherwise.
 ///
-/// @param P       The condition, evaluated once
-/// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
+/// @param P   The condition, evaluated once
+/// @param ... The message, evaluated only on failure: its parts in braces, {"found ", value}, or a single part
 ///
-#define ECF_CHECK_MESSAGE(P, MESSAGE) \
-    (static_cast<bool>(P)             \
-         ? ::ecf::test::pass()        \
-         : ::ecf::test::fail(::ecf::test::Severity::check, __FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
+#define ECF_CHECKM(P, ...) \
+    (static_cast<bool>(P) ? ::ecf::test::pass() : ::ecf::test::check_failed(__VA_ARGS__, __FILE__, __LINE__))
 
 ///
 /// @brief Requires that a condition holds, and writes a message otherwise.
 ///
-/// @param P       The condition, evaluated once
-/// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
+/// @param P   The condition, evaluated once
+/// @param ... The message, evaluated only on failure: its parts in braces, {"found ", value}, or a single part
 ///
-#define ECF_REQUIRE_MESSAGE(P, MESSAGE)         \
-    (static_cast<bool>(P) ? ::ecf::test::pass() \
-                          : ::ecf::test::fail_and_end(__FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
+#define ECF_REQUIREM(P, ...) \
+    (static_cast<bool>(P) ? ::ecf::test::pass() : ::ecf::test::require_failed(__VA_ARGS__, __FILE__, __LINE__))
 
 ///
 /// @brief Records a warning, without a failure, when a condition does not hold.
 ///
-/// @param P       The condition, evaluated once
-/// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
+/// @param P   The condition, evaluated once
+/// @param ... The message, evaluated only on failure: its parts in braces, {"found ", value}, or a single part
 ///
-#define ECF_WARN_MESSAGE(P, MESSAGE) \
-    (static_cast<bool>(P)            \
-         ? ::ecf::test::pass()       \
-         : ::ecf::test::fail(::ecf::test::Severity::warn, __FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
+#define ECF_WARNM(P, ...) \
+    (static_cast<bool>(P) ? ::ecf::test::pass() : ::ecf::test::warn_failed(__VA_ARGS__, __FILE__, __LINE__))
 
 ///
 /// @brief Records a failure with a message, and ends the test case.

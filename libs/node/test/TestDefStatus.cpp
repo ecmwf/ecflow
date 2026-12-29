@@ -39,39 +39,38 @@ ECF_TEST_CASE(test_defstatus) {
     auto nodes = ecf::get_all_nodes(theDefs);
     auto tasks = ecf::get_all_tasks(theDefs);
 
-    ECF_CHECK_MESSAGE(!suite->begun(), "Expected suite not to be begun ");
+    ECF_CHECKM(!suite->begun(), "Expected suite not to be begun ");
 
     /// It should be noted that once a suite has begun, it stays begun, however for test purposes we had
     /// added ability to reset the begin state.
 
     /// Test 1: with no defstatus. All nodes should be set to NState::QUEUED
     theDefs.beginAll();
-    ECF_CHECK_MESSAGE(suite->begun(), "Expected suite to be begun ");
+    ECF_CHECKM(suite->begun(), "Expected suite to be begun ");
     for (auto n : nodes) {
-        ECF_CHECK_MESSAGE(n->state() == NState::QUEUED, "Expected queued but found " << NState::toString(n->state()));
+        ECF_CHECKM(n->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(n->state())});
     }
 
     theDefs.requeue();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::QUEUED,
-                          "Expected queued but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(node->state())});
     }
 
     /// Test 2: with defstatus on suite. With complete the status should have been propagated down
     suite->addDefStatus(DState::COMPLETE);
     theDefs.reset_begin(); // for test purposes only
-    ECF_CHECK_MESSAGE(!suite->begun(), "Expected suite not to be begun ");
+    ECF_CHECKM(!suite->begun(), "Expected suite not to be begun ");
 
     theDefs.beginAll();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::COMPLETE,
-                          "Expected complete but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::COMPLETE,
+                   {"Expected complete but found ", NState::toString(node->state())});
     }
 
     theDefs.requeue();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::COMPLETE,
-                          "Expected complete but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::COMPLETE,
+                   {"Expected complete but found ", NState::toString(node->state())});
     }
 
     /// Test 3: defstatus of family f1 and f2. The parent node(suite) should reflect status of children
@@ -82,14 +81,14 @@ ECF_TEST_CASE(test_defstatus) {
     theDefs.reset_begin(); // for test purposes only
     theDefs.beginAll();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::COMPLETE,
-                          "Expected complete but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::COMPLETE,
+                   {"Expected complete but found ", NState::toString(node->state())});
     }
 
     theDefs.requeue();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::COMPLETE,
-                          "Expected complete but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::COMPLETE,
+                   {"Expected complete but found ", NState::toString(node->state())});
     }
 
     // Suspend is really a user interaction the real state suould be queued
@@ -99,14 +98,12 @@ ECF_TEST_CASE(test_defstatus) {
     theDefs.reset_begin();                     // for test purposes only
     theDefs.beginAll();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::QUEUED,
-                          "Expected queued but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(node->state())});
     }
 
     theDefs.requeue();
     for (auto node : nodes) {
-        ECF_CHECK_MESSAGE(node->state() == NState::QUEUED,
-                          "Expected queued but found " << NState::toString(node->state()));
+        ECF_CHECKM(node->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(node->state())});
     }
 }
 
@@ -142,24 +139,21 @@ ECF_TEST_CASE(test_ECFLOW_139) {
     /// Test 1: Check NODE state All nodes should be set to NState::QUEUED
     theDefs.beginAll();
     for (auto task : tasks) {
-        ECF_CHECK_MESSAGE(task->state() == NState::QUEUED,
-                          "Expected queued but found " << NState::toString(task->state()));
+        ECF_CHECKM(task->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(task->state())});
     }
 
     /// Check: DSTATE
     for (auto n : tasks) {
-        ECF_CHECK_MESSAGE(n->dstate() == DState::SUSPENDED,
-                          "Expected suspended but found " << DState::toString(n->dstate()));
+        ECF_CHECKM(n->dstate() == DState::SUSPENDED, {"Expected suspended but found ", DState::toString(n->dstate())});
     }
 
     theDefs.requeue();
     for (auto task : tasks) {
-        ECF_CHECK_MESSAGE(task->state() == NState::QUEUED,
-                          "Expected queued but found " << NState::toString(task->state()));
+        ECF_CHECKM(task->state() == NState::QUEUED, {"Expected queued but found ", NState::toString(task->state())});
     }
     for (auto task : tasks) {
-        ECF_CHECK_MESSAGE(task->dstate() == DState::SUSPENDED,
-                          "Expected suspended but found " << DState::toString(task->dstate()));
+        ECF_CHECKM(task->dstate() == DState::SUSPENDED,
+                   {"Expected suspended but found ", DState::toString(task->dstate())});
     }
 }
 

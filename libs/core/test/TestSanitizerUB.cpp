@@ -55,7 +55,7 @@ ECF_TEST_CASE(test_sanitizer_invalid_object_size) {
     // This check detects pointer casts in which the size of the source type is less than the size of the
     // destination type. Using the result of such a cast to access out-of-bounds data has undefined behaviour
     std::cout << getDerived()->pad2 << "\n";
-    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
+    ECF_CHECKM(true, "the test case has at least one assertion");
 }
 
 #if defined(__GNUC__) and !defined(__clang__)
@@ -78,13 +78,13 @@ ECF_TEST_CASE(test_sanitizer_misaligned_structure_pointer_assignment) {
     struct A* pointer = reinterpret_cast<struct A*>(buffer + 1);
     pointer->i32      = 7; // Error: pointer is misaligned
 
-    ECF_CHECK_MESSAGE(pointer->i32 == 7, "expected error");
+    ECF_CHECKM(pointer->i32 == 7, "expected error");
 
     // solution
     // One solution is to mark the struct as packed. In the following example, the A structure is packed,
     // preventing the compiler from adding padding between members.
     // struct A { ... } __attribute__((packed));
-    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
+    ECF_CHECKM(true, "the test case has at least one assertion");
 }
 
 ECF_TEST_CASE(test_sanitizer_out_of_bounds_array_access) {
@@ -119,7 +119,7 @@ ECF_TEST_CASE(test_sanitizer_member_access_through_null_pointer) {
 
     A* a  = nullptr;
     int x = a->getX(); // Error: member access through null pointer
-    ECF_CHECK_MESSAGE(x, "the test case has at least one assertion");
+    ECF_CHECKM(x, "the test case has at least one assertion");
 }
 
 ECF_TEST_SUITE_END()

@@ -34,7 +34,7 @@ ECF_TEST_CASE(test_perf_with_chrono) {
     ECF_TEST_DBG("   " << std::chrono::duration<double, std::milli>(t1 + t2 + t3).count() << " milli");
 #endif
 
-    ECF_CHECK_MESSAGE(true, "dummy to keep unit test happy");
+    ECF_CHECKM(true, "dummy to keep unit test happy");
 }
 
 ECF_TEST_CASE(test_chrono_timer) {
@@ -65,7 +65,7 @@ ECF_TEST_CASE(test_chrono_timer) {
         func();
         timer.elapsed("   func with default args , seconds");
     }
-    ECF_CHECK_MESSAGE(true, "dummy to keep unit test happy");
+    ECF_CHECKM(true, "dummy to keep unit test happy");
 }
 
 ECF_TEST_SUITE_END()

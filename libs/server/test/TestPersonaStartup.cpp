@@ -154,7 +154,7 @@ ECF_TEST_CASE(test_server_with_acceptable_privileges_starts) {
     ECF_CHECK(System::instance()->configuration().personas_enabled);
     ECF_CHECK(server.stats().personas_);
     const auto log = PersonaStartup::log();
-    ECF_CHECK_MESSAGE(log.find("Personas are enabled: commands run as their Personas") != std::string::npos, log);
+    ECF_CHECKM(log.find("Personas are enabled: commands run as their Personas") != std::string::npos, log);
 }
 
 ///
@@ -178,7 +178,7 @@ ECF_TEST_CASE(test_default_persona_is_checked_at_start_up) {
         ECF_CHECK(System::instance()->configuration().default_persona == std::optional<std::string>("ecflow-default"));
         ECF_CHECK_EQUAL(server.stats().default_persona_, "ecflow-default");
         const auto log = PersonaStartup::log();
-        ECF_CHECK_MESSAGE(log.find("as the default Persona ecflow-default") != std::string::npos, log);
+        ECF_CHECKM(log.find("as the default Persona ecflow-default") != std::string::npos, log);
     }
     for (const auto& [user, reason] :
          std::vector<std::pair<std::string, std::string>>{{"nosuchaccount", "unknown account"},
@@ -251,13 +251,13 @@ ECF_TEST_CASE(test_server_main_whose_clearing_fails_exits) {
     }
     int status = 0;
     while (::waitpid(child, &status, 0) < 0 && errno == EINTR) {}
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit");
+    ECF_REQUIREM(exited, "the server did not exit");
     ECF_CHECK(WIFEXITED(status));
     ECF_CHECK_NE(WEXITSTATUS(status), 0);
     ECF_CHECK_NE(WEXITSTATUS(status), 125);
     std::string error;
     ECF_REQUIRE(File::open(error_file.string(), error));
-    ECF_CHECK_MESSAGE(error.find("ambient and inheritable capability sets are not empty") != std::string::npos, error);
+    ECF_CHECKM(error.find("ambient and inheritable capability sets are not empty") != std::string::npos, error);
     ECF_CHECK(startup.port_is_free());
 }
 
@@ -277,7 +277,7 @@ ECF_TEST_CASE(test_server_without_personas_runs_no_check) {
     ECF_CHECK(!System::instance()->configuration().personas_enabled);
     ECF_CHECK(!server.stats().personas_);
     const auto log = PersonaStartup::log();
-    ECF_CHECK_MESSAGE(log.find("Persona") == std::string::npos, log);
+    ECF_CHECKM(log.find("Persona") == std::string::npos, log);
 }
 
 ///
@@ -296,16 +296,15 @@ ECF_TEST_CASE(test_server_executable_without_privileges_refuses_to_start) {
     }
     const int status = process.wait();
     const auto error = process.read_stderr();
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit; standard error:\n" << error);
+    ECF_REQUIREM(exited, {"the server did not exit; standard error:\n", error});
     ECF_CHECK_NE(status, 0);
-    ECF_CHECK_MESSAGE(error.find("Personas are enabled, but the server cannot run commands as Personas safely") !=
-                          std::string::npos,
-                      error);
+    ECF_CHECKM(error.find("Personas are enabled, but the server cannot run commands as Personas safely") !=
+                   std::string::npos,
+               error);
 #if defined(__linux__)
-    ECF_CHECK_MESSAGE(error.find(::geteuid() == 0 ? "user id is 0" : "CAP_SETUID and CAP_SETGID") != std::string::npos,
-                      error);
+    ECF_CHECKM(error.find(::geteuid() == 0 ? "user id is 0" : "CAP_SETUID and CAP_SETGID") != std::string::npos, error);
 #else
-    ECF_CHECK_MESSAGE(error.find("Personas are supported on Linux only") != std::string::npos, error);
+    ECF_CHECKM(error.find("Personas are supported on Linux only") != std::string::npos, error);
 #endif
     ECF_CHECK(startup.port_is_free());
 }

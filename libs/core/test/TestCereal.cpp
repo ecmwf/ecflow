@@ -76,7 +76,7 @@ ECF_TEST_CASE(test_cereal_json) {
     } // archive goes out of scope, ensuring all contents are flushed
 
     {
-        ECF_CHECK_MESSAGE(fs::exists(path), " Expected file to exist");
+        ECF_CHECKM(fs::exists(path), " Expected file to exist");
 
         std::ifstream is(path);
         cereal::JSONInputArchive iarchive(is); // Create an input archive

@@ -33,15 +33,14 @@ ECF_TEST_CASE(test_init_add_variables) {
     t1->add_trigger(":name == 1 and :name2 == 2");
     {
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
     {
         std::string errorMsg, warningMsg;
-        ECF_CHECK_MESSAGE(!defs.check(errorMsg, warningMsg),
-                          "Expected error since variable name and name2 are not defined");
+        ECF_CHECKM(!defs.check(errorMsg, warningMsg), "Expected error since variable name and name2 are not defined");
     }
 
-    ECF_CHECK_MESSAGE(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
+    ECF_CHECKM(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("test_init_add_variables")));
 
     {
@@ -56,12 +55,12 @@ ECF_TEST_CASE(test_init_add_variables) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)), false);
         const Variable& v  = t1->findVariable("name");
         const Variable& v2 = t1->findVariable("name2");
-        ECF_CHECK_MESSAGE(!v.empty(), "Expected --init to add variable");
-        ECF_CHECK_MESSAGE(!v2.empty(), "Expected --init to add variable");
+        ECF_CHECKM(!v.empty(), "Expected --init to add variable");
+        ECF_CHECKM(!v2.empty(), "Expected --init to add variable");
 
         std::string errorMsg, warningMsg;
-        ECF_CHECK_MESSAGE(defs.check(errorMsg, warningMsg),
-                          "Expected check to pass since variable name and name2 are defined " << errorMsg);
+        ECF_CHECKM(defs.check(errorMsg, warningMsg),
+                   {"Expected check to pass since variable name and name2 are defined ", errorMsg});
     }
 
     {
@@ -75,8 +74,8 @@ ECF_TEST_CASE(test_init_add_variables) {
                                                           vec)));
         const Variable& v  = t1->findVariable("name");
         const Variable& v2 = t1->findVariable("name2");
-        ECF_CHECK_MESSAGE(v.empty(), "Expected --complete to delete variable");
-        ECF_CHECK_MESSAGE(v2.empty(), "Expected --complete to delete variable");
+        ECF_CHECKM(v.empty(), "Expected --complete to delete variable");
+        ECF_CHECKM(v2.empty(), "Expected --complete to delete variable");
     }
 }
 

@@ -312,7 +312,7 @@ ECF_TEST_CASE(test_plain_client_reports_an_undecodable_reply) {
 
 ECF_TEST_CASE(test_plain_client_reports_an_unanswered_connection_attempt) {
     SaturatedListener listener;
-    ECF_REQUIRE_MESSAGE(listener.saturated(), "unable to fill the queue of pending connections");
+    ECF_REQUIREM(listener.saturated(), "unable to fill the queue of pending connections");
 
     auto diagnosis = run_plain_request(FakePeer::host(), listener.port());
 
@@ -433,9 +433,9 @@ ECF_TEST_CASE(test_the_explanation_of_a_real_failure_names_the_endpoint_and_the_
     auto diagnosis         = run_plain_request(FakePeer::host(), peer.port());
     const auto explanation = ecf::explain(diagnosis);
 
-    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find("TCP/IP") != std::string::npos, explanation);
-    ECF_CHECK_MESSAGE(explanation.find(peer.port()) != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("Protocol mismatch") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find("TCP/IP") != std::string::npos, explanation);
+    ECF_CHECKM(explanation.find(peer.port()) != std::string::npos, explanation);
 }
 
 // The connect probe

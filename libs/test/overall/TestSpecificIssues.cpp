@@ -77,12 +77,11 @@ ECF_TEST_CASE(test_ECFLOW_1589) {
     AssertTimer assertTimer(max_time_to_wait, false);
     node_ptr task;
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs = TestFixture::client().defs();
         task          = defs->findAbsNode("/test_ECFLOW_1589/t1");
-        ECF_REQUIRE_MESSAGE(task, "Expected to find task\n");
+        ECF_REQUIREM(task, "Expected to find task\n");
         if (task->get_flag().is_set(ecf::Flag::ZOMBIE) && task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED)) {
             break;
         }
@@ -91,14 +90,16 @@ ECF_TEST_CASE(test_ECFLOW_1589) {
         }
         sleep(1);
     }
-    ECF_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::ZOMBIE),
-                      "expected zombie flag to be set after waiting "
-                          << max_time_to_wait << "s\n"
-                          << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
-    ECF_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED),
-                      "expected JOBCMD_FAILED flag to be set after waiting "
-                          << max_time_to_wait << "s\n"
-                          << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
+    ECF_CHECKM(task->get_flag().is_set(ecf::Flag::ZOMBIE),
+               {"expected zombie flag to be set after waiting ",
+                max_time_to_wait,
+                "s\n",
+                ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE)});
+    ECF_CHECKM(task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED),
+               {"expected JOBCMD_FAILED flag to be set after waiting ",
+                max_time_to_wait,
+                "s\n",
+                ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE)});
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";

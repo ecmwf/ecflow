@@ -130,7 +130,7 @@ public:
     std::string contents() const {
         Log::instance()->flush_only();
         std::string contents;
-        ECF_REQUIRE_MESSAGE(File::open(log_path_, contents), "Could not open the log " << log_path_);
+        ECF_REQUIREM(File::open(log_path_, contents), {"Could not open the log ", log_path_});
         return contents;
     }
 
@@ -267,7 +267,7 @@ ECF_TEST_CASE(test_refused_persona_never_falls_back_to_the_default) {
     personas.set_default("bob");
     const auto [ok, error] = spawn_at("/s/t", "true", std::string("nosuchuser"));
     ECF_CHECK(!ok);
-    ECF_CHECK_MESSAGE(error.find("ECF_JOB_CMD of /s/t as Persona nosuchuser") != std::string::npos, error);
+    ECF_CHECKM(error.find("ECF_JOB_CMD of /s/t as Persona nosuchuser") != std::string::npos, error);
     ECF_CHECK(personas.journal() == (std::vector<std::string>{"find_user nosuchuser"})); // bob never looked up
     ECF_CHECK(personas.identities().empty());
 
@@ -275,8 +275,7 @@ ECF_TEST_CASE(test_refused_persona_never_falls_back_to_the_default) {
     personas.set_default("nosuchdefault");
     const auto [run, refusal] = spawn_at("/s/u", "true", std::nullopt);
     ECF_CHECK(!run);
-    ECF_CHECK_MESSAGE(refusal.find("ECF_JOB_CMD of /s/u as the default Persona nosuchdefault") != std::string::npos,
-                      refusal);
+    ECF_CHECKM(refusal.find("ECF_JOB_CMD of /s/u as the default Persona nosuchdefault") != std::string::npos, refusal);
     ECF_CHECK_EQUAL(personas.count("ERR", "as the default Persona nosuchdefault"), 1U);
     ECF_CHECK_EQUAL(personas.existing_spawns(), 0);
     ECF_CHECK_EQUAL(System::instance()->process(), 0);
@@ -307,7 +306,7 @@ ECF_TEST_CASE(test_capture_runs_as_the_identity_of_the_node) {
 
     std::string error;
     auto [ok, lines] = capture("printf 'a\\nb'", std::string("alice"), error);
-    ECF_CHECK_MESSAGE(ok, error);
+    ECF_CHECKM(ok, error);
     ECF_CHECK(lines == (std::vector<std::string>{"a", "b"}));
     personas.set_default("bob");
     ECF_CHECK(capture("true", std::nullopt, error).first);
@@ -318,7 +317,7 @@ ECF_TEST_CASE(test_capture_runs_as_the_identity_of_the_node) {
     // A refused account: nothing runs, the reason is logged
     error.clear();
     ECF_CHECK(!capture("true", std::string("ecfroot"), error).first);
-    ECF_CHECK_MESSAGE(error.find("Could not run ECF_FETCH of /s/t as Persona ecfroot") != std::string::npos, error);
+    ECF_CHECKM(error.find("Could not run ECF_FETCH of /s/t as Persona ecfroot") != std::string::npos, error);
     ECF_CHECK_EQUAL(personas.count("ERR", "ECF_FETCH of /s/t as Persona ecfroot"), 1U);
     ECF_CHECK_EQUAL(planned.size(), 3U);
 
@@ -327,10 +326,10 @@ ECF_TEST_CASE(test_capture_runs_as_the_identity_of_the_node) {
     std::tie(ok, lines) = capture("echo partial; exit 4", std::string("alice"), error);
     ECF_CHECK(!ok);
     ECF_CHECK(lines.empty());
-    ECF_CHECK_MESSAGE(error.find("exited with status 4") != std::string::npos, error);
+    ECF_CHECKM(error.find("exited with status 4") != std::string::npos, error);
     error.clear();
     ECF_CHECK(!capture("kill -TERM $$", std::string("alice"), error).first);
-    ECF_CHECK_MESSAGE(error.find("ended by signal " + std::to_string(SIGTERM)) != std::string::npos, error);
+    ECF_CHECKM(error.find("ended by signal " + std::to_string(SIGTERM)) != std::string::npos, error);
 
     // A set-up that could not be confirmed: a warning, the outcome from the wait status (here, success)
     seams.capturer = [](const ecf::os::ChildPlan& plan) {
@@ -342,7 +341,7 @@ ECF_TEST_CASE(test_capture_runs_as_the_identity_of_the_node) {
     };
     System::instance()->set_test_seams(seams);
     error.clear();
-    ECF_CHECK_MESSAGE(capture("echo fine", std::string("alice"), error).first, error);
+    ECF_CHECKM(capture("echo fine", std::string("alice"), error).first, error);
     ECF_CHECK_EQUAL(personas.count("WAR", "The set-up of ECF_FETCH of /s/t as Persona alice could not be confirmed"),
                     1U);
 
@@ -356,7 +355,7 @@ ECF_TEST_CASE(test_capture_runs_as_the_identity_of_the_node) {
     System::instance()->set_test_seams(seams);
     error.clear();
     ECF_CHECK(!capture("echo ran", std::string("alice"), error).first);
-    ECF_CHECK_MESSAGE(error.find("Could not run ECF_FETCH of /s/t as Persona alice") != std::string::npos, error);
+    ECF_CHECKM(error.find("Could not run ECF_FETCH of /s/t as Persona alice") != std::string::npos, error);
 
     ECF_CHECK_EQUAL(System::instance()->process(), 0);
     ECF_CHECK_EQUAL(personas.existing_spawns(), 0);
@@ -372,7 +371,7 @@ ECF_TEST_CASE(test_disabled_logs_and_never_looks_up) {
     personas.db().fail_lookups(true, true); // a lookup would throw
     const auto output      = personas.directory() / "uid";
     const auto [ok, error] = spawn_at("/s/t", "id -u > '" + output.string() + "'", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     wait_for_children();
 
     ECF_CHECK(personas.journal().empty());
@@ -385,7 +384,7 @@ ECF_TEST_CASE(test_disabled_logs_and_never_looks_up) {
 
     // Without a Persona, no line
     const auto [plain, plain_error] = spawn_at("/s/u", "true", std::nullopt);
-    ECF_REQUIRE_MESSAGE(plain, plain_error);
+    ECF_REQUIREM(plain, plain_error);
     wait_for_children();
     ECF_CHECK_EQUAL(personas.count("WAR", "Persona"), 1U);
     ECF_CHECK_EQUAL(personas.existing_spawns(), 2);
@@ -398,7 +397,7 @@ ECF_TEST_CASE(test_disabled_logs_and_never_looks_up) {
 ECF_TEST_CASE(test_enabled_looks_up_before_the_child) {
     WithPersonas personas(true);
     const auto [ok, error] = spawn_at("/s/t", "true", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     wait_for_children();
 
     const std::vector<std::string> expected{"find_user alice", "groups_of alice", "spawn"};
@@ -411,7 +410,7 @@ ECF_TEST_CASE(test_enabled_looks_up_before_the_child) {
     // Without a Persona, no lookup, and still not the existing launcher (the server account without privileges)
     personas.journal().clear();
     const auto [plain, plain_error] = spawn_at("/s/u", "true", std::nullopt);
-    ECF_REQUIRE_MESSAGE(plain, plain_error);
+    ECF_REQUIREM(plain, plain_error);
     wait_for_children();
     ECF_CHECK(personas.journal() == std::vector<std::string>{"spawn"});
     ECF_CHECK_EQUAL(personas.existing_spawns(), 0);
@@ -432,9 +431,9 @@ ECF_TEST_CASE(test_refusals_are_logged_without_fallback) {
         ECF_TEST_CONTEXT(account) {
             const auto [ok, error] = spawn_at("/s/" + account, "true", account);
             ECF_CHECK(!ok);
-            ECF_CHECK_MESSAGE(error.find(reason) != std::string::npos, error);
-            ECF_CHECK_MESSAGE(
-                error.find("ECF_JOB_CMD of /s/" + account + " as Persona " + account) != std::string::npos, error);
+            ECF_CHECKM(error.find(reason) != std::string::npos, error);
+            ECF_CHECKM(error.find("ECF_JOB_CMD of /s/" + account + " as Persona " + account) != std::string::npos,
+                       error);
             ECF_CHECK_EQUAL(personas.count("ERR", error), 1U);
         }
     }
@@ -443,7 +442,7 @@ ECF_TEST_CASE(test_refusals_are_logged_without_fallback) {
     personas.db().fail_lookups(true, false);
     const auto [ok, error] = spawn_at("/s/t", "true", "alice");
     ECF_CHECK(!ok);
-    ECF_CHECK_MESSAGE(error.find("FakeAccountDatabase") != std::string::npos, error);
+    ECF_CHECKM(error.find("FakeAccountDatabase") != std::string::npos, error);
 
     // A failure to create the child is a refusal too
     personas.db().fail_lookups(false, false);
@@ -454,7 +453,7 @@ ECF_TEST_CASE(test_refusals_are_logged_without_fallback) {
     System::instance()->set_test_seams(seams);
     const auto [forked, fork_error] = spawn_at("/s/t", "true", "alice");
     ECF_CHECK(!forked);
-    ECF_CHECK_MESSAGE(fork_error.find("no fork") != std::string::npos, fork_error);
+    ECF_CHECKM(fork_error.find("no fork") != std::string::npos, fork_error);
 
     ECF_CHECK_EQUAL(personas.existing_spawns() + existing, 0);
     ECF_CHECK_EQUAL(System::instance()->process(), 0);
@@ -486,11 +485,11 @@ ECF_TEST_CASE(test_terminations_before_the_registration) {
     const auto quick       = personas.add_task("quick");
     const auto fail        = personas.add_task("fail");
     const auto [ok, error] = spawn_at("/s/quick", "exit 3", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     ECF_CHECK(sigchld_blocked()); // spawn() never unblocks SIGCHLD
     const auto [failed, failure] = spawn_at("/s/fail", "fail", "alice");
     ECF_CHECK(!failed);
-    ECF_CHECK_MESSAGE(failure.find("could not set the user id") != std::string::npos, failure);
+    ECF_CHECKM(failure.find("could not set the user id") != std::string::npos, failure);
     ECF_CHECK_EQUAL(System::instance()->process(), 2); // the failed child is registered, to be collected
     wait_for_children();
 
@@ -521,12 +520,12 @@ ECF_TEST_CASE(test_silent_death_reported_from_the_wait_status) {
 
     const auto task        = personas.add_task("t");
     const auto [ok, error] = spawn_at("/s/t", "true", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     wait_for_children();
     ECF_CHECK_EQUAL(personas.count("EXT", "path(/s/t) status(127)"), 1U);
     ECF_CHECK_EQUAL(personas.count("ERR", "path(/s/t) exited with status 127"), 1U);
-    ECF_CHECK_MESSAGE(task->abortedReason().find("intended to run as Persona alice") != std::string::npos,
-                      task->abortedReason());
+    ECF_CHECKM(task->abortedReason().find("intended to run as Persona alice") != std::string::npos,
+               task->abortedReason());
 }
 
 ///
@@ -553,7 +552,7 @@ ECF_TEST_CASE(test_failed_child_never_reported_for_a_later_command) {
     ECF_CHECK(!failed);
     System::deliver_termination(fake_pid, exited_with(127)); // collected, not yet processed
     const auto [ok, error] = spawn_at("/s/second", "exit 3", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     ECF_CHECK_EQUAL(System::instance()->process(), 2);
     System::deliver_termination(fake_pid, exited_with(3));
     System::instance()->processTerminatedChildren();
@@ -567,8 +566,7 @@ ECF_TEST_CASE(test_failed_child_never_reported_for_a_later_command) {
     ECF_CHECK(!first->get_flag().is_set(Flag::JOBCMD_FAILED));
     ECF_CHECK(second->state() == NState::ABORTED);
     ECF_CHECK(second->get_flag().is_set(Flag::JOBCMD_FAILED));
-    ECF_CHECK_MESSAGE(second->abortedReason().find("exited with status 3") != std::string::npos,
-                      second->abortedReason());
+    ECF_CHECKM(second->abortedReason().find("exited with status 3") != std::string::npos, second->abortedReason());
 
     // In the other order of delivery, too: the failed child last
     const auto [again, again_error] = spawn_at("/s/third", "fail", "alice");
@@ -614,7 +612,7 @@ ECF_TEST_CASE(test_failure_at_each_step_never_falls_back) {
             const auto task        = personas.add_task(name);
             const auto [ok, error] = spawn_at("/s/" + name, command, "alice");
             ECF_CHECK(!ok);
-            ECF_CHECK_MESSAGE(error.find("could not " + ecf::os::to_string(step)) != std::string::npos, error);
+            ECF_CHECKM(error.find("could not " + ecf::os::to_string(step)) != std::string::npos, error);
             ECF_CHECK_EQUAL(personas.count("ERR", "/s/" + name + " as Persona alice"), 1U);
             wait_for_children();
             ECF_CHECK(!fs::exists(sentinel));
@@ -633,7 +631,7 @@ ECF_TEST_CASE(test_failure_at_each_step_never_falls_back) {
     }));
     const auto [ok, error] = spawn_at("/s/groups", command, "alice");
     ECF_CHECK(!ok);
-    ECF_CHECK_MESSAGE(error.find("FakeAccountDatabase: the listing of the groups") != std::string::npos, error);
+    ECF_CHECKM(error.find("FakeAccountDatabase: the listing of the groups") != std::string::npos, error);
     ECF_CHECK(personas.journal() == (std::vector<std::string>{"find_user alice", "groups_of alice"}));
     ECF_CHECK_EQUAL(System::instance()->process(), 0);
 
@@ -659,7 +657,7 @@ ECF_TEST_CASE(test_unreadable_error_pipe_is_left_to_the_wait_status) {
     for (const auto& [name, cmd] :
          std::initializer_list<std::pair<std::string, std::string>>{{"runs", "true"}, {"fails", "exit 3"}}) {
         const auto [ok, error] = spawn_at("/s/" + name, cmd, "alice");
-        ECF_REQUIRE_MESSAGE(ok, error);
+        ECF_REQUIREM(ok, error);
     }
     ECF_CHECK_EQUAL(System::instance()->process(), 2);
     wait_for_children();
@@ -670,8 +668,8 @@ ECF_TEST_CASE(test_unreadable_error_pipe_is_left_to_the_wait_status) {
     ECF_CHECK(runs->state() != NState::ABORTED);
     ECF_CHECK(fails->state() == NState::ABORTED);
     ECF_CHECK(fails->get_flag().is_set(Flag::JOBCMD_FAILED));
-    ECF_CHECK_MESSAGE(fails->abortedReason().find("intended to run as Persona alice") != std::string::npos,
-                      fails->abortedReason());
+    ECF_CHECKM(fails->abortedReason().find("intended to run as Persona alice") != std::string::npos,
+               fails->abortedReason());
     ECF_CHECK_EQUAL(personas.existing_spawns(), 0);
 }
 
@@ -726,7 +724,7 @@ ECF_TEST_CASE(test_terminations_under_load) {
 ECF_TEST_CASE(test_popen_child_collected_by_pclose) {
     WithPersonas personas(true);
     const auto [ok, error] = spawn_at("/s/t", "true", "alice");
-    ECF_REQUIRE_MESSAGE(ok, error);
+    ECF_REQUIREM(ok, error);
     FILE* pipe = ::popen("exit 4", "r"); // NOLINT(bugprone-command-processor): the child of popen is the subject
     ECF_REQUIRE(pipe != nullptr);
     const int status = ::pclose(pipe);
@@ -752,7 +750,7 @@ ECF_TEST_CASE(test_signals_as_while_disabled) {
         // instead would race with it: while waiting for a child, dash briefly blocks every signal
         const auto [ok, error] =
             spawn_at("/s/t", "exec grep -E '^Sig(Blk|Ign|Cgt)' /proc/self/status > '" + output.string() + "'", "alice");
-        ECF_REQUIRE_MESSAGE(ok, error);
+        ECF_REQUIREM(ok, error);
         wait_for_children();
         std::string signals;
         ECF_REQUIRE(File::open(output.string(), signals));
@@ -797,15 +795,13 @@ ECF_TEST_CASE(test_refused_job_aborts_with_the_reason) {
             ECF_CHECK(!task->submitJob(jobs));
             ECF_CHECK(task->state() == NState::ABORTED);
             ECF_CHECK(task->get_flag().is_set(Flag::JOBCMD_FAILED));
-            ECF_CHECK_MESSAGE(task->abortedReason().find("Persona " + account) != std::string::npos,
-                              task->abortedReason());
-            ECF_CHECK_MESSAGE(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
+            ECF_CHECKM(task->abortedReason().find("Persona " + account) != std::string::npos, task->abortedReason());
+            ECF_CHECKM(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
             ECF_CHECK_EQUAL(personas.count("ERR", "/s/job_" + account + " as Persona " + account), 1U);
             // The reason appears once among the errors of the submission
             const std::string errors = jobs.errorMsg();
             const std::string what   = "ECF_JOB_CMD of /s/job_" + account + " as Persona " + account;
-            ECF_CHECK_MESSAGE(errors.find(what) != std::string::npos && errors.find(what) == errors.rfind(what),
-                              errors);
+            ECF_CHECKM(errors.find(what) != std::string::npos && errors.find(what) == errors.rfind(what), errors);
             wait_for_children();
             ECF_CHECK(!fs::exists(personas.directory() / ("job_" + account)));
         }
@@ -832,8 +828,7 @@ ECF_TEST_CASE(test_failed_setup_and_failed_job_are_distinct) {
     JobsParam setup_jobs(60, true, true);
     ECF_CHECK(!setup->submitJob(setup_jobs));
     ECF_CHECK(setup->state() == NState::ABORTED);
-    ECF_CHECK_MESSAGE(setup->abortedReason().find("could not set the user id") != std::string::npos,
-                      setup->abortedReason());
+    ECF_CHECKM(setup->abortedReason().find("could not set the user id") != std::string::npos, setup->abortedReason());
 
     // From a script: the other submission function
     const auto home = personas.directory() / "home";
@@ -847,9 +842,8 @@ ECF_TEST_CASE(test_failed_setup_and_failed_job_are_distinct) {
     ECF_CHECK(!scripted->submitJob(script_jobs));
     ECF_CHECK(scripted->state() == NState::ABORTED);
     ECF_CHECK(scripted->get_flag().is_set(Flag::JOBCMD_FAILED));
-    ECF_CHECK_MESSAGE(scripted->abortedReason().find("Persona nosuchuser") != std::string::npos,
-                      scripted->abortedReason());
-    ECF_CHECK_MESSAGE(scripted->abortedReason().find("unknown") != std::string::npos, scripted->abortedReason());
+    ECF_CHECKM(scripted->abortedReason().find("Persona nosuchuser") != std::string::npos, scripted->abortedReason());
+    ECF_CHECKM(scripted->abortedReason().find("unknown") != std::string::npos, scripted->abortedReason());
 
     // A job that runs, and fails
     const auto ran = personas.add_task("ran");
@@ -861,8 +855,8 @@ ECF_TEST_CASE(test_failed_setup_and_failed_job_are_distinct) {
     ECF_CHECK(ran->state() == NState::SUBMITTED);
     wait_for_children();
     ECF_CHECK(ran->state() == NState::ABORTED);
-    ECF_CHECK_MESSAGE(ran->abortedReason().find("exited with status 3") != std::string::npos, ran->abortedReason());
-    ECF_CHECK_MESSAGE(ran->abortedReason().find("Could not run") == std::string::npos, ran->abortedReason());
+    ECF_CHECKM(ran->abortedReason().find("exited with status 3") != std::string::npos, ran->abortedReason());
+    ECF_CHECKM(ran->abortedReason().find("Could not run") == std::string::npos, ran->abortedReason());
 }
 
 ///
@@ -919,8 +913,8 @@ ECF_TEST_CASE(test_an_edited_submission_reports_a_failed_script_command) {
 
     const std::string reason = "non-zero exit : script via cmd exit 3 for task /s/edited";
     const std::string reply  = jobs.errorMsg();
-    ECF_CHECK_MESSAGE(reply.find(reason) != std::string::npos && reply.find(reason) == reply.rfind(reason), reply);
-    ECF_CHECK_MESSAGE(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
+    ECF_CHECKM(reply.find(reason) != std::string::npos && reply.find(reason) == reply.rfind(reason), reply);
+    ECF_CHECKM(task->abortedReason().find(reason) != std::string::npos, task->abortedReason());
     ECF_CHECK(!fs::exists(home / "s" / "edited.job1"));
 }
 
@@ -963,26 +957,26 @@ ECF_TEST_CASE(test_script_commands_run_as_the_persona_of_the_task) {
     const auto by_alice = scripted("by_alice", "ECF_SCRIPT_CMD", "alice");
     const auto by_bob   = scripted("by_bob", "ECF_FETCH", "");
     JobsParam jobs(60, true, true);
-    ECF_CHECK_MESSAGE(by_alice->submitJob(jobs), jobs.errorMsg());
-    ECF_CHECK_MESSAGE(by_bob->submitJob(jobs), jobs.errorMsg());
+    ECF_CHECKM(by_alice->submitJob(jobs), jobs.errorMsg());
+    ECF_CHECKM(by_bob->submitJob(jobs), jobs.errorMsg());
     wait_for_children();
     ECF_REQUIRE_EQUAL(planned.size(), 2U);
-    ECF_CHECK_MESSAGE(planned.at(0) == "alice: printf 'echo scripted\\n'", planned.at(0));
-    ECF_CHECK_MESSAGE(planned.at(1).rfind("bob: printf 'echo fetched\\n'; true -s by_bob", 0) == 0, planned.at(1));
+    ECF_CHECKM(planned.at(0) == "alice: printf 'echo scripted\\n'", planned.at(0));
+    ECF_CHECKM(planned.at(1).rfind("bob: printf 'echo fetched\\n'; true -s by_bob", 0) == 0, planned.at(1));
     std::string job;
     ECF_REQUIRE(File::open((home / "s" / "by_alice.job1").string(), job));
-    ECF_CHECK_MESSAGE(job.find("echo scripted") != std::string::npos, job);
+    ECF_CHECKM(job.find("echo scripted") != std::string::npos, job);
     ECF_REQUIRE(File::open((home / "s" / "by_bob.job1").string(), job));
-    ECF_CHECK_MESSAGE(job.find("echo fetched") != std::string::npos, job);
+    ECF_CHECKM(job.find("echo fetched") != std::string::npos, job);
 
     // Refused: no job, the task aborted, the reason reported
     const auto refused = scripted("refused", "ECF_SCRIPT_CMD", "nosuchuser");
     JobsParam refused_jobs(60, true, true);
     ECF_CHECK(!refused->submitJob(refused_jobs));
     ECF_CHECK(refused->state() == NState::ABORTED);
-    ECF_CHECK_MESSAGE(refused_jobs.errorMsg().find(
-                          "Could not run ECF_SCRIPT_CMD of /s/refused as Persona nosuchuser") != std::string::npos,
-                      refused_jobs.errorMsg());
+    ECF_CHECKM(refused_jobs.errorMsg().find("Could not run ECF_SCRIPT_CMD of /s/refused as Persona nosuchuser") !=
+                   std::string::npos,
+               refused_jobs.errorMsg());
     ECF_CHECK(!fs::exists(home / "s" / "refused.job1"));
     ECF_CHECK_EQUAL(planned.size(), 2U);
 
@@ -1010,11 +1004,10 @@ ECF_TEST_CASE(test_script_commands_run_as_the_persona_of_the_task) {
         // Once in the reply of the submission
         const std::string reply = edited_jobs.errorMsg();
         const std::string what  = "ECF_SCRIPT_CMD of /s/edited as Persona nosuchuser";
-        ECF_CHECK_MESSAGE(reply.find(what) != std::string::npos && reply.find(what) == reply.rfind(what), reply);
+        ECF_CHECKM(reply.find(what) != std::string::npos && reply.find(what) == reply.rfind(what), reply);
     }
-    ECF_CHECK_MESSAGE(edited->abortedReason().find("ECF_SCRIPT_CMD of /s/edited as Persona nosuchuser") !=
-                          std::string::npos,
-                      edited->abortedReason());
+    ECF_CHECKM(edited->abortedReason().find("ECF_SCRIPT_CMD of /s/edited as Persona nosuchuser") != std::string::npos,
+               edited->abortedReason());
 
     // The include of a fetched script is obtained through a command too, run as the identity of the task. (As on the
     // base commit, that command is the path of the include followed by -i, not ECF_FETCH: it fails here, and so does
@@ -1029,11 +1022,10 @@ ECF_TEST_CASE(test_script_commands_run_as_the_persona_of_the_task) {
     JobsParam include_jobs(60, true, true);
     ECF_CHECK(!with_include->submitJob(include_jobs));
     ECF_REQUIRE_EQUAL(planned.size(), 2U);
-    ECF_CHECK_MESSAGE(planned.at(0).find("alice: sh ") == 0 &&
-                          planned.at(0).find(" -s with_include") != std::string::npos,
-                      planned.at(0));
-    ECF_CHECK_MESSAGE(planned.at(1).find("alice: ") == 0 && planned.at(1).find("inc.h -i") != std::string::npos,
-                      planned.at(1));
+    ECF_CHECKM(planned.at(0).find("alice: sh ") == 0 && planned.at(0).find(" -s with_include") != std::string::npos,
+               planned.at(0));
+    ECF_CHECKM(planned.at(1).find("alice: ") == 0 && planned.at(1).find("inc.h -i") != std::string::npos,
+               planned.at(1));
 
     // An output that cannot be read is a failure, never a script (R-EXE-1220)
     seams.capturer = [](const ecf::os::ChildPlan&) {
@@ -1046,9 +1038,9 @@ ECF_TEST_CASE(test_script_commands_run_as_the_persona_of_the_task) {
     const auto unread = scripted("unread", "ECF_SCRIPT_CMD", "alice");
     JobsParam unread_jobs(60, true, true);
     ECF_CHECK(!unread->submitJob(unread_jobs));
-    ECF_CHECK_MESSAGE(unread_jobs.errorMsg().find("Could not read the output of ECF_SCRIPT_CMD of /s/unread") !=
-                          std::string::npos,
-                      unread_jobs.errorMsg());
+    ECF_CHECKM(unread_jobs.errorMsg().find("Could not read the output of ECF_SCRIPT_CMD of /s/unread") !=
+                   std::string::npos,
+               unread_jobs.errorMsg());
     ECF_CHECK(!fs::exists(home / "s" / "unread.job1"));
     ECF_CHECK_EQUAL(personas.existing_spawns(), 0);
 }
@@ -1085,12 +1077,12 @@ ECF_TEST_CASE(test_refused_kill_and_status_keep_the_task) {
 
             ECF_CHECK_EXCEPTION(task->kill(), std::runtime_error, [&](const std::runtime_error& e) {
                 const std::string text = e.what();
-                ECF_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
+                ECF_CHECKM(text.find(expected) != std::string::npos, text);
                 return text.find("ECF_KILL_CMD " + what) != std::string::npos;
             });
             ECF_CHECK_EXCEPTION(task->status(), std::runtime_error, [&](const std::runtime_error& e) {
                 const std::string text = e.what();
-                ECF_CHECK_MESSAGE(text.find(expected) != std::string::npos, text);
+                ECF_CHECKM(text.find(expected) != std::string::npos, text);
                 return text.find("ECF_STATUS_CMD " + what) != std::string::npos;
             });
             wait_for_children(); // a failed child, collected
@@ -1098,8 +1090,8 @@ ECF_TEST_CASE(test_refused_kill_and_status_keep_the_task) {
             ECF_CHECK(task->get_flag().is_set(Flag::STATUSCMD_FAILED));
             const auto& kill_failure   = task->command_failure(Flag::KILLCMD_FAILED);
             const auto& status_failure = task->command_failure(Flag::STATUSCMD_FAILED);
-            ECF_CHECK_MESSAGE(kill_failure.find("Could not run ECF_KILL_CMD " + what) == 0, kill_failure);
-            ECF_CHECK_MESSAGE(status_failure.find("Could not run ECF_STATUS_CMD " + what) == 0, status_failure);
+            ECF_CHECKM(kill_failure.find("Could not run ECF_KILL_CMD " + what) == 0, kill_failure);
+            ECF_CHECKM(status_failure.find("Could not run ECF_STATUS_CMD " + what) == 0, status_failure);
             ECF_CHECK(kill_failure.find(" [ ") == std::string::npos);
             ECF_CHECK(status_failure.find(" [ ") == std::string::npos);
             ECF_CHECK(!task->get_flag().is_set(Flag::KILLED));
@@ -1168,7 +1160,7 @@ ECF_TEST_CASE(test_commands_resolve_the_effective_persona) {
     for (Submittable* submittable :
          std::vector<Submittable*>{of_suite.get(), of_family.get(), own_task.get(), alias.get(), none.get()}) {
         JobsParam jobs(60, true, true);
-        ECF_CHECK_MESSAGE(submittable->submitJob(jobs), jobs.errorMsg());
+        ECF_CHECKM(submittable->submitJob(jobs), jobs.errorMsg());
     }
     {
         const std::vector<std::string> expected{"alice", "bob", "alice", "alice", "(server)"};
@@ -1229,7 +1221,7 @@ ECF_TEST_CASE(test_failed_commands_report_the_persona_that_ran_them) {
     task->addPersona(PersonaAttr::create("alice"));
     task->status(); // the task Persona, alice
     const auto [spawned, error] = spawn_at("/s/submission", "exit 5", "alice");
-    ECF_REQUIRE_MESSAGE(spawned, error);
+    ECF_REQUIREM(spawned, error);
 
     task->changePersona(PersonaAttr::create("bob"));
     personas.set_default("alice");
@@ -1246,9 +1238,8 @@ ECF_TEST_CASE(test_failed_commands_report_the_persona_that_ran_them) {
     ECF_CHECK_EQUAL(task->command_failure(Flag::KILLCMD_FAILED), kill_failure);
     ECF_CHECK_EQUAL(task->command_failure(Flag::STATUSCMD_FAILED), status_failure);
     ECF_CHECK(job->state() == NState::ABORTED);
-    ECF_CHECK_MESSAGE(job->abortedReason().find("ECF_JOB_CMD as Persona alice ") != std::string::npos,
-                      job->abortedReason());
-    ECF_CHECK_MESSAGE(job->abortedReason().find("exited with status 5") != std::string::npos, job->abortedReason());
+    ECF_CHECKM(job->abortedReason().find("ECF_JOB_CMD as Persona alice ") != std::string::npos, job->abortedReason());
+    ECF_CHECKM(job->abortedReason().find("exited with status 5") != std::string::npos, job->abortedReason());
 
     const auto client_after_failures = Defs::create();
     personas.defs()->write_to_string(full, PrintStyle::NET);
@@ -1356,7 +1347,7 @@ ECF_TEST_CASE(test_late_persona_command_exits_do_not_label_a_newer_attempt) {
     ECF_CHECK_EQUAL(personas.count("ERR", "ECF_STATUS_CMD as Persona alice"), 2U);
 
     const auto [spawned, error] = spawn_at("/s/running", "exit 7", "alice");
-    ECF_REQUIRE_MESSAGE(spawned, error);
+    ECF_REQUIREM(spawned, error);
     System::deliver_termination(fake_pid - 5, exited_with(7));
     System::instance()->processTerminatedChildren();
     ECF_CHECK(task->state() == NState::ACTIVE);
@@ -1450,21 +1441,21 @@ ECF_TEST_CASE(test_ecf_persona_is_substituted_in_the_job_file) {
 
     std::string editable_script;
     task->locatedEcfFile().edit_used_variables(editable_script);
-    ECF_CHECK_MESSAGE(editable_script.find("ECF_PERSONA = ") == std::string::npos, editable_script);
-    ECF_CHECK_MESSAGE(editable_script.find("ECF_PERSONA:legacy = ") == std::string::npos, editable_script);
+    ECF_CHECKM(editable_script.find("ECF_PERSONA = ") == std::string::npos, editable_script);
+    ECF_CHECKM(editable_script.find("ECF_PERSONA:legacy = ") == std::string::npos, editable_script);
     personas.set_default("alice");
 
     JobsParam jobs(60, true, true);
     jobs.set_user_edit_variables({{"ECF_PERSONA", "bob"}, {"ECF_PERSONA:legacy", "bob"}});
-    ECF_REQUIRE_MESSAGE(task->submitJob(jobs), jobs.errorMsg());
+    ECF_REQUIREM(task->submitJob(jobs), jobs.errorMsg());
     wait_for_children();
     ECF_REQUIRE_EQUAL(personas.identities().size(), 1U);
     ECF_CHECK_EQUAL(personas.identities().front().substr(0, 6), "alice ");
     ECF_CHECK(!task->get_flag().is_set(Flag::JOBCMD_FAILED));
     std::string job_file;
     ECF_REQUIRE(File::open((home / "s" / "token_file.job1").string(), job_file));
-    ECF_CHECK_MESSAGE(job_file.find("export ECF_AUTHTOKENS=/tokens/alice/ecflowapirc") != std::string::npos, job_file);
-    ECF_CHECK_MESSAGE(job_file.find("test alice = alice") != std::string::npos, job_file);
+    ECF_CHECKM(job_file.find("export ECF_AUTHTOKENS=/tokens/alice/ecflowapirc") != std::string::npos, job_file);
+    ECF_CHECKM(job_file.find("test alice = alice") != std::string::npos, job_file);
 }
 
 ECF_TEST_SUITE_END()

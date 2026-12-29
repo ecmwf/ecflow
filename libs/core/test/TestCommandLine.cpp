@@ -16,12 +16,11 @@ ECF_TEST_SUITE(T_CommandLine)
 static void doCheck(const std::vector<std::string>& theArgs) {
     CommandLine cl(theArgs);
 
-    ECF_CHECK_MESSAGE(cl.size() == theArgs.size(), " argc incorrect");
+    ECF_CHECKM(cl.size() == theArgs.size(), " argc incorrect");
 
     for (size_t i = 0; i < cl.size(); i++) {
         const auto& arg = cl.tokens()[i];
-        ECF_CHECK_MESSAGE(std::string(arg) == theArgs[i],
-                          "Mismatch in args expected " << theArgs[i] << " but found " << arg);
+        ECF_CHECKM(std::string(arg) == theArgs[i], {"Mismatch in args expected ", theArgs[i], " but found ", arg});
     }
 }
 

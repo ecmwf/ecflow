@@ -149,7 +149,7 @@ void act_as(ClientInvoker& client, const std::string& user) {
 /// @brief Returns the server attribute received by a client, in the command-line form; empty when there is none.
 ///
 std::string server_permissions_of(ClientInvoker& client) {
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
     const auto* permissions = client.defs()->server_state().permissions();
     return permissions ? permissions->to_cli() : std::string{};
@@ -176,7 +176,7 @@ ECF_TEST_CASE(test_server_permissions_from_configuration_file) {
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -207,7 +207,7 @@ ECF_TEST_CASE(test_server_permissions_from_checkpoint) {
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -238,7 +238,7 @@ ECF_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
@@ -275,7 +275,7 @@ ECF_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     const std::vector<std::string> expected{
         "Mode = permissions",
@@ -290,7 +290,7 @@ ECF_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "u01"); // a user the server attribute lists
-    ECF_REQUIRE_MESSAGE(client.reloadwsfile() == 0, client.errorMsg());
+    ECF_REQUIREM(client.reloadwsfile() == 0, client.errorMsg());
     ECF_CHECK_EQUAL(startup.summaries(), 2U);
 
     startup.remove_whitelist();
@@ -314,7 +314,7 @@ ECF_TEST_CASE(test_server_permissions_checkpoint_without_configuration) {
 
     ECF_CHECK(exit.exited);
     ECF_CHECK_NE(exit.status, 0);
-    ECF_CHECK_MESSAGE(exit.output.find("server Permissions attribute") != std::string::npos, exit.output);
+    ECF_CHECKM(exit.output.find("server Permissions attribute") != std::string::npos, exit.output);
     ECF_CHECK(ecf::test::foolproof::connect_once(startup.port())); // nothing listens
 }
 
@@ -335,30 +335,30 @@ ECF_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
                 startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
             const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
             const auto error = startup_report.wait_for(process, startup.port());
-            ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+            ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
             ClientInvoker client;
             ecf::test::foolproof::configure_client(client, host.value(), startup.port());
             act_as(client, "alice"); // a user the server attribute lists
-            ECF_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
+            ECF_REQUIREM(client.haltServer() == 0, client.errorMsg());
             startup.write_checkpoint("carol:rwxlops");
 
             if (configured) {
-                ECF_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+                ECF_REQUIREM(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
                 act_as(client, "carol"); // the server attribute of the checkpoint lists carol
                 ECF_CHECK_EQUAL(server_permissions_of(client), "carol:rwxlops");
                 auto summary = startup.last_block("Permissions:");
                 ECF_CHECK(std::find(summary.begin(), summary.end(), "Source = checkpoint") != summary.end());
 
                 // A later checkpoint without a server attribute falls back to the configuration file
-                ECF_REQUIRE_MESSAGE(client.delete_all(true) == 0, client.errorMsg());
+                ECF_REQUIREM(client.delete_all(true) == 0, client.errorMsg());
                 startup.write_checkpoint("", "alice:rx"); // the configured attribute lists alice only
-                ECF_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+                ECF_REQUIREM(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
                 act_as(client, "alice"); // back to the server attribute of the configuration file
                 ECF_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops");
-                ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+                ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
                 const auto suite = client.defs()->findAbsNode("/s");
-                ECF_REQUIRE_MESSAGE(suite, "the checkpoint was not restored");
+                ECF_REQUIREM(suite, "the checkpoint was not restored");
                 ECF_REQUIRE(suite->permissions());
                 ECF_CHECK_EQUAL(suite->permissions()->to_cli(), "alice:rx");
                 summary = startup.last_block("Permissions:");
@@ -366,8 +366,8 @@ ECF_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
             }
             else {
                 ECF_CHECK(client.restoreDefsFromCheckPt() != 0);
-                ECF_CHECK_MESSAGE(client.errorMsg().find("server Permissions attribute") != std::string::npos,
-                                  client.errorMsg());
+                ECF_CHECKM(client.errorMsg().find("server Permissions attribute") != std::string::npos,
+                           client.errorMsg());
                 ECF_CHECK_EQUAL(server_permissions_of(client), "");
                 ECF_CHECK(client.defs()->suites().empty());
             }
@@ -399,12 +399,12 @@ ECF_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration) {
         ECF_CHECK_EQUAL(process.terminate(), 0);
     });
     const auto error = startup_report.wait_for(process, startup.port());
-    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "alice"); // a user the server attribute lists
-    ECF_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.haltServer() == 0, client.errorMsg());
 
     // The checkpoint cannot even be inspected
     fs::permissions(locked, fs::perms::none);

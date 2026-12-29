@@ -41,30 +41,30 @@ ECF_TEST_CASE(test_requeue_with_suspend) {
     the_defs->beginAll();
 
     // After begin/requeue we must honour defs status
-    ECF_CHECK_MESSAGE(t3->isSuspended(), "Expected node to be suspended");
+    ECF_CHECKM(t3->isSuspended(), "Expected node to be suspended");
 
     // Suspend all nodes
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, s1->absNodePath())));
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, f1->absNodePath())));
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, t1->absNodePath())));
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, t2->absNodePath())));
-    ECF_CHECK_MESSAGE(s1->isSuspended(), "Expected node to be suspended");
-    ECF_CHECK_MESSAGE(f1->isSuspended(), "Expected node to be suspended");
-    ECF_CHECK_MESSAGE(t1->isSuspended(), "Expected node to be suspended");
-    ECF_CHECK_MESSAGE(t2->isSuspended(), "Expected node to be suspended");
+    ECF_CHECKM(s1->isSuspended(), "Expected node to be suspended");
+    ECF_CHECKM(f1->isSuspended(), "Expected node to be suspended");
+    ECF_CHECKM(t1->isSuspended(), "Expected node to be suspended");
+    ECF_CHECKM(t2->isSuspended(), "Expected node to be suspended");
 
     // Re-queue of the nodes, that are suspended, they should *stay* suspended
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
-    ECF_CHECK_MESSAGE(t1->isSuspended(), "Expected node to stay suspended");
+    ECF_CHECKM(t1->isSuspended(), "Expected node to stay suspended");
 
     // Now re-queue the top level suite, this is suspended.
     // This should stay suspended *BUT* child nodes which are suspend should be cleared
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(s1->absNodePath())));
-    ECF_CHECK_MESSAGE(s1->isSuspended(), "Suite should stay suspend");
-    ECF_CHECK_MESSAGE(!f1->isSuspended(), "Expected child nodes to be un-suspended");
-    ECF_CHECK_MESSAGE(!t1->isSuspended(), "Expected child nodes to be un-suspended");
-    ECF_CHECK_MESSAGE(!t2->isSuspended(), "Expected child nodes to be un-suspended");
-    ECF_CHECK_MESSAGE(t3->isSuspended(), "Requeue must honour def status");
+    ECF_CHECKM(s1->isSuspended(), "Suite should stay suspend");
+    ECF_CHECKM(!f1->isSuspended(), "Expected child nodes to be un-suspended");
+    ECF_CHECKM(!t1->isSuspended(), "Expected child nodes to be un-suspended");
+    ECF_CHECKM(!t2->isSuspended(), "Expected child nodes to be un-suspended");
+    ECF_CHECKM(t3->isSuspended(), "Requeue must honour def status");
 }
 
 ECF_TEST_CASE(test_requeue_family_clears_children_SUP_909) {
@@ -93,23 +93,23 @@ ECF_TEST_CASE(test_requeue_family_clears_children_SUP_909) {
 
     the_defs->beginAll();
 
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be holding");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be holding");
     TestHelper::invokeRequest(
         the_defs.get(),
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(!theTime.is_valid(), "Expected time to have expired");
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!theTime.is_valid(), "Expected time to have expired");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
 
     // Now reque the family, this should clear the time, so that it now holding again
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(f1->absNodePath())));
     TestHelper::test_state(f1, NState::QUEUED);
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be reset");
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be reset");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
 }
 
 ECF_TEST_CASE(test_repeat_based_requeue_clears_children) {
@@ -141,7 +141,7 @@ ECF_TEST_CASE(test_repeat_based_requeue_clears_children) {
 
     the_defs->beginAll();
 
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be holding");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be holding");
 
     // Forcing task t1 to complete, should cause the top, level repeat to REQEUE
     TestHelper::invokeRequest(
@@ -150,9 +150,9 @@ ECF_TEST_CASE(test_repeat_based_requeue_clears_children) {
             new ForceCmd(t1->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
 
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be holding");
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be holding");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
 }
 
 ECF_TEST_CASE(test_ecflow_359) {
@@ -195,27 +195,27 @@ ECF_TEST_CASE(test_ecflow_359) {
     the_defs->beginAll();
 
     //   cout << "----->set defstatus complete /s1/f1/parent/dummy\n";
-    ECF_CHECK_MESSAGE(dummy->defStatus() == DState::QUEUED,
-                      "Expected dstate to be queued but found " << DState::toString(dummy->dstate()));
+    ECF_CHECKM(dummy->defStatus() == DState::QUEUED,
+               {"Expected dstate to be queued but found ", DState::toString(dummy->dstate())});
     TestHelper::invokeRequest(the_defs.get(),
                               Cmd_ptr(new AlterCmd(dummy->absNodePath(), AlterCmd::DEFSTATUS, "complete")));
-    ECF_CHECK_MESSAGE(dummy->defStatus() == DState::COMPLETE,
-                      "Expected dstate to be complete but found " << DState::toString(dummy->dstate()));
+    ECF_CHECKM(dummy->defStatus() == DState::COMPLETE,
+               {"Expected dstate to be complete but found ", DState::toString(dummy->dstate())});
     //   cout << the_defs;
 
     //   cout << "----->requeue parent since all children are now complete, we expect the repeat on the f1 to
     //   increment\n";
-    ECF_CHECK_MESSAGE(f1->repeat().value() == 20090916,
-                      "Expected repeat value of 20090916 but found " << f1->repeat().value());
+    ECF_CHECKM(f1->repeat().value() == 20090916,
+               {"Expected repeat value of 20090916 but found ", f1->repeat().value()});
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(parent->absNodePath())));
-    ECF_CHECK_MESSAGE(f1->repeat().value() == 20090917,
-                      "Expected repeat value of 20090917 but found " << f1->repeat().value());
+    ECF_CHECKM(f1->repeat().value() == 20090917,
+               {"Expected repeat value of 20090917 but found ", f1->repeat().value()});
     //   cout << the_defs;
 
     //   cout << "----->requeue again\n";
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(parent->absNodePath())));
-    ECF_CHECK_MESSAGE(f1->repeat().value() == 20090918,
-                      "Expected repeat value of 20090918 but found " << f1->repeat().value());
+    ECF_CHECKM(f1->repeat().value() == 20090918,
+               {"Expected repeat value of 20090918 but found ", f1->repeat().value()});
     //   cout << the_defs;
 }
 
@@ -286,7 +286,7 @@ ECF_TEST_CASE(test_repeat_based_requeue_resets_relative_duration) {
     auto& theTime = const_cast<TimeSeries&>(f->timeVec().back().time_series());
 
     the_defs->beginAll();
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be holding");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be holding");
 
     // forward time, so that time expires
     // The calendar is *only* updated if the suite have been begun. Hence make sure this test scaffold
@@ -304,11 +304,11 @@ ECF_TEST_CASE(test_repeat_based_requeue_resets_relative_duration) {
         the_defs->updateCalendar(cal); // cout << suite->calendar().toString() << "\n";
     }
     theTime.requeue(suite->calendar(), true); // will expire time
-    ECF_CHECK_MESSAGE(!theTime.is_valid(), "Expected time to be expired");
+    ECF_CHECKM(!theTime.is_valid(), "Expected time to be expired");
 
     // Now re-queue the suite/family
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new RequeueNodeCmd(suite->absNodePath())));
-    ECF_CHECK_MESSAGE(theTime.is_valid(), "Expected time to be valid");
+    ECF_CHECKM(theTime.is_valid(), "Expected time to be valid");
 
     // PrintStyle style(PrintStyle::MIGRATE);
     // cout << the_defs;
@@ -369,11 +369,11 @@ ECF_TEST_CASE(test_reque_with_repeat_and_defstatus_complete) {
     // Open the log file and look for 'queued:' if we find it then this is a regression.
     std::string error_msg;
     std::string log_contents = File::get_first_n_lines(log_file, 1000, error_msg);
-    ECF_REQUIRE_MESSAGE(error_msg.empty(), "could not open log file " << log_file);
-    ECF_CHECK_MESSAGE(log_contents.find("complete:") != std::string::npos,
-                      "defstatus complete failed.\n'" << log_contents << "'");
-    ECF_CHECK_MESSAGE(log_contents.find("queued:") == std::string::npos,
-                      "RequeNode with repeat and defstatus complete should only log the complete state change");
+    ECF_REQUIREM(error_msg.empty(), {"could not open log file ", log_file});
+    ECF_CHECKM(log_contents.find("complete:") != std::string::npos,
+               {"defstatus complete failed.\n'", log_contents, "'"});
+    ECF_CHECKM(log_contents.find("queued:") == std::string::npos,
+               "RequeNode with repeat and defstatus complete should only log the complete state change");
 
     fs::remove(log_file);
 }

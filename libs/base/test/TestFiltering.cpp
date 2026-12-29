@@ -83,7 +83,7 @@ void receive(const STC_Cmd_ptr& reply, const Cmd_ptr& request, ServerReply& serv
     const auto modify_change_no = Ecf::modify_change_no();
     ServerToClientResponse received;
     ecf::restore_from_string(data, received);
-    ECF_REQUIRE_MESSAGE(received.get_cmd()->error().empty(), received.get_cmd()->error());
+    ECF_REQUIREM(received.get_cmd()->error().empty(), received.get_cmd()->error());
     received.get_cmd()->handle_server_response(server_reply, request, false);
     Ecf::set_state_change_no(state_change_no);
     Ecf::set_modify_change_no(modify_change_no);
@@ -137,7 +137,7 @@ std::set<std::string> received_node(MockServer& server, const Cmd_ptr& request, 
 ///
 void prime(MockServer& server, const std::string& user) {
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(0), user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -145,7 +145,7 @@ void prime(MockServer& server, const std::string& user) {
 ///
 int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return static_cast<int>(server.defs()->client_suite_mgr().clientSuites().back().handle());
 }
 
@@ -222,8 +222,8 @@ ECF_TEST_CASE(test_full_sync_without_handle) {
         ServerReply server_reply;
         receive(reply, sync(), server_reply);
         ECF_REQUIRE(server_reply.client_defs());
-        ECF_CHECK_MESSAGE(server_reply.client_defs()->findAbsNode("/m/seen/t")->isSuspended(),
-                          "the copy of " << user << " misses the change");
+        ECF_CHECKM(server_reply.client_defs()->findAbsNode("/m/seen/t")->isSuspended(),
+                   {"the copy of ", user, " misses the change"});
     }
 }
 
@@ -308,7 +308,7 @@ ECF_TEST_CASE(test_full_sync_after_definitions_loaded) {
     auto newer = m->add_family("newer");
     newer->add_permissions(Permissions::parse_cli("admin:rwxlop,alice:r"));
     const auto load = TestHelper::invokeRequestAs(&server, std::make_shared<LoadDefsCmd>(replacement, true), "admin");
-    ECF_REQUIRE_MESSAGE(load->error().empty(), load->error());
+    ECF_REQUIREM(load->error().empty(), load->error());
 
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), without_alice_only);
 }

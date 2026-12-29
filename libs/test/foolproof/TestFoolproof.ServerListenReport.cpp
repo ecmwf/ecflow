@@ -79,10 +79,10 @@ void terminate_cleanly(ecf::test::scaffold::Process& process,
     if (http) {
         client.enable_http();
     }
-    ECF_REQUIRE_MESSAGE(client.terminateServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.terminateServer() == 0, client.errorMsg());
 
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit after --terminate: " << output);
+    ECF_REQUIREM(exited, {"the server did not exit after --terminate: ", output});
     ECF_CHECK_EQUAL(status, 0);
 }
 
@@ -102,13 +102,13 @@ void check_refused(const std::string& value, const std::string& fragment) {
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", value}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_REQUIREM(exited, {"the server did not exit: ", output});
     ECF_CHECK_EQUAL(status, 1);
-    ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+    ECF_CHECKM(output.find(fragment) != std::string::npos, output);
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                      "expected no listener after the refusal, found: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"expected no listener after the refusal, found: ", error.message()});
 }
 
 } // namespace
@@ -127,9 +127,9 @@ ECF_TEST_CASE(test_server_listen_report_is_described_in_the_help) {
 
     auto process                        = ecf::test::foolproof::launch_server({"--help"}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_REQUIREM(exited, {"the server did not exit: ", output});
     ECF_CHECK_EQUAL(status, 0);
-    ECF_CHECK_MESSAGE(output.find("--listen_report_file") != std::string::npos, output);
+    ECF_CHECKM(output.find("--listen_report_file") != std::string::npos, output);
 }
 
 namespace {
@@ -155,8 +155,7 @@ void check_report_until_terminated(bool http) {
     auto process = ecf::test::foolproof::launch_server(arguments, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
 
-    ECF_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
-                        "no report of the server on port " << port.value());
+    ECF_REQUIREM(reported_within(report, process, port.value()), {"no report of the server on port ", port.value()});
     // The report is written once the server listens
     ECF_CHECK(!ecf::test::foolproof::connect_once(port.value()));
 
@@ -198,8 +197,8 @@ ECF_TEST_CASE(test_server_listen_report_is_relative_to_the_start_directory) {
         {"--port", std::to_string(port.value()), "--listen_report_file", "listen"}, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
 
-    ECF_REQUIRE_MESSAGE(reported_within(startup.path() / "listen", process, port.value()),
-                        "no report of the server in the start directory");
+    ECF_REQUIREM(reported_within(startup.path() / "listen", process, port.value()),
+                 "no report of the server in the start directory");
     ECF_CHECK(!fs::exists(home.path() / "listen"));
 
     terminate_cleanly(process, host.value(), port.value());
@@ -222,11 +221,10 @@ ECF_TEST_CASE(test_server_listen_report_is_kept_on_sigterm) {
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", report.string()}, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
-    ECF_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
-                        "no report of the server on port " << port.value());
+    ECF_REQUIREM(reported_within(report, process, port.value()), {"no report of the server on port ", port.value()});
 
     ECF_REQUIRE_EQUAL(::kill(process.pid(), SIGTERM), 0);
-    ECF_REQUIRE_MESSAGE(exists_within(checkpoint, process), "the server did not save a checkpoint on SIGTERM");
+    ECF_REQUIREM(exists_within(checkpoint, process), "the server did not save a checkpoint on SIGTERM");
     ECF_CHECK(process.is_running());
     ECF_CHECK(ecf::ListenReport::reports(report, process.pid(), static_cast<int>(port.value())));
 
@@ -272,9 +270,9 @@ ECF_TEST_CASE(test_server_listen_report_requires_a_start_directory_for_a_relativ
     Process process(
         "/bin/sh", {"-c", command, ecf::test::foolproof::ecflow_server_executable().string(), doomed.string()}, doomed);
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_REQUIREM(exited, {"the server did not exit: ", output});
     ECF_CHECK_EQUAL(status, 1);
-    ECF_CHECK_MESSAGE(output.find("--listen_report_file listen") != std::string::npos, output);
+    ECF_CHECKM(output.find("--listen_report_file listen") != std::string::npos, output);
     ECF_CHECK(!fs::exists(doomed));
 }
 
@@ -293,7 +291,7 @@ ECF_TEST_CASE(test_startup_report_accepts_its_own_server) {
     const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = report.wait_for(process, port.value());
-    ECF_REQUIRE_MESSAGE(error.empty(), error);
+    ECF_REQUIREM(error.empty(), error);
     ECF_CHECK(ecf::ListenReport::reports(report.file(), process.pid(), static_cast<int>(port.value())));
     // The report lives apart from the directory of the test
     ECF_CHECK(!fs::equivalent(report.file().parent_path(), startup.path()));
@@ -314,7 +312,7 @@ ECF_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server) {
                                                      first_startup.path());
     const ScopeExit first_guard([&] { ECF_CHECK_EQUAL(first.terminate(), 0); });
     const auto first_error = first_report.wait_for(first, port.value());
-    ECF_REQUIRE_MESSAGE(first_error.empty(), first_error);
+    ECF_REQUIREM(first_error.empty(), first_error);
 
     auto second_startup = MakeDirectory{}.create();
     ecf::test::foolproof::StartupReport second_report;
@@ -328,10 +326,10 @@ ECF_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server) {
     const auto started = std::chrono::steady_clock::now();
     const auto error   = second_report.wait_for(second, port.value());
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(error.find("exited") != std::string::npos, "unexpected outcome: [" << error << "]");
-    ECF_CHECK_MESSAGE(error.find("Could not bind port " + std::to_string(port.value())) != std::string::npos, error);
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(error.find("exited") != std::string::npos, {"unexpected outcome: [", error, "]"});
+    ECF_CHECKM(error.find("Could not bind port " + std::to_string(port.value())) != std::string::npos, error);
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"reported after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 }
 
 ///
@@ -350,11 +348,11 @@ ECF_TEST_CASE(test_startup_report_ends_at_the_deadline) {
     const auto started = std::chrono::steady_clock::now();
     const auto error   = report.wait_for(process, 3141, std::chrono::seconds(1));
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(error.find("did not report") != std::string::npos, "unexpected outcome: [" << error << "]");
+    ECF_CHECKM(error.find("did not report") != std::string::npos, {"unexpected outcome: [", error, "]"});
     ECF_CHECK(!process.has_exited());
     // The wait honours the timeout given, not the default bound of a start-up
     const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-    ECF_CHECK_MESSAGE(waited >= 1000 && waited < 10000, "waited " << waited << " ms");
+    ECF_CHECKM(waited >= 1000 && waited < 10000, {"waited ", waited, " ms"});
 }
 
 ECF_TEST_SUITE_END() // T_ServerListenReport

@@ -66,16 +66,15 @@ ECF_TEST_CASE(test_invalid_user_name_refused_by_authentication) {
 
             ECF_REQUIRE(reply);
             const auto& error = reply->error();
-            ECF_CHECK_MESSAGE(error.find("Authentication (user) failed") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << error);
-            ECF_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << error);
-            ECF_CHECK_MESSAGE(!defs->findAbsNode("/s")->isSuspended(), ecf::printable_user_name(name));
+            ECF_CHECKM(error.find("Authentication (user) failed") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
+            ECF_CHECKM(error.find("invalid user name") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
+            ECF_CHECKM(!defs->findAbsNode("/s")->isSuspended(), ecf::printable_user_name(name));
             // The reply, which is also the log record, shows the name in its printable form only
             for (unsigned char c : error) {
-                ECF_CHECK_MESSAGE(c >= 0x20 && c != 0x7F && c != 0xFF,
-                                  ecf::printable_user_name(name)
-                                      << ": raw byte in " << ecf::printable_user_name(error));
+                ECF_CHECKM(c >= 0x20 && c != 0x7F && c != 0xFF,
+                           {ecf::printable_user_name(name), ": raw byte in ", ecf::printable_user_name(error)});
             }
         }
     }
@@ -102,12 +101,11 @@ ECF_TEST_CASE(test_invalid_request_user_never_reaches_the_reply_raw) {
             const auto reply = request.handleRequest(&server);
 
             const auto& error = reply->error();
-            ECF_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << error);
+            ECF_CHECKM(error.find("invalid user name") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
             for (unsigned char c : error) {
-                ECF_CHECK_MESSAGE(c >= 0x20 && c != 0x7F && c != 0xFF,
-                                  ecf::printable_user_name(name)
-                                      << ": raw byte in " << ecf::printable_user_name(error));
+                ECF_CHECKM(c >= 0x20 && c != 0x7F && c != 0xFF,
+                           {ecf::printable_user_name(name), ": raw byte in ", ecf::printable_user_name(error)});
             }
         }
     }
@@ -126,14 +124,14 @@ ECF_TEST_CASE(test_invalid_user_name_refused_for_ping) {
         request.set_cmd(cmd);
         cmd->set_identity(ecf::Identity::make_user(name, ""));
         const auto reply = request.handleRequest(&server);
-        ECF_CHECK_MESSAGE(reply->error().find("invalid user name") != std::string::npos,
-                          ecf::printable_user_name(name) << ": " << reply->error());
+        ECF_CHECKM(reply->error().find("invalid user name") != std::string::npos,
+                   {ecf::printable_user_name(name), ": ", reply->error()});
     }
 
     auto defs = Defs::create();
     MockServer server(defs);
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::PING), "alice");
-    ECF_CHECK_MESSAGE(reply->error().empty(), reply->error());
+    ECF_CHECKM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -147,8 +145,8 @@ ECF_TEST_CASE(test_valid_user_name_accepted_by_authentication) {
 
         auto cmd         = std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s");
         const auto reply = TestHelper::invokeRequestAs(&server, cmd, name);
-        ECF_CHECK_MESSAGE(reply->error().empty(), name << ": " << reply->error());
-        ECF_CHECK_MESSAGE(defs->findAbsNode("/s")->isSuspended(), name);
+        ECF_CHECKM(reply->error().empty(), {name, ": ", reply->error()});
+        ECF_CHECKM(defs->findAbsNode("/s")->isSuspended(), name);
     }
 }
 
@@ -166,11 +164,11 @@ ECF_TEST_CASE(test_invalid_user_name_refused_as_argument) {
         // The request fails; the server answers the client with the message of the exception
         try {
             const auto reply = TestHelper::invokeRequestAs(&server, cmd, "alice");
-            ECF_CHECK_MESSAGE(false, "accepted: " << ecf::printable_user_name(name) << ": " << reply->error());
+            ECF_CHECKM(false, {"accepted: ", ecf::printable_user_name(name), ": ", reply->error()});
         }
         catch (const std::runtime_error& e) {
-            ECF_CHECK_MESSAGE(std::string(e.what()).find("invalid user name") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << e.what());
+            ECF_CHECKM(std::string(e.what()).find("invalid user name") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", e.what()});
         }
     }
 }

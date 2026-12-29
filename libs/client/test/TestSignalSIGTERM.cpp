@@ -23,12 +23,12 @@ static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
     while (true) {
         count++;
         sleep(1);
-        ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "Sync local failed\n" << theClient.errorMsg());
+        ECF_REQUIREM(theClient.sync_local() == 0, {"Sync local failed\n", theClient.errorMsg()});
         if (theClient.defs()->get_flag().is_set(ecf::Flag::ECF_SIGTERM)) {
             // cout << "break after " << count << "s\n";
             break;
         }
-        ECF_REQUIRE_MESSAGE(count > 9, "Server never received SIGTERM after 9 seconds");
+        ECF_REQUIREM(count > 9, "Server never received SIGTERM after 9 seconds");
     }
 }
 
@@ -42,23 +42,24 @@ ECF_TEST_CASE(test_signal_SIGTERM) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
     InvokeServer invokeServer("Client:: ...test_signal_SIGTERM", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
-    ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                        CtsApi::restartServer() << " should return 0 server not started, or connection refused\n"
-                                                << theClient.errorMsg());
+    ECF_REQUIREM(theClient.restartServer() == 0,
+                 {CtsApi::restartServer(),
+                  " should return 0 server not started, or connection refused\n",
+                  theClient.errorMsg()});
 
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
-    ECF_REQUIRE_MESSAGE(theClient.loadDefs(path) == 0, "load defs failed \n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.loadDefs(path) == 0, {"load defs failed \n", theClient.errorMsg()});
 
     // Get the definition
-    ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "Sync local failed\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.sync_local() == 0, {"Sync local failed\n", theClient.errorMsg()});
 
     // Get the process id of the server
     const std::string& ecf_pid = theClient.defs()->server_state().find_variable("ECF_PID");
-    ECF_REQUIRE_MESSAGE(!ecf_pid.empty(), "ECF_PID not set in the server");
+    ECF_REQUIREM(!ecf_pid.empty(), "ECF_PID not set in the server");
 
     // Send a SIGTERM to the server and ensure that a check point file is created
     std::string sigterm = "kill -15 " + ecf_pid;
@@ -66,37 +67,35 @@ ECF_TEST_CASE(test_signal_SIGTERM) {
     wait_for_sigterm_in_server(theClient);
 
     // Clear sigterm flag
-    ECF_REQUIRE_MESSAGE(theClient.alter("/", "clear_flag", "sigterm") == 0,
-                        "--alter should return 0\n"
-                            << theClient.errorMsg());
+    ECF_REQUIREM(theClient.alter("/", "clear_flag", "sigterm") == 0,
+                 {"--alter should return 0\n", theClient.errorMsg()});
 
     // We expect a check point file to be save to disk, but *no* backup
-    ECF_REQUIRE_MESSAGE(fs::exists(invokeServer.ecf_checkpt_file()),
-                        CtsApi::checkPtDefs() << " failed file(" << invokeServer.ecf_checkpt_file() << ") not saved");
-    ECF_REQUIRE_MESSAGE(fs::file_size(invokeServer.ecf_checkpt_file()) != 0,
-                        "Expected check point file(" << invokeServer.ecf_checkpt_file() << "), to have file size > 0");
+    ECF_REQUIREM(fs::exists(invokeServer.ecf_checkpt_file()),
+                 {CtsApi::checkPtDefs(), " failed file(", invokeServer.ecf_checkpt_file(), ") not saved"});
+    ECF_REQUIREM(fs::file_size(invokeServer.ecf_checkpt_file()) != 0,
+                 {"Expected check point file(", invokeServer.ecf_checkpt_file(), "), to have file size > 0"});
     if (ClientEnvironment::hostSpecified().empty()) {
         // This check only valid if server was invoked locally. Ignore for remote servers
-        ECF_REQUIRE_MESSAGE(!fs::exists(invokeServer.ecf_backup_checkpt_file()),
-                            "Backup check point file(" << invokeServer.ecf_backup_checkpt_file()
-                                                       << ")should not exist,for very first time.");
+        ECF_REQUIREM(!fs::exists(invokeServer.ecf_backup_checkpt_file()),
+                     {"Backup check point file(",
+                      invokeServer.ecf_backup_checkpt_file(),
+                      ")should not exist,for very first time."});
     }
 
     // Send a SIGTERM again. This time we expect the backup check point file to be created.
     system(sigterm.c_str());
     wait_for_sigterm_in_server(theClient);
 
-    ECF_REQUIRE_MESSAGE(fs::exists(invokeServer.ecf_checkpt_file()),
-                        CtsApi::checkPtDefs()
-                            << " failed No check pt file(" << invokeServer.ecf_checkpt_file() << ") saved");
-    ECF_REQUIRE_MESSAGE(fs::file_size(invokeServer.ecf_checkpt_file()) != 0,
-                        "Expected check point file(" << invokeServer.ecf_checkpt_file() << ") to have file size > 0  ");
-    ECF_REQUIRE_MESSAGE(fs::exists(invokeServer.ecf_backup_checkpt_file()),
-                        "Expected backup check point file(" << invokeServer.ecf_backup_checkpt_file()
-                                                            << ") to be created");
-    ECF_REQUIRE_MESSAGE(fs::file_size(invokeServer.ecf_backup_checkpt_file()) != 0,
-                        "Expected backup check point file(" << invokeServer.ecf_backup_checkpt_file()
-                                                            << "), to have file size > 0");
+    ECF_REQUIREM(fs::exists(invokeServer.ecf_checkpt_file()),
+                 {CtsApi::checkPtDefs(), " failed No check pt file(", invokeServer.ecf_checkpt_file(), ") saved"});
+    ECF_REQUIREM(fs::file_size(invokeServer.ecf_checkpt_file()) != 0,
+                 {"Expected check point file(", invokeServer.ecf_checkpt_file(), ") to have file size > 0  "});
+    ECF_REQUIREM(fs::exists(invokeServer.ecf_backup_checkpt_file()),
+                 {"Expected backup check point file(", invokeServer.ecf_backup_checkpt_file(), ") to be created"});
+    ECF_REQUIREM(
+        fs::file_size(invokeServer.ecf_backup_checkpt_file()) != 0,
+        {"Expected backup check point file(", invokeServer.ecf_backup_checkpt_file(), "), to have file size > 0"});
 }
 
 ECF_TEST_SUITE_END()

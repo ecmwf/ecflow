@@ -17,11 +17,10 @@ ECF_TEST_SUITE(T_TimeSeries)
 
 ECF_TEST_CASE(test_default_boost_time_duration) {
     boost::posix_time::time_duration td;
-    ECF_CHECK_MESSAGE(td.is_special() == false,
-                      "Default constructed boost::posix_time::time_duration, should not be special");
-    ECF_CHECK_MESSAGE(td.hours() == 0, "Expected 0 for hours");
-    ECF_CHECK_MESSAGE(td.minutes() == 0, "Expected 0 for minutes");
-    ECF_CHECK_MESSAGE(td.seconds() == 0, "Expected 0 for seconds ");
+    ECF_CHECKM(td.is_special() == false, "Default constructed boost::posix_time::time_duration, should not be special");
+    ECF_CHECKM(td.hours() == 0, "Expected 0 for hours");
+    ECF_CHECKM(td.minutes() == 0, "Expected 0 for minutes");
+    ECF_CHECKM(td.seconds() == 0, "Expected 0 for seconds ");
 }
 
 ECF_TEST_CASE(test_time_series_min_max_time_slots) {
@@ -30,105 +29,105 @@ ECF_TEST_CASE(test_time_series_min_max_time_slots) {
 
     TimeSeries a(9, 0, true);
     a.min_max_time_slots(the_min, the_max);
-    ECF_CHECK_MESSAGE(the_min == TimeSlot(9, 0), "Max min time slot failed");
-    ECF_CHECK_MESSAGE(the_max == TimeSlot(9, 0), "Max min time slot failed");
+    ECF_CHECKM(the_min == TimeSlot(9, 0), "Max min time slot failed");
+    ECF_CHECKM(the_max == TimeSlot(9, 0), "Max min time slot failed");
 
     TimeSeries b(TimeSlot(10, 12), false);
     b.min_max_time_slots(the_min, the_max);
-    ECF_CHECK_MESSAGE(the_min == TimeSlot(9, 0), "Max min time slot failed");
-    ECF_CHECK_MESSAGE(the_max == TimeSlot(10, 12), "Max min time slot failed");
+    ECF_CHECKM(the_min == TimeSlot(9, 0), "Max min time slot failed");
+    ECF_CHECKM(the_max == TimeSlot(10, 12), "Max min time slot failed");
 
     TimeSeries c(TimeSlot(0, 10), TimeSlot(10, 13), TimeSlot(0, 1));
     c.min_max_time_slots(the_min, the_max);
-    ECF_CHECK_MESSAGE(the_min == TimeSlot(0, 10), "Max min time slot failed");
-    ECF_CHECK_MESSAGE(the_max == TimeSlot(10, 13), "Max min time slot failed");
+    ECF_CHECKM(the_min == TimeSlot(0, 10), "Max min time slot failed");
+    ECF_CHECKM(the_max == TimeSlot(10, 13), "Max min time slot failed");
 
     TimeSeries x;
     x.min_max_time_slots(the_min, the_max);
-    ECF_CHECK_MESSAGE(the_min == TimeSlot(), "Max min time slot failed");
-    ECF_CHECK_MESSAGE(the_max == TimeSlot(10, 13), "Max min time slot failed");
+    ECF_CHECKM(the_min == TimeSlot(), "Max min time slot failed");
+    ECF_CHECKM(the_max == TimeSlot(10, 13), "Max min time slot failed");
 }
 
 ECF_TEST_CASE(test_time_series_constrcution) {
     {
         TimeSeries x;
         TimeSeries y;
-        ECF_CHECK_MESSAGE(x == y, "Equality operator expected to succeed");
+        ECF_CHECKM(x == y, "Equality operator expected to succeed");
 
         TimeSeries a(10, 12, true);
         TimeSeries b(10, 12, true);
-        ECF_CHECK_MESSAGE(a == b, "Equality operator expected to succeed");
+        ECF_CHECKM(a == b, "Equality operator expected to succeed");
 
         TimeSeries c(10, 12, false);
         TimeSeries d(10, 12, false);
-        ECF_CHECK_MESSAGE(c == d, "Equality operator expected to succeed");
+        ECF_CHECKM(c == d, "Equality operator expected to succeed");
 
         TimeSeries e(TimeSlot(14, 59), false);
         TimeSeries f(TimeSlot(14, 59), false);
-        ECF_CHECK_MESSAGE(e == f, "Equality operator expected to succeed");
+        ECF_CHECKM(e == f, "Equality operator expected to succeed");
 
         TimeSeries g(TimeSlot(0, 10), TimeSlot(10, 4), TimeSlot(0, 1));
         TimeSeries h(TimeSlot(0, 10), TimeSlot(10, 4), TimeSlot(0, 1));
-        ECF_CHECK_MESSAGE(g == h, "Equality operator expected to succeed");
+        ECF_CHECKM(g == h, "Equality operator expected to succeed");
     }
     {
         TimeSeries a(10, 12, false);
         TimeSeries b(10, 12, true);
-        ECF_CHECK_MESSAGE(a != b, "Equality operator expected to fail");
+        ECF_CHECKM(a != b, "Equality operator expected to fail");
 
         TimeSeries c(10, 13, false);
         TimeSeries d(10, 12, false);
-        ECF_CHECK_MESSAGE(c != d, "Equality operator expected to fail");
+        ECF_CHECKM(c != d, "Equality operator expected to fail");
 
         TimeSeries e(TimeSlot(14, 59), false);
         TimeSeries f(TimeSlot(14, 10), false);
-        ECF_CHECK_MESSAGE(e != f, "Equality operator expected to fail");
+        ECF_CHECKM(e != f, "Equality operator expected to fail");
 
         TimeSeries g(TimeSlot(0, 10), TimeSlot(10, 4), TimeSlot(0, 1), true);
         TimeSeries h(TimeSlot(0, 10), TimeSlot(10, 4), TimeSlot(0, 1), false);
-        ECF_CHECK_MESSAGE(g != h, "Equality operator expected to fail");
+        ECF_CHECKM(g != h, "Equality operator expected to fail");
     }
 
     /// Basic test for time series of getters and setters
     TimeSeries timeSeries(TimeSlot(0, 1), TimeSlot(0, 4), TimeSlot(0, 1));
-    ECF_CHECK_MESSAGE(timeSeries.hasIncrement(), "expected increment");
+    ECF_CHECKM(timeSeries.hasIncrement(), "expected increment");
     std::string errMsg;
-    ECF_CHECK_MESSAGE(timeSeries.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(timeSeries.checkInvariants(errMsg), errMsg);
 
     TimeSeries another = timeSeries;
-    ECF_CHECK_MESSAGE(another == timeSeries, "copy constructor failed for TimeSeries ");
-    ECF_CHECK_MESSAGE(another.checkInvariants(errMsg), errMsg);
-    ECF_CHECK_MESSAGE(timeSeries.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(another == timeSeries, "copy constructor failed for TimeSeries ");
+    ECF_CHECKM(another.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(timeSeries.checkInvariants(errMsg), errMsg);
 
     TimeSeries timeSeries2(TimeSlot(0, 1), TimeSlot(0, 4), TimeSlot(0, 1));
-    ECF_CHECK_MESSAGE(timeSeries2.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(timeSeries2.checkInvariants(errMsg), errMsg);
     another = timeSeries2;
-    ECF_CHECK_MESSAGE(another == timeSeries2, "assignment operator failed for TimeSeries ");
-    ECF_CHECK_MESSAGE(another.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(another == timeSeries2, "assignment operator failed for TimeSeries ");
+    ECF_CHECKM(another.checkInvariants(errMsg), errMsg);
 
     TimeSeries timeSeries3(TimeSlot(0, 1));
-    ECF_CHECK_MESSAGE(timeSeries3.checkInvariants(errMsg), errMsg);
+    ECF_CHECKM(timeSeries3.checkInvariants(errMsg), errMsg);
 }
 
 ECF_TEST_CASE(test_time_series) {
     /// Basic test for time series of getters and setters
     TimeSeries timeSeries(TimeSlot(0, 1), TimeSlot(0, 4), TimeSlot(0, 1));
-    ECF_CHECK_MESSAGE(timeSeries.hasIncrement(), "expected increment");
+    ECF_CHECKM(timeSeries.hasIncrement(), "expected increment");
 
     std::string expected = "00:01:00";
     std::string actual   = to_simple_string(timeSeries.start().duration());
-    ECF_CHECK_MESSAGE(expected == actual, " expected " << expected << " but found " << actual);
+    ECF_CHECKM(expected == actual, {" expected ", expected, " but found ", actual});
 
     expected = "00:04:00";
     actual   = to_simple_string(timeSeries.finish().duration());
-    ECF_CHECK_MESSAGE(expected == actual, " expected " << expected << " but found " << actual);
+    ECF_CHECKM(expected == actual, {" expected ", expected, " but found ", actual});
 
     expected = "00:01:00";
     actual   = to_simple_string(timeSeries.incr().duration());
-    ECF_CHECK_MESSAGE(expected == actual, " expected " << expected << " but found " << actual);
+    ECF_CHECKM(expected == actual, {" expected ", expected, " but found ", actual});
 
     TimeSeries timeSeries2(TimeSlot(0, 1));
-    ECF_CHECK_MESSAGE(!timeSeries2.hasIncrement(), "Not expecting time series");
+    ECF_CHECKM(!timeSeries2.hasIncrement(), "Not expecting time series");
 }
 
 ECF_TEST_CASE(test_time_series_increment_real) {
@@ -152,9 +151,9 @@ ECF_TEST_CASE(test_time_series_increment_real) {
     timeSeries.min_max_time_slots(t1_min, t1_max);
     timeSeries2.min_max_time_slots(t2_min, t2_max);
     timeSeries3.min_max_time_slots(t3_min, t3_max);
-    ECF_CHECK_MESSAGE(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
-    ECF_CHECK_MESSAGE(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
-    ECF_CHECK_MESSAGE(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
+    ECF_CHECKM(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
 
     // Follow normal process
     timeSeries.reset(c);
@@ -170,82 +169,76 @@ ECF_TEST_CASE(test_time_series_increment_real) {
         timeSeries3.calendarChanged(c);
 
         if (hour < timeSeries.start().hour()) {
-            ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(c, t1_min, t1_max, cmd_context),
-                              " Time series " << timeSeries.toString() << " checkForRequeue should pass at "
-                                              << c.suite_time_str());
-            ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(c, t1_min, t1_max),
-                              " Time series " << timeSeries.toString() << " checkForRequeue should fail at "
-                                              << c.suite_time_str());
-            ECF_CHECK_MESSAGE(!timeSeries.isFree(c),
-                              "Time series " << timeSeries.toString() << " should NOT be free at hour " << hour);
+            ECF_CHECKM(
+                timeSeries.checkForRequeue(c, t1_min, t1_max, cmd_context),
+                {" Time series ", timeSeries.toString(), " checkForRequeue should pass at ", c.suite_time_str()});
+            ECF_CHECKM(
+                !timeSeries.checkForRequeue(c, t1_min, t1_max),
+                {" Time series ", timeSeries.toString(), " checkForRequeue should fail at ", c.suite_time_str()});
+            ECF_CHECKM(!timeSeries.isFree(c),
+                       {"Time series ", timeSeries.toString(), " should NOT be free at hour ", hour});
         }
         else if (hour >= timeSeries.start().hour() && hour <= timeSeries.finish().hour()) {
-            ECF_CHECK_MESSAGE(timeSeries.isFree(c),
-                              "Time series " << timeSeries.toString() << " should be free at hour " << hour);
+            ECF_CHECKM(timeSeries.isFree(c), {"Time series ", timeSeries.toString(), " should be free at hour ", hour});
 
             /// At the last hour checkForRequeue should return false; This ensures that value will
             /// not get incremented and so, should leave node in the complete state.
             if (hour < timeSeries.finish().hour()) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(c, t1_min, t1_max),
-                                  "Time series " << timeSeries.toString() << " checkForRequeue should be free at hour "
-                                                 << hour);
+                ECF_CHECKM(timeSeries.checkForRequeue(c, t1_min, t1_max),
+                           {"Time series ", timeSeries.toString(), " checkForRequeue should be free at hour ", hour});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(c, t1_min, t1_max),
-                                  "Time series " << timeSeries.toString() << "checkForRequeue should Not free at hour "
-                                                 << hour);
+                ECF_CHECKM(!timeSeries.checkForRequeue(c, t1_min, t1_max),
+                           {"Time series ", timeSeries.toString(), "checkForRequeue should Not free at hour ", hour});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(!timeSeries.isFree(c),
-                              "Time series " << timeSeries.toString() << " should NOT be free at hour " << hour);
-            ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(c, t1_min, t1_max),
-                              " Time series " << timeSeries.toString() << " should fail at " << hour);
+            ECF_CHECKM(!timeSeries.isFree(c),
+                       {"Time series ", timeSeries.toString(), " should NOT be free at hour ", hour});
+            ECF_CHECKM(!timeSeries.checkForRequeue(c, t1_min, t1_max),
+                       {" Time series ", timeSeries.toString(), " should fail at ", hour});
         }
 
         if (hour < timeSeries2.start().hour()) {
-            ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(c, t1_min, t1_max),
-                              " Time series " << timeSeries2.toString() << "checkForRequeue should pass at " << hour);
-            ECF_CHECK_MESSAGE(!timeSeries2.isFree(c),
-                              "Time series " << timeSeries2.toString() << " should NOT be free at hour " << hour);
+            ECF_CHECKM(!timeSeries2.checkForRequeue(c, t1_min, t1_max),
+                       {" Time series ", timeSeries2.toString(), "checkForRequeue should pass at ", hour});
+            ECF_CHECKM(!timeSeries2.isFree(c),
+                       {"Time series ", timeSeries2.toString(), " should NOT be free at hour ", hour});
         }
         else if (hour >= timeSeries2.start().hour() && hour <= timeSeries2.finish().hour()) {
-            ECF_CHECK_MESSAGE(timeSeries2.isFree(c),
-                              "Time series " << timeSeries2.toString() << " should be free at hour " << hour);
+            ECF_CHECKM(timeSeries2.isFree(c),
+                       {"Time series ", timeSeries2.toString(), " should be free at hour ", hour});
 
             /// At the last hour checkForRequeue should return false;
             if (hour < timeSeries2.finish().hour()) {
-                ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(c, t2_min, t2_max),
-                                  "Time series " << timeSeries2.toString() << " checkForRequeue should be free at hour "
-                                                 << hour);
+                ECF_CHECKM(timeSeries2.checkForRequeue(c, t2_min, t2_max),
+                           {"Time series ", timeSeries2.toString(), " checkForRequeue should be free at hour ", hour});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(c, t2_min, t2_max),
-                                  "Time series " << timeSeries2.toString() << "checkForRequeue should Not free at hour "
-                                                 << hour);
+                ECF_CHECKM(!timeSeries2.checkForRequeue(c, t2_min, t2_max),
+                           {"Time series ", timeSeries2.toString(), "checkForRequeue should Not free at hour ", hour});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(!timeSeries2.isFree(c),
-                              "Time series " << timeSeries2.toString() << " not be free at hour " << hour);
-            ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(c, t2_min, t2_max),
-                              " Time series " << timeSeries2.toString() << " should fail at " << hour);
+            ECF_CHECKM(!timeSeries2.isFree(c), {"Time series ", timeSeries2.toString(), " not be free at hour ", hour});
+            ECF_CHECKM(!timeSeries2.checkForRequeue(c, t2_min, t2_max),
+                       {" Time series ", timeSeries2.toString(), " should fail at ", hour});
         }
 
         if (hour == timeSeries3.start().hour()) {
-            ECF_CHECK_MESSAGE(timeSeries3.isFree(c),
-                              "Time series " << timeSeries3.toString() << " should be free at hour " << hour);
+            ECF_CHECKM(timeSeries3.isFree(c),
+                       {"Time series ", timeSeries3.toString(), " should be free at hour ", hour});
         }
         else if (hour < timeSeries3.start().hour()) {
-            ECF_CHECK_MESSAGE(!timeSeries3.isFree(c),
-                              "Time series " << timeSeries3.toString() << " isFree should fail at hour " << hour);
+            ECF_CHECKM(!timeSeries3.isFree(c),
+                       {"Time series ", timeSeries3.toString(), " isFree should fail at hour ", hour});
         }
         else if (hour > timeSeries3.start().hour()) {
-            ECF_CHECK_MESSAGE(!timeSeries3.isFree(c),
-                              "Time series " << timeSeries3.toString() << " is Free should fail at hour " << hour);
+            ECF_CHECKM(!timeSeries3.isFree(c),
+                       {"Time series ", timeSeries3.toString(), " is Free should fail at hour ", hour});
         }
-        ECF_CHECK_MESSAGE(!timeSeries3.checkForRequeue(c, t3_min, t3_max),
-                          " Time series " << timeSeries3.toString() << " checkForRequeue should fail at " << hour);
+        ECF_CHECKM(!timeSeries3.checkForRequeue(c, t3_min, t3_max),
+                   {" Time series ", timeSeries3.toString(), " checkForRequeue should fail at ", hour});
     }
 }
 
@@ -277,127 +270,151 @@ ECF_TEST_CASE(test_time_series_requeueable_and_compute_next_time_slot) {
         if (hour < timeSeries.start().hour()) {
             TimeSlot next_time_slot = timeSeries.compute_next_time_slot(c);
             TimeSlot expected(10, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries.requeueable(c),
-                              "Time series " << timeSeries.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries.requeueable(c),
+                       {"Time series ", timeSeries.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour == timeSeries.start().hour()) {
             TimeSlot next_time_slot = timeSeries.compute_next_time_slot(c);
             TimeSlot expected(11, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries.requeueable(c),
-                              "Time series " << timeSeries.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries.requeueable(c),
+                       {"Time series ", timeSeries.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour > timeSeries.start().hour() && hour < timeSeries.finish().hour()) {
             TimeSlot next_time_slot = timeSeries.compute_next_time_slot(c);
             TimeSlot expected(hour + 1, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries.requeueable(c),
-                              "Time series " << timeSeries.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries.requeueable(c),
+                       {"Time series ", timeSeries.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour == timeSeries.finish().hour()) {
             TimeSlot next_time_slot = timeSeries.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries.toString() << " at " << hour
-                                              << " expected next time slot  to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries.requeueable(c),
-                              "Time series " << timeSeries.toString() << " should NOT be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries.toString(), " at ", hour, " expected next time slot  to be NULL"});
+            ECF_CHECKM(!timeSeries.requeueable(c),
+                       {"Time series ", timeSeries.toString(), " should NOT be requeueable at hour ", hour});
         }
         else if (hour > timeSeries.finish().hour()) {
             TimeSlot next_time_slot = timeSeries.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries.toString() << " at " << hour
-                                              << " expected next time slot to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries.requeueable(c),
-                              "Time series " << timeSeries.toString() << " should NOT be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries.toString(), " at ", hour, " expected next time slot to be NULL"});
+            ECF_CHECKM(!timeSeries.requeueable(c),
+                       {"Time series ", timeSeries.toString(), " should NOT be requeueable at hour ", hour});
         }
 
         if (hour < timeSeries2.start().hour()) {
             TimeSlot next_time_slot = timeSeries2.compute_next_time_slot(c);
             TimeSlot expected(11, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries2.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries2.requeueable(c),
-                              "Time series " << timeSeries2.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries2.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries2.requeueable(c),
+                       {"Time series ", timeSeries2.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour == timeSeries2.start().hour()) {
             TimeSlot next_time_slot = timeSeries2.compute_next_time_slot(c);
             TimeSlot expected(12, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries2.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries2.requeueable(c),
-                              "Time series " << timeSeries2.toString() << " should NOT be requeueable at hour "
-                                             << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries2.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries2.requeueable(c),
+                       {"Time series ", timeSeries2.toString(), " should NOT be requeueable at hour ", hour});
         }
         else if (hour > timeSeries2.start().hour() && hour < timeSeries2.finish().hour()) {
             TimeSlot next_time_slot = timeSeries2.compute_next_time_slot(c);
             TimeSlot expected(hour + 1, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries2.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries2.requeueable(c),
-                              "Time series " << timeSeries2.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries2.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries2.requeueable(c),
+                       {"Time series ", timeSeries2.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour == timeSeries2.finish().hour()) {
             TimeSlot next_time_slot = timeSeries2.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries2.toString() << " at " << hour
-                                              << " expected next time slot  to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries2.requeueable(c),
-                              "Time series " << timeSeries2.toString() << " should NOT be requeueable at hour "
-                                             << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries2.toString(), " at ", hour, " expected next time slot  to be NULL"});
+            ECF_CHECKM(!timeSeries2.requeueable(c),
+                       {"Time series ", timeSeries2.toString(), " should NOT be requeueable at hour ", hour});
         }
         else if (hour > timeSeries2.finish().hour()) {
             TimeSlot next_time_slot = timeSeries2.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries2.toString() << " at " << hour
-                                              << " expected next time slot to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries2.requeueable(c),
-                              "Time series " << timeSeries2.toString() << " should NOT be requeueable at hour "
-                                             << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries2.toString(), " at ", hour, " expected next time slot to be NULL"});
+            ECF_CHECKM(!timeSeries2.requeueable(c),
+                       {"Time series ", timeSeries2.toString(), " should NOT be requeueable at hour ", hour});
         }
 
         if (hour < timeSeries3.start().hour()) {
             TimeSlot next_time_slot = timeSeries3.compute_next_time_slot(c);
             TimeSlot expected(15, 0);
-            ECF_CHECK_MESSAGE(next_time_slot == expected,
-                              " Time series " << timeSeries3.toString() << " at " << hour
-                                              << " expected next time slot at " << expected.toString() << " but found "
-                                              << next_time_slot.toString());
-            ECF_CHECK_MESSAGE(timeSeries3.requeueable(c),
-                              "Time series " << timeSeries3.toString() << " should be requeueable at hour " << hour);
+            ECF_CHECKM(next_time_slot == expected,
+                       {" Time series ",
+                        timeSeries3.toString(),
+                        " at ",
+                        hour,
+                        " expected next time slot at ",
+                        expected.toString(),
+                        " but found ",
+                        next_time_slot.toString()});
+            ECF_CHECKM(timeSeries3.requeueable(c),
+                       {"Time series ", timeSeries3.toString(), " should be requeueable at hour ", hour});
         }
         else if (hour == timeSeries3.start().hour()) {
             TimeSlot next_time_slot = timeSeries3.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries3.toString() << " at " << hour
-                                              << " expected next time slot to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries3.requeueable(c),
-                              "Time series " << timeSeries3.toString() << " should NOT be requeueable at hour "
-                                             << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries3.toString(), " at ", hour, " expected next time slot to be NULL"});
+            ECF_CHECKM(!timeSeries3.requeueable(c),
+                       {"Time series ", timeSeries3.toString(), " should NOT be requeueable at hour ", hour});
         }
         else if (hour > timeSeries3.start().hour()) {
             TimeSlot next_time_slot = timeSeries3.compute_next_time_slot(c);
-            ECF_CHECK_MESSAGE(next_time_slot.isNULL(),
-                              " Time series " << timeSeries3.toString() << " at " << hour
-                                              << " expected next time slot to be NULL");
-            ECF_CHECK_MESSAGE(!timeSeries3.requeueable(c),
-                              "Time series " << timeSeries3.toString() << " should NOT be requeueable at hour "
-                                             << hour);
+            ECF_CHECKM(next_time_slot.isNULL(),
+                       {" Time series ", timeSeries3.toString(), " at ", hour, " expected next time slot to be NULL"});
+            ECF_CHECKM(!timeSeries3.requeueable(c),
+                       {"Time series ", timeSeries3.toString(), " should NOT be requeueable at hour ", hour});
         }
     }
 }
@@ -423,8 +440,8 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     TimeSlot t1_min, t1_max, t2_min, t2_max;
     timeSeries.min_max_time_slots(t1_min, t1_max);
     timeSeries2.min_max_time_slots(t2_min, t2_max);
-    ECF_CHECK_MESSAGE(t1_min == TimeSlot(0, 0) && t1_max == TimeSlot(23, 59), "Not as expected");
-    ECF_CHECK_MESSAGE(t2_min == TimeSlot(0, 30) && t2_max == TimeSlot(23, 59), "Not as expected");
+    ECF_CHECKM(t1_min == TimeSlot(0, 0) && t1_max == TimeSlot(23, 59), "Not as expected");
+    ECF_CHECKM(t2_min == TimeSlot(0, 30) && t2_max == TimeSlot(23, 59), "Not as expected");
 
     auto last  = boost::posix_time::hours(23) + boost::posix_time::minutes(50); // last valid time is 23:50
     auto last2 = boost::posix_time::hours(20) + boost::posix_time::minutes(30); // last valid time is 20:30
@@ -441,47 +458,63 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
             timeSeries2.calendarChanged(calendar);
 
             if (calendar.dayChanged()) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  " expected " << timeSeries.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {" expected ",
+                            timeSeries.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else if (calendar.suiteTime().time_of_day() < timeSeries.start().duration()) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  " expected " << timeSeries.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {" expected ",
+                            timeSeries.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else if (calendar.suiteTime().time_of_day() >= timeSeries.start().duration() &&
                      calendar.suiteTime().time_of_day() < last) {
-                ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  " expected " << timeSeries.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {" expected ",
+                            timeSeries.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                  " expected " << timeSeries.toString() << " checkForRequeue to fail at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {" expected ",
+                            timeSeries.toString(),
+                            " checkForRequeue to fail at ",
+                            to_simple_string(calendar.suiteTime())});
             }
 
             if (calendar.dayChanged()) {
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  " expected " << timeSeries2.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {" expected ",
+                            timeSeries2.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else if (calendar.suiteTime().time_of_day() < timeSeries2.start().duration()) {
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  " expected " << timeSeries2.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {" expected ",
+                            timeSeries2.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else if (calendar.suiteTime().time_of_day() >= timeSeries2.start().duration() &&
                      calendar.suiteTime().time_of_day() < last2) {
-                ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  " expected " << timeSeries2.toString() << " checkForRequeue to pass at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {" expected ",
+                            timeSeries2.toString(),
+                            " checkForRequeue to pass at ",
+                            to_simple_string(calendar.suiteTime())});
             }
             else {
-                ECF_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                  " expected " << timeSeries2.toString() << " checkForRequeue to fail at "
-                                               << to_simple_string(calendar.suiteTime()));
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {" expected ",
+                            timeSeries2.toString(),
+                            " checkForRequeue to fail at ",
+                            to_simple_string(calendar.suiteTime())});
             }
 
             //         if (calendar.dayChanged()) {
@@ -514,22 +547,22 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
     ECF_REQUIRE(timeSeries.isFree(calendar));
 
     // Without the change of day applied, the time of day recorded on Friday holds the requeue
-    ECF_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue to be held while the reset time of Friday is remembered");
+    ECF_CHECKM(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue to be held while the reset time of Friday is remembered");
 
     // A node in any other state, e.g. aborted, keeps the time of day recorded on Friday
     {
         TimeSeries series = timeSeries;
         series.midnight_passed(TimeSeries::NodeAtMidnight::Other);
         ECF_CHECK(!series.held_across_midnight());
-        ECF_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to be held by the time of day recorded on Friday");
+        ECF_CHECKM(!series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue to be held by the time of day recorded on Friday");
     }
 
     // A node that waited across midnight forgets the recorded time; the next slot is unchanged
     timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
-    ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue to proceed after waiting across midnight");
+    ECF_CHECKM(timeSeries.checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue to proceed after waiting across midnight");
     ECF_CHECK_EQUAL(timeSeries.get_next_time_slot(), TimeSlot(0, 0));
     ECF_CHECK(timeSeries.is_valid());
 }
@@ -551,15 +584,14 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
     {
         TimeSeries series = timeSeries;
         series.midnight_passed(TimeSeries::NodeAtMidnight::Running);
-        ECF_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to be held when a job was in flight at midnight");
+        ECF_CHECKM(!series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue to be held when a job was in flight at midnight");
         ECF_CHECK(series.held_across_midnight());
 
         // A requeue releases the guard
         series.requeue(calendar);
         ECF_CHECK_EQUAL(series.get_next_time_slot(), TimeSlot(1, 0));
-        ECF_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to release the guard");
+        ECF_CHECKM(series.checkForRequeue(calendar, the_min, the_max), "Expected the requeue to release the guard");
     }
 
     // A queued node whose run started since the reset holds the requeue too
@@ -567,14 +599,13 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
         TimeSeries series = timeSeries;
         series.run_started(calendar);
         series.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
-        ECF_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to be held when a run started before midnight");
+        ECF_CHECKM(!series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue to be held when a run started before midnight");
 
         // A reset releases the guard, and the record of the run
         series.reset(calendar);
         series.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
-        ECF_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the reset to release the guard");
+        ECF_CHECKM(series.checkForRequeue(calendar, the_min, the_max), "Expected the reset to release the guard");
     }
 
     // A node in any other state, e.g. aborted, leaves the guard unchanged: here, the time recorded at the reset
@@ -583,8 +614,8 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
         series.run_started(calendar);
         series.midnight_passed(TimeSeries::NodeAtMidnight::Other);
         ECF_CHECK(!series.held_across_midnight());
-        ECF_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to proceed, as before the change of day");
+        ECF_CHECKM(series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue to proceed, as before the change of day");
     }
 
     // A relative series, or a single slot, is not affected
@@ -616,8 +647,8 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(10)),
                   Calendar::REAL);
     ECF_CHECK(!timeSeries.held_across_midnight());
-    ECF_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue to be held by the time of day of the start of the run");
+    ECF_CHECKM(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue to be held by the time of day of the start of the run");
 
     // A later start does not replace the recorded time
     {
@@ -629,8 +660,8 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
         calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
                                                boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
                       Calendar::REAL);
-        ECF_CHECK_MESSAGE(series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue at 23:10, later than the recorded 23:00");
+        ECF_CHECKM(series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue at 23:10, later than the recorded 23:00");
     }
 
     // A hold set at midnight is released when the job aborts; the recorded time still applies
@@ -640,13 +671,13 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
     ECF_REQUIRE(timeSeries.held_across_midnight());
     timeSeries.run_ended();
     ECF_CHECK(!timeSeries.held_across_midnight());
-    ECF_CHECK_MESSAGE(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue to be held at 00:10 by the recorded 23:00");
+    ECF_CHECKM(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue to be held at 00:10 by the recorded 23:00");
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
                                            boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
                   Calendar::REAL);
-    ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue at 23:10, later than the recorded 23:00");
+    ECF_CHECKM(timeSeries.checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue at 23:10, later than the recorded 23:00");
 }
 
 ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
@@ -670,8 +701,8 @@ ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
                   Calendar::REAL);
     timeSeries.reset_midnight_guard(calendar);
     ECF_CHECK(!timeSeries.held_across_midnight());
-    ECF_CHECK_MESSAGE(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
-                      "Expected the requeue to proceed at the time of the command");
+    ECF_CHECKM(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
+               "Expected the requeue to proceed at the time of the command");
 
     // A run started by the command and still in progress at the next midnight is held again; it would also be held,
     // without notice of the midnight, by a completion earlier in the day than the command
@@ -685,8 +716,8 @@ ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
         TimeSeries series = timeSeries;
         calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 18), boost::posix_time::minutes(10)),
                       Calendar::REAL);
-        ECF_CHECK_MESSAGE(!series.checkForRequeue(calendar, the_min, the_max),
-                          "Expected the requeue to be held at 00:10, earlier than the command at 00:20");
+        ECF_CHECKM(!series.checkForRequeue(calendar, the_min, the_max),
+                   "Expected the requeue to be held at 00:10, earlier than the command at 00:20");
     }
 
     // A relative series, or a single slot, keeps no hold
@@ -711,14 +742,14 @@ ECF_TEST_CASE(test_time_series_miss_time_slot) {
     //                         incr   00:10
     TimeSeries timeSeries(TimeSlot(10, 0), TimeSlot(23, 59), TimeSlot(0, 10), false /* relative */);
     timeSeries.miss_next_time_slot(); // will increment next_time_slot
-    ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 10), "miss time slot not working ");
+    ECF_CHECKM(timeSeries.value() == TimeSlot(10, 10), "miss time slot not working ");
 
     timeSeries.miss_next_time_slot(); // will increment next_time_slot
-    ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 20), "miss time slot not working ");
+    ECF_CHECKM(timeSeries.value() == TimeSlot(10, 20), "miss time slot not working ");
 
     // requeue time series,
     timeSeries.requeue(calendar); // calendar time is at midnight 10:00
-    ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 10), "Expected requeue to reset time series");
+    ECF_CHECKM(timeSeries.value() == TimeSlot(10, 10), "Expected requeue to reset time series");
 }
 
 ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
@@ -732,21 +763,20 @@ ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
 
         TimeSlot t1_min, t1_max;
         timeSeries.min_max_time_slots(t1_min, t1_max);
-        ECF_CHECK_MESSAGE(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(10, 0), "Not as expected");
+        ECF_CHECKM(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(10, 0), "Not as expected");
 
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar), "Expected time holding at 10:00 since calendar is 09:00");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false always");
+        ECF_CHECKM(!timeSeries.isFree(calendar), "Expected time holding at 10:00 since calendar is 09:00");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                   "Expected checkForRequeue to return false always");
 
         timeSeries.miss_next_time_slot();
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar), "Expected time to hold");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false");
+        ECF_CHECKM(!timeSeries.isFree(calendar), "Expected time to hold");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max), "Expected checkForRequeue to return false");
 
         timeSeries.requeue(calendar);
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar), "Expected time holding at 10:00 since calendar is 09:00");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false after Requeue");
+        ECF_CHECKM(!timeSeries.isFree(calendar), "Expected time holding at 10:00 since calendar is 09:00");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                   "Expected checkForRequeue to return false after Requeue");
     }
     {
         // Create a time after the time series
@@ -758,23 +788,21 @@ ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
 
         TimeSlot t1_min, t1_max;
         timeSeries.min_max_time_slots(t1_min, t1_max);
-        ECF_CHECK_MESSAGE(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(10, 0), "Not as expected");
+        ECF_CHECKM(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(10, 0), "Not as expected");
 
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                          "Expected time NOT to be free, since calendar time is after time slot");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false, since calendar time > slot time");
+        ECF_CHECKM(!timeSeries.isFree(calendar),
+                   "Expected time NOT to be free, since calendar time is after time slot");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                   "Expected checkForRequeue to return false, since calendar time > slot time");
 
         timeSeries.miss_next_time_slot();
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar), "Expected time to hold");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false");
+        ECF_CHECKM(!timeSeries.isFree(calendar), "Expected time to hold");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max), "Expected checkForRequeue to return false");
 
         timeSeries.requeue(calendar);
-        ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                          "Expected time to hold, since calendar time is after time slot");
-        ECF_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                          "Expected checkForRequeue to return false,since calendar time is after time slot");
+        ECF_CHECKM(!timeSeries.isFree(calendar), "Expected time to hold, since calendar time is after time slot");
+        ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                   "Expected checkForRequeue to return false,since calendar time is after time slot");
     }
 }
 
@@ -786,7 +814,7 @@ ECF_TEST_CASE(test_time_series_reset) {
     //                         finish 23:59
     //                         incr   00:10
     TimeSeries timeSeries(TimeSlot(10, 0), TimeSlot(23, 59), TimeSlot(0, 10), false /* relative */);
-    ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 0), "defaults not correct");
+    ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0), "defaults not correct");
 
     { // set calendar before time series start & then reset
 
@@ -794,14 +822,14 @@ ECF_TEST_CASE(test_time_series_reset) {
         calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(9)),
                       Calendar::REAL);
         timeSeries.reset(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 0),
-                          "Reset should set value(next_valid_time_slot) to start." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0),
+                   {"Reset should set value(next_valid_time_slot) to start.", timeSeries.dump()});
 
         timeSeries.miss_next_time_slot();
 
         timeSeries.requeue(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 0),
-                          "requeue should set value(next_valid_time_slot) to start." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0),
+                   {"requeue should set value(next_valid_time_slot) to start.", timeSeries.dump()});
     }
     { // set calendar at time series start & then reset
 
@@ -809,14 +837,14 @@ ECF_TEST_CASE(test_time_series_reset) {
         calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(10)),
                       Calendar::REAL);
         timeSeries.reset(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 0),
-                          "Reset should set value(next_valid_time_slot) to start." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0),
+                   {"Reset should set value(next_valid_time_slot) to start.", timeSeries.dump()});
 
         timeSeries.miss_next_time_slot();
 
         timeSeries.requeue(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(10, 10),
-                          "requeue should set value(next_valid_time_slot) to start." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(10, 10),
+                   {"requeue should set value(next_valid_time_slot) to start.", timeSeries.dump()});
     }
     { // set calendar after time series start & before time series end, then reset
 
@@ -824,25 +852,25 @@ ECF_TEST_CASE(test_time_series_reset) {
         calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(11)),
                       Calendar::REAL);
         timeSeries.reset(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(11, 0), "Reset should update free slot." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(11, 0), {"Reset should update free slot.", timeSeries.dump()});
 
         timeSeries.miss_next_time_slot();
 
         timeSeries.requeue(calendar);
-        ECF_CHECK_MESSAGE(timeSeries.value() == TimeSlot(11, 10),
-                          "requeue should update to first time slot." << timeSeries.dump());
+        ECF_CHECKM(timeSeries.value() == TimeSlot(11, 10),
+                   {"requeue should update to first time slot.", timeSeries.dump()});
     }
 }
 
 ECF_TEST_CASE(test_time_series_parsing) {
-    ECF_CHECK_MESSAGE(TimeSeries::create("00:30") == ecf::TimeSeries(0, 30), "Error ");
-    ECF_CHECK_MESSAGE(TimeSeries::create("+00:30") == ecf::TimeSeries(0, 30, true), "Error ");
+    ECF_CHECKM(TimeSeries::create("00:30") == ecf::TimeSeries(0, 30), "Error ");
+    ECF_CHECKM(TimeSeries::create("+00:30") == ecf::TimeSeries(0, 30, true), "Error ");
 
     ecf::TimeSlot start(0, 30);
     ecf::TimeSlot finish(21, 03);
     ecf::TimeSlot incr(1, 30);
-    ECF_CHECK_MESSAGE(TimeSeries::create("00:30 21:03 01:30") == ecf::TimeSeries(start, finish, incr), "Error");
-    ECF_CHECK_MESSAGE(TimeSeries::create("+00:30 21:03 01:30") == ecf::TimeSeries(start, finish, incr, true), "Error");
+    ECF_CHECKM(TimeSeries::create("00:30 21:03 01:30") == ecf::TimeSeries(start, finish, incr), "Error");
+    ECF_CHECKM(TimeSeries::create("+00:30 21:03 01:30") == ecf::TimeSeries(start, finish, incr, true), "Error");
 }
 
 ECF_TEST_CASE(test_time_series_state_parsing) {
@@ -859,16 +887,16 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         std::string the_time = "+00:00 20:00 00:10";
         std::vector<std::string> lineTokens;
         ecf::algorithm::split_at(lineTokens, the_time);
-        ECF_CHECK_MESSAGE(TimeSeries::create(index, lineTokens) ==
-                              ecf::TimeSeries(TimeSlot(0, 0), TimeSlot(20, 0), TimeSlot(0, 10), true),
-                          "Error");
+        ECF_CHECKM(TimeSeries::create(index, lineTokens) ==
+                       ecf::TimeSeries(TimeSlot(0, 0), TimeSlot(20, 0), TimeSlot(0, 10), true),
+                   "Error");
     }
     {
         size_t index         = 0;
         std::string the_time = "+10:10";
         std::vector<std::string> lineTokens;
         ecf::algorithm::split_at(lineTokens, the_time);
-        ECF_CHECK_MESSAGE(TimeSeries::create(index, lineTokens) == ecf::TimeSeries(TimeSlot(10, 10), true), "Error");
+        ECF_CHECKM(TimeSeries::create(index, lineTokens) == ecf::TimeSeries(TimeSlot(10, 10), true), "Error");
     }
     {
         size_t index         = 0;
@@ -879,10 +907,15 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         std::vector<std::string> lineTokens;
         ecf::algorithm::split_at(lineTokens, the_time);
         ecf::TimeSeries parsed_ts = TimeSeries::create(index, lineTokens, true);
-        ECF_CHECK_MESSAGE(parsed_ts == expected,
-                          "Expected \n'" << expected.toString() << expected.state_to_string(false) << "'"
-                                         << " But found \n'" << parsed_ts.toString() << parsed_ts.state_to_string(false)
-                                         << "'");
+        ECF_CHECKM(parsed_ts == expected,
+                   {"Expected \n'",
+                    expected.toString(),
+                    expected.state_to_string(false),
+                    "'",
+                    " But found \n'",
+                    parsed_ts.toString(),
+                    parsed_ts.state_to_string(false),
+                    "'"});
     }
     {
         size_t index         = 0;
@@ -893,10 +926,15 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         std::vector<std::string> lineTokens;
         ecf::algorithm::split_at(lineTokens, the_time);
         ecf::TimeSeries parsed_ts = TimeSeries::create(index, lineTokens, true);
-        ECF_CHECK_MESSAGE(parsed_ts == expected,
-                          "Expected \n'" << expected.toString() << expected.state_to_string(false) << "'"
-                                         << " But found\n'" << parsed_ts.toString() << parsed_ts.state_to_string(false)
-                                         << "'");
+        ECF_CHECKM(parsed_ts == expected,
+                   {"Expected \n'",
+                    expected.toString(),
+                    expected.state_to_string(false),
+                    "'",
+                    " But found\n'",
+                    parsed_ts.toString(),
+                    parsed_ts.state_to_string(false),
+                    "'"});
     }
     {
         // Update relative duration
@@ -914,10 +952,15 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         std::vector<std::string> lineTokens;
         ecf::algorithm::split_at(lineTokens, the_time);
         ecf::TimeSeries parsed_ts = TimeSeries::create(index, lineTokens, true);
-        ECF_CHECK_MESSAGE(parsed_ts == expected,
-                          "Expected \n'" << expected.toString() << expected.state_to_string(false) << "'"
-                                         << " But found\n'" << parsed_ts.toString() << parsed_ts.state_to_string(false)
-                                         << "'");
+        ECF_CHECKM(parsed_ts == expected,
+                   {"Expected \n'",
+                    expected.toString(),
+                    expected.state_to_string(false),
+                    "'",
+                    " But found\n'",
+                    parsed_ts.toString(),
+                    parsed_ts.state_to_string(false),
+                    "'"});
     }
 
     {
@@ -937,10 +980,15 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         size_t index              = 0;
         ecf::TimeSeries parsed_ts = TimeSeries::create(index, lineTokens, true);
 
-        ECF_CHECK_MESSAGE(parsed_ts == expected,
-                          "Expected \n'" << expected.dump() << expected.state_to_string(false) << "'"
-                                         << " But found\n'" << parsed_ts.dump() << parsed_ts.state_to_string(false)
-                                         << "'");
+        ECF_CHECKM(parsed_ts == expected,
+                   {"Expected \n'",
+                    expected.dump(),
+                    expected.state_to_string(false),
+                    "'",
+                    " But found\n'",
+                    parsed_ts.dump(),
+                    parsed_ts.state_to_string(false),
+                    "'"});
     }
 }
 

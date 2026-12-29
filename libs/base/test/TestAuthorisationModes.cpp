@@ -69,7 +69,7 @@ ecf::AuthorisationService whitelist(const std::string& content, bool grant_serve
     static WhiteListFile file; // the service keeps a reference to it
     WithTestFile source(AutomaticTestFile{"whitelist"}, content);
     std::string error;
-    ECF_REQUIRE_MESSAGE(file.load(source.path().string(), error), error);
+    ECF_REQUIREM(file.load(source.path().string(), error), error);
     if (grant_server_user) {
         file.allow_write_access_for_server_user();
     }
@@ -309,7 +309,7 @@ ECF_TEST_CASE(test_denial_reason_names_the_target) {
     get.set_identity(bob);
     const auto result = ecf::is_authorised(get, context);
     ECF_REQUIRE(!result.ok());
-    ECF_CHECK_MESSAGE(result.reason().find("/s/b") != std::string::npos, result.reason());
+    ECF_CHECKM(result.reason().find("/s/b") != std::string::npos, result.reason());
 }
 
 ///
@@ -379,12 +379,11 @@ ECF_TEST_CASE(test_permissions_mode_group) {
     ECF_REQUIRE(replies != nullptr);
     ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
     ECF_CHECK(denied(replies->cmdVec()[0]));
-    ECF_CHECK_MESSAGE(
-        replies->cmdVec()[0]->error().rfind("Command not accepted, due to: Authorisation (user) failed, due "
-                                            "to: Insufficient permissions (role x required at /s/b) "
-                                            "[--suspend /s/b :bob@",
-                                            0) == 0,
-        replies->cmdVec()[0]->error());
+    ECF_CHECKM(replies->cmdVec()[0]->error().rfind("Command not accepted, due to: Authorisation (user) failed, due "
+                                                   "to: Insufficient permissions (role x required at /s/b) "
+                                                   "[--suspend /s/b :bob@",
+                                                   0) == 0,
+               replies->cmdVec()[0]->error());
     ServerReply client_reply;
     ECF_CHECK(!reply->handle_server_response(client_reply, group, false));
     ECF_CHECK(client_reply.permission_denied());
@@ -463,7 +462,7 @@ ECF_TEST_CASE(test_permissions_mode_nested_group) {
     ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
     ECF_CHECK(defs->findAbsNode("/s/f")->isSuspended());
     ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
-    ECF_CHECK_MESSAGE(reply->error().find("role x required at /s/b") != std::string::npos, reply->error());
+    ECF_CHECKM(reply->error().find("role x required at /s/b") != std::string::npos, reply->error());
     ServerReply client_reply;
     ECF_CHECK(!reply->handle_server_response(client_reply, group, false));
     ECF_CHECK(client_reply.permission_denied());
@@ -637,7 +636,7 @@ ECF_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
     read.set_identity(bob);
     const auto result = ecf::is_authorised_or_audited(read, context);
     ECF_REQUIRE(!result.ok());
-    ECF_CHECK_MESSAGE(result.reason().find("(role r required at /s/b)") != std::string::npos, result.reason());
+    ECF_CHECKM(result.reason().find("(role r required at /s/b)") != std::string::npos, result.reason());
     ECF_CHECK(denied(get(server, "/s/b", "bob")));
     ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::STATS), "carol")));
 
@@ -694,14 +693,14 @@ ECF_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_suite) {
                 const ecf::RequestContext context(bob, server);
                 const auto result = ecf::is_authorised_or_audited(*command, context);
                 ECF_REQUIRE(!result.ok());
-                ECF_CHECK_MESSAGE(both(result.reason()), result.reason());
+                ECF_CHECKM(both(result.reason()), result.reason());
                 ECF_CHECK(ecf::is_role_denial(result.reason(), ecf::Role::Read));
 
                 // Refused in both modes, never executed, and counted as denied
                 const auto denials = stats.denials_[name];
                 const auto reply   = TestHelper::invokeRequestAs(&server, command, "bob");
                 ECF_CHECK(denied(reply));
-                ECF_CHECK_MESSAGE(both(reply->error()), reply->error());
+                ECF_CHECKM(both(reply->error()), reply->error());
                 ECF_CHECK_EQUAL(stats.denials_[name], denials + 1);
                 ECF_CHECK_EQUAL(stats.audited_.count(name), 0U);
                 ECF_CHECK(suites() == std::vector<std::string>{"s"});
@@ -721,7 +720,7 @@ ECF_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_suite) {
     ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 2U);
     for (const auto& refused : replies->cmdVec()) {
         ECF_CHECK(denied(refused));
-        ECF_CHECK_MESSAGE(both(refused->error()), refused->error());
+        ECF_CHECKM(both(refused->error()), refused->error());
     }
     ECF_CHECK(suites() == std::vector<std::string>{"s"});
     ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());

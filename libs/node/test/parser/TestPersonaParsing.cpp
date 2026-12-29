@@ -52,11 +52,11 @@ ECF_TEST_SUITE(T_PersonaParsing)
 ECF_TEST_CASE(test_persona_is_parsed_on_suites_families_and_tasks) {
     Defs defs;
     std::string error;
-    ECF_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
+    ECF_REQUIREM(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     auto persona_of = [&defs](const std::string& path) -> std::string {
         node_ptr node = defs.findAbsNode(path);
-        ECF_REQUIRE_MESSAGE(node, "Node " << path << " not found");
+        ECF_REQUIREM(node, {"Node ", path, " not found"});
         return node->get_persona() ? node->get_persona()->user() : std::string{"<none>"};
     };
     ECF_CHECK_EQUAL(persona_of("/s"), "alice");
@@ -71,22 +71,22 @@ ECF_TEST_CASE(test_persona_is_parsed_on_suites_families_and_tasks) {
 ECF_TEST_CASE(test_persona_survives_every_print_style) {
     Defs defs;
     std::string error;
-    ECF_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
+    ECF_REQUIREM(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         PersistHelper helper;
-        ECF_CHECK_MESSAGE(helper.test_persist_and_reload(defs, style),
-                          PrintStyle::to_string(style) << ": " << helper.errorMsg());
+        ECF_CHECKM(helper.test_persist_and_reload(defs, style),
+                   {PrintStyle::to_string(style), ": ", helper.errorMsg()});
     }
 }
 
 ECF_TEST_CASE(test_persona_survives_the_text_checkpoint) {
     Defs defs;
     std::string error;
-    ECF_REQUIRE_MESSAGE(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
+    ECF_REQUIREM(parse(fixture("good_defs/persona/persona.def"), defs, error), error);
 
     PersistHelper helper;
-    ECF_CHECK_MESSAGE(helper.test_defs_checkpt_and_reload(defs), helper.errorMsg());
+    ECF_CHECKM(helper.test_defs_checkpt_and_reload(defs), helper.errorMsg());
 }
 
 ECF_TEST_CASE(test_invalid_personas_are_rejected_by_the_parser) {
@@ -98,8 +98,8 @@ ECF_TEST_CASE(test_invalid_personas_are_rejected_by_the_parser) {
                                    "persona/bad/persona_on_alias.def"}) {
         Defs defs;
         std::string error;
-        ECF_CHECK_MESSAGE(!parse(fixture(file), defs, error), "Expected " << file << " to be rejected");
-        ECF_CHECK_MESSAGE(!error.empty(), "Expected a reason for rejecting " << file);
+        ECF_CHECKM(!parse(fixture(file), defs, error), {"Expected ", file, " to be rejected"});
+        ECF_CHECKM(!error.empty(), {"Expected a reason for rejecting ", file});
     }
 }
 
@@ -108,7 +108,7 @@ ECF_TEST_CASE(test_persona_on_alias_is_ignored_in_a_persisted_style) {
     // instead of failing, as for any other keyword an alias does not accept; the alias still holds no Persona.
     Defs defs;
     std::string error;
-    ECF_REQUIRE_MESSAGE(parse(fixture("persona/migrate/persona_on_alias.def"), defs, error), error);
+    ECF_REQUIREM(parse(fixture("persona/migrate/persona_on_alias.def"), defs, error), error);
     node_ptr alias = defs.findAbsNode("/s/t/alias0");
     ECF_REQUIRE(alias);
     ECF_CHECK(alias->get_persona() == nullptr);

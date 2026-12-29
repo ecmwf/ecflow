@@ -17,7 +17,7 @@ class PausedProcess {
 public:
     PausedProcess(int pid, std::chrono::milliseconds delay)
         : pid_{pid} {
-        ECF_REQUIRE_MESSAGE(::kill(pid_, SIGSTOP) == 0, "pause process " << pid_);
+        ECF_REQUIREM(::kill(pid_, SIGSTOP) == 0, {"pause process ", pid_});
         resume_ = std::thread([this, delay] {
             std::this_thread::sleep_for(delay);
             ::kill(pid_, SIGCONT);

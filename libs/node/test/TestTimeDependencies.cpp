@@ -54,9 +54,9 @@ ECF_TEST_CASE(test_day_time_combination) {
         if (jobsParam.submitted().size()) {
             submitted++;
             // cout << "submitted at " << suite->calendar().suiteTime() << "\n";
-            ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                              "\nExpected to submit at " << expected_time << " only, but also found "
-                                                         << suite->calendar().suiteTime());
+            ECF_CHECKM(
+                suite->calendar().suiteTime() == expected_time,
+                {"\nExpected to submit at ", expected_time, " only, but also found ", suite->calendar().suiteTime()});
         }
 
         defs.updateCalendar(calUpdateParams);
@@ -67,7 +67,7 @@ ECF_TEST_CASE(test_day_time_combination) {
         // cout << "Suite time " << suite->calendar().suiteTime() << " dayChanged: " <<   suite->calendar().dayChanged()
         // << "\n";
     }
-    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_date_time_combination) {
@@ -102,9 +102,9 @@ ECF_TEST_CASE(test_date_time_combination) {
         if (jobsParam.submitted().size()) {
             submitted++;
             // cout << "submitted at " << suite->calendar().suiteTime() << "\n";
-            ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                              "\nExpected to submit at " << expected_time << " only, but also found "
-                                                         << suite->calendar().suiteTime());
+            ECF_CHECKM(
+                suite->calendar().suiteTime() == expected_time,
+                {"\nExpected to submit at ", expected_time, " only, but also found ", suite->calendar().suiteTime()});
         }
 
         defs.updateCalendar(calUpdateParams);
@@ -115,7 +115,7 @@ ECF_TEST_CASE(test_date_time_combination) {
         // cout << "Suite time " << suite->calendar().suiteTime() << " dayChanged: " <<   suite->calendar().dayChanged()
         // << "\n";
     }
-    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
@@ -161,9 +161,11 @@ ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
 
             // 1st Run: Monday at 10:00 am
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                  "\nExpected to submit at " << expected_time << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time,
+                           {"\nExpected to submit at ",
+                            expected_time,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             Node::Requeue_args args;
@@ -174,7 +176,7 @@ ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
@@ -219,9 +221,11 @@ ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             Node::Requeue_args args;
@@ -232,7 +236,7 @@ ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
@@ -279,9 +283,11 @@ ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
             // New to ecflow 5.0, parent date will guard the time. i.e will not let time be free until date is
             // satisfied.
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                  "\nExpected to submit at " << expected_time << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time,
+                           {"\nExpected to submit at ",
+                            expected_time,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             Node::Requeue_args args;
@@ -292,7 +298,7 @@ ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
@@ -341,16 +347,20 @@ ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
 
             // 1st Run: MONDAY Morning 00:00 time was free from sunday
             if (submitted == 1) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 2nd Run: Monday at 10:00
             if (submitted == 2) {
-                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time2,
-                                  "\nExpected to submit at " << expected_time2 << " only, but also found "
-                                                             << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time2,
+                           {"\nExpected to submit at ",
+                            expected_time2,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             Node::Requeue_args args;
@@ -361,7 +371,7 @@ ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_impossible_day_combination) {
@@ -413,7 +423,7 @@ ECF_TEST_CASE(test_impossible_day_combination) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
+    ECF_CHECKM(submitted == 0, {"Expected zero submission but found ", submitted});
 }
 
 ECF_TEST_CASE(test_impossible_date_combination) {
@@ -463,7 +473,7 @@ ECF_TEST_CASE(test_impossible_date_combination) {
         }
         defs.updateCalendar(calUpdateParams);
     }
-    ECF_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
+    ECF_CHECKM(submitted == 0, {"Expected zero submission but found ", submitted});
 }
 
 ECF_TEST_SUITE_END()

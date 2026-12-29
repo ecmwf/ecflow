@@ -63,7 +63,7 @@ send_with_headers(const std::string& port, CtsCmd::Api api, const std::string& u
     httplib::Headers headers{{"X-Auth-Username", user},
                              {"X-Auth-Password", ecf::test::encrypted_password(password, user)}};
     auto result = client.Post("/v1/ecflow", headers, body, "application/json");
-    ECF_REQUIRE_MESSAGE(result, "no HTTP reply");
+    ECF_REQUIREM(result, "no HTTP reply");
     ECF_REQUIRE_EQUAL(result->status, 200);
     ServerToClientResponse response;
     ecf::restore_from_string(result->body, response);
@@ -84,16 +84,16 @@ ECF_TEST_CASE(test_invalid_user_name_refused_by_client) {
     PermissionsServer server(admin, {alice}, "");
     for (const auto& name : invalid_names()) {
         auto client = server.client(Credentials{name, "secret"});
-        ECF_CHECK_MESSAGE(client->pingServer() != 0, "accepted: " << ecf::printable_user_name(name));
-        ECF_CHECK_MESSAGE(client->errorMsg().find("invalid user name") != std::string::npos,
-                          ecf::printable_user_name(name) << ": " << client->errorMsg());
+        ECF_CHECKM(client->pingServer() != 0, {"accepted: ", ecf::printable_user_name(name)});
+        ECF_CHECKM(client->errorMsg().find("invalid user name") != std::string::npos,
+                   {ecf::printable_user_name(name), ": ", client->errorMsg()});
     }
     // Nothing reached the server: no authentication refusal was logged
-    ECF_CHECK_MESSAGE(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
-                      "a request reached the server");
+    ECF_CHECKM(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
+               "a request reached the server");
 
     auto valid = server.client(alice);
-    ECF_CHECK_MESSAGE(valid->pingServer() == 0, valid->errorMsg());
+    ECF_CHECKM(valid->pingServer() == 0, valid->errorMsg());
 }
 
 ///
@@ -110,10 +110,10 @@ ECF_TEST_CASE(test_invalid_user_name_refused_by_server_over_http) {
                 continue; // not representable in an HTTP header field
             }
             const auto error = send_with_headers(server.port(), api, name, "secret");
-            ECF_CHECK_MESSAGE(error.find("Authentication (user) failed") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << error);
-            ECF_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos,
-                              ecf::printable_user_name(name) << ": " << error);
+            ECF_CHECKM(error.find("Authentication (user) failed") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
+            ECF_CHECKM(error.find("invalid user name") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
         }
     }
 }
@@ -156,12 +156,12 @@ ECF_TEST_CASE(test_reload_custom_password_file_with_invalid_user_name) {
 
     auto client = server.administrator();
     ECF_CHECK(client->reloadcustompasswdfile() != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
 
-    ECF_CHECK_MESSAGE(authenticated(*server.client(alice)), "previous password refused");
-    ECF_CHECK_MESSAGE(!authenticated(*server.client(Credentials{alice.user, "alice-replacement"})),
-                      "replacement password accepted");
+    ECF_CHECKM(authenticated(*server.client(alice)), "previous password refused");
+    ECF_CHECKM(!authenticated(*server.client(Credentials{alice.user, "alice-replacement"})),
+               "replacement password accepted");
 }
 
 ///
@@ -176,12 +176,12 @@ ECF_TEST_CASE(test_reload_password_file_with_invalid_user_name) {
 
     auto client = server.administrator();
     write_password_file(file, server.port(), {{login, "login-previous"}}, false);
-    ECF_REQUIRE_MESSAGE(client->reloadpasswdfile() == 0, client->errorMsg());
+    ECF_REQUIREM(client->reloadpasswdfile() == 0, client->errorMsg());
 
     const auto line = write_password_file(file, server.port(), {{login, "login-replacement"}}, true);
     ECF_CHECK(client->reloadpasswdfile() != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
 
     auto as_login = [&](const std::string& password) {
         auto c = server.client(alice);
@@ -189,8 +189,8 @@ ECF_TEST_CASE(test_reload_password_file_with_invalid_user_name) {
         c->set_password(PasswordEncryption::encrypt(password, login));
         return authenticated(*c);
     };
-    ECF_CHECK_MESSAGE(as_login("login-previous"), "previous password refused");
-    ECF_CHECK_MESSAGE(!as_login("login-replacement"), "replacement password accepted");
+    ECF_CHECKM(as_login("login-previous"), "previous password refused");
+    ECF_CHECKM(!as_login("login-replacement"), "replacement password accepted");
 }
 
 ///
@@ -209,9 +209,8 @@ ECF_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
         if (option.rfind("--user", 0) == 0) {
             args.emplace_back("--ping");
         }
-        ECF_CHECK_MESSAGE(client.invoke(args) != 0, option << " accepted");
-        ECF_CHECK_MESSAGE(client.errorMsg().find("invalid user name") != std::string::npos,
-                          option << ": " << client.errorMsg());
+        ECF_CHECKM(client.invoke(args) != 0, {option, " accepted"});
+        ECF_CHECKM(client.errorMsg().find("invalid user name") != std::string::npos, {option, ": ", client.errorMsg()});
     }
     {
         ecf::test::scaffold::WithTestEnvironmentVariable user("ECF_USER", "a;b");
@@ -219,11 +218,11 @@ ECF_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
         client.set_throw_on_error(false);
         auto args = base;
         args.emplace_back("--ping");
-        ECF_CHECK_MESSAGE(client.invoke(args) != 0, "ECF_USER accepted");
-        ECF_CHECK_MESSAGE(client.errorMsg().find("invalid user name 'a;b'") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.invoke(args) != 0, "ECF_USER accepted");
+        ECF_CHECKM(client.errorMsg().find("invalid user name 'a;b'") != std::string::npos, client.errorMsg());
     }
-    ECF_CHECK_MESSAGE(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
-                      "a request reached the server");
+    ECF_CHECKM(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
+               "a request reached the server");
 }
 
 ///
@@ -235,19 +234,18 @@ ECF_TEST_CASE(test_reload_white_list_with_invalid_user_name) {
     const auto file = server.home() / ecf::Host{}.ecf_lists_file(server.port());
     std::ofstream(file) << "4.4.14\nadmin\nalice\n";
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->reloadwsfile() == 0, client->errorMsg());
+    ECF_REQUIREM(client->reloadwsfile() == 0, client->errorMsg());
 
     std::ofstream(file) << "4.4.14\nadmin\nalice\nbob\n-a"
                            "\xc2\xa0"
                            "b\n";
     ECF_CHECK(client->reloadwsfile() != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("line 5") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line 5") != std::string::npos, client->errorMsg());
 
     // The previous content stays in force: alice may write, bob may not
-    ECF_CHECK_MESSAGE(server.client(alice)->checkPtDefs(ecf::CheckPt::NEVER) == 0, "alice refused");
-    ECF_CHECK_MESSAGE(server.client(Credentials{"bob", "bob-secret"})->checkPtDefs(ecf::CheckPt::NEVER) != 0,
-                      "bob accepted");
+    ECF_CHECKM(server.client(alice)->checkPtDefs(ecf::CheckPt::NEVER) == 0, "alice refused");
+    ECF_CHECKM(server.client(Credentials{"bob", "bob-secret"})->checkPtDefs(ecf::CheckPt::NEVER) != 0, "bob accepted");
 }
 
 ECF_TEST_SUITE_END()

@@ -127,13 +127,12 @@ ECF_TEST_CASE(test_restore_removes_users_no_longer_listed) {
             ECF_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
             ECF_CHECK_EQUAL(at(defs, "/s/f/u"), "alice:rwxp");
             const auto text = log_text();
-            ECF_CHECK_MESSAGE(
-                text.find("permissions /s/f/t bob:r -> (none) (removal of users above) by restore of /s/f") !=
-                    std::string::npos,
-                text);
-            ECF_CHECK_MESSAGE(text.find("permissions /s/f/u alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
-                                        "by restore of /s/f") != std::string::npos,
-                              text);
+            ECF_CHECKM(text.find("permissions /s/f/t bob:r -> (none) (removal of users above) by restore of /s/f") !=
+                           std::string::npos,
+                       text);
+            ECF_CHECKM(text.find("permissions /s/f/u alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
+                                 "by restore of /s/f") != std::string::npos,
+                       text);
 
             // For the next round
             defs->deleteChild(f->findTask("t").get());
@@ -159,10 +158,10 @@ ECF_TEST_CASE(test_restore_accepts_a_lockout_with_a_warning) {
     ECF_CHECK_NO_THROW(f->restore());
     ECF_CHECK_EQUAL(at(defs, "/s/f/g"), "carol:rwxp");
     const auto text = log_text();
-    ECF_CHECK_MESSAGE(text.find("WAR:") != std::string::npos &&
-                          text.find("restore of /s/f: nobody is able to change the Permissions attribute of /s/f/g") !=
-                              std::string::npos,
-                      text);
+    ECF_CHECKM(text.find("WAR:") != std::string::npos &&
+                   text.find("restore of /s/f: nobody is able to change the Permissions attribute of /s/f/g") !=
+                       std::string::npos,
+               text);
 }
 
 ///
@@ -188,9 +187,9 @@ ECF_TEST_CASE(test_restore_on_an_unrestricted_server) {
     ECF_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
     ECF_CHECK_EQUAL(at(defs, "/s/f/u"), "-");
     const auto text = log_text();
-    ECF_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server having no server "
-                                "Permissions attribute: /s/f/t") != std::string::npos,
-                      text);
+    ECF_CHECKM(text.find("restore of /s/f: Permissions attributes removed, the server having no server "
+                         "Permissions attribute: /s/f/t") != std::string::npos,
+               text);
 }
 
 ///
@@ -240,18 +239,18 @@ ECF_TEST_CASE(test_automatic_restores) {
                 archive(unrestricted);
                 const auto logged = log_text().size();
                 trigger();
-                ECF_REQUIRE_MESSAGE(!f->get_flag().is_set(ecf::Flag::ARCHIVED), log_text().substr(logged));
+                ECF_REQUIREM(!f->get_flag().is_set(ecf::Flag::ARCHIVED), log_text().substr(logged));
                 ECF_CHECK_EQUAL(at(defs, "/s/f/t"), unrestricted ? "-" : "alice:rwxp");
                 const auto text = log_text().substr(logged); // what this restore wrote
                 if (unrestricted) {
-                    ECF_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server "
-                                                "having no server Permissions attribute: /s/f/t") != std::string::npos,
-                                      text);
+                    ECF_CHECKM(text.find("restore of /s/f: Permissions attributes removed, the server "
+                                         "having no server Permissions attribute: /s/f/t") != std::string::npos,
+                               text);
                 }
                 else {
-                    ECF_CHECK_MESSAGE(text.find("permissions /s/f/t alice:rwxp,bob:r -> alice:rwxp (removal of users "
-                                                "above) by restore of /s/f") != std::string::npos,
-                                      text);
+                    ECF_CHECKM(text.find("permissions /s/f/t alice:rwxp,bob:r -> alice:rwxp (removal of users "
+                                         "above) by restore of /s/f") != std::string::npos,
+                               text);
                 }
                 defs->deleteChild(f->findTask("t").get());
                 s->set_permissions(nullptr);
@@ -273,11 +272,11 @@ ECF_TEST_CASE(test_attributes_preserved_by_begin_requeue_and_reset) {
     f->add_task("t")->add_permissions(Permissions::parse_cli("alice:rp"));
 
     const auto check = [&](const std::string& step) {
-        ECF_CHECK_MESSAGE(at(defs, "/s") == "alice:rwxp,bob:r", step);
-        ECF_CHECK_MESSAGE(at(defs, "/s/f") == "alice:rwxp", step);
-        ECF_CHECK_MESSAGE(at(defs, "/s/f/t") == "alice:rp", step);
-        ECF_REQUIRE_MESSAGE(defs->server_state().permissions(), step);
-        ECF_CHECK_MESSAGE(defs->server_state().permissions()->to_cli() == "admin:rwxlop,alice:rwxp,bob:r", step);
+        ECF_CHECKM(at(defs, "/s") == "alice:rwxp,bob:r", step);
+        ECF_CHECKM(at(defs, "/s/f") == "alice:rwxp", step);
+        ECF_CHECKM(at(defs, "/s/f/t") == "alice:rp", step);
+        ECF_REQUIREM(defs->server_state().permissions(), step);
+        ECF_CHECKM(defs->server_state().permissions()->to_cli() == "admin:rwxlop,alice:rwxp,bob:r", step);
     };
     s->begin();
     check("begin");
@@ -347,7 +346,7 @@ ECF_TEST_CASE(test_check_definitions_without_server_attribute) {
         ECF_TEST_CONTEXT(expected) {
             try {
                 ecf::PermissionsChange(*defs).check_definitions(nullptr);
-                ECF_CHECK_MESSAGE(false, "not refused");
+                ECF_CHECKM(false, "not refused");
             }
             catch (const ecf::InvalidPermissions& e) {
                 ECF_CHECK_EQUAL(e.path(), expected);
@@ -389,7 +388,7 @@ ECF_TEST_CASE(test_line_of_permissions) {
         {"/s", 2}, {"/s/t", 4}, {"/s/f", 7}, {"/s/f/u", 9}, {"/s/f/u/a", 11}, {"/s/g", 16}, {"/s/f/v", 0}, {"/x", 0}};
     for (const auto& [path, line] : expected) {
         std::istringstream in(text);
-        ECF_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
+        ECF_CHECKM(ecf::line_of_permissions(in, path) == line, path);
     }
 }
 
@@ -412,7 +411,7 @@ ECF_TEST_CASE(test_line_of_permissions_successive_aliases) {
         {"/s/t/alias0", 4}, {"/s/t/alias1", 6}, {"/s/u", 9}, {"/s/t/alias0/alias1", 0}};
     for (const auto& [path, line] : expected) {
         std::istringstream in(text);
-        ECF_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
+        ECF_CHECKM(ecf::line_of_permissions(in, path) == line, path);
     }
 }
 

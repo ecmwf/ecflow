@@ -14,11 +14,11 @@ ECF_TEST_SUITE(T_NodeGeneratedVariables)
 template <typename NodePtr>
 static void check_gen_var(const NodePtr& node, const std::string& name, const std::string& expected) {
     std::string value;
-    ECF_CHECK_MESSAGE(node->findParentVariableValue(name, value),
-                      "Node " << node->debugNodePath() << " could not find variable '" << name << "'");
-    ECF_CHECK_MESSAGE(value == expected,
-                      "Node " << node->debugNodePath() << " variable '" << name << "' expected '" << expected
-                              << "' but got '" << value << "'");
+    ECF_CHECKM(node->findParentVariableValue(name, value),
+               {"Node ", node->debugNodePath(), " could not find variable '", name, "'"});
+    ECF_CHECKM(
+        value == expected,
+        {"Node ", node->debugNodePath(), " variable '", name, "' expected '", expected, "' but got '", value, "'"});
 }
 
 template <typename NodePtr>
@@ -28,9 +28,14 @@ static void check_composite_absolute_path(const NodePtr& node, const std::string
     std::string basename;
     node->findParentVariableValue("ECF_BASENAME", basename);
     std::string absolute = dirname + "/" + basename;
-    ECF_CHECK_MESSAGE(absolute == expected,
-                      "Node " << node->debugNodePath() << " expected composite absolute path '" << expected
-                              << "' but got '" << absolute << "'");
+    ECF_CHECKM(absolute == expected,
+               {"Node ",
+                node->debugNodePath(),
+                " expected composite absolute path '",
+                expected,
+                "' but got '",
+                absolute,
+                "'"});
 }
 
 ECF_TEST_CASE(test_ecf_dirname_and_basename) {

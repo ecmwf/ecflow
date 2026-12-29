@@ -67,7 +67,7 @@ ECF_TEST_CASE(test_client_timeout, *ecf::test::disabled()) {
         catch (...) {
         }
     }
-    ECF_REQUIRE_MESSAGE(loaded_defs, "Expected load of defs to succeed\n");
+    ECF_REQUIREM(loaded_defs, "Expected load of defs to succeed\n");
 }
 
 ECF_TEST_SUITE_END()

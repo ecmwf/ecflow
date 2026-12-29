@@ -35,7 +35,7 @@ ECF_TEST_CASE(test_persona_attr_valid_names) {
           "svc-ecflow",                       /* '-', not leading */
           "1alice",                           /* a leading digit, not digits only */
           "none" /* an ordinary name: the reply of read writes <n/a> for an absent value */}) {
-        ECF_CHECK_MESSAGE(PersonaAttr::is_valid(value), "Expected '" << value << "' to be valid");
+        ECF_CHECKM(PersonaAttr::is_valid(value), {"Expected '", value, "' to be valid"});
         ECF_CHECK_NO_THROW(PersonaAttr::create(value));
         ECF_CHECK_EQUAL(PersonaAttr::create(value).user(), value);
     }
@@ -55,15 +55,15 @@ ECF_TEST_CASE(test_persona_attr_invalid_names) {
                                     "alice$",
                                     "ali*ce",
                                     "\xc3\xa9lise" /* a character outside the portable set */}) {
-        ECF_CHECK_MESSAGE(!PersonaAttr::is_valid(value), "Expected '" << value << "' to be invalid");
+        ECF_CHECKM(!PersonaAttr::is_valid(value), {"Expected '", value, "' to be invalid"});
         try {
             (void)PersonaAttr::create(value);
-            ECF_CHECK_MESSAGE(false, "Expected an exception for '" << value << "'");
+            ECF_CHECKM(false, {"Expected an exception for '", value, "'"});
         }
         catch (const std::runtime_error& e) {
             const std::string msg = e.what();
-            ECF_CHECK_MESSAGE(msg.find("'" + value + "'") != std::string::npos,
-                              "Expected the message to name the value '" << value << "', got: " << msg);
+            ECF_CHECKM(msg.find("'" + value + "'") != std::string::npos,
+                       {"Expected the message to name the value '", value, "', got: ", msg});
         }
     }
 }

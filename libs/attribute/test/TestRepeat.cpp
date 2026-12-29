@@ -24,31 +24,31 @@ ECF_TEST_CASE(invariants) {
     // Test the invariant that non-empty repeat must have a name
     Repeat empty;
     Repeat empty2;
-    ECF_CHECK_MESSAGE(empty.empty(), "Construction");
-    ECF_CHECK_MESSAGE(empty.name().empty(), "Construction");
-    ECF_CHECK_MESSAGE(empty == empty2, "Equality failed");
+    ECF_CHECKM(empty.empty(), "Construction");
+    ECF_CHECKM(empty.name().empty(), "Construction");
+    ECF_CHECKM(empty == empty2, "Equality failed");
 }
 
 ECF_TEST_CASE(construction) {
     Repeat empty;
 
     Repeat another(empty);
-    ECF_CHECK_MESSAGE(another == empty, "Copy construction failed");
+    ECF_CHECKM(another == empty, "Copy construction failed");
 
-    ECF_CHECK_MESSAGE(empty.name() == std::string(), " empty  failed");
-    ECF_CHECK_MESSAGE(empty.valid() == false, " empty  failed");
-    ECF_CHECK_MESSAGE(empty.value() == 0, " empty  failed");
+    ECF_CHECKM(empty.name() == std::string(), " empty  failed");
+    ECF_CHECKM(empty.valid() == false, " empty  failed");
+    ECF_CHECKM(empty.value() == 0, " empty  failed");
     empty.setToLastValue();
-    ECF_CHECK_MESSAGE(empty.valueAsString() == std::string(), " empty  failed");
+    ECF_CHECKM(empty.valueAsString() == std::string(), " empty  failed");
     empty.reset();
     empty.increment();
     empty.change("fred");
-    ECF_CHECK_MESSAGE(empty.valueAsString() == std::string(), " empty  failed");
+    ECF_CHECKM(empty.valueAsString() == std::string(), " empty  failed");
     empty.changeValue(10);
-    ECF_CHECK_MESSAGE(empty.valueAsString() == std::string(), " empty  failed");
-    ECF_CHECK_MESSAGE(empty.isInfinite() == false, " empty  failed");
-    ECF_CHECK_MESSAGE(empty.toString() == std::string(), " empty  failed");
-    ECF_CHECK_MESSAGE(empty.state_change_no() == 0, " empty  failed");
+    ECF_CHECKM(empty.valueAsString() == std::string(), " empty  failed");
+    ECF_CHECKM(empty.isInfinite() == false, " empty  failed");
+    ECF_CHECKM(empty.toString() == std::string(), " empty  failed");
+    ECF_CHECKM(empty.state_change_no() == 0, " empty  failed");
 }
 
 ECF_TEST_CASE(current_index_current_value_delegates_to_concrete_type) {
@@ -165,62 +165,62 @@ ECF_TEST_SUITE(test_repeat_datelist)
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDateList("YMD", {20190929, 20190131}));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 20190929, "Start should be 20190929");
-        ECF_CHECK_MESSAGE(rep.end() == 20190131, "end should be 20190131");
-        ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.value() == 20190929, "value should be 20190929");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20190929, "last_valid_value should be 20190929");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20190929", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20190131", "not as expected");
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20190929", "not as expected");
-        ECF_CHECK_MESSAGE(rep.last_valid_value_minus(1) == 20190928,
-                          "expected 20190928 but found " << rep.last_valid_value_minus(1));
-        ECF_CHECK_MESSAGE(rep.last_valid_value_plus(1) == 20190930,
-                          "expected 20190930 but found " << rep.last_valid_value_minus(1));
-        ECF_CHECK_MESSAGE(rep.last_valid_value_plus(2) == 20191001,
-                          "expected 20191001 but found " << rep.last_valid_value_minus(1));
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "YMD", "name not as expected");
+        ECF_CHECKM(rep.start() == 20190929, "Start should be 20190929");
+        ECF_CHECKM(rep.end() == 20190131, "end should be 20190131");
+        ECF_CHECKM(rep.step() == 1, "step should be 1");
+        ECF_CHECKM(rep.value() == 20190929, "value should be 20190929");
+        ECF_CHECKM(rep.last_valid_value() == 20190929, "last_valid_value should be 20190929");
+        ECF_CHECKM(rep.valueAsString() == "20190929", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "20190131", "not as expected");
+        ECF_CHECKM(rep.prev_value_as_string() == "20190929", "not as expected");
+        ECF_CHECKM(rep.last_valid_value_minus(1) == 20190928,
+                   {"expected 20190928 but found ", rep.last_valid_value_minus(1)});
+        ECF_CHECKM(rep.last_valid_value_plus(1) == 20190930,
+                   {"expected 20190930 but found ", rep.last_valid_value_minus(1)});
+        ECF_CHECKM(rep.last_valid_value_plus(2) == 20191001,
+                   {"expected 20191001 but found ", rep.last_valid_value_minus(1)});
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "YMD", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 20190929, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.end() == 20190131, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.value() == 20190929, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "20190929", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.last_valid_value() == 20190929, "last_valid_value should be 20190929");
-        ECF_CHECK_MESSAGE(cloned.next_value_as_string() == "20190131", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.prev_value_as_string() == "20190929", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "YMD", "not as expected");
+        ECF_CHECKM(cloned.start() == 20190929, "not as expected");
+        ECF_CHECKM(cloned.end() == 20190131, "not as expected");
+        ECF_CHECKM(cloned.step() == 1, "not as expected");
+        ECF_CHECKM(cloned.value() == 20190929, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "20190929", "not as expected");
+        ECF_CHECKM(cloned.last_valid_value() == 20190929, "last_valid_value should be 20190929");
+        ECF_CHECKM(cloned.next_value_as_string() == "20190131", "not as expected");
+        ECF_CHECKM(cloned.prev_value_as_string() == "20190929", "not as expected");
 
         RepeatDateList empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(empty.value() == 0, "delta should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.name() == "", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "0", "expected 0 but found " << empty.valueAsString());
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "0", "expected 0 but found " << empty.next_value_as_string());
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "0", "expected 0 but found " << empty.prev_value_as_string());
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 1, "step should be 1");
+        ECF_CHECKM(empty.value() == 0, "delta should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.name() == "", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "0", {"expected 0 but found ", empty.valueAsString()});
+        ECF_CHECKM(empty.next_value_as_string() == "0", {"expected 0 but found ", empty.next_value_as_string()});
+        ECF_CHECKM(empty.prev_value_as_string() == "0", {"expected 0 but found ", empty.prev_value_as_string()});
     }
     {
         Repeat rep(RepeatDateList("YMD", {20190929, 20190131}));
-        ECF_CHECK_MESSAGE(rep.start() == 20190929, "Start should be 20190929");
-        ECF_CHECK_MESSAGE(rep.end() == 20190131, "end should be  20190131");
-        ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.value() == 20190929, "value should be 20190929");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20190929, "last valid value should be 20190929");
+        ECF_CHECKM(rep.start() == 20190929, "Start should be 20190929");
+        ECF_CHECKM(rep.end() == 20190131, "end should be  20190131");
+        ECF_CHECKM(rep.step() == 1, "step should be 1");
+        ECF_CHECKM(rep.value() == 20190929, "value should be 20190929");
+        ECF_CHECKM(rep.last_valid_value() == 20190929, "last valid value should be 20190929");
         rep.increment();
-        ECF_CHECK_MESSAGE(rep.valid(), "RepeatDateList should be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 20190131, "value should be 20190131 ");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20190131, "last_valid_value should be 20190131 ");
+        ECF_CHECKM(rep.valid(), "RepeatDateList should be valid");
+        ECF_CHECKM(rep.value() == 20190131, "value should be 20190131 ");
+        ECF_CHECKM(rep.last_valid_value() == 20190131, "last_valid_value should be 20190131 ");
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDateList should not be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 0, "expected 0 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20190131, "expected 20190131 but found " << rep.last_valid_value());
+        ECF_CHECKM(!rep.valid(), "RepeatDateList should not be valid");
+        ECF_CHECKM(rep.value() == 0, {"expected 0 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20190131, {"expected 20190131 but found ", rep.last_valid_value()});
     }
 }
 
@@ -238,8 +238,8 @@ ECF_TEST_CASE(generated_variables) {
     // Test generated variables for a single-value RepeatDateList
     {
         Repeat rep(RepeatDateList("YMD", {20090901}));
-        ECF_CHECK_MESSAGE(!rep.empty(), "Repeat should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
+        ECF_CHECKM(!rep.empty(), "Repeat should not be empty");
+        ECF_CHECKM(rep.name() == "YMD", "name not as expected");
 
         std::vector<expected_value> expected_values = {
             {"20090901",
@@ -254,43 +254,42 @@ ECF_TEST_CASE(generated_variables) {
             std::vector<Variable> vec;
             rep.gen_variables(vec);
             // 5 generated (YYYY, MM, DD, DOW, JULIAN) + 1 base (YMD) = 6
-            ECF_CHECK_MESSAGE(vec.size() == 6, "expected 6 generated variables but found " << vec.size());
+            ECF_CHECKM(vec.size() == 6, {"expected 6 generated variables but found ", vec.size()});
 
             {
                 const Variable& var = rep.find_gen_variable("YMD");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD,
-                                  "expected YMD " << expected.YMD << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD");
+                ECF_CHECKM(var.value() == expected.YMD, {"expected YMD ", expected.YMD, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_YYYY");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_YYYY,
-                                  "expected YYYY " << expected.YMD_YYYY << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+                ECF_CHECKM(var.value() == expected.YMD_YYYY,
+                           {"expected YYYY ", expected.YMD_YYYY, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_MM");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_MM");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_MM,
-                                  "expected MM " << expected.YMD_MM << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_MM");
+                ECF_CHECKM(var.value() == expected.YMD_MM,
+                           {"expected MM ", expected.YMD_MM, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_DD");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DD");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_DD,
-                                  "expected DD " << expected.YMD_DD << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DD");
+                ECF_CHECKM(var.value() == expected.YMD_DD,
+                           {"expected DD ", expected.YMD_DD, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_DOW");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DOW");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_DOW,
-                                  "expected DOW " << expected.YMD_DOW << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DOW");
+                ECF_CHECKM(var.value() == expected.YMD_DOW,
+                           {"expected DOW ", expected.YMD_DOW, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_JULIAN");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_JULIAN");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_JULIAN,
-                                  "expected JULIAN " << expected.YMD_JULIAN << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_JULIAN");
+                ECF_CHECKM(var.value() == expected.YMD_JULIAN,
+                           {"expected JULIAN ", expected.YMD_JULIAN, " but found ", var.value()});
             }
         }
     }
@@ -323,43 +322,42 @@ ECF_TEST_CASE(generated_variables) {
             rep.update_repeat_genvar();
             std::vector<Variable> vec;
             rep.gen_variables(vec);
-            ECF_CHECK_MESSAGE(vec.size() == 6, "expected 6 generated variables but found " << vec.size());
+            ECF_CHECKM(vec.size() == 6, {"expected 6 generated variables but found ", vec.size()});
 
             {
                 const Variable& var = rep.find_gen_variable("YMD");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD,
-                                  "expected YMD " << expected.YMD << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD");
+                ECF_CHECKM(var.value() == expected.YMD, {"expected YMD ", expected.YMD, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_YYYY");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_YYYY,
-                                  "expected YYYY " << expected.YMD_YYYY << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+                ECF_CHECKM(var.value() == expected.YMD_YYYY,
+                           {"expected YYYY ", expected.YMD_YYYY, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_MM");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_MM");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_MM,
-                                  "expected MM " << expected.YMD_MM << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_MM");
+                ECF_CHECKM(var.value() == expected.YMD_MM,
+                           {"expected MM ", expected.YMD_MM, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_DD");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DD");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_DD,
-                                  "expected DD " << expected.YMD_DD << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DD");
+                ECF_CHECKM(var.value() == expected.YMD_DD,
+                           {"expected DD ", expected.YMD_DD, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_DOW");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DOW");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_DOW,
-                                  "expected DOW " << expected.YMD_DOW << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DOW");
+                ECF_CHECKM(var.value() == expected.YMD_DOW,
+                           {"expected DOW ", expected.YMD_DOW, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("YMD_JULIAN");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_JULIAN");
-                ECF_CHECK_MESSAGE(var.value() == expected.YMD_JULIAN,
-                                  "expected JULIAN " << expected.YMD_JULIAN << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_JULIAN");
+                ECF_CHECKM(var.value() == expected.YMD_JULIAN,
+                           {"expected JULIAN ", expected.YMD_JULIAN, " but found ", var.value()});
             }
 
             rep.increment();
@@ -374,21 +372,20 @@ ECF_TEST_CASE(generated_variables) {
         // Initially valid
         {
             const Variable& var = rep.find_gen_variable("YMD_YYYY");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-            ECF_CHECK_MESSAGE(var.value() == "2020", "expected '2020' but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+            ECF_CHECKM(var.value() == "2020", {"expected '2020' but found ", var.value()});
         }
 
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDateList should not be valid after expiry");
+        ECF_CHECKM(!rep.valid(), "RepeatDateList should not be valid after expiry");
 
         rep.update_repeat_genvar();
 
         // After expiry, generated variables should be '<invalid>'
         {
             const Variable& var = rep.find_gen_variable("YMD_YYYY");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-            ECF_CHECK_MESSAGE(var.value() == "<invalid>",
-                              "expected '<invalid>' after expiry but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+            ECF_CHECKM(var.value() == "<invalid>", {"expected '<invalid>' after expiry but found ", var.value()});
         }
     }
 }
@@ -447,29 +444,28 @@ ECF_TEST_CASE(invariants) {
         Instant dt2 = Instant::parse("20240103T060000");
 
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
-        ECF_CHECK_MESSAGE(!rep.empty(), "Repeat should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "DT", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.index_or_value() == 0, "index_or_value should be 0");
-        ECF_CHECK_MESSAGE(rep.valid(), "RepeatDateTimeList should be valid");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20240101T000000",
-                          "valueAsString not as expected: " << rep.valueAsString());
+        ECF_CHECKM(!rep.empty(), "Repeat should not be empty");
+        ECF_CHECKM(rep.name() == "DT", "name not as expected");
+        ECF_CHECKM(rep.step() == 1, "step should be 1");
+        ECF_CHECKM(rep.index_or_value() == 0, "index_or_value should be 0");
+        ECF_CHECKM(rep.valid(), "RepeatDateTimeList should be valid");
+        ECF_CHECKM(rep.valueAsString() == "20240101T000000", {"valueAsString not as expected: ", rep.valueAsString()});
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "DT", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.index_or_value() == 0, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "20240101T000000", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "DT", "not as expected");
+        ECF_CHECKM(cloned.step() == 1, "not as expected");
+        ECF_CHECKM(cloned.index_or_value() == 0, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "20240101T000000", "not as expected");
     }
     {
         RepeatDateTimeList empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(empty.value() == 0, "value should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "", "expected '' but found " << empty.valueAsString());
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 1, "step should be 1");
+        ECF_CHECKM(empty.value() == 0, "value should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.valueAsString() == "", {"expected '' but found ", empty.valueAsString()});
     }
 }
 
@@ -479,26 +475,26 @@ ECF_TEST_CASE(increment_and_validity) {
     Instant dt1 = Instant::parse("20240102T120000");
 
     Repeat rep(RepeatDateTimeList("DT", {dt0, dt1}));
-    ECF_CHECK_MESSAGE(rep.valid(), "should be valid");
-    ECF_CHECK_MESSAGE(rep.index_or_value() == 0, "index should be 0");
-    ECF_CHECK_MESSAGE(rep.valueAsString() == "20240101T000000", "not as expected");
+    ECF_CHECKM(rep.valid(), "should be valid");
+    ECF_CHECKM(rep.index_or_value() == 0, "index should be 0");
+    ECF_CHECKM(rep.valueAsString() == "20240101T000000", "not as expected");
 
     rep.increment();
-    ECF_CHECK_MESSAGE(rep.valid(), "should be valid after first increment");
-    ECF_CHECK_MESSAGE(rep.index_or_value() == 1, "index should be 1");
-    ECF_CHECK_MESSAGE(rep.valueAsString() == "20240102T120000", "not as expected");
+    ECF_CHECKM(rep.valid(), "should be valid after first increment");
+    ECF_CHECKM(rep.index_or_value() == 1, "index should be 1");
+    ECF_CHECKM(rep.valueAsString() == "20240102T120000", "not as expected");
 
     rep.increment();
-    ECF_CHECK_MESSAGE(!rep.valid(), "should not be valid after second increment");
+    ECF_CHECKM(!rep.valid(), "should not be valid after second increment");
 
     rep.reset();
-    ECF_CHECK_MESSAGE(rep.valid(), "should be valid after reset");
-    ECF_CHECK_MESSAGE(rep.index_or_value() == 0, "index should be 0 after reset");
+    ECF_CHECKM(rep.valid(), "should be valid after reset");
+    ECF_CHECKM(rep.index_or_value() == 0, "index should be 0 after reset");
 
     rep.setToLastValue();
-    ECF_CHECK_MESSAGE(rep.valid(), "should be valid at last value");
-    ECF_CHECK_MESSAGE(rep.index_or_value() == 1, "index should be 1 at last value");
-    ECF_CHECK_MESSAGE(rep.valueAsString() == "20240102T120000", "not as expected at last value");
+    ECF_CHECKM(rep.valid(), "should be valid at last value");
+    ECF_CHECKM(rep.index_or_value() == 1, "index should be 1 at last value");
+    ECF_CHECKM(rep.valueAsString() == "20240102T120000", "not as expected at last value");
 }
 
 ECF_TEST_CASE(change_and_change_value) {
@@ -510,8 +506,8 @@ ECF_TEST_CASE(change_and_change_value) {
     {
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
         rep.change("20240103T060000");
-        ECF_CHECK_MESSAGE(rep.index_or_value() == 2, "index should be 2 after change");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20240103T060000", "not as expected");
+        ECF_CHECKM(rep.index_or_value() == 2, "index should be 2 after change");
+        ECF_CHECKM(rep.valueAsString() == "20240103T060000", "not as expected");
     }
     {
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
@@ -520,7 +516,7 @@ ECF_TEST_CASE(change_and_change_value) {
     {
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
         rep.changeValue(2);
-        ECF_CHECK_MESSAGE(rep.index_or_value() == 2, "index should be 2 after changeValue");
+        ECF_CHECKM(rep.index_or_value() == 2, "index should be 2 after changeValue");
     }
     {
         Repeat rep(RepeatDateTimeList("DT", {dt0, dt1, dt2}));
@@ -539,47 +535,47 @@ ECF_TEST_CASE(generated_variables) {
     std::vector<Variable> vec;
     rep.gen_variables(vec);
     // 9 datetime components + 1 base = 10
-    ECF_CHECK_MESSAGE(vec.size() == 10, "expected 10 generated variables but found " << vec.size());
+    ECF_CHECKM(vec.size() == 10, {"expected 10 generated variables but found ", vec.size()});
 
     {
         const Variable& var = rep.find_gen_variable("DT");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT");
-        ECF_CHECK_MESSAGE(var.value() == "20240315T103045", "expected '20240315T103045' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT");
+        ECF_CHECKM(var.value() == "20240315T103045", {"expected '20240315T103045' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_DATE");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_DATE");
-        ECF_CHECK_MESSAGE(var.value() == "20240315", "expected '20240315' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_DATE");
+        ECF_CHECKM(var.value() == "20240315", {"expected '20240315' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_YYYY");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_YYYY");
-        ECF_CHECK_MESSAGE(var.value() == "2024", "expected '2024' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_YYYY");
+        ECF_CHECKM(var.value() == "2024", {"expected '2024' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_MM");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_MM");
-        ECF_CHECK_MESSAGE(var.value() == "03", "expected '03' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_MM");
+        ECF_CHECKM(var.value() == "03", {"expected '03' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_DD");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_DD");
-        ECF_CHECK_MESSAGE(var.value() == "15", "expected '15' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_DD");
+        ECF_CHECKM(var.value() == "15", {"expected '15' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_HOURS");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_HOURS");
-        ECF_CHECK_MESSAGE(var.value() == "10", "expected '10' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_HOURS");
+        ECF_CHECKM(var.value() == "10", {"expected '10' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_MINUTES");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_MINUTES");
-        ECF_CHECK_MESSAGE(var.value() == "30", "expected '30' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_MINUTES");
+        ECF_CHECKM(var.value() == "30", {"expected '30' but found ", var.value()});
     }
     {
         const Variable& var = rep.find_gen_variable("DT_SECONDS");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find DT_SECONDS");
-        ECF_CHECK_MESSAGE(var.value() == "45", "expected '45' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find DT_SECONDS");
+        ECF_CHECKM(var.value() == "45", {"expected '45' but found ", var.value()});
     }
 }
 
@@ -635,90 +631,90 @@ ECF_TEST_SUITE(test_repeat_date)
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090930, 1));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 20090916, "Start should be 20090916");
-        ECF_CHECK_MESSAGE(rep.end() == 20090930, "end should be 20090930");
-        ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.value() == 20090916, "value should be 20090916");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20090916", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20090917", "not as expected");
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20090916", "not as expected");
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "YMD", "name not as expected");
+        ECF_CHECKM(rep.start() == 20090916, "Start should be 20090916");
+        ECF_CHECKM(rep.end() == 20090930, "end should be 20090930");
+        ECF_CHECKM(rep.step() == 1, "step should be 1");
+        ECF_CHECKM(rep.value() == 20090916, "value should be 20090916");
+        ECF_CHECKM(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+        ECF_CHECKM(rep.valueAsString() == "20090916", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "20090917", "not as expected");
+        ECF_CHECKM(rep.prev_value_as_string() == "20090916", "not as expected");
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "YMD", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 20090916, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.end() == 20090930, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.value() == 20090916, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "20090916", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.last_valid_value() == 20090916, "last_valid_value should be 20090916");
-        ECF_CHECK_MESSAGE(cloned.next_value_as_string() == "20090917", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.prev_value_as_string() == "20090916", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "YMD", "not as expected");
+        ECF_CHECKM(cloned.start() == 20090916, "not as expected");
+        ECF_CHECKM(cloned.end() == 20090930, "not as expected");
+        ECF_CHECKM(cloned.step() == 1, "not as expected");
+        ECF_CHECKM(cloned.value() == 20090916, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "20090916", "not as expected");
+        ECF_CHECKM(cloned.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+        ECF_CHECKM(cloned.next_value_as_string() == "20090917", "not as expected");
+        ECF_CHECKM(cloned.prev_value_as_string() == "20090916", "not as expected");
 
         RepeatDate empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 0, "step should be 0");
-        ECF_CHECK_MESSAGE(empty.value() == 0, "delta should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.name() == "", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "0", "expected 0 but found " << empty.valueAsString());
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "0", "expected 0 but found " << empty.next_value_as_string());
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "0", "expected 0 but found " << empty.prev_value_as_string());
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 0, "step should be 0");
+        ECF_CHECKM(empty.value() == 0, "delta should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.name() == "", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "0", {"expected 0 but found ", empty.valueAsString()});
+        ECF_CHECKM(empty.next_value_as_string() == "0", {"expected 0 but found ", empty.next_value_as_string()});
+        ECF_CHECKM(empty.prev_value_as_string() == "0", {"expected 0 but found ", empty.prev_value_as_string()});
     }
     {
         Repeat rep(RepeatDate("YMD", 20090930, 20090916, -1));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 20090930, "Start should be 20090930");
-        ECF_CHECK_MESSAGE(rep.end() == 20090916, "end should be 20090916");
-        ECF_CHECK_MESSAGE(rep.step() == -1, "step should be -1");
-        ECF_CHECK_MESSAGE(rep.value() == 20090930, "value should be 20090930");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090930, "last_valid_value should be 20090930");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20090930", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20090929",
-                          "expected 20090929 but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20090930",
-                          "expected 20090930 but found " << rep.prev_value_as_string());
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "YMD", "name not as expected");
+        ECF_CHECKM(rep.start() == 20090930, "Start should be 20090930");
+        ECF_CHECKM(rep.end() == 20090916, "end should be 20090916");
+        ECF_CHECKM(rep.step() == -1, "step should be -1");
+        ECF_CHECKM(rep.value() == 20090930, "value should be 20090930");
+        ECF_CHECKM(rep.last_valid_value() == 20090930, "last_valid_value should be 20090930");
+        ECF_CHECKM(rep.valueAsString() == "20090930", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "20090929",
+                   {"expected 20090929 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20090930",
+                   {"expected 20090930 but found ", rep.prev_value_as_string()});
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "YMD", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 20090930, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.end() == 20090916, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == -1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.value() == 20090930, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "20090930", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.last_valid_value() == 20090930, "last_valid_value should be 20090930");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "YMD", "not as expected");
+        ECF_CHECKM(cloned.start() == 20090930, "not as expected");
+        ECF_CHECKM(cloned.end() == 20090916, "not as expected");
+        ECF_CHECKM(cloned.step() == -1, "not as expected");
+        ECF_CHECKM(cloned.value() == 20090930, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "20090930", "not as expected");
+        ECF_CHECKM(cloned.last_valid_value() == 20090930, "last_valid_value should be 20090930");
     }
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090916, 1));
-        ECF_CHECK_MESSAGE(rep.start() == 20090916, "Start should be 20090916");
-        ECF_CHECK_MESSAGE(rep.end() == 20090916, "end should be 20090916");
-        ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.value() == 20090916, "value should be 20090916");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "delta should be 20090916");
+        ECF_CHECKM(rep.start() == 20090916, "Start should be 20090916");
+        ECF_CHECKM(rep.end() == 20090916, "end should be 20090916");
+        ECF_CHECKM(rep.step() == 1, "step should be 1");
+        ECF_CHECKM(rep.value() == 20090916, "value should be 20090916");
+        ECF_CHECKM(rep.last_valid_value() == 20090916, "delta should be 20090916");
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDate should not be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 20090917, "value should be 20090917");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+        ECF_CHECKM(!rep.valid(), "RepeatDate should not be valid");
+        ECF_CHECKM(rep.value() == 20090917, "value should be 20090917");
+        ECF_CHECKM(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
     }
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090916, -1));
-        ECF_CHECK_MESSAGE(rep.start() == 20090916, "Start should be 20090916");
-        ECF_CHECK_MESSAGE(rep.end() == 20090916, "end should be 20090916");
-        ECF_CHECK_MESSAGE(rep.step() == -1, "step should be -1");
-        ECF_CHECK_MESSAGE(rep.value() == 20090916, "value should be 20090916");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+        ECF_CHECKM(rep.start() == 20090916, "Start should be 20090916");
+        ECF_CHECKM(rep.end() == 20090916, "end should be 20090916");
+        ECF_CHECKM(rep.step() == -1, "step should be -1");
+        ECF_CHECKM(rep.value() == 20090916, "value should be 20090916");
+        ECF_CHECKM(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDate should not be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 20090915, "value should be 20090915");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+        ECF_CHECKM(!rep.valid(), "RepeatDate should not be valid");
+        ECF_CHECKM(rep.value() == 20090915, "value should be 20090915");
+        ECF_CHECKM(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
     }
 }
 
@@ -727,63 +723,63 @@ ECF_TEST_CASE(construction) {
     {
         Repeat l1(RepeatDate("YMD", 20090916, 20090930, 1));
         Repeat l2(RepeatDate("YMD", 20090916, 20090930, 1));
-        ECF_CHECK_MESSAGE(!l1.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(!l2.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(l1 == l2, "Equality failed");
-        ECF_CHECK_MESSAGE(!(l1 == empty), "Equality failed");
+        ECF_CHECKM(!l1.empty(), "Construction failed");
+        ECF_CHECKM(!l2.empty(), "Construction failed");
+        ECF_CHECKM(l1 == l2, "Equality failed");
+        ECF_CHECKM(!(l1 == empty), "Equality failed");
 
         Repeat l1a(RepeatDate("YMD", 20090930, 20090916, -1));
         Repeat l2a(RepeatDate("YMD", 20090930, 20090916, -1));
-        ECF_CHECK_MESSAGE(!l1a.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(!l2a.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(l1a == l2a, "Equality failed");
-        ECF_CHECK_MESSAGE(!(l1a == empty), "Equality failed");
+        ECF_CHECKM(!l1a.empty(), "Construction failed");
+        ECF_CHECKM(!l2a.empty(), "Construction failed");
+        ECF_CHECKM(l1a == l2a, "Equality failed");
+        ECF_CHECKM(!(l1a == empty), "Equality failed");
 
         l1.clear();
         l2.clear();
 
-        ECF_CHECK_MESSAGE(l1 == empty, "Clear failed");
-        ECF_CHECK_MESSAGE(l2 == empty, "Clear failed");
+        ECF_CHECKM(l1 == empty, "Clear failed");
+        ECF_CHECKM(l2 == empty, "Clear failed");
     }
 
     {
         Repeat l1(RepeatDate("YMD", 20090916, 20090930, 1));
         Repeat l2;
         l2 = l1;
-        ECF_CHECK_MESSAGE(l1 == l2, "Assignment failed");
+        ECF_CHECKM(l1 == l2, "Assignment failed");
 
         l2 = empty;
-        ECF_CHECK_MESSAGE(l2 == empty, "Assignment failed");
+        ECF_CHECKM(l2 == empty, "Assignment failed");
     }
 
     {
         Repeat l1(RepeatDate("YMD", 20090916, 20090930, 1));
         Repeat l2 = l1;
-        ECF_CHECK_MESSAGE(l1 == l2, "Copy construction failed");
+        ECF_CHECKM(l1 == l2, "Copy construction failed");
     }
 }
 
 ECF_TEST_CASE(move_semantics) {
     {
         Repeat x;
-        ECF_CHECK_MESSAGE(x.empty(), "Construction failed");
+        ECF_CHECKM(x.empty(), "Construction failed");
 
         Repeat l1(RepeatDate("YMD", 20090916, 20090930, 1));
         x = l1;
-        ECF_CHECK_MESSAGE(!x.empty(), "copy assignment failed");
-        ECF_CHECK_MESSAGE(x == l1, "Equality failed, after copy assignment");
+        ECF_CHECKM(!x.empty(), "copy assignment failed");
+        ECF_CHECKM(x == l1, "Equality failed, after copy assignment");
         x = std::move(l1);
-        ECF_CHECK_MESSAGE(!x.empty(), "move assignment failed");
+        ECF_CHECKM(!x.empty(), "move assignment failed");
     }
     {
         Repeat r1(RepeatDate("YMD", 20090916, 20090930, 1));
         Repeat r2 = Repeat(r1); // copy construction
-        ECF_CHECK_MESSAGE(!r1.empty(), " copy construction failed");
-        ECF_CHECK_MESSAGE(!r2.empty(), " copy construction failed");
-        ECF_CHECK_MESSAGE(r1 == r2, "Equality failed, after copy construction");
+        ECF_CHECKM(!r1.empty(), " copy construction failed");
+        ECF_CHECKM(!r2.empty(), " copy construction failed");
+        ECF_CHECKM(r1 == r2, "Equality failed, after copy construction");
 
         Repeat r3 = Repeat(std::move(r1)); // move construction
-        ECF_CHECK_MESSAGE(r2 == r3, "Equality failed, after move construction");
+        ECF_CHECKM(r2 == r3, "Equality failed, after move construction");
     }
 }
 
@@ -796,31 +792,27 @@ ECF_TEST_CASE(last_value) {
         rep.setToLastValue();
         int new_value = gen_var.value<int>();
 
-        ECF_CHECK_MESSAGE(rep.value() == 20090930,
-                          "Set to last value did not work, expected 20090930 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20090930",
-                          "Set to last value did not work, expected '20090930' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20090930",
-                          "next_value_as_string() did not work, expected 20090930 but found "
-                              << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20090929",
-                          "prev_value_as_string() did not work, expected 20090929 but found "
-                              << rep.prev_value_as_string());
-        ECF_CHECK_MESSAGE(old_value != new_value, "Expected to update the generated variables ");
+        ECF_CHECKM(rep.value() == 20090930,
+                   {"Set to last value did not work, expected 20090930 but found ", rep.value()});
+        ECF_CHECKM(rep.valueAsString() == "20090930",
+                   {"Set to last value did not work, expected '20090930' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.next_value_as_string() == "20090930",
+                   {"next_value_as_string() did not work, expected 20090930 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20090929",
+                   {"prev_value_as_string() did not work, expected 20090929 but found ", rep.prev_value_as_string()});
+        ECF_CHECKM(old_value != new_value, "Expected to update the generated variables ");
     }
     {
         Repeat rep(RepeatDate("YMD", 20090930, 20090916, -1));
         rep.setToLastValue();
-        ECF_CHECK_MESSAGE(rep.value() == 20090916,
-                          "Set to last value did not work, expected 20090916 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20090916",
-                          "Set to last value did not work, expected '20090916' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20090916",
-                          "next_value_as_string() did not work, expected 20090916 but found "
-                              << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20090917",
-                          "prev_value_as_string() did not work, expected 20090917 but found "
-                              << rep.prev_value_as_string());
+        ECF_CHECKM(rep.value() == 20090916,
+                   {"Set to last value did not work, expected 20090916 but found ", rep.value()});
+        ECF_CHECKM(rep.valueAsString() == "20090916",
+                   {"Set to last value did not work, expected '20090916' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.next_value_as_string() == "20090916",
+                   {"next_value_as_string() did not work, expected 20090916 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20090917",
+                   {"prev_value_as_string() did not work, expected 20090917 but found ", rep.prev_value_as_string()});
     }
 }
 
@@ -837,39 +829,38 @@ ECF_TEST_CASE(increment) {
             rep.increment();
         }
 
-        ECF_CHECK_MESSAGE(rep.value() == 20090921, "expected 20090921 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090920, "expected 20090920 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(old_value != gen_var.value<int>(), "Expected generated variables to change on increment");
-        ECF_CHECK_MESSAGE(old_value2 != gen_var2.value<int>(), "Expected generated variables to change on increment");
+        ECF_CHECKM(rep.value() == 20090921, {"expected 20090921 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20090920, {"expected 20090920 but found ", rep.last_valid_value()});
+        ECF_CHECKM(old_value != gen_var.value<int>(), "Expected generated variables to change on increment");
+        ECF_CHECKM(old_value2 != gen_var2.value<int>(), "Expected generated variables to change on increment");
 
         rep.reset();
-        ECF_CHECK_MESSAGE(old_value == gen_var.value<int>(), "Expected generated variables to be the same after reset");
-        ECF_CHECK_MESSAGE(old_value2 == gen_var2.value<int>(),
-                          "Expected generated variables to be the same after reset");
+        ECF_CHECKM(old_value == gen_var.value<int>(), "Expected generated variables to be the same after reset");
+        ECF_CHECKM(old_value2 == gen_var2.value<int>(), "Expected generated variables to be the same after reset");
     }
     {
         Repeat rep(RepeatDate("YMD", 20090920, 20090916, -1));
         while (rep.valid()) {
             rep.increment();
         }
-        ECF_CHECK_MESSAGE(rep.value() == 20090915, "expected 20090915 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "expected 20090916 but found " << rep.last_valid_value());
+        ECF_CHECKM(rep.value() == 20090915, {"expected 20090915 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20090916, {"expected 20090916 but found ", rep.last_valid_value()});
     }
     {
         Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
         while (rep.valid()) {
             rep.increment();
         }
-        ECF_CHECK_MESSAGE(rep.value() == 20150806, "expected 20150806 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20150730, "expected 20150730 but found " << rep.last_valid_value());
+        ECF_CHECKM(rep.value() == 20150806, {"expected 20150806 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20150730, {"expected 20150730 but found ", rep.last_valid_value()});
     }
     {
         Repeat rep(RepeatDate("YMD", 20150730, 20150514, -7));
         while (rep.valid()) {
             rep.increment();
         }
-        ECF_CHECK_MESSAGE(rep.value() == 20150507, "expected 20150507 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20150514, "expected 20150514 but found " << rep.last_valid_value());
+        ECF_CHECKM(rep.value() == 20150507, {"expected 20150507 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20150514, {"expected 20150514 but found ", rep.last_valid_value()});
     }
 }
 
@@ -919,24 +910,24 @@ ECF_TEST_CASE(change_value) {
     {
         Repeat rep2(RepeatDate("YMD", 20150514, 20150730, 7));
         Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
-        ECF_CHECK_MESSAGE(rep.valid(), "expected valid at start ");
+        ECF_CHECKM(rep.valid(), "expected valid at start ");
 
         while (rep.valid()) {
             rep2.change(ecf::convert_to<std::string>(rep.value()));
-            ECF_CHECK_MESSAGE(rep.value() == rep2.value(),
-                              "expected same value, but found " << rep.value() << "  " << rep2.value());
+            ECF_CHECKM(rep.value() == rep2.value(),
+                       {"expected same value, but found ", rep.value(), "  ", rep2.value()});
             rep.increment();
         }
     }
     {
         Repeat rep2(RepeatDate("YMD", 20150730, 20150514, -7));
         Repeat rep(RepeatDate("YMD", 20150730, 20150514, -7));
-        ECF_CHECK_MESSAGE(rep.valid(), "expected valid at start ");
+        ECF_CHECKM(rep.valid(), "expected valid at start ");
 
         while (rep.valid()) {
             rep2.change(ecf::convert_to<std::string>(rep.value()));
-            ECF_CHECK_MESSAGE(rep.value() == rep2.value(),
-                              "expected same value, but found " << rep.value() << "  " << rep2.value());
+            ECF_CHECKM(rep.value() == rep2.value(),
+                       {"expected same value, but found ", rep.value(), "  ", rep2.value()});
             rep.increment();
         }
     }
@@ -944,54 +935,54 @@ ECF_TEST_CASE(change_value) {
 
 ECF_TEST_CASE(generated_variables) {
     Repeat rep(RepeatDate("YMD", 20090916, 20090930, 1));
-    ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-    ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-    ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
-    ECF_CHECK_MESSAGE(rep.start() == 20090916, "Start should be 20090916");
-    ECF_CHECK_MESSAGE(rep.end() == 20090930, "end should be 20090930");
-    ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-    ECF_CHECK_MESSAGE(rep.value() == 20090916, "value should be 20090916");
-    ECF_CHECK_MESSAGE(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
+    ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+    ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+    ECF_CHECKM(rep.name() == "YMD", "name not as expected");
+    ECF_CHECKM(rep.start() == 20090916, "Start should be 20090916");
+    ECF_CHECKM(rep.end() == 20090930, "end should be 20090930");
+    ECF_CHECKM(rep.step() == 1, "step should be 1");
+    ECF_CHECKM(rep.value() == 20090916, "value should be 20090916");
+    ECF_CHECKM(rep.last_valid_value() == 20090916, "last_valid_value should be 20090916");
     rep.update_repeat_genvar();
     std::vector<Variable> vec;
     rep.gen_variables(vec);
-    ECF_CHECK_MESSAGE(vec.size() == 6, "expected 6 generated variables but found " << vec.size());
+    ECF_CHECKM(vec.size() == 6, {"expected 6 generated variables but found ", vec.size()});
 
     {
         const Variable& var = rep.find_gen_variable("YMD");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-        ECF_CHECK_MESSAGE(var.value() == "20090916", "expected year to be '20090916'  but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+        ECF_CHECKM(var.value() == "20090916", {"expected year to be '20090916'  but found ", var.value()});
     }
 
     {
         const Variable& var = rep.find_gen_variable("YMD_YYYY");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-        ECF_CHECK_MESSAGE(var.value() == "2009", "expected year to be '2009'  but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+        ECF_CHECKM(var.value() == "2009", {"expected year to be '2009'  but found ", var.value()});
     }
 
     {
         const Variable& var = rep.find_gen_variable("YMD_MM");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_MM");
-        ECF_CHECK_MESSAGE(var.value() == "09", "expected month to be '09'  but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_MM");
+        ECF_CHECKM(var.value() == "09", {"expected month to be '09'  but found ", var.value()});
     }
 
     {
         const Variable& var = rep.find_gen_variable("YMD_DD");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DD");
-        ECF_CHECK_MESSAGE(var.value() == "16", "expected day of month to be '16' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DD");
+        ECF_CHECKM(var.value() == "16", {"expected day of month to be '16' but found ", var.value()});
     }
 
     {
         const Variable& var = rep.find_gen_variable("YMD_DOW");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DOW");
-        ECF_CHECK_MESSAGE(var.value() == "3", "expected day of week to be '3' but found " << var.value());
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DOW");
+        ECF_CHECKM(var.value() == "3", {"expected day of week to be '3' but found ", var.value()});
     }
 
     {
         const Variable& var = rep.find_gen_variable("YMD_JULIAN");
-        ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_JULIAN");
+        ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_JULIAN");
         std::string expected = ecf::convert_to<std::string>(ecf::CalendarDate(20090916).as_julian_day().value());
-        ECF_CHECK_MESSAGE(var.value() == expected, "expected " << expected << " but found " << var.value());
+        ECF_CHECKM(var.value() == expected, {"expected ", expected, " but found ", var.value()});
     }
 }
 
@@ -999,15 +990,15 @@ ECF_TEST_CASE(more_generated_variables) {
     int start = 20161231;
     int end   = 20170106;
     Repeat rep(RepeatDate("YMD", start, end, 1));
-    ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-    ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-    ECF_CHECK_MESSAGE(rep.name() == "YMD", "name not as expected");
-    ECF_CHECK_MESSAGE(rep.start() == start, "Start should be " << start);
-    ECF_CHECK_MESSAGE(rep.end() == end, "end should be " << end << " but found " << rep.end());
-    ECF_CHECK_MESSAGE(rep.step() == 1, "step should be 1");
-    ECF_CHECK_MESSAGE(rep.value() == start, "value should be " << start << " but found " << rep.value());
-    ECF_CHECK_MESSAGE(rep.last_valid_value() == start,
-                      "last_valid_value should be " << start << " but found " << rep.last_valid_value());
+    ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+    ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+    ECF_CHECKM(rep.name() == "YMD", "name not as expected");
+    ECF_CHECKM(rep.start() == start, {"Start should be ", start});
+    ECF_CHECKM(rep.end() == end, {"end should be ", end, " but found ", rep.end()});
+    ECF_CHECKM(rep.step() == 1, "step should be 1");
+    ECF_CHECKM(rep.value() == start, {"value should be ", start, " but found ", rep.value()});
+    ECF_CHECKM(rep.last_valid_value() == start,
+               {"last_valid_value should be ", start, " but found ", rep.last_valid_value()});
 
     std::vector<std::string> expected_YMD;
     expected_YMD.emplace_back("20161231");
@@ -1068,49 +1059,47 @@ ECF_TEST_CASE(more_generated_variables) {
         rep.update_repeat_genvar();
         std::vector<Variable> vec;
         rep.gen_variables(vec);
-        ECF_CHECK_MESSAGE(vec.size() == 6, "expected 6 generated variables but found " << vec.size());
+        ECF_CHECKM(vec.size() == 6, {"expected 6 generated variables but found ", vec.size()});
 
         {
             const Variable& var = rep.find_gen_variable("YMD");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-            ECF_CHECK_MESSAGE(var.value() == expected_YMD[i],
-                              "expected YMD " << expected_YMD[i] << " but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+            ECF_CHECKM(var.value() == expected_YMD[i], {"expected YMD ", expected_YMD[i], " but found ", var.value()});
         }
 
         {
             const Variable& var = rep.find_gen_variable("YMD_YYYY");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_YYYY");
-            ECF_CHECK_MESSAGE(var.value() == expected_year[i],
-                              "expected year to be " << expected_year[i] << " but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_YYYY");
+            ECF_CHECKM(var.value() == expected_year[i],
+                       {"expected year to be ", expected_year[i], " but found ", var.value()});
         }
 
         {
             const Variable& var = rep.find_gen_variable("YMD_MM");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_MM");
-            ECF_CHECK_MESSAGE(var.value() == expected_MM[i],
-                              "expected month to be " << expected_MM[i] << " but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_MM");
+            ECF_CHECKM(var.value() == expected_MM[i],
+                       {"expected month to be ", expected_MM[i], " but found ", var.value()});
         }
 
         {
             const Variable& var = rep.find_gen_variable("YMD_DD");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DD");
-            ECF_CHECK_MESSAGE(var.value() == expected_day_of_month[i],
-                              "expected day of month to be " << expected_day_of_month[i] << " but found "
-                                                             << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DD");
+            ECF_CHECKM(var.value() == expected_day_of_month[i],
+                       {"expected day of month to be ", expected_day_of_month[i], " but found ", var.value()});
         }
 
         {
             const Variable& var = rep.find_gen_variable("YMD_DOW");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_DOW");
-            ECF_CHECK_MESSAGE(var.value() == expected_day_of_week[i],
-                              "expected day of week to be " << expected_day_of_week[i] << " but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_DOW");
+            ECF_CHECKM(var.value() == expected_day_of_week[i],
+                       {"expected day of week to be ", expected_day_of_week[i], " but found ", var.value()});
         }
 
         {
             const Variable& var = rep.find_gen_variable("YMD_JULIAN");
-            ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable YMD_JULIAN");
-            ECF_CHECK_MESSAGE(var.value() == expected_julian[i],
-                              "expected " << expected_julian[i] << " but found " << var.value());
+            ECF_CHECKM(!var.empty(), "Did not find generated variable YMD_JULIAN");
+            ECF_CHECKM(var.value() == expected_julian[i],
+                       {"expected ", expected_julian[i], " but found ", var.value()});
         }
 
         rep.increment();
@@ -1254,12 +1243,12 @@ ECF_TEST_CASE(convert_xref_to_boost_date) {
             // xref repeat date with boost date, essentially checking bdate with rep
             std::string str_value = ecf::convert_to<std::string>(rep.value());
             auto date2            = boost::gregorian::from_undelimited_string(str_value);
-            ECF_CHECK_MESSAGE(bdate == date2, "expected same value, but found " << bdate << "  " << date2);
+            ECF_CHECKM(bdate == date2, {"expected same value, but found ", bdate, "  ", date2});
 
             // check change value
             rep2.change(str_value);
-            ECF_CHECK_MESSAGE(rep.value() == rep2.value(),
-                              "expected same value, but found " << rep.value() << "  " << rep2.value());
+            ECF_CHECKM(rep.value() == rep2.value(),
+                       {"expected same value, but found ", rep.value(), "  ", rep2.value()});
 
             // increment repeat and boost date
             rep.increment();
@@ -1284,91 +1273,89 @@ ECF_TEST_SUITE(test_repeat_datetime)
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDateTime("DT", "19700101T000001", "19700102T000001", "24:00:00"));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "DT", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 1, "Start should be 1");
-        ECF_CHECK_MESSAGE(rep.end() == 86401, "end should be 86401");
-        ECF_CHECK_MESSAGE(rep.step() == 86400, "step should be 1");
-        ECF_CHECK_MESSAGE(rep.value() == 1, "value should be 1");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 1, "last_valid_value should be 1");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "19700101T000001", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "19700102T000001", "not as expected");
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "19700101T000001", "not as expected");
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "DT", "name not as expected");
+        ECF_CHECKM(rep.start() == 1, "Start should be 1");
+        ECF_CHECKM(rep.end() == 86401, "end should be 86401");
+        ECF_CHECKM(rep.step() == 86400, "step should be 1");
+        ECF_CHECKM(rep.value() == 1, "value should be 1");
+        ECF_CHECKM(rep.last_valid_value() == 1, "last_valid_value should be 1");
+        ECF_CHECKM(rep.valueAsString() == "19700101T000001", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "19700102T000001", "not as expected");
+        ECF_CHECKM(rep.prev_value_as_string() == "19700101T000001", "not as expected");
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "DT", "name not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 1, "Start should be 1");
-        ECF_CHECK_MESSAGE(cloned.end() == 86401, "end should be 86401");
-        ECF_CHECK_MESSAGE(cloned.step() == 86400, "step should be 1");
-        ECF_CHECK_MESSAGE(cloned.value() == 1, "value should be 1");
-        ECF_CHECK_MESSAGE(cloned.last_valid_value() == 1, "last_valid_value should be 1");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "19700101T000001", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.next_value_as_string() == "19700102T000001", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.prev_value_as_string() == "19700101T000001", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "DT", "name not as expected");
+        ECF_CHECKM(cloned.start() == 1, "Start should be 1");
+        ECF_CHECKM(cloned.end() == 86401, "end should be 86401");
+        ECF_CHECKM(cloned.step() == 86400, "step should be 1");
+        ECF_CHECKM(cloned.value() == 1, "value should be 1");
+        ECF_CHECKM(cloned.last_valid_value() == 1, "last_valid_value should be 1");
+        ECF_CHECKM(cloned.valueAsString() == "19700101T000001", "not as expected");
+        ECF_CHECKM(cloned.next_value_as_string() == "19700102T000001", "not as expected");
+        ECF_CHECKM(cloned.prev_value_as_string() == "19700101T000001", "not as expected");
 
         RepeatDateTime empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 0, "step should be 0");
-        ECF_CHECK_MESSAGE(empty.value() == 0, "delta should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.name() == "", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "19700101T000000",
-                          "expected 19700101T000000 but found " << empty.valueAsString());
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "19700101T000000",
-                          "expected 19700101T000000 but found " << empty.next_value_as_string());
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "19700101T000000",
-                          "expected 19700101T000000 but found " << empty.prev_value_as_string());
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 0, "step should be 0");
+        ECF_CHECKM(empty.value() == 0, "delta should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.name() == "", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "19700101T000000",
+                   {"expected 19700101T000000 but found ", empty.valueAsString()});
+        ECF_CHECKM(empty.next_value_as_string() == "19700101T000000",
+                   {"expected 19700101T000000 but found ", empty.next_value_as_string()});
+        ECF_CHECKM(empty.prev_value_as_string() == "19700101T000000",
+                   {"expected 19700101T000000 but found ", empty.prev_value_as_string()});
     }
     {
         Repeat rep(RepeatDateTime("DT", "19700102T000001", "19700101T000000", "-24:00:00"));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "DT", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 86401, "Start should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.end() == 0, "end should be 0 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.step() == -86400, "step should be -86400");
-        ECF_CHECK_MESSAGE(rep.value() == 86401, "value should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 86401,
-                          "last_valid_value should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "19700102T000001", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "19700101T000001",
-                          "expected 19700101T000001 but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "19700102T000001",
-                          "expected 19700102T000001 but found " << rep.prev_value_as_string());
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "DT", "name not as expected");
+        ECF_CHECKM(rep.start() == 86401, "Start should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.end() == 0, "end should be 0 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.step() == -86400, "step should be -86400");
+        ECF_CHECKM(rep.value() == 86401, "value should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.last_valid_value() == 86401, "last_valid_value should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.valueAsString() == "19700102T000001", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "19700101T000001",
+                   {"expected 19700101T000001 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "19700102T000001",
+                   {"expected 19700102T000001 but found ", rep.prev_value_as_string()});
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(rep.name() == "DT", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.start() == 86401, "Start should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.end() == 0, "end should be 0 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.step() == -86400, "step should be -86400");
-        ECF_CHECK_MESSAGE(rep.value() == 86401, "value should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 86401,
-                          "last_valid_value should be 86401 (seconds since 19700101T000000)");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "19700102T000001", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "19700101T000001",
-                          "expected 19700101T000001 but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "19700102T000001",
-                          "expected 19700102T000001 but found " << rep.prev_value_as_string());
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(rep.name() == "DT", "name not as expected");
+        ECF_CHECKM(rep.start() == 86401, "Start should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.end() == 0, "end should be 0 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.step() == -86400, "step should be -86400");
+        ECF_CHECKM(rep.value() == 86401, "value should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.last_valid_value() == 86401, "last_valid_value should be 86401 (seconds since 19700101T000000)");
+        ECF_CHECKM(rep.valueAsString() == "19700102T000001", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "19700101T000001",
+                   {"expected 19700101T000001 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "19700102T000001",
+                   {"expected 19700102T000001 but found ", rep.prev_value_as_string()});
     }
     {
         Repeat rep(RepeatDateTime("DT", "19700101T000001", "19700102T000000", "24:00:00"));
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 1, "last_valid_value should be 1");
+        ECF_CHECKM(rep.last_valid_value() == 1, "last_valid_value should be 1");
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDateTime should not be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 86401, "value should be 86401");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 86400, "last_valid_value should be 1");
+        ECF_CHECKM(!rep.valid(), "RepeatDateTime should not be valid");
+        ECF_CHECKM(rep.value() == 86401, "value should be 86401");
+        ECF_CHECKM(rep.last_valid_value() == 86400, "last_valid_value should be 1");
     }
     {
         Repeat rep(RepeatDateTime("DT", "19700102T000000", "19700101T000001", "-24:00:00"));
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 86400, "last_valid_value should be 86400");
+        ECF_CHECKM(rep.last_valid_value() == 86400, "last_valid_value should be 86400");
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "RepeatDateTime should not be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 0, "value should be 0");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 1, "last_valid_value should be 86400");
+        ECF_CHECKM(!rep.valid(), "RepeatDateTime should not be valid");
+        ECF_CHECKM(rep.value() == 0, "value should be 0");
+        ECF_CHECKM(rep.last_valid_value() == 1, "last_valid_value should be 86400");
     }
 }
 
@@ -1389,8 +1376,8 @@ ECF_TEST_CASE(generated_variables) {
 
     {
         Repeat rep(RepeatDateTime("DT", "20161231T010305", "20170102T010305", "24:00:00"));
-        ECF_CHECK_MESSAGE(!rep.empty(), "Repeat should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "DT", "name not as expected");
+        ECF_CHECKM(!rep.empty(), "Repeat should not be empty");
+        ECF_CHECKM(rep.name() == "DT", "name not as expected");
 
         std::vector<expected_value> expected_values = {
             {"20161231T010305",
@@ -1431,67 +1418,64 @@ ECF_TEST_CASE(generated_variables) {
             std::vector<Variable> vec;
             rep.gen_variables(vec);
             // 9 generated (DATE, YYYY, MM, DD, TIME, HOURS, MINUTES, SECONDS, JULIAN) + 1 base (DT) = 10
-            ECF_CHECK_MESSAGE(vec.size() == 10, "expected 10 generated variables but found " << vec.size());
+            ECF_CHECKM(vec.size() == 10, {"expected 10 generated variables but found ", vec.size()});
 
             {
                 const Variable& var = rep.find_gen_variable("DT");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT,
-                                  "expected '" << expected.DT << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT");
+                ECF_CHECKM(var.value() == expected.DT, {"expected '", expected.DT, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_DATE");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_DATE");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_DATE,
-                                  "expected '" << expected.DT_DATE << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_DATE");
+                ECF_CHECKM(var.value() == expected.DT_DATE,
+                           {"expected '", expected.DT_DATE, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_YYYY");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_YYYY");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_YYYY,
-                                  "expected '" << expected.DT_YYYY << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_YYYY");
+                ECF_CHECKM(var.value() == expected.DT_YYYY,
+                           {"expected '", expected.DT_YYYY, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_MM");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_MM");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_MM,
-                                  "expected '" << expected.DT_MM << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_MM");
+                ECF_CHECKM(var.value() == expected.DT_MM, {"expected '", expected.DT_MM, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_DD");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_DD");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_DD,
-                                  "expected '" << expected.DT_DD << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_DD");
+                ECF_CHECKM(var.value() == expected.DT_DD, {"expected '", expected.DT_DD, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_JULIAN");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_JULIAN");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_JULIAN,
-                                  "expected " << expected.DT_JULIAN << " but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_JULIAN");
+                ECF_CHECKM(var.value() == expected.DT_JULIAN,
+                           {"expected ", expected.DT_JULIAN, " but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_TIME");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_TIME");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_TIME,
-                                  "expected '" << expected.DT_TIME << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_TIME");
+                ECF_CHECKM(var.value() == expected.DT_TIME,
+                           {"expected '", expected.DT_TIME, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_HOURS");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_HOURS");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_HOURS,
-                                  "expected '" << expected.DT_HOURS << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_HOURS");
+                ECF_CHECKM(var.value() == expected.DT_HOURS,
+                           {"expected '", expected.DT_HOURS, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_MINUTES");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_MINUTES");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_MINUTES,
-                                  "expected '" << expected.DT_MINUTES << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_MINUTES");
+                ECF_CHECKM(var.value() == expected.DT_MINUTES,
+                           {"expected '", expected.DT_MINUTES, "' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_SECONDS");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_SECONDS");
-                ECF_CHECK_MESSAGE(var.value() == expected.DT_SECONDS,
-                                  "expected '" << expected.DT_SECONDS << "' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_SECONDS");
+                ECF_CHECKM(var.value() == expected.DT_SECONDS,
+                           {"expected '", expected.DT_SECONDS, "' but found ", var.value()});
             }
 
             rep.increment();
@@ -1503,18 +1487,18 @@ ECF_TEST_CASE(generated_variables) {
 
             {
                 const Variable& var = rep.find_gen_variable("DT_DATE");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_DATE");
-                ECF_CHECK_MESSAGE(var.value() == "20170101", "expected '20170101' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_DATE");
+                ECF_CHECKM(var.value() == "20170101", {"expected '20170101' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_YYYY");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_YYYY");
-                ECF_CHECK_MESSAGE(var.value() == "2017", "expected '2017' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_YYYY");
+                ECF_CHECKM(var.value() == "2017", {"expected '2017' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_HOURS");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_HOURS");
-                ECF_CHECK_MESSAGE(var.value() == "12", "expected '12' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_HOURS");
+                ECF_CHECKM(var.value() == "12", {"expected '12' but found ", var.value()});
             }
 
             rep.increment();
@@ -1522,13 +1506,13 @@ ECF_TEST_CASE(generated_variables) {
 
             {
                 const Variable& var = rep.find_gen_variable("DT_DATE");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_DATE");
-                ECF_CHECK_MESSAGE(var.value() == "20161231", "expected '20161231' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_DATE");
+                ECF_CHECKM(var.value() == "20161231", {"expected '20161231' but found ", var.value()});
             }
             {
                 const Variable& var = rep.find_gen_variable("DT_YYYY");
-                ECF_CHECK_MESSAGE(!var.empty(), "Did not find generated variable DT_YYYY");
-                ECF_CHECK_MESSAGE(var.value() == "2016", "expected '2016' but found " << var.value());
+                ECF_CHECKM(!var.empty(), "Did not find generated variable DT_YYYY");
+                ECF_CHECKM(var.value() == "2016", {"expected '2016' but found ", var.value()});
             }
         }
     }
@@ -1585,33 +1569,33 @@ ECF_TEST_CASE(invariants) {
 
     {
         Repeat rep(RepeatEnumerated("AEnum", stringList));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "AEnum", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "a", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "b", "not as expected");
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "a", "not as expected");
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "AEnum", "name not as expected");
+        ECF_CHECKM(rep.valueAsString() == "a", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "b", "not as expected");
+        ECF_CHECKM(rep.prev_value_as_string() == "a", "not as expected");
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "AEnum", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 0, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.value() == 0, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "a", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.next_value_as_string() == "b", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.prev_value_as_string() == "a", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "AEnum", "not as expected");
+        ECF_CHECKM(cloned.start() == 0, "not as expected");
+        ECF_CHECKM(cloned.step() == 1, "not as expected");
+        ECF_CHECKM(cloned.value() == 0, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "a", "not as expected");
+        ECF_CHECKM(cloned.next_value_as_string() == "b", "not as expected");
+        ECF_CHECKM(cloned.prev_value_as_string() == "a", "not as expected");
 
         RepeatEnumerated empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 1, "default step should be 1");
-        ECF_CHECK_MESSAGE(empty.value() == 0, "delta should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.name() == "", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "", "not as expected");
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "", "not as expected");
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "", "not as expected");
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 1, "default step should be 1");
+        ECF_CHECKM(empty.value() == 0, "delta should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.name() == "", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "", "not as expected");
+        ECF_CHECKM(empty.next_value_as_string() == "", "not as expected");
+        ECF_CHECKM(empty.prev_value_as_string() == "", "not as expected");
     }
 }
 
@@ -1620,43 +1604,43 @@ ECF_TEST_CASE(construction) {
     {
         Repeat la(RepeatEnumerated("AEnum", stringList));
         Repeat lb(RepeatEnumerated("AEnum", stringList));
-        ECF_CHECK_MESSAGE(!la.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(!lb.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(la == lb, "Equality failed");
-        ECF_CHECK_MESSAGE(!(la == empty), "Equality failed");
+        ECF_CHECKM(!la.empty(), "Construction failed");
+        ECF_CHECKM(!lb.empty(), "Construction failed");
+        ECF_CHECKM(la == lb, "Equality failed");
+        ECF_CHECKM(!(la == empty), "Equality failed");
 
         la.clear();
         lb.clear();
 
-        ECF_CHECK_MESSAGE(la == empty, "Clear failed");
-        ECF_CHECK_MESSAGE(lb == empty, "Clear failed");
+        ECF_CHECKM(la == empty, "Clear failed");
+        ECF_CHECKM(lb == empty, "Clear failed");
     }
     {
         Repeat la(RepeatEnumerated("AEnum", stringList));
         Repeat lb;
         lb = la;
-        ECF_CHECK_MESSAGE(la == lb, "Assignment failed");
+        ECF_CHECKM(la == lb, "Assignment failed");
     }
     {
         Repeat la(RepeatEnumerated("AEnum", stringList));
         Repeat lb = la;
-        ECF_CHECK_MESSAGE(la == lb, "Copy construction failed");
+        ECF_CHECKM(la == lb, "Copy construction failed");
     }
 }
 
 ECF_TEST_CASE(last_value) {
     Repeat rep(RepeatEnumerated("AEnum", stringList));
     rep.setToLastValue();
-    ECF_CHECK_MESSAGE(rep.value() == 2, "Set to last value did not work, expected 2 but found " << rep.value());
-    ECF_CHECK_MESSAGE(rep.valueAsString() == "c",
-                      "Set to last value did not work, expected 'c' but found " << rep.valueAsString());
-    ECF_CHECK_MESSAGE(rep.value_as_string(0) == "a", " Expected 'a' but found " << rep.value_as_string(0));
-    ECF_CHECK_MESSAGE(rep.value_as_string(1) == "b", " Expected 'b' but found " << rep.value_as_string(1));
-    ECF_CHECK_MESSAGE(rep.value_as_string(2) == "c", " Expected 'c' but found " << rep.value_as_string(2));
-    ECF_CHECK_MESSAGE(rep.next_value_as_string() == "c",
-                      "next_value_as_string() did not work, expected c but found " << rep.next_value_as_string());
-    ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "b",
-                      "prev_value_as_string() did not work, expected b but found " << rep.prev_value_as_string());
+    ECF_CHECKM(rep.value() == 2, {"Set to last value did not work, expected 2 but found ", rep.value()});
+    ECF_CHECKM(rep.valueAsString() == "c",
+               {"Set to last value did not work, expected 'c' but found ", rep.valueAsString()});
+    ECF_CHECKM(rep.value_as_string(0) == "a", {" Expected 'a' but found ", rep.value_as_string(0)});
+    ECF_CHECKM(rep.value_as_string(1) == "b", {" Expected 'b' but found ", rep.value_as_string(1)});
+    ECF_CHECKM(rep.value_as_string(2) == "c", {" Expected 'c' but found ", rep.value_as_string(2)});
+    ECF_CHECKM(rep.next_value_as_string() == "c",
+               {"next_value_as_string() did not work, expected c but found ", rep.next_value_as_string()});
+    ECF_CHECKM(rep.prev_value_as_string() == "b",
+               {"prev_value_as_string() did not work, expected b but found ", rep.prev_value_as_string()});
 }
 
 ECF_TEST_CASE(increment) {
@@ -1664,8 +1648,8 @@ ECF_TEST_CASE(increment) {
     while (rep.valid()) {
         rep.increment();
     }
-    ECF_CHECK_MESSAGE(rep.value() == 3, " Expected 3 but found " << rep.value());
-    ECF_CHECK_MESSAGE(rep.last_valid_value() == 2, " Expected 2 but found " << rep.last_valid_value());
+    ECF_CHECKM(rep.value() == 3, {" Expected 3 but found ", rep.value()});
+    ECF_CHECKM(rep.last_valid_value() == 2, {" Expected 2 but found ", rep.last_valid_value()});
 }
 
 ECF_TEST_CASE(more_increment) {
@@ -1677,54 +1661,46 @@ ECF_TEST_CASE(more_increment) {
         Repeat rep(RepeatEnumerated("AEnum", stringList));
         // Note: valueAsString should return string at the last valid index
 
-        ECF_CHECK_MESSAGE(rep.valid(), "Expected rep to be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 20130101, " Expected 20130101 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20130101,
-                          " Expected 20130101 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20130101", " Expected '20130101' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.value_as_string(0) == "20130101",
-                          " Expected '20130101' but found " << rep.value_as_string(0));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20130102",
-                          " Expected '20130102' but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20130101",
-                          " Expected '20130101' but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.valid(), "Expected rep to be valid");
+        ECF_CHECKM(rep.value() == 20130101, {" Expected 20130101 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20130101, {" Expected 20130101 but found ", rep.last_valid_value()});
+        ECF_CHECKM(rep.valueAsString() == "20130101", {" Expected '20130101' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.value_as_string(0) == "20130101", {" Expected '20130101' but found ", rep.value_as_string(0)});
+        ECF_CHECKM(rep.next_value_as_string() == "20130102",
+                   {" Expected '20130102' but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20130101",
+                   {" Expected '20130101' but found ", rep.prev_value_as_string()});
 
         rep.increment();
-        ECF_CHECK_MESSAGE(rep.valid(), "Expected rep to be valid");
-        ECF_CHECK_MESSAGE(rep.value() == 20130102, " Expected 20130102 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20130102,
-                          " Expected 20130102 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20130102", " Expected '20130102' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.value_as_string(1) == "20130102",
-                          " Expected '20130102' but found " << rep.value_as_string(1));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20130103",
-                          " Expected '20130103' but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20130101",
-                          " Expected '20130101' but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.valid(), "Expected rep to be valid");
+        ECF_CHECKM(rep.value() == 20130102, {" Expected 20130102 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20130102, {" Expected 20130102 but found ", rep.last_valid_value()});
+        ECF_CHECKM(rep.valueAsString() == "20130102", {" Expected '20130102' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.value_as_string(1) == "20130102", {" Expected '20130102' but found ", rep.value_as_string(1)});
+        ECF_CHECKM(rep.next_value_as_string() == "20130103",
+                   {" Expected '20130103' but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20130101",
+                   {" Expected '20130101' but found ", rep.prev_value_as_string()});
 
         rep.increment();
-        ECF_CHECK_MESSAGE(rep.value() == 20130103, " Expected 20130103 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20130103,
-                          " Expected 20130103 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20130103", " Expected '20130103' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.value_as_string(2) == "20130103",
-                          " Expected '20130103' but found " << rep.value_as_string(2));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "20130103",
-                          " Expected '20130103' but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "20130102",
-                          " Expected '20130102' but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.value() == 20130103, {" Expected 20130103 but found ", rep.value()});
+        ECF_CHECKM(rep.last_valid_value() == 20130103, {" Expected 20130103 but found ", rep.last_valid_value()});
+        ECF_CHECKM(rep.valueAsString() == "20130103", {" Expected '20130103' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.value_as_string(2) == "20130103", {" Expected '20130103' but found ", rep.value_as_string(2)});
+        ECF_CHECKM(rep.next_value_as_string() == "20130103",
+                   {" Expected '20130103' but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "20130102",
+                   {" Expected '20130102' but found ", rep.prev_value_as_string()});
 
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "Expected rep to be in-valid");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20130103,
-                          " Expected 20130103 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20130103", " Expected '20130103' but found " << rep.valueAsString());
+        ECF_CHECKM(!rep.valid(), "Expected rep to be in-valid");
+        ECF_CHECKM(rep.last_valid_value() == 20130103, {" Expected 20130103 but found ", rep.last_valid_value()});
+        ECF_CHECKM(rep.valueAsString() == "20130103", {" Expected '20130103' but found ", rep.valueAsString()});
 
         rep.increment();
-        ECF_CHECK_MESSAGE(!rep.valid(), "Expected rep to be in-valid");
-        ECF_CHECK_MESSAGE(rep.last_valid_value() == 20130103,
-                          " Expected 20130103 but found " << rep.last_valid_value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "20130103", " Expected '20130103' but found " << rep.valueAsString());
+        ECF_CHECKM(!rep.valid(), "Expected rep to be in-valid");
+        ECF_CHECKM(rep.last_valid_value() == 20130103, {" Expected 20130103 but found ", rep.last_valid_value()});
+        ECF_CHECKM(rep.valueAsString() == "20130103", {" Expected '20130103' but found ", rep.valueAsString()});
     }
 }
 
@@ -1788,34 +1764,34 @@ ECF_TEST_SUITE(test_repeat_integer)
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatInteger("rep", 0, 100, 1));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "rep", "name not as expected");
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "0", "not as expected");
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "1", "not as expected");
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "0", "not as expected");
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "rep", "name not as expected");
+        ECF_CHECKM(rep.valueAsString() == "0", "not as expected");
+        ECF_CHECKM(rep.next_value_as_string() == "1", "not as expected");
+        ECF_CHECKM(rep.prev_value_as_string() == "0", "not as expected");
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "rep", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.start() == 0, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.end() == 100, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 1, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.value() == 0, "not as expected");
-        ECF_CHECK_MESSAGE(cloned.valueAsString() == "0", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.next_value_as_string() == "1", "not as expected");
-        ECF_CHECK_MESSAGE(cloned.prev_value_as_string() == "0", "not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "rep", "not as expected");
+        ECF_CHECKM(cloned.start() == 0, "not as expected");
+        ECF_CHECKM(cloned.end() == 100, "not as expected");
+        ECF_CHECKM(cloned.step() == 1, "not as expected");
+        ECF_CHECKM(cloned.value() == 0, "not as expected");
+        ECF_CHECKM(cloned.valueAsString() == "0", "not as expected");
+        ECF_CHECKM(cloned.next_value_as_string() == "1", "not as expected");
+        ECF_CHECKM(cloned.prev_value_as_string() == "0", "not as expected");
 
         RepeatInteger empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 0, "default step should be 0 but found" << empty.step());
-        ECF_CHECK_MESSAGE(empty.value() == 0, "delta should be 0");
-        ECF_CHECK_MESSAGE(empty.name().empty(), "name should be empty");
-        ECF_CHECK_MESSAGE(empty.name() == "", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "0", "not as expected");
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "0", "not as expected");
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "0", "not as expected");
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 0, {"default step should be 0 but found", empty.step()});
+        ECF_CHECKM(empty.value() == 0, "delta should be 0");
+        ECF_CHECKM(empty.name().empty(), "name should be empty");
+        ECF_CHECKM(empty.name() == "", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "0", "not as expected");
+        ECF_CHECKM(empty.next_value_as_string() == "0", "not as expected");
+        ECF_CHECKM(empty.prev_value_as_string() == "0", "not as expected");
     }
 }
 
@@ -1825,29 +1801,29 @@ ECF_TEST_CASE(construction) {
     {
         Repeat l1(RepeatInteger("rep", 0, 100, 1));
         Repeat l2(RepeatInteger("rep", 0, 100, 1));
-        ECF_CHECK_MESSAGE(!l1.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(!l2.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(l1 == l2, "Equality failed");
-        ECF_CHECK_MESSAGE(!(l1 == empty), "Equality failed");
+        ECF_CHECKM(!l1.empty(), "Construction failed");
+        ECF_CHECKM(!l2.empty(), "Construction failed");
+        ECF_CHECKM(l1 == l2, "Equality failed");
+        ECF_CHECKM(!(l1 == empty), "Equality failed");
 
         l1.clear();
         l2.clear();
 
-        ECF_CHECK_MESSAGE(l1 == empty, "Clear failed");
-        ECF_CHECK_MESSAGE(l2 == empty, "Clear failed");
+        ECF_CHECKM(l1 == empty, "Clear failed");
+        ECF_CHECKM(l2 == empty, "Clear failed");
     }
 
     {
         Repeat l1(RepeatInteger("rep", 0, 100, 1));
         Repeat lf;
         lf = l1;
-        ECF_CHECK_MESSAGE(l1 == lf, "Assignment failed");
+        ECF_CHECKM(l1 == lf, "Assignment failed");
     }
 
     {
         Repeat l1(RepeatInteger("rep", 0, 100, 1));
         Repeat lf = l1;
-        ECF_CHECK_MESSAGE(l1 == lf, "Copy construction failed");
+        ECF_CHECKM(l1 == lf, "Copy construction failed");
     }
 }
 
@@ -1855,26 +1831,26 @@ ECF_TEST_CASE(last_value) {
     {
         Repeat rep(RepeatInteger("integer", 0, 10, 1));
         rep.setToLastValue();
-        ECF_CHECK_MESSAGE(rep.value() == 10, "Set to last value did not work, expected 10 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.value_as_string(0) == "0", " Expected '0' but found " << rep.value_as_string(0));
-        ECF_CHECK_MESSAGE(rep.value_as_string(1) == "1", " Expected '1' but found " << rep.value_as_string(1));
-        ECF_CHECK_MESSAGE(rep.value_as_string(2) == "2", " Expected '2' but found " << rep.value_as_string(2));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "10",
-                          "next_value_as_string() did not work, expected 10 but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "9",
-                          "prev_value_as_string() did not work, expected 9 but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.value() == 10, {"Set to last value did not work, expected 10 but found ", rep.value()});
+        ECF_CHECKM(rep.value_as_string(0) == "0", {" Expected '0' but found ", rep.value_as_string(0)});
+        ECF_CHECKM(rep.value_as_string(1) == "1", {" Expected '1' but found ", rep.value_as_string(1)});
+        ECF_CHECKM(rep.value_as_string(2) == "2", {" Expected '2' but found ", rep.value_as_string(2)});
+        ECF_CHECKM(rep.next_value_as_string() == "10",
+                   {"next_value_as_string() did not work, expected 10 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "9",
+                   {"prev_value_as_string() did not work, expected 9 but found ", rep.prev_value_as_string()});
     }
     {
         Repeat rep(RepeatInteger("integer", 10, 0, -1));
         rep.setToLastValue();
-        ECF_CHECK_MESSAGE(rep.value() == 0, "Set to last value did not work, expected 0 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.value_as_string(0) == "0", " Expected '0' but found " << rep.value_as_string(0));
-        ECF_CHECK_MESSAGE(rep.value_as_string(1) == "1", " Expected '1' but found " << rep.value_as_string(1));
-        ECF_CHECK_MESSAGE(rep.value_as_string(2) == "2", " Expected '2' but found " << rep.value_as_string(2));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "0",
-                          "next_value_as_string() did not work, expected 0 but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "1",
-                          "prev_value_as_string() did not work, expected 1 but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.value() == 0, {"Set to last value did not work, expected 0 but found ", rep.value()});
+        ECF_CHECKM(rep.value_as_string(0) == "0", {" Expected '0' but found ", rep.value_as_string(0)});
+        ECF_CHECKM(rep.value_as_string(1) == "1", {" Expected '1' but found ", rep.value_as_string(1)});
+        ECF_CHECKM(rep.value_as_string(2) == "2", {" Expected '2' but found ", rep.value_as_string(2)});
+        ECF_CHECKM(rep.next_value_as_string() == "0",
+                   {"next_value_as_string() did not work, expected 0 but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "1",
+                   {"prev_value_as_string() did not work, expected 1 but found ", rep.prev_value_as_string()});
     }
 }
 
@@ -1883,8 +1859,8 @@ ECF_TEST_CASE(increment) {
     while (rep.valid()) {
         rep.increment();
     }
-    ECF_CHECK_MESSAGE(rep.value() == 11, " Expected 11 but found " << rep.value());
-    ECF_CHECK_MESSAGE(rep.last_valid_value() == 10, " Expected 10 but found " << rep.last_valid_value());
+    ECF_CHECKM(rep.value() == 11, {" Expected 11 but found ", rep.value()});
+    ECF_CHECKM(rep.last_valid_value() == 10, {" Expected 10 but found ", rep.last_valid_value()});
 }
 
 ECF_TEST_CASE(iterate_over_integer_current_index_current_value) {
@@ -1936,24 +1912,24 @@ ECF_TEST_SUITE(test_repeat_day)
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDay(2));
-        ECF_CHECK_MESSAGE(!rep.empty(), " Repeat should not be empty");
-        ECF_CHECK_MESSAGE(!rep.name().empty(), "name should not be empty");
-        ECF_CHECK_MESSAGE(rep.name() == "day", "name not as expected");
+        ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
+        ECF_CHECKM(!rep.name().empty(), "name should not be empty");
+        ECF_CHECKM(rep.name() == "day", "name not as expected");
 
         Repeat cloned = Repeat(rep);
-        ECF_CHECK_MESSAGE(cloned == rep, "Equality failed");
-        ECF_CHECK_MESSAGE(cloned.name() == "day", "name not as expected");
-        ECF_CHECK_MESSAGE(cloned.step() == 2, "step not as expected");
+        ECF_CHECKM(cloned == rep, "Equality failed");
+        ECF_CHECKM(cloned.name() == "day", "name not as expected");
+        ECF_CHECKM(cloned.step() == 2, "step not as expected");
 
         RepeatDay empty;
-        ECF_CHECK_MESSAGE(empty.start() == 0, "Start should be 0");
-        ECF_CHECK_MESSAGE(empty.end() == 0, "end should be 0");
-        ECF_CHECK_MESSAGE(empty.step() == 1, "default step should be 0 but found " << empty.step());
-        ECF_CHECK_MESSAGE(empty.value() == 1, "value should be 0 but found " << empty.value());
-        ECF_CHECK_MESSAGE(empty.name() == "day", "name not as expected");
-        ECF_CHECK_MESSAGE(empty.valueAsString() == "", "not as expected");
-        ECF_CHECK_MESSAGE(empty.next_value_as_string() == "", "not as expected");
-        ECF_CHECK_MESSAGE(empty.prev_value_as_string() == "", "not as expected");
+        ECF_CHECKM(empty.start() == 0, "Start should be 0");
+        ECF_CHECKM(empty.end() == 0, "end should be 0");
+        ECF_CHECKM(empty.step() == 1, {"default step should be 0 but found ", empty.step()});
+        ECF_CHECKM(empty.value() == 1, {"value should be 0 but found ", empty.value()});
+        ECF_CHECKM(empty.name() == "day", "name not as expected");
+        ECF_CHECKM(empty.valueAsString() == "", "not as expected");
+        ECF_CHECKM(empty.next_value_as_string() == "", "not as expected");
+        ECF_CHECKM(empty.prev_value_as_string() == "", "not as expected");
     }
 }
 
@@ -1999,29 +1975,29 @@ ECF_TEST_CASE(construction) {
     {
         Repeat l1(RepeatString("RepeatString", stringList));
         Repeat l2(RepeatString("RepeatString", stringList));
-        ECF_CHECK_MESSAGE(!l1.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(!l2.empty(), "Construction failed");
-        ECF_CHECK_MESSAGE(l1 == l2, "Equality failed");
-        ECF_CHECK_MESSAGE(!(l2 == empty), "Equality failed");
+        ECF_CHECKM(!l1.empty(), "Construction failed");
+        ECF_CHECKM(!l2.empty(), "Construction failed");
+        ECF_CHECKM(l1 == l2, "Equality failed");
+        ECF_CHECKM(!(l2 == empty), "Equality failed");
 
         l1.clear();
         l2.clear();
 
-        ECF_CHECK_MESSAGE(l1 == empty, "Clear failed");
-        ECF_CHECK_MESSAGE(l2 == empty, "Clear failed");
+        ECF_CHECKM(l1 == empty, "Clear failed");
+        ECF_CHECKM(l2 == empty, "Clear failed");
     }
 
     {
         Repeat l1(RepeatString("RepeatString", stringList));
         Repeat l2;
         l2 = l1;
-        ECF_CHECK_MESSAGE(l1 == l2, "Assignment failed");
+        ECF_CHECKM(l1 == l2, "Assignment failed");
     }
 
     {
         Repeat l1(RepeatString("RepeatString", stringList));
         Repeat l2 = l1;
-        ECF_CHECK_MESSAGE(l1 == l2, "Copy construction failed");
+        ECF_CHECKM(l1 == l2, "Copy construction failed");
     }
 }
 
@@ -2029,16 +2005,16 @@ ECF_TEST_CASE(last_value) {
     {
         Repeat rep(RepeatString("Str", stringList));
         rep.setToLastValue();
-        ECF_CHECK_MESSAGE(rep.value() == 2, "Set to last value did not work, expected 2 but found " << rep.value());
-        ECF_CHECK_MESSAGE(rep.valueAsString() == "c",
-                          "Set to last value did not work, expected 'c' but found " << rep.valueAsString());
-        ECF_CHECK_MESSAGE(rep.value_as_string(0) == "a", " Expected 'a' but found " << rep.value_as_string(0));
-        ECF_CHECK_MESSAGE(rep.value_as_string(1) == "b", " Expected 'b' but found " << rep.value_as_string(1));
-        ECF_CHECK_MESSAGE(rep.value_as_string(2) == "c", " Expected 'c' but found " << rep.value_as_string(2));
-        ECF_CHECK_MESSAGE(rep.next_value_as_string() == "c",
-                          "next_value_as_string() did not work, expected c but found " << rep.next_value_as_string());
-        ECF_CHECK_MESSAGE(rep.prev_value_as_string() == "b",
-                          "prev_value_as_string() did not work, expected b but found " << rep.prev_value_as_string());
+        ECF_CHECKM(rep.value() == 2, {"Set to last value did not work, expected 2 but found ", rep.value()});
+        ECF_CHECKM(rep.valueAsString() == "c",
+                   {"Set to last value did not work, expected 'c' but found ", rep.valueAsString()});
+        ECF_CHECKM(rep.value_as_string(0) == "a", {" Expected 'a' but found ", rep.value_as_string(0)});
+        ECF_CHECKM(rep.value_as_string(1) == "b", {" Expected 'b' but found ", rep.value_as_string(1)});
+        ECF_CHECKM(rep.value_as_string(2) == "c", {" Expected 'c' but found ", rep.value_as_string(2)});
+        ECF_CHECKM(rep.next_value_as_string() == "c",
+                   {"next_value_as_string() did not work, expected c but found ", rep.next_value_as_string()});
+        ECF_CHECKM(rep.prev_value_as_string() == "b",
+                   {"prev_value_as_string() did not work, expected b but found ", rep.prev_value_as_string()});
     }
 }
 
@@ -2047,8 +2023,8 @@ ECF_TEST_CASE(increment) {
     while (rep.valid()) {
         rep.increment();
     }
-    ECF_CHECK_MESSAGE(rep.value() == 3, " Expected 3 but found " << rep.value());
-    ECF_CHECK_MESSAGE(rep.last_valid_value() == 2, " Expected 2 but found " << rep.last_valid_value());
+    ECF_CHECKM(rep.value() == 3, {" Expected 3 but found ", rep.value()});
+    ECF_CHECKM(rep.last_valid_value() == 2, {" Expected 2 but found ", rep.last_valid_value()});
 }
 
 ECF_TEST_CASE(handling_errors) {

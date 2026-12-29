@@ -48,7 +48,7 @@ void check_changed(Repeat& rep, const std::string& value, const std::string& def
     ServerScope server;
     auto before = rep.state_change_no();
 
-    ECF_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         [&]() {
             try {
                 rep.change(value);
@@ -59,11 +59,11 @@ void check_changed(Repeat& rep, const std::string& value, const std::string& def
                 return false;
             }
         }(),
-        "expected change(" << value << ") to be accepted");
+        {"expected change(", value, ") to be accepted"});
 
     ECF_CHECK_EQUAL(rep.toString(), "  repeat " + definition + "\n");
     ECF_CHECK_EQUAL(rep.index_or_value(), expected_value);
-    ECF_CHECK_MESSAGE(rep.state_change_no() > before, "expected the change number to increase for " << value);
+    ECF_CHECKM(rep.state_change_no() > before, {"expected the change number to increase for ", value});
 }
 
 ///
@@ -82,9 +82,9 @@ void check_refused(Repeat& rep, const std::string& value, const std::string& fra
         error = e.what();
     }
 
-    ECF_CHECK_MESSAGE(!error.empty(), "expected change(" << value << ") to be refused for " << before);
-    ECF_CHECK_MESSAGE(error.find(fragment) != std::string::npos,
-                      "expected '" << fragment << "' in the error for change(" << value << "), but found: " << error);
+    ECF_CHECKM(!error.empty(), {"expected change(", value, ") to be refused for ", before});
+    ECF_CHECKM(error.find(fragment) != std::string::npos,
+               {"expected '", fragment, "' in the error for change(", value, "), but found: ", error});
     ECF_CHECK_EQUAL(state_of(rep), before);
     ECF_CHECK_EQUAL(rep.state_change_no(), before_change_no);
 }

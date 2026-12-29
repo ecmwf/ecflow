@@ -118,7 +118,7 @@ ecf::test::Precondition refuse_silently() {
 /// @return The answer, with a reason
 ///
 ecf::test::Precondition refuse_after_failure() {
-    ECF_CHECK_MESSAGE(false, "failed in the precondition");
+    ECF_CHECKM(false, "failed in the precondition");
     return {false, "it is refused"};
 }
 
@@ -245,9 +245,11 @@ ECF_TEST_CASE(conditions) {
     evaluated = 0;
     ECF_CHECK(true);
     ECF_REQUIRE(1 == 1);
-    ECF_CHECK_MESSAGE(true, "a" << text_of());
-    ECF_REQUIRE_MESSAGE(true, text_of());
-    ECF_WARN_MESSAGE(true, text_of());
+    ECF_CHECKM(true, {"a", text_of()});
+    ECF_REQUIREM(true, text_of());
+    ECF_REQUIREM(true, {"a", text_of()});
+    ECF_WARNM(true, text_of());
+    ECF_WARNM(true, {"a", text_of()});
     ECF_CHECK_EQUAL(evaluated, 0);
 }
 
@@ -314,7 +316,8 @@ ECF_TEST_CASE(collections_and_close_numbers) {
 /// @brief Raises a warning, which is not a failure, and writes a message.
 ///
 ECF_TEST_CASE(warning) {
-    ECF_WARN_MESSAGE(false, "only a warning");
+    ECF_WARNM(false, "only a warning");
+    ECF_WARNM(false, {"warning ", 2});
     ECF_TEST_MESSAGE("only " << "a message");
     ECF_CHECK(true);
 }
@@ -369,7 +372,9 @@ ECF_TEST_SUITE(Fails)
 ///
 ECF_TEST_CASE(check) {
     ECF_CHECK(false);
-    ECF_CHECK_MESSAGE(false, "number " << 1);
+    ECF_CHECKM(false, {"number ", 1});
+    ECF_CHECKM(false, std::string{"text without braces"});
+    ECF_CHECKM(false, {std::string{"text in braces"}});
     ECF_CHECK(true);
 }
 
@@ -442,7 +447,7 @@ ECF_TEST_CASE(require_ge) {
 /// @brief Ends at a failed requirement with a message.
 ///
 ECF_TEST_CASE(require_message) {
-    ECF_REQUIRE_MESSAGE(false, "number " << 2);
+    ECF_REQUIREM(false, {"number ", 2});
     ECF_CHECK(true);
 }
 
@@ -548,7 +553,7 @@ ECF_TEST_CASE(caught_from_context) {
         }
     }
     catch (const std::runtime_error&) {
-        ECF_CHECK_MESSAGE(false, "after the exception");
+        ECF_CHECKM(false, "after the exception");
     }
     throw std::runtime_error("after the failure");
 }
@@ -558,7 +563,7 @@ ECF_TEST_CASE(caught_from_context) {
 ///
 ECF_TEST_CASE(require_in_context) {
     ECF_TEST_CONTEXT("block of the requirement") {
-        ECF_REQUIRE_MESSAGE(false, "required");
+        ECF_REQUIREM(false, "required");
     }
 }
 
@@ -625,10 +630,10 @@ ECF_TEST_CASE(close_infinite_numbers) {
 ECF_TEST_CASE(context) {
     ECF_TEST_CONTEXT("outer " << 1) {
         ECF_TEST_INFO("only the first");
-        ECF_CHECK_MESSAGE(false, "first");
-        ECF_CHECK_MESSAGE(false, "second");
+        ECF_CHECKM(false, "first");
+        ECF_CHECKM(false, "second");
     }
-    ECF_CHECK_MESSAGE(false, "third");
+    ECF_CHECKM(false, "third");
 }
 
 ECF_TEST_SUITE_END()
@@ -883,16 +888,16 @@ Run run_sample(const fs::path& program, const fs::path& directory, const std::ve
 ///
 const std::map<std::string, std::string>& expected_results() {
     static const std::map<std::string, std::string> expected{
-        {"Sample/Passes/conditions", "passed 6 0 0"},
+        {"Sample/Passes/conditions", "passed 8 0 0"},
         {"Sample/Passes/comparisons", "passed 16 0 0"},
         {"Sample/Passes/c_strings", "passed 2 0 0"},
         {"Sample/Passes/exceptions", "passed 6 0 0"},
         {"Sample/Passes/collections_and_close_numbers", "passed 3 0 0"},
-        {"Sample/Passes/warning", "passed 1 0 1"},
+        {"Sample/Passes/warning", "passed 1 0 2"},
         {"Sample/Passes/threads", "passed 4000 0 0"},
         {"Sample/Passes/context_in_condition", "passed 1 0 0"},
         {"Sample/Passes/nothing", "passed 0 0 0"},
-        {"Sample/Fails/check", "failed 1 2 0"},
+        {"Sample/Fails/check", "failed 1 4 0"},
         {"Sample/Fails/require", "failed 1 1 0"},
         {"Sample/Fails/require_ne", "failed 0 1 0"},
         {"Sample/Fails/require_lt", "failed 0 1 0"},
@@ -988,7 +993,10 @@ void check_complete_run(const fs::path& program, const fs::path& directory) {
              "Test case Sample/Passes/nothing did not check any assertions\n",
              "error: in \"Sample/Fails/check\": check false has failed\n",
              "error: in \"Sample/Fails/check\": number 1\n",
+             "error: in \"Sample/Fails/check\": text without braces\n",
+             "error: in \"Sample/Fails/check\": text in braces\n",
              "error: in \"Sample/Fails/require\": critical check false has failed\n",
+             "error: in \"Sample/Fails/require_message\": number 2\n",
              "error: in \"Sample/Fails/fail\": number 3\n",
              "error: in \"Sample/Fails/comparisons\": check 1 == 2 has failed [1 != 2]\n",
              "error: in \"Sample/Fails/comparisons\": check 1 != 1 has failed [1 == 1]\n",
@@ -1050,6 +1058,7 @@ void check_selections(const fs::path& program, const fs::path& directory) {
     expect(suite.status == status_success, "a run without failures ends with " + std::to_string(suite.status));
     expect(suite.results.size() == 9, "the selection of a suite does not run exactly its test cases");
     expect_output(suite, "only a warning\n");
+    expect_output(suite, "warning 2\n");
     expect_output(suite, "only a message\n");
 
     const auto some = run_sample(program, directory, {"-t", "Sample/Passes/c_*,warning:Sample/Fixtures/of_the_case"});

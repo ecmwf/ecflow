@@ -339,9 +339,8 @@ ECF_TEST_CASE(test_single_real_time_near_midnight) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_single_real_time_near_midnight.def"));
 
 #ifdef DEBUG_ME
-    ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                        "Could not get the defs from server\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"Could not get the defs from server\n", TestFixture::client().errorMsg()});
     defs_ptr defs = TestFixture::client().defs();
     PrintStyle style(PrintStyle::STATE);
     std::cout << *defs;
@@ -407,9 +406,8 @@ ECF_TEST_CASE(test_time_real_series_near_midnight) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_time_real_series_near_midnight.def"));
 
 #ifdef DEBUG_ME
-    ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                        "Could not get the defs from server\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"Could not get the defs from server\n", TestFixture::client().errorMsg()});
     defs_ptr defs = TestFixture::client().defs();
     PrintStyle style(PrintStyle::STATE);
     std::cout << *defs;

@@ -41,11 +41,11 @@ ECF_TEST_SUITE(T_ConnectionDiagnosisAgainstServer)
 
 ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
     InvokeServer invokeServer("Client:: ...test_a_successful_request_records_no_failure:", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
-    ECF_REQUIRE_MESSAGE(theClient.pingServer() == 0, "ping failed\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.pingServer() == 0, {"ping failed\n", theClient.errorMsg()});
 
     ECF_CHECK(theClient.connection_diagnosis().ok());
     ECF_CHECK(!theClient.connection_diagnosis().is_protocol_mismatch());
@@ -55,8 +55,8 @@ ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
 
 ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
     InvokeServer invokeServer("Client:: ...test_the_probe_recognises_a_real_plain_server:", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ECF_CHECK(ecf::probes_as_plain(invokeServer.host(), invokeServer.port(), PROBE_TIMEOUT));
     ECF_CHECK(!ecf::probes_as_http("http", invokeServer.host(), invokeServer.port(), PROBE_TIMEOUT));
@@ -69,14 +69,14 @@ ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
 
 ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_mismatch) {
     InvokeServer invokeServer("Client:: ...test_an_http_client_against_a_plain_server:", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
     theClient.enable_http();
 
-    ECF_REQUIRE_MESSAGE(theClient.pingServer() == 1, "expected the mismatched request to fail");
+    ECF_REQUIREM(theClient.pingServer() == 1, "expected the mismatched request to fail");
 
     const auto& diagnosis = theClient.connection_diagnosis();
 
@@ -88,26 +88,26 @@ ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_misma
     // Before probing, the peer protocol is unknown, and the explanation must not claim one
     ECF_CHECK(!diagnosis.peer_protocol.has_value());
     const auto before = ecf::explain(diagnosis);
-    ECF_CHECK_MESSAGE(before.find("Protocol mismatch") != std::string::npos, before);
-    ECF_CHECK_MESSAGE(before.find("appears to be using") == std::string::npos, before);
+    ECF_CHECKM(before.find("Protocol mismatch") != std::string::npos, before);
+    ECF_CHECKM(before.find("appears to be using") == std::string::npos, before);
 
     // The reported error is the explanation, not the raw transport message, and it opens with the
     // same prefix as a failure reported over any other transport.
     const auto message = theClient.errorMsg();
-    ECF_CHECK_MESSAGE(message.find("Protocol mismatch") != std::string::npos, message);
-    ECF_CHECK_MESSAGE(message.rfind("Error: request( ", 0) == 0, message);
+    ECF_CHECKM(message.find("Protocol mismatch") != std::string::npos, message);
+    ECF_CHECKM(message.rfind("Error: request( ", 0) == 0, message);
 }
 
 ECF_TEST_CASE(test_probing_after_a_mismatch_names_the_protocol_the_server_speaks) {
     InvokeServer invokeServer("Client:: ...test_probing_after_a_mismatch:", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
     theClient.enable_http();
 
-    ECF_REQUIRE_MESSAGE(theClient.pingServer() == 1, "expected the mismatched request to fail");
+    ECF_REQUIREM(theClient.pingServer() == 1, "expected the mismatched request to fail");
 
     auto found = theClient.probe_protocol(PROBE_TIMEOUT);
 
@@ -125,8 +125,8 @@ ECF_TEST_CASE(test_probing_after_a_mismatch_names_the_protocol_the_server_speaks
 
     // With the peer protocol determined, the explanation says what to change, and to what
     const auto after = ecf::explain(diagnosis);
-    ECF_CHECK_MESSAGE(after.find("Protocol mismatch") != std::string::npos, after);
-    ECF_CHECK_MESSAGE(after.find("appears to be using TCP/IP") != std::string::npos, after);
+    ECF_CHECKM(after.find("Protocol mismatch") != std::string::npos, after);
+    ECF_CHECKM(after.find("appears to be using TCP/IP") != std::string::npos, after);
 }
 
 ECF_TEST_CASE(test_a_stopped_server_is_not_reported_as_a_mismatch) {
@@ -141,7 +141,7 @@ ECF_TEST_CASE(test_a_stopped_server_is_not_reported_as_a_mismatch) {
     theClient.set_connection_attempts(1);
     theClient.set_retry_connection_period(std::chrono::seconds{1});
 
-    ECF_REQUIRE_MESSAGE(theClient.pingServer() == 1, "expected the request to fail");
+    ECF_REQUIREM(theClient.pingServer() == 1, "expected the request to fail");
 
     const auto& diagnosis = theClient.connection_diagnosis();
     ECF_CHECK(!diagnosis.ok());
@@ -154,10 +154,10 @@ ECF_TEST_CASE(test_a_stopped_server_is_not_reported_as_a_mismatch) {
     ECF_CHECK_EQUAL(theClient.server_reply().diagnosis().failure, diagnosis.failure);
 
     const auto message = theClient.errorMsg();
-    ECF_CHECK_MESSAGE(message.find("Error: request( ") != std::string::npos, message);
-    ECF_CHECK_MESSAGE(message.find("Protocol mismatch") == std::string::npos, message);
+    ECF_CHECKM(message.find("Error: request( ") != std::string::npos, message);
+    ECF_CHECKM(message.find("Protocol mismatch") == std::string::npos, message);
     // The REST front end maps this wording onto a Bad Gateway status (see ApiV1.cpp)
-    ECF_CHECK_MESSAGE(message.find("Failed to connect to ") != std::string::npos, message);
+    ECF_CHECKM(message.find("Failed to connect to ") != std::string::npos, message);
 
     ECF_CHECK(!ecf::probe_server_protocol(ecf::string_constants::localhost, port, PROBE_TIMEOUT).has_value());
 }

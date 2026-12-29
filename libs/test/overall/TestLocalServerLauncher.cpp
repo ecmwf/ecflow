@@ -37,8 +37,8 @@ ECF_TEST_CASE(test_local_server_launcher_rejects_a_port_served_by_another_server
         use_http = true;
     }
     // The log of the server of the tests exists, as the fixture requires
-    ECF_REQUIRE_MESSAGE(fs::exists(TestFixture::pathToLogFile()),
-                        "the log file " << TestFixture::pathToLogFile() << " does not exist");
+    ECF_REQUIREM(fs::exists(TestFixture::pathToLogFile()),
+                 {"the log file ", TestFixture::pathToLogFile(), " does not exist"});
 
     // A directory of its own, so that the files of the server of the tests are neither removed nor written
     const auto directory = ecf::test::scaffold::MakeDirectory{}.create();
@@ -57,23 +57,23 @@ ECF_TEST_CASE(test_local_server_launcher_rejects_a_port_served_by_another_server
     catch (const std::runtime_error& e) {
         error = e.what();
     }
-    ECF_CHECK_MESSAGE(error.find("exited before reporting that it listens") != std::string::npos,
-                      "the launch was not reported as failed: '" << error << "'");
-    ECF_CHECK_MESSAGE(error.find("Could not bind port " + TestFixture::port()) != std::string::npos,
-                      "the output of the server is missing: '" << error << "'");
+    ECF_CHECKM(error.find("exited before reporting that it listens") != std::string::npos,
+               {"the launch was not reported as failed: '", error, "'"});
+    ECF_CHECKM(error.find("Could not bind port " + TestFixture::port()) != std::string::npos,
+               {"the output of the server is missing: '", error, "'"});
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                      "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECKM(elapsed < std::chrono::seconds(10),
+               {"failed after ", std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(), " s"});
 
     // The server of the tests keeps its log, and still answers
-    ECF_CHECK_MESSAGE(fs::exists(TestFixture::pathToLogFile()),
-                      "the log file " << TestFixture::pathToLogFile() << " was removed");
+    ECF_CHECKM(fs::exists(TestFixture::pathToLogFile()),
+               {"the log file ", TestFixture::pathToLogFile(), " was removed"});
     ClientInvoker client(ecf::string_constants::localhost, TestFixture::port());
     if (use_http) {
         client.enable_http();
     }
     client.set_throw_on_error(false);
-    ECF_CHECK_MESSAGE(client.pingServer() == 0, client.errorMsg());
+    ECF_CHECKM(client.pingServer() == 0, client.errorMsg());
 }
 
 ///
@@ -97,8 +97,8 @@ ECF_TEST_CASE(test_local_server_launcher_ignores_the_locations_of_the_environmen
     server.process->terminate();
 
     const auto expected = directory.path() / ecf::Host{ecf::string_constants::localhost}.ecf_log_file(port_text);
-    ECF_CHECK_MESSAGE(fs::exists(expected), "the log file " << expected << " does not exist");
-    ECF_CHECK_MESSAGE(fs::is_empty(elsewhere.path()), "the server wrote to " << elsewhere.path());
+    ECF_CHECKM(fs::exists(expected), {"the log file ", expected, " does not exist"});
+    ECF_CHECKM(fs::is_empty(elsewhere.path()), {"the server wrote to ", elsewhere.path()});
 }
 
 ECF_TEST_SUITE_END()

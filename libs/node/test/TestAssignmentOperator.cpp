@@ -19,19 +19,19 @@ ECF_TEST_CASE(test_defs_assignment_operator) {
     Defs defs;
     defs = theDefsFixture.defsfile_;
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    ECF_CHECK_MESSAGE(defs == theDefsFixture.defsfile_, "assignment failed");
+    ECF_CHECKM(defs == theDefsFixture.defsfile_, "assignment failed");
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
     Defs empty;
     defs = empty;
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    ECF_CHECK_MESSAGE(defs == empty, "assignment failed");
+    ECF_CHECKM(defs == empty, "assignment failed");
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
-    ECF_CHECK_MESSAGE(!(defs == theDefsFixture.defsfile_), "assignment failure EXPECTED");
+    ECF_CHECKM(!(defs == theDefsFixture.defsfile_), "assignment failure EXPECTED");
 
     theDefsFixture.defsfile_ = empty;
-    ECF_CHECK_MESSAGE(theDefsFixture.defsfile_ == empty, "assignment failed");
+    ECF_CHECKM(theDefsFixture.defsfile_ == empty, "assignment failed");
 }
 
 ECF_TEST_CASE(test_suite_assignment_operator) {
@@ -83,17 +83,17 @@ ECF_TEST_CASE(test_suite_assignment_operator) {
 
     DebugEquality debug_equality; // only as affect in DEBUG build
     Suite s2(s1);                 // s2 is copy
-    ECF_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
+    ECF_CHECKM(s1 == s2, "copy constructor failed");
 
     Suite s3("s3");
     s3 = empty;
-    ECF_CHECK_MESSAGE(s3 == empty, "assignment failed");
+    ECF_CHECKM(s3 == empty, "assignment failed");
 
     s3 = s1;
-    ECF_CHECK_MESSAGE(s3 == s1, "assignment failed");
+    ECF_CHECKM(s3 == s1, "assignment failed");
 
     s1 = s2;
-    ECF_CHECK_MESSAGE(s1 == s2, "assignment failed");
+    ECF_CHECKM(s1 == s2, "assignment failed");
 }
 
 ECF_TEST_CASE(test_task_assignment_operator) {
@@ -156,17 +156,17 @@ ECF_TEST_CASE(test_task_assignment_operator) {
 
     DebugEquality debug_equality; // only as affect in DEBUG build
     Task s2(s1);                  // s2 is copy
-    ECF_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
+    ECF_CHECKM(s1 == s2, "copy constructor failed");
 
     Task s3("s3");
     s3 = empty;
-    ECF_CHECK_MESSAGE(s3 == empty, "assignment failed");
+    ECF_CHECKM(s3 == empty, "assignment failed");
 
     s3 = s1;
-    ECF_CHECK_MESSAGE(s3 == s1, "assignment failed");
+    ECF_CHECKM(s3 == s1, "assignment failed");
 
     s1 = s2;
-    ECF_CHECK_MESSAGE(s1 == s2, "assignment failed");
+    ECF_CHECKM(s1 == s2, "assignment failed");
 }
 
 ECF_TEST_SUITE_END()

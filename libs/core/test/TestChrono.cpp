@@ -185,8 +185,8 @@ ECF_TEST_CASE(duration_parsing_accepts_the_sign_written_by_format) {
     for (long value : {0L,  1L,   59L,  60L,  61L,    3599L,  3600L,  3601L,   86399L,  86400L,  259200L,
                        -1L, -59L, -60L, -61L, -3599L, -3600L, -3601L, -86399L, -86400L, -259200L}) {
         auto formatted = Duration::format(Duration{std::chrono::seconds{value}});
-        ECF_CHECK_MESSAGE(seconds(formatted) == value,
-                          value << " is formatted as " << formatted << ", which parses as " << seconds(formatted));
+        ECF_CHECKM(seconds(formatted) == value,
+                   {value, " is formatted as ", formatted, ", which parses as ", seconds(formatted)});
     }
 }
 

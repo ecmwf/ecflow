@@ -33,7 +33,7 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     const auto& suites = defs.suites();
     ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
@@ -73,7 +73,7 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     const auto& suites = defs.suites();
     ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
@@ -113,7 +113,7 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     const auto& suites = defs.suites();
     ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
@@ -257,20 +257,18 @@ ECF_TEST_CASE(can_roundtrip_print_parse_mirror_preserving_propagate_option) {
     DefsStructureParser parser(&defs, definition, true);
 
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
 
     // Print the in-memory defs back to the text definition format...
     std::string printed = ecf::as_string(defs, PrintStyle::DEFS);
-    ECF_CHECK_MESSAGE(printed.find("--propagate") != std::string::npos,
-                      "Expected '--propagate' in printed defs:\n"
-                          << printed);
+    ECF_CHECKM(printed.find("--propagate") != std::string::npos,
+               {"Expected '--propagate' in printed defs:\n", printed});
 
     // ...and re-parse it, ensuring the `propagate` flag survives the print/parse round-trip
     Defs reparsed;
     DefsStructureParser reparser(&reparsed, printed, true);
-    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg),
-                        "Failed to re-parse printed definition: " << errorMsg << "\n"
-                                                                  << printed);
+    ECF_REQUIREM(reparser.doParse(errorMsg, warningMsg),
+                 {"Failed to re-parse printed definition: ", errorMsg, "\n", printed});
 
     const auto& mirror = reparsed.suites()[0]->familyVec()[0]->taskVec()[0]->mirrors()[0];
     ECF_CHECK_EQUAL(mirror.ssl(), true);

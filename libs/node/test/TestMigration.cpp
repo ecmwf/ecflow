@@ -62,7 +62,7 @@ ECF_TEST_CASE(test_compare_cereal_and_defs_checkpt_file) {
 
     Defs defs;
     defs.restore(file_name + "defs.checkpt");
-    ECF_CHECK_MESSAGE(defs == fixture.fixtureDefsFile(), " ");
+    ECF_CHECKM(defs == fixture.fixtureDefsFile(), " ");
 
     fs::remove(file_name + "defs.checkpt");   // Remove the file. Comment out for debugging
     fs::remove(file_name + "cereal.checkpt"); // Remove the file. Comment out for debugging

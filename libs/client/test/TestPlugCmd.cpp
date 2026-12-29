@@ -74,7 +74,7 @@ ECF_TEST_CASE(test_plug_cmd) {
 
         // Lock server as another user. Invoke a valid request that should fail, due to a lock
         MockServer server(&defs);
-        ECF_REQUIRE_MESSAGE(server.lock("A user"), "Lock expected to succeed");
+        ECF_REQUIREM(server.lock("A user"), "Lock expected to succeed");
         TestHelper::invokeFailureRequest(server, Cmd_ptr(new PlugCmd("suite1/family1/a", "suite1/family2")));
     }
     {
@@ -89,12 +89,12 @@ ECF_TEST_CASE(test_plug_cmd) {
                                   Cmd_ptr(new PlugCmd("suite1/family1/b", "//localhost:3141/suite1/family2/aa")));
 
         node_ptr node = defs.findAbsNode("suite1/family1");
-        ECF_REQUIRE_MESSAGE(node.get() && node->isFamily(), "Could not find suite1/family1");
-        ECF_REQUIRE_MESSAGE(node->isFamily()->taskVec().size() == 0, "Failed to move task to other family");
+        ECF_REQUIREM(node.get() && node->isFamily(), "Could not find suite1/family1");
+        ECF_REQUIREM(node->isFamily()->taskVec().size() == 0, "Failed to move task to other family");
 
         node_ptr node2 = defs.findAbsNode("suite1/family2");
-        ECF_REQUIRE_MESSAGE(node2.get() && node->isFamily(), "Could not find suite1/family2");
-        ECF_REQUIRE_MESSAGE(node2->isFamily()->taskVec().size() == 4, "family2 two should have 4 tasks");
+        ECF_REQUIREM(node2.get() && node->isFamily(), "Could not find suite1/family2");
+        ECF_REQUIREM(node2->isFamily()->taskVec().size() == 4, "family2 two should have 4 tasks");
     }
 
     {
@@ -109,13 +109,13 @@ ECF_TEST_CASE(test_plug_cmd) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new PlugCmd("suite1/family2", "suite2")));
 
         node_ptr suite1 = defs.findAbsNode("suite1");
-        ECF_REQUIRE_MESSAGE(suite1.get() && suite1->isSuite(), "Could not find suite1");
-        ECF_REQUIRE_MESSAGE(suite1->isSuite()->familyVec().size() == 0,
-                            "Expected suite1 to have '0' families as they should have been moved to suite2");
+        ECF_REQUIREM(suite1.get() && suite1->isSuite(), "Could not find suite1");
+        ECF_REQUIREM(suite1->isSuite()->familyVec().size() == 0,
+                     "Expected suite1 to have '0' families as they should have been moved to suite2");
 
         node_ptr suite2 = defs.findAbsNode("suite2");
-        ECF_REQUIRE_MESSAGE(suite2.get() && suite2->isSuite(), "Could not find suite2");
-        ECF_REQUIRE_MESSAGE(suite2->isSuite()->familyVec().size() == 2, "Expected suite2 to have '2' families");
+        ECF_REQUIREM(suite2.get() && suite2->isSuite(), "Could not find suite2");
+        ECF_REQUIREM(suite2->isSuite()->familyVec().size() == 2, "Expected suite2 to have '2' families");
     }
 }
 
@@ -132,9 +132,9 @@ ECF_TEST_CASE(test_plug_cmd_preserves_server_state) {
         // Move the TASKS: on family1 --> family2
         TestHelper::invokeRequest(&server, Cmd_ptr(new PlugCmd("suite1/family1/a", "suite1/family2")));
 
-        ECF_CHECK_MESSAGE(server.state() == SState::SHUTDOWN,
-                          "Expected server state SHUTDOWN to be preserved after plug, but found state "
-                              << SState::to_string(server.state()));
+        ECF_CHECKM(server.state() == SState::SHUTDOWN,
+                   {"Expected server state SHUTDOWN to be preserved after plug, but found state ",
+                    SState::to_string(server.state())});
     }
     {
         Defs defs;
@@ -145,9 +145,9 @@ ECF_TEST_CASE(test_plug_cmd_preserves_server_state) {
         // Move the TASKS: on family1 --> family2
         TestHelper::invokeRequest(&server, Cmd_ptr(new PlugCmd("suite1/family1/a", "suite1/family2")));
 
-        ECF_CHECK_MESSAGE(server.state() == SState::HALTED,
-                          "Expected server state HALTED to be preserved after plug, but found state "
-                              << SState::to_string(server.state()));
+        ECF_CHECKM(server.state() == SState::HALTED,
+                   {"Expected server state HALTED to be preserved after plug, but found state ",
+                    SState::to_string(server.state())});
     }
     {
         Defs defs;
@@ -158,9 +158,9 @@ ECF_TEST_CASE(test_plug_cmd_preserves_server_state) {
         // Move the TASKS: on family1 --> family2
         TestHelper::invokeRequest(&server, Cmd_ptr(new PlugCmd("suite1/family1/a", "suite1/family2")));
 
-        ECF_CHECK_MESSAGE(server.state() == SState::RUNNING,
-                          "Expected server state RUNNING to be preserved after plug, but found state "
-                              << SState::to_string(server.state()));
+        ECF_CHECKM(server.state() == SState::RUNNING,
+                   {"Expected server state RUNNING to be preserved after plug, but found state ",
+                    SState::to_string(server.state())});
     }
 }
 
@@ -188,8 +188,8 @@ ECF_TEST_CASE(test_plug_cmd_with_handles) {
         TestHelper::invokeRequest(&defs,
                                   Cmd_ptr(new PlugCmd("suite1/family1/b", "//localhost:3141/suite1/family2/aa")));
 
-        ECF_CHECK_MESSAGE(state_change_no != suite->state_change_no() || modify_change_no != suite->modify_change_no(),
-                          "state and modify change numbers unaltered by plug command when using handles");
+        ECF_CHECKM(state_change_no != suite->state_change_no() || modify_change_no != suite->modify_change_no(),
+                   "state and modify change numbers unaltered by plug command when using handles");
     }
 
     { // Move FAMILIES: Add a new suite and move family1 and  family2 to it.
@@ -198,9 +198,8 @@ ECF_TEST_CASE(test_plug_cmd_with_handles) {
         unsigned int modify_change_no = suite2->modify_change_no();
         TestHelper::invokeRequest(&defs, Cmd_ptr(new PlugCmd("suite1/family1", "suite2")));
         TestHelper::invokeRequest(&defs, Cmd_ptr(new PlugCmd("suite1/family2", "suite2")));
-        ECF_CHECK_MESSAGE(state_change_no != suite2->state_change_no() ||
-                              modify_change_no != suite2->modify_change_no(),
-                          "state and modify change numbers unaltered by plug command when using handles");
+        ECF_CHECKM(state_change_no != suite2->state_change_no() || modify_change_no != suite2->modify_change_no(),
+                   "state and modify change numbers unaltered by plug command when using handles");
     }
 }
 
@@ -215,17 +214,19 @@ static void test_plug_on_multiple_server(const std::string& host1,
     server2Client.set_throw_on_error(false);
 
     // std::cout << " restartServer the FIRST and SECOND servers" << endl;
-    ECF_REQUIRE_MESSAGE(server1Client.restartServer() == 0,
-                        CtsApi::restartServer() << " should return 0 server not started, or connection refused\n"
-                                                << server1Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.restartServer() == 0,
-                        CtsApi::restartServer() << " should return 0 server not started, or connection refused\n"
-                                                << server2Client.errorMsg());
+    ECF_REQUIREM(server1Client.restartServer() == 0,
+                 {CtsApi::restartServer(),
+                  " should return 0 server not started, or connection refused\n",
+                  server1Client.errorMsg()});
+    ECF_REQUIREM(server2Client.restartServer() == 0,
+                 {CtsApi::restartServer(),
+                  " should return 0 server not started, or connection refused\n",
+                  server2Client.errorMsg()});
 
     // std::cout << " LOAD the defs into FIRST server(" << host1 << ":" << port1 << ") There is NO DEFS in the second
     // server." << endl;
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
-    ECF_REQUIRE_MESSAGE(server1Client.loadDefs(path) == 0, "load defs failed \n" << server1Client.errorMsg());
+    ECF_REQUIREM(server1Client.loadDefs(path) == 0, {"load defs failed \n", server1Client.errorMsg()});
 
     // cout << " Test the ERROR conditions in MoveCmd" << endl;
     std::string sourcePath = "/suite1";
@@ -235,99 +236,83 @@ static void test_plug_on_multiple_server(const std::string& host1,
     std::string destPath = secondServerHostPort + "/A/made/up/dest/path/that/does/not/exist/on/server2";
     // cout << " Plug/Move from server1(" << host1 << ":" << port1 << ") to destination server " << destPath << endl;
     int theResult = server1Client.plug(sourcePath, destPath);
-    ECF_REQUIRE_MESSAGE(theResult == 1, CtsApi::plugArg() << "Expected to fail since no defs in server 2\n");
+    ECF_REQUIREM(theResult == 1, {CtsApi::plugArg(), "Expected to fail since no defs in server 2\n"});
     // 	std::cout << "Error message = " << server1Client.errorMsg() << "\n";
 
     // cout << " *** Load Defs into SECOND server ***, ie both servers have the same definitions" << endl;
-    ECF_REQUIRE_MESSAGE(server2Client.loadDefs(path) == 0, "load defs failed \n" << server2Client.errorMsg());
+    ECF_REQUIREM(server2Client.loadDefs(path) == 0, {"load defs failed \n", server2Client.errorMsg()});
 
     destPath  = secondServerHostPort + "/suite1";
     theResult = server1Client.plug(sourcePath, destPath);
     //  cout << "server1Client.errorMsg() = " << server1Client.errorMsg() << "\n";
-    ECF_REQUIRE_MESSAGE(theResult == 1,
-                        CtsApi::plugArg() << " Expected to fail, since 'suite1' already exists in the server  \n");
+    ECF_REQUIREM(theResult == 1,
+                 {CtsApi::plugArg(), " Expected to fail, since 'suite1' already exists in the server  \n"});
 
     destPath  = secondServerHostPort + "/suite1/family1";
     theResult = server1Client.plug(sourcePath, destPath);
     //  cout << "server1Client.errorMsg() = " << server1Client.errorMsg() << "\n";
-    ECF_REQUIRE_MESSAGE(theResult == 1,
-                        CtsApi::plugArg() << " Expected to fail, since can't move a suite into a family\n");
+    ECF_REQUIREM(theResult == 1, {CtsApi::plugArg(), " Expected to fail, since can't move a suite into a family\n"});
 
     destPath  = secondServerHostPort + "/suite1";
     theResult = server1Client.plug("/suite1/family1", destPath);
     //  cout << "server1Client.errorMsg() = " << server1Client.errorMsg() << "\n";
-    ECF_REQUIRE_MESSAGE(theResult == 1, CtsApi::plugArg() << " Expected to fail, Destination already has a family1 \n");
+    ECF_REQUIREM(theResult == 1, {CtsApi::plugArg(), " Expected to fail, Destination already has a family1 \n"});
 
     destPath  = secondServerHostPort + "/A/made/up/dest/path/that/does/not/exist/on/server2";
     theResult = server1Client.plug(sourcePath, destPath);
     //  	cout << "server1Client.errorMsg() = " << server1Client.errorMsg() << "\n";
-    ECF_REQUIRE_MESSAGE(theResult == 1,
-                        CtsApi::plugArg() << " Expected to fail, since destination path does not exist\n");
+    ECF_REQUIREM(theResult == 1, {CtsApi::plugArg(), " Expected to fail, since destination path does not exist\n"});
 
     destPath  = secondServerHostPort;
     theResult = server1Client.plug("/suite1/family1", destPath);
     //  cout << "server1Client.errorMsg() = " << server1Client.errorMsg() << "\n";
-    ECF_REQUIRE_MESSAGE(
-        theResult == 1,
-        CtsApi::plugArg()
-            << " Expected to fail,since source path must be a suite, if the destination path name is empty\n");
+    ECF_REQUIREM(theResult == 1,
+                 {CtsApi::plugArg(),
+                  " Expected to fail,since source path must be a suite, if the destination path name is empty\n"});
 
     // ==========================================================================================
     // Test Plug command works
     // ==========================================================================================
 
     // Completely remove the 'suite1' file in the second server
-    ECF_REQUIRE_MESSAGE(server2Client.delete_node(sourcePath) == 0,
-                        CtsApi::to_string(CtsApi::delete_node(sourcePath)) << " failed \n"
-                                                                           << server2Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.getDefs() == 0,
-                        CtsApi::get() << " failed should return 0\n"
-                                      << server2Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.defs().get(), "Server returned a NULL defs");
-    ECF_REQUIRE_MESSAGE(server2Client.defs()->suites().size() == 0, " Expected server2 to have zero suite");
+    ECF_REQUIREM(server2Client.delete_node(sourcePath) == 0,
+                 {CtsApi::to_string(CtsApi::delete_node(sourcePath)), " failed \n", server2Client.errorMsg()});
+    ECF_REQUIREM(server2Client.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", server2Client.errorMsg()});
+    ECF_REQUIREM(server2Client.defs().get(), "Server returned a NULL defs");
+    ECF_REQUIREM(server2Client.defs()->suites().size() == 0, " Expected server2 to have zero suite");
 
     // Move the suite FROM the FIRST server TO the SECOND server and check that it worked
     destPath  = secondServerHostPort;
     theResult = server1Client.plug(sourcePath, destPath);
-    ECF_REQUIRE_MESSAGE(theResult == 0, CtsApi::plugArg() << " failed \n" << server1Client.errorMsg());
+    ECF_REQUIREM(theResult == 0, {CtsApi::plugArg(), " failed \n", server1Client.errorMsg()});
 
-    ECF_REQUIRE_MESSAGE(server1Client.getDefs() == 0,
-                        CtsApi::get() << " failed should return 0\n"
-                                      << server1Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server1Client.defs().get(), "Server returned a NULL defs");
-    ECF_REQUIRE_MESSAGE(server1Client.defs()->suites().size() == 0, " Expected server1 to have no suites");
+    ECF_REQUIREM(server1Client.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", server1Client.errorMsg()});
+    ECF_REQUIREM(server1Client.defs().get(), "Server returned a NULL defs");
+    ECF_REQUIREM(server1Client.defs()->suites().size() == 0, " Expected server1 to have no suites");
 
-    ECF_REQUIRE_MESSAGE(server2Client.getDefs() == 0,
-                        CtsApi::get() << " failed should return 0\n"
-                                      << server2Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.defs().get(), "Server returned a NULL defs");
-    ECF_REQUIRE_MESSAGE(server2Client.defs()->suites().size() == 1, " Expected server2 to have one suite");
+    ECF_REQUIREM(server2Client.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", server2Client.errorMsg()});
+    ECF_REQUIREM(server2Client.defs().get(), "Server returned a NULL defs");
+    ECF_REQUIREM(server2Client.defs()->suites().size() == 1, " Expected server2 to have one suite");
 
     // ==========================================================================
     // Do it again, but with no defs file in second server. reload defs into server1
-    ECF_REQUIRE_MESSAGE(server1Client.delete_all() == 0,
-                        CtsApi::to_string(CtsApi::delete_node()) << " failed \n"
-                                                                 << server1Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.delete_all() == 0,
-                        CtsApi::to_string(CtsApi::delete_node()) << " failed \n"
-                                                                 << server2Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server1Client.loadDefs(path) == 0, "load defs failed \n" << server1Client.errorMsg());
+    ECF_REQUIREM(server1Client.delete_all() == 0,
+                 {CtsApi::to_string(CtsApi::delete_node()), " failed \n", server1Client.errorMsg()});
+    ECF_REQUIREM(server2Client.delete_all() == 0,
+                 {CtsApi::to_string(CtsApi::delete_node()), " failed \n", server2Client.errorMsg()});
+    ECF_REQUIREM(server1Client.loadDefs(path) == 0, {"load defs failed \n", server1Client.errorMsg()});
 
     destPath  = secondServerHostPort;
     theResult = server1Client.plug(sourcePath, destPath);
-    ECF_REQUIRE_MESSAGE(theResult == 0, CtsApi::plugArg() << " failed \n" << server1Client.errorMsg());
+    ECF_REQUIREM(theResult == 0, {CtsApi::plugArg(), " failed \n", server1Client.errorMsg()});
 
-    ECF_REQUIRE_MESSAGE(server1Client.getDefs() == 0,
-                        CtsApi::get() << " failed should return 0\n"
-                                      << server1Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server1Client.defs().get(), "Server returned a NULL defs");
-    ECF_REQUIRE_MESSAGE(server1Client.defs()->suites().size() == 0, " Expected server1 to have no suites");
+    ECF_REQUIREM(server1Client.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", server1Client.errorMsg()});
+    ECF_REQUIREM(server1Client.defs().get(), "Server returned a NULL defs");
+    ECF_REQUIREM(server1Client.defs()->suites().size() == 0, " Expected server1 to have no suites");
 
-    ECF_REQUIRE_MESSAGE(server2Client.getDefs() == 0,
-                        CtsApi::get() << " failed should return 0\n"
-                                      << server2Client.errorMsg());
-    ECF_REQUIRE_MESSAGE(server2Client.defs().get(), "Server returned a NULL defs");
-    ECF_REQUIRE_MESSAGE(server2Client.defs()->suites().size() == 1, " Expected server2 to have one suite");
+    ECF_REQUIREM(server2Client.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", server2Client.errorMsg()});
+    ECF_REQUIREM(server2Client.defs().get(), "Server returned a NULL defs");
+    ECF_REQUIREM(server2Client.defs()->suites().size() == 1, " Expected server2 to have one suite");
 }
 
 ECF_TEST_CASE(test_server_plug_cmd) {
@@ -338,10 +323,10 @@ ECF_TEST_CASE(test_server_plug_cmd) {
         // data
         InvokeServer invokeServer1("", SCPort::next());
         InvokeServer invokeServer2("", SCPort::next());
-        ECF_REQUIRE_MESSAGE(invokeServer1.server_started(),
-                            "Server failed to start on " << invokeServer1.host() << ":" << invokeServer1.port());
-        ECF_REQUIRE_MESSAGE(invokeServer2.server_started(),
-                            "Server failed to start on " << invokeServer2.host() << ":" << invokeServer2.port());
+        ECF_REQUIREM(invokeServer1.server_started(),
+                     {"Server failed to start on ", invokeServer1.host(), ":", invokeServer1.port()});
+        ECF_REQUIREM(invokeServer2.server_started(),
+                     {"Server failed to start on ", invokeServer2.host(), ":", invokeServer2.port()});
 
         test_plug_on_multiple_server(
             invokeServer1.host(), invokeServer1.port(), invokeServer2.host(), invokeServer2.port());
@@ -352,18 +337,18 @@ ECF_TEST_CASE(test_server_plug_cmd) {
         {
             // remove any suites on the remote server. Since this test requires it.
             ClientInvoker theClient(ClientEnvironment::hostSpecified(), ClientEnvironment::portSpecified());
-            ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                                CtsApi::to_string(CtsApi::delete_node())
-                                    << " failed should return 0. Should Delete ALL existing defs in the server\n"
-                                    << theClient.errorMsg());
+            ECF_REQUIREM(theClient.delete_all() == 0,
+                         {CtsApi::to_string(CtsApi::delete_node()),
+                          " failed should return 0. Should Delete ALL existing defs in the server\n",
+                          theClient.errorMsg()});
         }
 
         // Start additional local server, special constructor. need false flag, to avoid ambiguity, with the other
         // constructor.
         std::string port2 = SCPort::next_only();
         InvokeServer invokeServer2(port2, false);
-        ECF_REQUIRE_MESSAGE(invokeServer2.server_started(),
-                            "Server failed to start on " << invokeServer2.host() << ":" << invokeServer2.port());
+        ECF_REQUIREM(invokeServer2.server_started(),
+                     {"Server failed to start on ", invokeServer2.host(), ":", invokeServer2.port()});
 
         test_plug_on_multiple_server(ClientEnvironment::hostSpecified(),
                                      ClientEnvironment::portSpecified(),

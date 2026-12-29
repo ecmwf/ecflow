@@ -98,60 +98,59 @@ ECF_TEST_CASE(test_event_and_query) {
 
     TestFixture::client().set_child_path(task_a->absNodePath()); // simulate call from a job, to see logging of job/task
                                                                  // calling TestFixture::client().query()
-    ECF_CHECK_MESSAGE(TestFixture::client().query("meter", task_a->absNodePath(), "myMeter") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "100",
-                      "Expected query of meter to return 100 but found " << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("meter", task_a->absNodePath(), "myMeter") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "100",
+               {"Expected query of meter to return 100 but found ", TestFixture::client().get_string()});
 
-    ECF_CHECK_MESSAGE(TestFixture::client().query("event", task_a->absNodePath(), "myEvent") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "set",
-                      "Expected query of event to return 'set' but found " << TestFixture::client().get_string());
-    ECF_CHECK_MESSAGE(TestFixture::client().query("event", task_a->absNodePath(), "ecflow_1527") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "clear",
-                      "Expected query of event to return 'clear' but found " << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("event", task_a->absNodePath(), "myEvent") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "set",
+               {"Expected query of event to return 'set' but found ", TestFixture::client().get_string()});
+    ECF_CHECKM(TestFixture::client().query("event", task_a->absNodePath(), "ecflow_1527") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "clear",
+               {"Expected query of event to return 'clear' but found ", TestFixture::client().get_string()});
 
-    ECF_CHECK_MESSAGE(TestFixture::client().query("variable", task_a->absNodePath(), "ECF_TRYNO") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "1",
-                      "Expected query of variable(ECF_TRYNO) to return '1' but found "
-                          << TestFixture::client().get_string());
-    ECF_CHECK_MESSAGE(TestFixture::client().query("variable", task_a->absNodePath(), "ECF_PORT") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == TestFixture::client().port(),
-                      "Expected query of variable(ECF_PORT) to return " << TestFixture::client().port() << " but found "
-                                                                        << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("variable", task_a->absNodePath(), "ECF_TRYNO") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "1",
+               {"Expected query of variable(ECF_TRYNO) to return '1' but found ", TestFixture::client().get_string()});
+    ECF_CHECKM(TestFixture::client().query("variable", task_a->absNodePath(), "ECF_PORT") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == TestFixture::client().port(),
+               {"Expected query of variable(ECF_PORT) to return ",
+                TestFixture::client().port(),
+                " but found ",
+                TestFixture::client().get_string()});
 
-    ECF_CHECK_MESSAGE(TestFixture::client().query("trigger", task_a->absNodePath(), "b == complete") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "true",
-                      "Expected query of trigger to return 'true' but found " << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("trigger", task_a->absNodePath(), "b == complete") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "true",
+               {"Expected query of trigger to return 'true' but found ", TestFixture::client().get_string()});
 
-    ECF_CHECK_MESSAGE(TestFixture::client().query("label", task_a->absNodePath(), "task_a_label") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "task_a_label_value",
-                      "Expected query of label to return 'task_a_label_value' but found "
-                          << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("label", task_a->absNodePath(), "task_a_label") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(
+        TestFixture::client().get_string() == "task_a_label_value",
+        {"Expected query of label to return 'task_a_label_value' but found ", TestFixture::client().get_string()});
 
-    ECF_CHECK_MESSAGE(TestFixture::client().query("label", task_b->absNodePath(), "task_b_label") == 0,
-                      "query command failed " << TestFixture::client().errorMsg());
-    ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "new_label_value",
-                      "Expected query of label to return 'new_label_value' but found "
-                          << TestFixture::client().get_string());
+    ECF_CHECKM(TestFixture::client().query("label", task_b->absNodePath(), "task_b_label") == 0,
+               {"query command failed ", TestFixture::client().errorMsg()});
+    ECF_CHECKM(TestFixture::client().get_string() == "new_label_value",
+               {"Expected query of label to return 'new_label_value' but found ", TestFixture::client().get_string()});
 
     // Added since in 5.2.0 (only 5.2.0 server supports this behaviour)
     if (!ecf::environment::has("ECF_DISABLE_TEST_FOR_OLD_SERVERS")) {
-        ECF_CHECK_MESSAGE(TestFixture::client().query("limit", suite->absNodePath(), "limit_x") == 0,
-                          "query command failed " << TestFixture::client().errorMsg());
-        ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "0",
-                          "Expected query of limit to return '0' but found " << TestFixture::client().get_string());
+        ECF_CHECKM(TestFixture::client().query("limit", suite->absNodePath(), "limit_x") == 0,
+                   {"query command failed ", TestFixture::client().errorMsg()});
+        ECF_CHECKM(TestFixture::client().get_string() == "0",
+                   {"Expected query of limit to return '0' but found ", TestFixture::client().get_string()});
 
-        ECF_CHECK_MESSAGE(TestFixture::client().query("limit_max", suite->absNodePath(), "limit_x") == 0,
-                          "query command failed " << TestFixture::client().errorMsg());
-        ECF_CHECK_MESSAGE(TestFixture::client().get_string() == "15",
-                          "Expected query of limit_max to return '15' but found "
-                              << TestFixture::client().get_string());
+        ECF_CHECKM(TestFixture::client().query("limit_max", suite->absNodePath(), "limit_x") == 0,
+                   {"query command failed ", TestFixture::client().errorMsg()});
+        ECF_CHECKM(TestFixture::client().get_string() == "15",
+                   {"Expected query of limit_max to return '15' but found ", TestFixture::client().get_string()});
     }
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";

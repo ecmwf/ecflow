@@ -58,16 +58,16 @@ ECF_TEST_CASE(test_mock_server_applies_authorisation_per_identity) {
     WithTestFile file(AutomaticTestFile{"whitelist"}, "4.5.0\nalice\n-bob\n");
     WhiteListFile whitelist;
     std::string error;
-    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIREM(whitelist.load(file.path().string(), error), error);
     server.set_authorisation(ecf::AuthorisationService::load_permissions_from_whitelist(whitelist).value());
 
     const auto bob = TestHelper::invokeRequestAs(&server, std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s"), "bob");
-    ECF_CHECK_MESSAGE(!bob->error().empty(), "a read-only user suspended the suite");
+    ECF_CHECKM(!bob->error().empty(), "a read-only user suspended the suite");
     ECF_CHECK(!defs->findSuite("s")->isSuspended());
 
     const auto alice =
         TestHelper::invokeRequestAs(&server, std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s"), "alice");
-    ECF_CHECK_MESSAGE(alice->error().empty(), alice->error());
+    ECF_CHECKM(alice->error().empty(), alice->error());
     ECF_CHECK(defs->findSuite("s")->isSuspended());
 }
 
@@ -103,12 +103,12 @@ ECF_TEST_CASE(test_mock_server_observes_subset_handle_sync) {
 
     auto registration = TestHelper::invokeRequestAs(
         &server, std::make_shared<ClientHandleCmd>(0, std::vector<std::string>{"s1"}, false), "alice");
-    ECF_REQUIRE_MESSAGE(registration->error().empty(), registration->error());
+    ECF_REQUIREM(registration->error().empty(), registration->error());
     const auto handle = defs->client_suite_mgr().clientSuites().front().handle();
 
     auto sync_cmd = std::make_shared<CSyncCmd>(handle);
     auto reply    = TestHelper::invokeRequestAs(&server, sync_cmd, "alice");
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 
     ServerReply client_side;
     client_side.set_client_defs(Defs::create());
@@ -137,7 +137,7 @@ ECF_TEST_CASE(test_mock_server_full_sync_recovers_after_dropped_handle) {
 
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(0), "alice");
     ECF_REQUIRE(reply);
-    ECF_CHECK_MESSAGE(reply->error().empty(), reply->error());
+    ECF_CHECKM(reply->error().empty(), reply->error());
     ECF_REQUIRE_EQUAL(server.sync_replies().size(), 1U);
     ECF_CHECK(server.sync_replies().front().full);
 }
@@ -192,7 +192,7 @@ ECF_TEST_CASE(test_request_context_reaches_every_reply_builder) {
         ECF_TEST_CONTEXT("builder " << builder) {
             const auto before = server.replies_built().size();
             const auto reply  = TestHelper::invokeRequestAs(&server, cmd, "alice");
-            ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+            ECF_REQUIREM(reply->error().empty(), reply->error());
             ECF_REQUIRE_EQUAL(server.replies_built().size(), before + 1);
             const auto& built = server.replies_built().back();
             ECF_CHECK_EQUAL(built.builder, builder);
@@ -249,7 +249,7 @@ ECF_TEST_CASE(test_request_context_lifetime) {
     group->addChild(second);
     const auto before = server.replies_built().size();
     const auto reply  = TestHelper::invokeRequestAs(&server, group, "alice");
-    ECF_REQUIRE_MESSAGE(reply->error().find("missing") != std::string::npos, reply->error());
+    ECF_REQUIREM(reply->error().find("missing") != std::string::npos, reply->error());
     ECF_REQUIRE_EQUAL(server.replies_built().size(), before + 1);
     ECF_CHECK_EQUAL(server.replies_built().back().user, "alice");
     ECF_CHECK_THROW((void)first->request_context(), std::logic_error);

@@ -246,8 +246,8 @@ JobEnd friday_noon_job_aborts(const Submittable&, const ptime& now, const ptime&
 /// @param[in] node The node to check.
 ///
 void check_complete(const Node& node) {
-    ECF_CHECK_MESSAGE(node.state() == NState::COMPLETE,
-                      node.absNodePath() << ": expected complete, found " << NState::toString(node.state()));
+    ECF_CHECKM(node.state() == NState::COMPLETE,
+               {node.absNodePath(), ": expected complete, found ", NState::toString(node.state())});
 }
 
 ///
@@ -583,7 +583,7 @@ ECF_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
         if (now == ptime(saturday, minutes(20))) {
             ECF_REQUIRE(series.held_across_midnight());
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/f", "queued", false, false));
-            ECF_CHECK_MESSAGE(series.held_across_midnight(), "Expected the series of the task to remain held");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the series of the task to remain held");
         }
     };
     auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
@@ -633,7 +633,7 @@ ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
         if (now == ptime(saturday, minutes(5))) {
             ECF_REQUIRE(series.held_across_midnight());
             run_command(defs, "/s/f");
-            ECF_CHECK_MESSAGE(series.held_across_midnight(), "Expected the series of the family to remain held");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the series of the family to remain held");
         }
     };
     auto ends_at = [](const Submittable& task, const ptime& now, const ptime& start) {

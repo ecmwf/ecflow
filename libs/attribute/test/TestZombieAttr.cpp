@@ -19,112 +19,110 @@ ECF_TEST_SUITE(T_ZombieAttr)
 ECF_TEST_CASE(test_zombie_attr) {
     {
         ZombieAttr ecf(ecf::Child::ECF, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL);
-        ECF_CHECK_MESSAGE(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
-                          "expected " << ZombieAttr::default_ecf_zombie_life_time() << " but got "
-                                      << ecf.zombie_lifetime());
+        ECF_CHECKM(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
+                   {"expected ", ZombieAttr::default_ecf_zombie_life_time(), " but got ", ecf.zombie_lifetime()});
 
         ZombieAttr user(ecf::Child::USER, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL);
-        ECF_CHECK_MESSAGE(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr path(ecf::Child::PATH, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL);
-        ECF_CHECK_MESSAGE(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
+                   "Zombie life time not as expected");
     }
     {
         int zombie_life_time = 0;
         ZombieAttr ecf(
             ecf::Child::ECF, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr user(
             ecf::Child::USER, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr path(
             ecf::Child::PATH, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
+                   "Zombie life time not as expected");
     }
     {
         int zombie_life_time = -1;
         ZombieAttr ecf(
             ecf::Child::ECF, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(ecf.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr user(
             ecf::Child::USER, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(user.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr path(
             ecf::Child::PATH, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(path.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
+                   "Zombie life time not as expected");
     }
     {
         int zombie_life_time = 29;
         ZombieAttr ecf(
             ecf::Child::ECF, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(ecf.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(ecf.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(), "Zombie life time not as expected");
 
         ZombieAttr user(
             ecf::Child::USER, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(user.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(user.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
+                   "Zombie life time not as expected");
 
         ZombieAttr path(
             ecf::Child::PATH, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL, zombie_life_time);
-        ECF_CHECK_MESSAGE(path.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
-                          "Zombie life time not as expected");
+        ECF_CHECKM(path.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
+                   "Zombie life time not as expected");
     }
 }
 
 ECF_TEST_CASE(test_zombie_attr_parsing) {
     {
         ZombieAttr zombie = ZombieAttr::create("user:fob::");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
-                          "Zombie life time not as expected");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
+        ECF_CHECKM(zombie.zombie_lifetime() == ZombieAttr::default_user_zombie_life_time(),
+                   "Zombie life time not as expected");
+        ECF_CHECKM(zombie.child_cmds().empty(), "Expected no children");
     }
     {
         ZombieAttr zombie = ZombieAttr::create("ecf:fail::");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::ECF, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FAIL, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
-                          "Zombie life time not as expected");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::ECF, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FAIL, "action not as expected");
+        ECF_CHECKM(zombie.zombie_lifetime() == ZombieAttr::default_ecf_zombie_life_time(),
+                   "Zombie life time not as expected");
+        ECF_CHECKM(zombie.child_cmds().empty(), "Expected no children");
     }
     {
         ZombieAttr zombie = ZombieAttr::create("path:fail::");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::PATH, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FAIL, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
-                          "Zombie life time not as expected");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::PATH, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FAIL, "action not as expected");
+        ECF_CHECKM(zombie.zombie_lifetime() == ZombieAttr::default_path_zombie_life_time(),
+                   "Zombie life time not as expected");
+        ECF_CHECKM(zombie.child_cmds().empty(), "Expected no children");
     }
 
     {
         ZombieAttr zombie = ZombieAttr::create("user:fob::29");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
-                          "Zombie life time < 60, should default to 60");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
+        ECF_CHECKM(zombie.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
+                   "Zombie life time < 60, should default to 60");
+        ECF_CHECKM(zombie.child_cmds().empty(), "Expected no children");
     }
     {
         ZombieAttr zombie = ZombieAttr::create("user:fob:init:29");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
-                          "Zombie life time < 60, should default to 60");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().size() == 1, "Expected one child");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected");
+        ECF_CHECKM(zombie.zombie_lifetime() == ZombieAttr::minimum_zombie_life_time(),
+                   "Zombie life time < 60, should default to 60");
+        ECF_CHECKM(zombie.child_cmds().size() == 1, "Expected one child");
     }
 }
 
@@ -132,25 +130,25 @@ ECF_TEST_CASE(test_zombie_attr_parsing_keeps_empty_fields) {
     {
         // The action is empty, and the fields that follow keep their position
         ZombieAttr zombie = ZombieAttr::create("user::init,event:300");
-        ECF_CHECK_MESSAGE(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::BLOCK, "action not as expected");
+        ECF_CHECKM(zombie.zombie_type() == ecf::Child::USER, "Type not as expected");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::BLOCK, "action not as expected");
         ECF_REQUIRE_EQUAL(zombie.child_cmds().size(), 2u);
-        ECF_CHECK_MESSAGE(zombie.child_cmds()[0] == ecf::Child::INIT, "First child command not as expected");
-        ECF_CHECK_MESSAGE(zombie.child_cmds()[1] == ecf::Child::EVENT, "Second child command not as expected");
+        ECF_CHECKM(zombie.child_cmds()[0] == ecf::Child::INIT, "First child command not as expected");
+        ECF_CHECKM(zombie.child_cmds()[1] == ecf::Child::EVENT, "Second child command not as expected");
         ECF_CHECK_EQUAL(zombie.zombie_lifetime(), 300);
     }
     {
         ZombieAttr zombie = ZombieAttr::create("user:::300");
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::BLOCK, "action not as expected");
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children");
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::BLOCK, "action not as expected");
+        ECF_CHECKM(zombie.child_cmds().empty(), "Expected no children");
         ECF_CHECK_EQUAL(zombie.zombie_lifetime(), 300);
     }
 
     // The last two fields are optional
     for (const std::string text : {"user:fob", "user:fob:", "user:fob::"}) {
         ZombieAttr zombie = ZombieAttr::create(text);
-        ECF_CHECK_MESSAGE(zombie.action() == ecf::ZombieCtrlAction::FOB, "action not as expected for " << text);
-        ECF_CHECK_MESSAGE(zombie.child_cmds().empty(), "Expected no children for " << text);
+        ECF_CHECKM(zombie.action() == ecf::ZombieCtrlAction::FOB, {"action not as expected for ", text});
+        ECF_CHECKM(zombie.child_cmds().empty(), {"Expected no children for ", text});
         ECF_CHECK_EQUAL(zombie.zombie_lifetime(), ZombieAttr::default_user_zombie_life_time());
     }
 }

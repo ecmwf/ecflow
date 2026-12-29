@@ -57,9 +57,8 @@ int ZombieUtil::do_zombie_user_action(ZombieCtrlAction uc,
     std::vector<Zombie> action_set_zombies;
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().zombieGet() == 0,
-                            "zombieGet failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().zombieGet() == 0,
+                     {"zombieGet failed should return 0\n", TestFixture::client().errorMsg()});
         std::vector<Zombie> zombies = TestFixture::client().server_reply().zombies();
         bool continue_looping       = false;
         for (const Zombie& z : zombies) {
@@ -151,7 +150,7 @@ int ZombieUtil::do_zombie_user_action(ZombieCtrlAction uc,
                                  << Zombie::pretty_print(action_set_zombies, 6)
                                  << ", Test taking longer than time constraint of " << assertTimer.timeConstraint());
             if (fail_if_to_long) {
-                ECF_REQUIRE_MESSAGE(false, error << " aborting\n" << Zombie::pretty_print(zombies, 6));
+                ECF_REQUIREM(false, {error, " aborting\n", Zombie::pretty_print(zombies, 6)});
             }
             else {
                 std::cout << error << " breaking out\n" << Zombie::pretty_print(zombies, 6) << "\n";

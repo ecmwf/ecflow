@@ -57,25 +57,24 @@ ECF_TEST_CASE(test_force_cmd) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
-    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
+    ECF_CHECKM(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
 
     TestHelper::invokeRequest(
         the_defs.get(),
         Cmd_ptr(
             new ForceCmd(t2->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t2, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(
-        !t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-        "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set since there are NO time depedencies");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
-    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
+    ECF_CHECKM(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set since there are NO time depedencies");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
+    ECF_CHECKM(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be NOT set");
 
     the_defs->requeue();
     TestHelper::invokeRequest(
@@ -92,14 +91,14 @@ ECF_TEST_CASE(test_force_cmd) {
                             false /* reset_next_time_slot_ */,
                             true /* reset relative duration */);
     s1->requeue(args);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
-    ECF_CHECK_MESSAGE(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
-    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
+    ECF_CHECKM(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
+    ECF_CHECKM(!s1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear after requeue");
 
     node_ptr alias = the_defs->findAbsNode("/s1/f1/t1/alias0");
     TestHelper::invokeRequest(
@@ -114,7 +113,7 @@ doForce(MockServer& mockServer, Node* fnode, const std::string& stateOrEvent, co
     ForceCmd cmd(fnode->absNodePath(), stateOrEvent, true /*recursive */, true /* set Repeat to last value */);
     cmd.setup_user_authentification();
     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-    ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to force for node " << fnode->debugNodePath());
+    ECF_REQUIREM(returnCmd->ok(), {"Failed to force for node ", fnode->debugNodePath()});
 
     for (auto node : nodes) {
         if (NState::isValid(stateOrEvent)) {
@@ -123,23 +122,28 @@ doForce(MockServer& mockServer, Node* fnode, const std::string& stateOrEvent, co
             // Force Cmd recursive does **NOT** apply to aliases.
             if (node->isAlias()) {
                 // The alias should still be in default QUEUED state
-                ECF_CHECK_MESSAGE(node->state() == NState::QUEUED,
-                                  "Expected state NState::QUEUED for alias but found "
-                                      << NState::toString(node->state()) << " for alias " << node->debugNodePath());
+                ECF_CHECKM(node->state() == NState::QUEUED,
+                           {"Expected state NState::QUEUED for alias but found ",
+                            NState::toString(node->state()),
+                            " for alias ",
+                            node->debugNodePath()});
             }
             else {
-                ECF_CHECK_MESSAGE(node->state() == state,
-                                  "Expected state " << NState::toString(state) << " but found "
-                                                    << NState::toString(node->state()) << " for node "
-                                                    << node->debugNodePath());
+                ECF_CHECKM(node->state() == state,
+                           {"Expected state ",
+                            NState::toString(state),
+                            " but found ",
+                            NState::toString(node->state()),
+                            " for node ",
+                            node->debugNodePath()});
             }
         }
         else {
-            ECF_CHECK_MESSAGE(false, "oops");
+            ECF_CHECKM(false, "oops");
         }
 
         if (!(node->repeat().empty())) {
-            ECF_CHECK_MESSAGE(!node->repeat().valid(), "Expected repeat to be set to last value. ie in valid");
+            ECF_CHECKM(!node->repeat().valid(), "Expected repeat to be set to last value. ie in valid");
         }
     }
 }
@@ -222,17 +226,20 @@ ECF_TEST_CASE(test_force_cmd_bubbles_up_state_changes) {
             ForceCmd cmd(task->absNodePath(), state, false /*recursive */, false /* set Repeat to last value */);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to force for node " << task->debugNodePath());
+            ECF_REQUIREM(returnCmd->ok(), {"Failed to force for node ", task->debugNodePath()});
         }
 
         // Check that state change set on task has bubbled up to the suite.
         // Since the state has been set on *all* tasks
         // 		cout << "Suite state = " << NState::toString(suite->state()) << "\n";
         NState::State expected_state = NState::toState(state);
-        ECF_CHECK_MESSAGE(suite->state() == expected_state,
-                          "Expected state " << NState::toString(expected_state) << " but found "
-                                            << NState::toString(suite->state()) << " for suite "
-                                            << suite->debugNodePath());
+        ECF_CHECKM(suite->state() == expected_state,
+                   {"Expected state ",
+                    NState::toString(expected_state),
+                    " but found ",
+                    NState::toString(suite->state()),
+                    " for suite ",
+                    suite->debugNodePath()});
     }
 }
 
@@ -255,12 +262,12 @@ ECF_TEST_CASE(test_force_cmd_alias_does_not_bubble_up_state_changes) {
             ForceCmd cmd(alias->absNodePath(), state, false /*recursive */, false /* set Repeat to last value */);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to force for alias " << alias->debugNodePath());
+            ECF_REQUIREM(returnCmd->ok(), {"Failed to force for alias ", alias->debugNodePath()});
         }
 
         // Check that state change set on alias has *NOT* bubbled up to the suite.
-        ECF_CHECK_MESSAGE(suite->state() == NState::QUEUED,
-                          "Expected suite to have state QUEUED but found " << NState::toString(suite->state()));
+        ECF_CHECKM(suite->state() == NState::QUEUED,
+                   {"Expected suite to have state QUEUED but found ", NState::toString(suite->state())});
     }
 }
 
@@ -269,7 +276,7 @@ ECF_TEST_CASE(test_force_events) {
     MockServer mockServer(&fixtureDef.defsfile_);
 
     node_ptr suite = fixtureDef.fixtureDefsFile().findAbsNode("/suiteName");
-    ECF_REQUIRE_MESSAGE(suite.get(), "Could not find suite");
+    ECF_REQUIREM(suite.get(), "Could not find suite");
     auto nodes = ecf::get_all_nodes(*suite);
 
     /// Set and clear events
@@ -279,10 +286,10 @@ ECF_TEST_CASE(test_force_events) {
             ForceCmd cmd(path, Event::SET(), false /*recursive */, false /* set Repeat to last value */);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to force event for node " << node->debugNodePath());
+            ECF_REQUIREM(returnCmd->ok(), {"Failed to force event for node ", node->debugNodePath()});
         }
         for (const Event& e : node->events()) {
-            ECF_CHECK_MESSAGE(e.value(), "Event not set as expected for node " << node->debugNodePath());
+            ECF_CHECKM(e.value(), {"Event not set as expected for node ", node->debugNodePath()});
         }
     }
     for (Node* node : nodes) {
@@ -291,10 +298,10 @@ ECF_TEST_CASE(test_force_events) {
             ForceCmd cmd(path, Event::CLEAR(), false /*recursive */, false /* set Repeat to last value */);
             cmd.setup_user_authentification();
             STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-            ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to force event for node " << node->debugNodePath());
+            ECF_REQUIREM(returnCmd->ok(), {"Failed to force event for node ", node->debugNodePath()});
         }
         for (const Event& e : node->events()) {
-            ECF_CHECK_MESSAGE(!e.value(), "Event not cleared as expected for node " << node->debugNodePath());
+            ECF_CHECKM(!e.value(), {"Event not cleared as expected for node ", node->debugNodePath()});
         }
     }
 }
@@ -304,7 +311,7 @@ ECF_TEST_CASE(test_force_events_errors) {
     MockServer mockServer(&fixtureDef.defsfile_);
 
     node_ptr suite = fixtureDef.fixtureDefsFile().findAbsNode("/suiteName");
-    ECF_REQUIRE_MESSAGE(suite.get(), "Could not find suite");
+    ECF_REQUIREM(suite.get(), "Could not find suite");
     auto nodes = ecf::get_all_nodes(*suite);
 
     /// Make a path that does not exist
@@ -392,18 +399,18 @@ ECF_TEST_CASE(test_force_interactive) {
     the_defs->addSuite(suite);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, before test");
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, before test");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, before test");
 
     /// begin the suite
     TestHelper::invokeRequest(the_defs.get(), Cmd_ptr(new BeginCmd("s1", false)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_REQUIRE_MESSAGE(f1->repeat().value() == 20101215,
-                        "Repeat value expected is 20101215 but found " << f1->repeat().value());
+    ECF_REQUIREM(f1->repeat().value() == 20101215,
+                 {"Repeat value expected is 20101215 but found ", f1->repeat().value()});
 
     // Force the task t1 to complete state.
     // Since task t1 is complete, the family 'daily' should complete.
@@ -413,17 +420,17 @@ ECF_TEST_CASE(test_force_interactive) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_REQUIRE_MESSAGE(f1->repeat().value() == 20101216,
-                        "Repeat value expected is 20101216 but found " << f1->repeat().value());
+    ECF_REQUIREM(f1->repeat().value() == 20101216,
+                 {"Repeat value expected is 20101216 but found ", f1->repeat().value()});
 
     // Reque should mean flag was cleared + on suite should never get set, since flag is stopped at repeat
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since task was REQUED");
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since family was REQUED");
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since repeat should stop flag "
-                      "propagation up node tree");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since task was REQUED");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since family was REQUED");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, since repeat should stop flag "
+               "propagation up node tree");
 
     // Force the task t1 to complete again
     TestHelper::invokeRequest(
@@ -431,8 +438,8 @@ ECF_TEST_CASE(test_force_interactive) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_REQUIRE_MESSAGE(f1->repeat().value() == 20101217,
-                        "Repeat value expected is 20101217 but found " << f1->repeat().value());
+    ECF_REQUIREM(f1->repeat().value() == 20101217,
+                 {"Repeat value expected is 20101217 but found ", f1->repeat().value()});
 
     // Do for the last time,
     TestHelper::invokeRequest(
@@ -444,12 +451,12 @@ ECF_TEST_CASE(test_force_interactive) {
     TestHelper::test_state(suite, NState::COMPLETE);
 
     // Since we completed, without a requeue, we should expect flag to stay set.
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set, since there was no reque");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set, since there was no reque");
 
     // Flag propagation should stop at the repeat
-    ECF_CHECK_MESSAGE(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP *NOT* to be set");
+    ECF_CHECKM(!suite->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP *NOT* to be set");
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot) {
@@ -470,8 +477,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot) {
     suite->addClock(clockAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -479,8 +486,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot) {
 
     // since we started at 09:30 the next time slot should be 10:00
     const TimeSlot& next_time_slot = t1->timeVec().back().time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 
     // Force the task t1 to complete state. Since we had ONLY a SINGLE time dependency we should stay complete
     // It should also advance the next time slot
@@ -489,9 +496,9 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(!t1->timeVec().back().time_series().is_valid(), "Expected 10:00 time slot to have expired");
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!t1->timeVec().back().time_series().is_valid(), "Expected 10:00 time slot to have expired");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
 
     // call again should, should be do difference, EXPECT no change, if its complete, setting complete, avoids another
     // state change
@@ -501,17 +508,17 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot) {
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)),
         false /*dont Check change numbers*/);
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(!t1->timeVec().back().time_series().is_valid(), "Expected 10:00 time slot to have expired");
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!t1->timeVec().back().time_series().is_valid(), "Expected 10:00 time slot to have expired");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
 
     /// we will now Re-queue, Since the time is still 09:30, we expect next_time slot to be 10:00
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "After Re-queue, Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
@@ -541,8 +548,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
     suite->addClock(clockAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -553,19 +560,19 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
     const TimeSeries& ts_11 = t1->timeVec()[1].time_series();
     const TimeSeries& ts_12 = t1->timeVec()[2].time_series();
     const TimeSeries& ts_13 = t1->timeVec()[3].time_series();
-    ECF_CHECK_MESSAGE(ts_10.is_valid(), "Expected time 10 to be valid since we started at 9:30 ");
-    ECF_CHECK_MESSAGE(ts_11.is_valid(), "Expected time 11 to be valid since we started at 9:30");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid since we started at 9:30");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid since we started at 9:30");
+    ECF_CHECKM(ts_10.is_valid(), "Expected time 10 to be valid since we started at 9:30 ");
+    ECF_CHECKM(ts_11.is_valid(), "Expected time 11 to be valid since we started at 9:30");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid since we started at 9:30");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid since we started at 9:30");
 
     const TimeSlot& time_10 = t1->timeVec()[0].time_series().get_next_time_slot();
     const TimeSlot& time_11 = t1->timeVec()[1].time_series().get_next_time_slot();
     const TimeSlot& time_12 = t1->timeVec()[2].time_series().get_next_time_slot();
     const TimeSlot& time_13 = t1->timeVec()[3].time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(time_10 == TimeSlot(10, 0), "Expected next time slot of 10:00 but found " << time_10.toString());
-    ECF_CHECK_MESSAGE(time_11 == TimeSlot(11, 0), "Expected next time slot of 11:00 but found " << time_11.toString());
-    ECF_CHECK_MESSAGE(time_12 == TimeSlot(12, 0), "Expected next time slot of 12:00 but found " << time_12.toString());
-    ECF_CHECK_MESSAGE(time_13 == TimeSlot(13, 0), "Expected next time slot of 13:00 but found " << time_13.toString());
+    ECF_CHECKM(time_10 == TimeSlot(10, 0), {"Expected next time slot of 10:00 but found ", time_10.toString()});
+    ECF_CHECKM(time_11 == TimeSlot(11, 0), {"Expected next time slot of 11:00 but found ", time_11.toString()});
+    ECF_CHECKM(time_12 == TimeSlot(12, 0), {"Expected next time slot of 12:00 but found ", time_12.toString()});
+    ECF_CHECKM(time_13 == TimeSlot(13, 0), {"Expected next time slot of 13:00 but found ", time_13.toString()});
 
     // Force the task t1 to complete state. Since we have a future time dependency, we should get re-queued again
     TestHelper::invokeRequest(
@@ -573,12 +580,12 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired  ");
-    ECF_CHECK_MESSAGE(ts_11.is_valid(), "Expected time 11 to be valid.");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired  ");
+    ECF_CHECKM(ts_11.is_valid(), "Expected time 11 to be valid.");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 
     // Repeat
     TestHelper::invokeRequest(
@@ -586,24 +593,24 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired due to force cmd");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 
     TestHelper::invokeRequest(
         &the_defs,
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired due to force cmd");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
+    ECF_CHECKM(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 
     // Repeat *last* time, since all times have expired, we expect task to stay complete.
     // Additionally since we have *not* re-queued the flag NO_REQUE_IF_SINGLE_TIME_DEP should have remained set
@@ -612,23 +619,23 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_13.is_valid(), "Expected time 13 to be expired due to force cmd");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
+    ECF_CHECKM(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
+    ECF_CHECKM(!ts_13.is_valid(), "Expected time 13 to be expired due to force cmd");
 
     /// we will now Re-queue, Since the time is still 10:30, we expect valid from 11:00 and not 10:00
     /// We should also have cleared NO_REQUE_IF_SINGLE_TIME_DEP
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(ts_10.is_valid(), "Expected time 10 to be in valid since we started clock at 9:30 ");
-    ECF_CHECK_MESSAGE(ts_11.is_valid(), "Expected time 11 to be valid");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(ts_10.is_valid(), "Expected time 10 to be in valid since we started clock at 9:30 ");
+    ECF_CHECKM(ts_11.is_valid(), "Expected time 11 to be valid");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
@@ -652,8 +659,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
     suite->addClock(clockAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -661,8 +668,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
 
     // since we started at 09:30 the next time slot should be 10:00
     const TimeSlot& next_time_slot = t1->timeVec().back().time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 
     // Force the task t1 to complete state. Since we have a future time dependency, we should get re-queued again
     // It should also advance the next time slot
@@ -671,10 +678,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(11, 0),
-                      "Expected next time slot of 11:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(11, 0),
+               {"Expected next time slot of 11:00 but found ", next_time_slot.toString()});
 
     // Repeat, to make sure next_time_slot is advanced
     TestHelper::invokeRequest(
@@ -682,30 +689,30 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(12, 0),
-                      "Expected next time slot of 12:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(12, 0),
+               {"Expected next time slot of 12:00 but found ", next_time_slot.toString()});
 
     TestHelper::invokeRequest(
         &the_defs,
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(13, 0),
-                      "Expected next time slot of 13:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(13, 0),
+               {"Expected next time slot of 13:00 but found ", next_time_slot.toString()});
 
     TestHelper::invokeRequest(
         &the_defs,
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(14, 0),
-                      "Expected next time slot of 14:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(14, 0),
+               {"Expected next time slot of 14:00 but found ", next_time_slot.toString()});
 
     // Repeat, ** THIS time we have *exceeded* the time range, it should no longer requeue, and should stay complete
     //         Additionally since there is no reque we expect NO_REQUE_IF_SINGLE_TIME_DEP to remain set
@@ -714,18 +721,18 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(15, 0),
-                      "Expected next time slot of 15:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(next_time_slot == TimeSlot(15, 0),
+               {"Expected next time slot of 15:00 but found ", next_time_slot.toString()});
 
     /// we will now Re-queue, Since the time is still 10:30, we expect next_time slot to be 11:00 and not 10:00
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "After Re-queue, Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
@@ -755,8 +762,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
     suite->addClock(clockAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -767,19 +774,19 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
     const TimeSeries& ts_11 = t1->timeVec()[1].time_series();
     const TimeSeries& ts_12 = t1->timeVec()[2].time_series();
     const TimeSeries& ts_13 = t1->timeVec()[3].time_series();
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be in-valid since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(ts_11.is_valid(), "Expected time 11 to be valid since we started at 10:30");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid since we started at 10:30");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid since we started at 10:30");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be in-valid since we started clock at 10:30 ");
+    ECF_CHECKM(ts_11.is_valid(), "Expected time 11 to be valid since we started at 10:30");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid since we started at 10:30");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid since we started at 10:30");
 
     const TimeSlot& time_10 = t1->timeVec()[0].time_series().get_next_time_slot();
     const TimeSlot& time_11 = t1->timeVec()[1].time_series().get_next_time_slot();
     const TimeSlot& time_12 = t1->timeVec()[2].time_series().get_next_time_slot();
     const TimeSlot& time_13 = t1->timeVec()[3].time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(time_10 == TimeSlot(10, 0), "Expected next time slot of 10:00 but found " << time_10.toString());
-    ECF_CHECK_MESSAGE(time_11 == TimeSlot(11, 0), "Expected next time slot of 11:00 but found " << time_11.toString());
-    ECF_CHECK_MESSAGE(time_12 == TimeSlot(12, 0), "Expected next time slot of 12:00 but found " << time_12.toString());
-    ECF_CHECK_MESSAGE(time_13 == TimeSlot(13, 0), "Expected next time slot of 13:00 but found " << time_13.toString());
+    ECF_CHECKM(time_10 == TimeSlot(10, 0), {"Expected next time slot of 10:00 but found ", time_10.toString()});
+    ECF_CHECKM(time_11 == TimeSlot(11, 0), {"Expected next time slot of 11:00 but found ", time_11.toString()});
+    ECF_CHECKM(time_12 == TimeSlot(12, 0), {"Expected next time slot of 12:00 but found ", time_12.toString()});
+    ECF_CHECKM(time_13 == TimeSlot(13, 0), {"Expected next time slot of 13:00 but found ", time_13.toString()});
 
     // Force the task t1 to complete state. Since we have a future time dependency, we should get re-queued again
     TestHelper::invokeRequest(
@@ -787,12 +794,12 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired, since we just completed.");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired, since we just completed.");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 
     // Repeat
     TestHelper::invokeRequest(
@@ -800,12 +807,12 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
+    ECF_CHECKM(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 
     // Repeat *last* time, since all times have expired, we expect task to complete.
     // Additionally since we have *not* re-queued the flag NO_REQUE_IF_SINGLE_TIME_DEP should have remained set
@@ -814,23 +821,23 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
-    ECF_CHECK_MESSAGE(!ts_13.is_valid(), "Expected time 13 to be expired due to force cmd");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be expired since we started clock at 10:30 ");
+    ECF_CHECKM(!ts_11.is_valid(), "Expected time 11 to be expired due to force cmd");
+    ECF_CHECKM(!ts_12.is_valid(), "Expected time 12 to be expired due to force cmd");
+    ECF_CHECKM(!ts_13.is_valid(), "Expected time 13 to be expired due to force cmd");
 
     /// we will now Re-queue, Since the time is still 10:30, we expect valid from 11:00 and not 10:00
     /// We should also have cleared NO_REQUE_IF_SINGLE_TIME_DEP
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!ts_10.is_valid(), "Expected time 10 to be in valid since we started clock at 10:30 ");
-    ECF_CHECK_MESSAGE(ts_11.is_valid(), "Expected time 11 to be valid");
-    ECF_CHECK_MESSAGE(ts_12.is_valid(), "Expected time 12 to be valid");
-    ECF_CHECK_MESSAGE(ts_13.is_valid(), "Expected time 13 to be valid");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!ts_10.is_valid(), "Expected time 10 to be in valid since we started clock at 10:30 ");
+    ECF_CHECKM(ts_11.is_valid(), "Expected time 11 to be valid");
+    ECF_CHECKM(ts_12.is_valid(), "Expected time 12 to be valid");
+    ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
@@ -853,8 +860,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
     suite->addClock(clockAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -862,8 +869,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
 
     // since we started at 10:30 the next time slot should be 11:00
     const TimeSlot& next_time_slot = t1->timeVec().back().time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(11, 0),
-                      "Expected next time slot of 11:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(next_time_slot == TimeSlot(11, 0),
+               {"Expected next time slot of 11:00 but found ", next_time_slot.toString()});
 
     // Force the task t1 to complete state. Since we have a future time dependency, we should get re-queued again
     // It should also advance the next time slot
@@ -872,10 +879,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(12, 0),
-                      "Expected next time slot of 12:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(12, 0),
+               {"Expected next time slot of 12:00 but found ", next_time_slot.toString()});
 
     // Repeat, to make sure next_time_slot is advanced
     TestHelper::invokeRequest(
@@ -883,10 +890,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(13, 0),
-                      "Expected next time slot of 13:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(13, 0),
+               {"Expected next time slot of 13:00 but found ", next_time_slot.toString()});
 
     // Repeat, to make sure next_time_slot is advanced
     TestHelper::invokeRequest(
@@ -894,10 +901,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(14, 0),
-                      "Expected next time slot of 14:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(14, 0),
+               {"Expected next time slot of 14:00 but found ", next_time_slot.toString()});
 
     // Repeat, ** THIS time we have *exceeded* the time range, it should no longer requeue, and should stay complete
     //         Additionally since there is no reque we expect NO_REQUE_IF_SINGLE_TIME_DEP to remain set
@@ -906,18 +913,18 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
-    ECF_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(15, 0),
-                      "Expected next time slot of 15:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be set");
+    ECF_CHECKM(next_time_slot == TimeSlot(15, 0),
+               {"Expected next time slot of 15:00 but found ", next_time_slot.toString()});
 
     /// we will now Re-queue, Since the time is still 10:30, we expect next_time slot to be 11:00 and not 10:00
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(11, 0),
-                      "After Re-queue, Expected next time slot of 11:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(next_time_slot == TimeSlot(11, 0),
+               {"After Re-queue, Expected next time slot of 11:00 but found ", next_time_slot.toString()});
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
@@ -943,8 +950,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
     t1->addCron(cronAttr);
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -952,8 +959,8 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
 
     // since we started at 09:30 the next time slot should be 10:00
     const TimeSlot& next_time_slot = t1->crons().back().time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 
     // Force the task t1 to complete state. Since we have a future time dependency, we should get re-queued again
     // It should also advance the next time slot
@@ -962,10 +969,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(11, 0),
-                      "Expected next time slot of 11:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(11, 0),
+               {"Expected next time slot of 11:00 but found ", next_time_slot.toString()});
 
     // Repeat, to make sure next_time_slot is advanced
     TestHelper::invokeRequest(
@@ -973,10 +980,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(12, 0),
-                      "Expected next time slot of 12:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(12, 0),
+               {"Expected next time slot of 12:00 but found ", next_time_slot.toString()});
 
     // Repeat, to make sure next_time_slot is advanced
     TestHelper::invokeRequest(
@@ -984,10 +991,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(13, 0),
-                      "Expected next time slot of 13:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(13, 0),
+               {"Expected next time slot of 13:00 but found ", next_time_slot.toString()});
 
     // Repeat, ** THIS time we have *exceeded* the time range, However the cron *ALWAYS* re-queues
     //         Additionally since there is no reque we expect NO_REQUE_IF_SINGLE_TIME_DEP to remain set
@@ -996,18 +1003,18 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
         Cmd_ptr(
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(14, 0),
-                      "Expected next time slot of 14:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear, after a requeue");
+    ECF_CHECKM(next_time_slot == TimeSlot(14, 0),
+               {"Expected next time slot of 14:00 but found ", next_time_slot.toString()});
 
     /// we will now Re-queue, Since the time is still 09:30, we expect next_time slot to be 10:00 and not 14:00
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new RequeueNodeCmd(t1->absNodePath())));
     TestHelper::test_state(t1, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(next_time_slot == TimeSlot(10, 0),
-                      "After Re-queue, Expected next time slot of 10:00 but found " << next_time_slot.toString());
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(next_time_slot == TimeSlot(10, 0),
+               {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
 ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
@@ -1043,12 +1050,12 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
     t2->addTime(TimeAttr(12, 0));
 
     // before test flags should be clear
-    ECF_CHECK_MESSAGE(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
-    ECF_CHECK_MESSAGE(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
+    ECF_CHECKM(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear,before test");
 
     /// begin the suite
     TestHelper::invokeRequest(&the_defs, Cmd_ptr(new BeginCmd("s1", false)));
@@ -1057,10 +1064,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
     // since we started at 09:30 the next time slot should be 11:00
     const TimeSlot& t1_next_time_slot = t1->timeVec().back().time_series().get_next_time_slot();
     const TimeSlot& t2_next_time_slot = t2->timeVec().back().time_series().get_next_time_slot();
-    ECF_CHECK_MESSAGE(t1_next_time_slot == TimeSlot(11, 0),
-                      "Expected next time slot of 11:00 but found " << t1_next_time_slot.toString());
-    ECF_CHECK_MESSAGE(t2_next_time_slot == TimeSlot(12, 0),
-                      "Expected next time slot of 12:00 but found " << t2_next_time_slot.toString());
+    ECF_CHECKM(t1_next_time_slot == TimeSlot(11, 0),
+               {"Expected next time slot of 11:00 but found ", t1_next_time_slot.toString()});
+    ECF_CHECKM(t2_next_time_slot == TimeSlot(12, 0),
+               {"Expected next time slot of 12:00 but found ", t2_next_time_slot.toString()});
 
     // Force the task t1 & t2 to complete state. Since we only have a single time dependency it should expire
     // It should also advance the next time slot
@@ -1070,7 +1077,7 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
             new ForceCmd(t1->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::COMPLETE);
     TestHelper::test_state(t2, NState::QUEUED);
-    ECF_CHECK_MESSAGE(!t1->timeVec().back().time_series().is_valid(), "Expected 11:00 time slot to be expired ");
+    ECF_CHECKM(!t1->timeVec().back().time_series().is_valid(), "Expected 11:00 time slot to be expired ");
 
     // Forcing t2 to complete as well should, end up requeueing t1,t2 due to parent cron
     TestHelper::invokeRequest(
@@ -1079,12 +1086,12 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
             new ForceCmd(t2->absNodePath(), "complete", false /*recursive */, false /* set Repeat to last value */)));
     TestHelper::test_state(t1, NState::QUEUED);
     TestHelper::test_state(t2, NState::QUEUED);
-    ECF_CHECK_MESSAGE(t1->timeVec().back().time_series().is_valid(), "Expected 11:00 time slot to be valid ");
-    ECF_CHECK_MESSAGE(t2->timeVec().back().time_series().is_valid(), "Expected 12:00 time slot to be valid ");
-    ECF_CHECK_MESSAGE(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
-    ECF_CHECK_MESSAGE(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
-                      "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(t1->timeVec().back().time_series().is_valid(), "Expected 11:00 time slot to be valid ");
+    ECF_CHECKM(t2->timeVec().back().time_series().is_valid(), "Expected 12:00 time slot to be valid ");
+    ECF_CHECKM(!t1->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
+    ECF_CHECKM(!t2->get_flag().is_set(ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP),
+               "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();

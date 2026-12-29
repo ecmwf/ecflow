@@ -165,7 +165,7 @@ void load_suites(const PermissionsServer& server, bool attributes) {
         }
     }
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 bool denied(const PermissionsServer& server, const Credentials& user, const Case& c) {
@@ -310,12 +310,12 @@ ECF_TEST_CASE(test_write_without_read) {
         suite->add_task("t")->addLabel(Label("l", "v"));
         suite->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop,blind:w"));
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
     }
 
     auto client = server.client(blind);
-    ECF_CHECK_MESSAGE(client->alter(std::vector<std::string>{"/w_only/t"}, "change", "label", "l", "changed") == 0,
-                      client->errorMsg());
+    ECF_CHECKM(client->alter(std::vector<std::string>{"/w_only/t"}, "change", "label", "l", "changed") == 0,
+               client->errorMsg());
     ECF_CHECK(client->getDefs() == 0); // the server level: r
     ECF_CHECK(client->query("label", "/w_only/t", "l") != 0);
     ECF_CHECK(client->server_reply().permission_denied());
@@ -323,7 +323,7 @@ ECF_TEST_CASE(test_write_without_read) {
     ECF_CHECK(client->server_reply().permission_denied());
 
     auto check = server.administrator();
-    ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+    ECF_REQUIREM(check->getDefs() == 0, check->errorMsg());
     ECF_CHECK_EQUAL(check->defs()->findAbsNode("/w_only/t")->find_label("l").new_value(), "changed");
 }
 
@@ -344,7 +344,7 @@ ECF_TEST_CASE(test_denied_targets_change_nothing) {
             ECF_CHECK(client->server_reply().permission_denied());
 
             auto check = server.administrator();
-            ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+            ECF_REQUIREM(check->getDefs() == 0, check->errorMsg());
             for (const auto* path : {"/s/f/t", "/secret/f/t"}) {
                 const auto node = check->defs()->findAbsNode(path);
                 ECF_CHECK(!node->isSuspended());

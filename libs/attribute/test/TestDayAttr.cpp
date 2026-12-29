@@ -25,7 +25,7 @@ ECF_TEST_CASE(test_day_attr) {
                   Calendar::REAL); // tuesday
 
     // Represent a day within a week (range 0==Sun to 6==Sat)
-    ECF_CHECK_MESSAGE(calendar.day_of_week() == 2, " Expected tuesday(2) but found " << calendar.day_of_week());
+    ECF_CHECKM(calendar.day_of_week() == 2, {" Expected tuesday(2) but found ", calendar.day_of_week()});
 
     DayAttr day(DayAttr::WEDNESDAY);
     day.reset(calendar);
@@ -42,24 +42,21 @@ ECF_TEST_CASE(test_day_attr) {
         day.calendarChanged(calendar);
 
         if (day.date() < calendar.date()) {
-            ECF_CHECK_MESSAGE(!day.isFree(calendar),
-                              day.toString() << " is free should fail at day " << calendar.day_of_week());
-            ECF_CHECK_MESSAGE(!day.checkForRequeue(calendar),
-                              day.toString() << " checkForRequeue should return false for a single day "
-                                             << calendar.day_of_week());
+            ECF_CHECKM(!day.isFree(calendar), {day.toString(), " is free should fail at day ", calendar.day_of_week()});
+            ECF_CHECKM(
+                !day.checkForRequeue(calendar),
+                {day.toString(), " checkForRequeue should return false for a single day ", calendar.day_of_week()});
         }
         else if (day.date() == calendar.date()) {
-            ECF_CHECK_MESSAGE(day.isFree(calendar),
-                              day.toString() << " is free should pass at day " << calendar.day_of_week());
-            ECF_CHECK_MESSAGE(!day.checkForRequeue(calendar),
-                              day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
+            ECF_CHECKM(day.isFree(calendar), {day.toString(), " is free should pass at day ", calendar.day_of_week()});
+            ECF_CHECKM(!day.checkForRequeue(calendar),
+                       {day.toString(), " checkForRequeue should fail at ", calendar.day_of_week()});
         }
         else {
-            ECF_CHECK_MESSAGE(day.date() > calendar.date(), "");
-            ECF_CHECK_MESSAGE(!day.isFree(calendar),
-                              day.toString() << " is free should pass at day " << calendar.day_of_week());
-            ECF_CHECK_MESSAGE(day.checkForRequeue(calendar),
-                              day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
+            ECF_CHECKM(day.date() > calendar.date(), "");
+            ECF_CHECKM(!day.isFree(calendar), {day.toString(), " is free should pass at day ", calendar.day_of_week()});
+            ECF_CHECKM(day.checkForRequeue(calendar),
+                       {day.toString(), " checkForRequeue should fail at ", calendar.day_of_week()});
         }
     }
 }
@@ -67,21 +64,21 @@ ECF_TEST_CASE(test_day_attr) {
 ECF_TEST_CASE(test_day_attr_constructor) {
     {
         DayAttr day;
-        ECF_CHECK_MESSAGE(day.day() == DayAttr::SUNDAY, "");
-        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECKM(day.day() == DayAttr::SUNDAY, "");
+        ECF_CHECKM(day.state_change_no() == 0, "");
+        ECF_CHECKM(day.isSetFree() == false, "");
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
-        ECF_CHECK_MESSAGE(day.day() == DayAttr::WEDNESDAY, "");
-        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECKM(day.day() == DayAttr::WEDNESDAY, "");
+        ECF_CHECKM(day.state_change_no() == 0, "");
+        ECF_CHECKM(day.isSetFree() == false, "");
     }
     {
         DayAttr day("monday");
-        ECF_CHECK_MESSAGE(day.day() == DayAttr::MONDAY, "");
-        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECKM(day.day() == DayAttr::MONDAY, "");
+        ECF_CHECKM(day.state_change_no() == 0, "");
+        ECF_CHECKM(day.isSetFree() == false, "");
     }
 }
 
@@ -103,23 +100,20 @@ ECF_TEST_CASE(test_day_parsing) {
         day.setFree();
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        ECF_CHECK_MESSAGE(day == parsed_day,
-                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECKM(day == parsed_day, {"Parse failed expected ", day.dump(), " but found ", parsed_day.dump()});
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
         day.setFree();
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        ECF_CHECK_MESSAGE(day == parsed_day,
-                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECKM(day == parsed_day, {"Parse failed expected ", day.dump(), " but found ", parsed_day.dump()});
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        ECF_CHECK_MESSAGE(day == parsed_day,
-                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECKM(day == parsed_day, {"Parse failed expected ", day.dump(), " but found ", parsed_day.dump()});
     }
     {
         Calendar calendar;
@@ -129,8 +123,7 @@ ECF_TEST_CASE(test_day_parsing) {
         DayAttr day(calendar.date());
 
         DayAttr parsed_day = print_and_parse_attr(day);
-        ECF_CHECK_MESSAGE(day == parsed_day,
-                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECKM(day == parsed_day, {"Parse failed expected ", day.dump(), " but found ", parsed_day.dump()});
     }
     {
         Calendar c;
@@ -145,8 +138,7 @@ ECF_TEST_CASE(test_day_parsing) {
 
             DayAttr day(next_day);
             DayAttr parsed_day = print_and_parse_attr(day);
-            ECF_CHECK_MESSAGE(day == parsed_day,
-                              "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+            ECF_CHECKM(day == parsed_day, {"Parse failed expected ", day.dump(), " but found ", parsed_day.dump()});
         }
     }
 }

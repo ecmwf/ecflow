@@ -196,10 +196,9 @@ ECF_TEST_CASE(test_node_name_validity) {
             bool actual   = ecf::algorithm::is_valid_name(tc.name);
             bool original = ecf::prototype::Str_valid_name(tc.name);
 
-            ECF_CHECK_MESSAGE(actual == tc.expected,
-                              "For name '" << tc.name << "' expected " << tc.expected << ", found " << actual);
-            ECF_CHECK_MESSAGE(actual == original,
-                              "For name '" << tc.name << "' both original and new algorithms provide same result");
+            ECF_CHECKM(actual == tc.expected, {"For name '", tc.name, "' expected ", tc.expected, ", found ", actual});
+            ECF_CHECKM(actual == original,
+                       {"For name '", tc.name, "' both original and new algorithms provide same result"});
         }
         {
             std::string actual_error;
@@ -208,18 +207,22 @@ ECF_TEST_CASE(test_node_name_validity) {
             std::string original_error;
             bool original = ecf::prototype::Str_valid_name(tc.name, original_error);
 
-            ECF_CHECK_MESSAGE(actual == tc.expected,
-                              "For name '" << tc.name << "' expected " << tc.expected << ", found " << actual);
-            ECF_CHECK_MESSAGE(actual == original,
-                              "For name '" << tc.name << "' both original and new algorithms provide same result");
+            ECF_CHECKM(actual == tc.expected, {"For name '", tc.name, "' expected ", tc.expected, ", found ", actual});
+            ECF_CHECKM(actual == original,
+                       {"For name '", tc.name, "' both original and new algorithms provide same result"});
 
             if (!tc.expected) {
                 auto expected_prefix = "Invalid name '" + tc.name + "': ";
                 auto actual_prefix   = actual_error.substr(0, expected_prefix.size());
 
-                ECF_CHECK_MESSAGE(actual_prefix == expected_prefix,
-                                  "The error message for '" << tc.name << "' expected prefix <" << expected_prefix
-                                                            << ">, found <" << actual_prefix << ">");
+                ECF_CHECKM(actual_prefix == expected_prefix,
+                           {"The error message for '",
+                            tc.name,
+                            "' expected prefix <",
+                            expected_prefix,
+                            ">, found <",
+                            actual_prefix,
+                            ">"});
             }
         }
     }
@@ -303,8 +306,7 @@ ECF_TEST_CASE(test_node_name_validity_random) {
             ECF_TEST_DBG("    New approach, name: " << name << ", duration: " << ns << " ns");
         }
 
-        ECF_CHECK_MESSAGE(actual == original,
-                          "For name '" << name << "' both original and new approaches provide same result");
+        ECF_CHECKM(actual == original, {"For name '", name, "' both original and new approaches provide same result"});
     }
 
     double old_time_per_iteration = o_time / iterations;
@@ -312,7 +314,7 @@ ECF_TEST_CASE(test_node_name_validity_random) {
     double new_time_per_iteration = n_time / iterations;
     ECF_TEST_DBG("     New approach time: " << new_time_per_iteration << " ns");
 
-    ECF_WARN_MESSAGE(new_time_per_iteration < old_time_per_iteration, "New algorithm expected faster than original");
+    ECF_WARNM(new_time_per_iteration < old_time_per_iteration, "New algorithm expected faster than original");
 }
 
 ECF_TEST_SUITE_END()

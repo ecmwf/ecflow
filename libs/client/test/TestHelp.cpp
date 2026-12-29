@@ -135,7 +135,7 @@ ECF_TEST_CASE(test_command_help_renders_each_env_var_description_line_indented) 
         }
         for (const auto& line : var.at("description")) {
             const auto expected = "\n    " + line.get<std::string>() + "\n";
-            ECF_CHECK_MESSAGE(contains(out, expected), "expected the line '" << expected << "' in:\n" << out);
+            ECF_CHECKM(contains(out, expected), {"expected the line '", expected, "' in:\n", out});
         }
     }
 }
@@ -179,7 +179,7 @@ ECF_TEST_CASE(test_persona_help_describes_the_operations) {
 ECF_TEST_CASE(test_persona_reference_page_is_generated) {
     // The reference page generated from the help manifest by the ecflow_client_docs target
     const std::string page = ecf::File::test_data("docs/client_api/api/persona.rst", "docs");
-    ECF_REQUIRE_MESSAGE(fs::exists(page), "Missing the generated reference page " << page);
+    ECF_REQUIREM(fs::exists(page), {"Missing the generated reference page ", page});
     std::ifstream in(page);
     std::stringstream content;
     content << in.rdbuf();
@@ -276,15 +276,14 @@ ECF_TEST_CASE(test_defs_prefix_never_collides_with_a_same_named_command) {
 
     for (const auto& c : cases) {
         std::string command_out = render(c.name);
-        ECF_CHECK_MESSAGE(contains(command_out, "Argument(s):"), c.name << ": expected the command's help");
-        ECF_CHECK_MESSAGE(!contains(command_out, c.attribute_fingerprint),
-                          c.name << ": command help unexpectedly contains attribute-only text");
+        ECF_CHECKM(contains(command_out, "Argument(s):"), {c.name, ": expected the command's help"});
+        ECF_CHECKM(!contains(command_out, c.attribute_fingerprint),
+                   {c.name, ": command help unexpectedly contains attribute-only text"});
 
         std::string attribute_out = render("defs/" + c.name);
-        ECF_CHECK_MESSAGE(contains(attribute_out, c.attribute_fingerprint),
-                          c.name << ": expected the attribute's detail");
-        ECF_CHECK_MESSAGE(!contains(attribute_out, "Argument(s):"),
-                          c.name << ": attribute detail unexpectedly contains the command's Argument(s) block");
+        ECF_CHECKM(contains(attribute_out, c.attribute_fingerprint), {c.name, ": expected the attribute's detail"});
+        ECF_CHECKM(!contains(attribute_out, "Argument(s):"),
+                   {c.name, ": attribute detail unexpectedly contains the command's Argument(s) block"});
     }
 
     // "task" is both a topic (list task commands) and a definition-item node type.

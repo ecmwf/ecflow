@@ -42,7 +42,7 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     {
         std::string errorMsg, warningMsg;
         bool parse = firstDefs->restore(firstDef, errorMsg, warningMsg);
-        ECF_CHECK_MESSAGE(parse, "Parse failed. " << errorMsg);
+        ECF_CHECKM(parse, {"Parse failed. ", errorMsg});
         firstDefs->clear_externs(); // server defs should not have externs.
     }
     size_t noOfSuites = firstDefs->suites().size();
@@ -53,7 +53,7 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     {
         std::string errorMsg, warningMsg;
         bool parse = secondDefs.restore(secondDef, errorMsg, warningMsg);
-        ECF_CHECK_MESSAGE(parse, "Parse failed. " << errorMsg);
+        ECF_CHECKM(parse, {"Parse failed. ", errorMsg});
     }
     noOfSuites += secondDefs.suites().size();
 
@@ -69,9 +69,9 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     // Note: The firstDefs is recreated in the SERVER (via LoadDefsCmd), hence out of sync with this firstDefs
     MockServer mockServer(&secondDefs);
     STC_Cmd_ptr requestStatus = cmd.handleRequest(&mockServer);
-    ECF_CHECK_MESSAGE(requestStatus, "Handle Request " << cmd << " returned NULL\n");
-    ECF_CHECK_MESSAGE(requestStatus->error().empty(), requestStatus->error());
-    ECF_CHECK_MESSAGE(secondDefs.suites().size() == noOfSuites, "Merge failed to add suites");
+    ECF_CHECKM(requestStatus, {"Handle Request ", cmd, " returned NULL\n"});
+    ECF_CHECKM(requestStatus->error().empty(), requestStatus->error());
+    ECF_CHECKM(secondDefs.suites().size() == noOfSuites, "Merge failed to add suites");
 
     // Modify the Defs file to add a task/trigger that references the undefined
     // extern path defined in file 'first.def' This should fail.
@@ -84,38 +84,34 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     // The suite 'a' should exist. But the full path is non existent
     // hence we expect the PARSE to fail.
     std::string errormsg, warningMsg;
-    ECF_CHECK_MESSAGE(!secondDefs.check(errormsg, warningMsg), errormsg);
+    ECF_CHECKM(!secondDefs.check(errormsg, warningMsg), errormsg);
 }
 
 ECF_TEST_CASE(test_load_defs_check_only) {
     /// Test that when check only is called the definition is NOT loaded
     InvokeServer invokeServer("Client:: ...test_load_defs_check_only", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
 
     // Do not load the defs do a check only
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     {
-        ECF_REQUIRE_MESSAGE(theClient.loadDefs(path, false, true /* check only*/) == 0,
-                            "Expected load to succeed\n"
-                                << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.sync_local() == 0, "Expected sync to succeed\n" << theClient.errorMsg());
+        ECF_REQUIREM(theClient.loadDefs(path, false, true /* check only*/) == 0,
+                     {"Expected load to succeed\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.sync_local() == 0, {"Expected sync to succeed\n", theClient.errorMsg()});
 
         // Note: when running with ECF_HOST=localhost the defs may exist, but the number of suites should be empty
-        ECF_REQUIRE_MESSAGE(!theClient.defs() || theClient.defs()->suites().empty(),
-                            "Expected no defs, since nothing should have been loaded\n"
-                                << theClient.errorMsg());
+        ECF_REQUIREM(!theClient.defs() || theClient.defs()->suites().empty(),
+                     {"Expected no defs, since nothing should have been loaded\n", theClient.errorMsg()});
     }
     {
         theClient.set_auto_sync(true);
-        ECF_REQUIRE_MESSAGE(theClient.loadDefs(path, false, true /* check only*/) == 0,
-                            "Expected load to succeed\n"
-                                << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(!theClient.defs() || theClient.defs()->suites().empty(),
-                            "Expected no defs, since nothing should have been loaded\n"
-                                << theClient.errorMsg());
+        ECF_REQUIREM(theClient.loadDefs(path, false, true /* check only*/) == 0,
+                     {"Expected load to succeed\n", theClient.errorMsg()});
+        ECF_REQUIREM(!theClient.defs() || theClient.defs()->suites().empty(),
+                     {"Expected no defs, since nothing should have been loaded\n", theClient.errorMsg()});
     }
     // provide path to definition that should fail to parse
     std::string path_bad_def = File::test_data("libs/client/test/data/bad.def", "libs/client");
@@ -126,8 +122,8 @@ ECF_TEST_CASE(test_load_defs) {
     /// Test that loading a defs a second time, with the same suite, throws a errors
     /// unless the -force option is used.
     InvokeServer invokeServer("Client:: ...test_load_defs", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     // create a defs with a single suite 's1'
     defs_ptr theDefs = Defs::create();
@@ -139,15 +135,13 @@ ECF_TEST_CASE(test_load_defs) {
     // Load the defs into the server
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
-    ECF_REQUIRE_MESSAGE(theClient.load(theDefs) == 0, "Expected load to succeed\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs) == 0, {"Expected load to succeed\n", theClient.errorMsg()});
 
     // load the defs again. This should fail. as it stops accidental overwrites
-    ECF_REQUIRE_MESSAGE(theClient.load(theDefs) == 1, "Expected load to fail\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs) == 1, {"Expected load to fail\n", theClient.errorMsg()});
 
     // Try again but with force
-    ECF_REQUIRE_MESSAGE(theClient.load(theDefs, true /*force*/) == 0,
-                        "Expected load to succeed\n"
-                            << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs, true /*force*/) == 0, {"Expected load to succeed\n", theClient.errorMsg()});
 
     /// Destroy singleton's to avoid valgrind from complaining
     System::destroy();

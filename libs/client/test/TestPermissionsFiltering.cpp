@@ -70,7 +70,7 @@ void load_suites(const PermissionsServer& server) {
         << R"(    permissions [{"user": "admin", "permissions": "rwxlop"}, {"user": "alice", "permissions": "r"}])"
         << "\n    task t\n  endfamily\nendsuite\n";
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->loadDefs(file.string()) == 0, client->errorMsg());
+    ECF_REQUIREM(client->loadDefs(file.string()) == 0, client->errorMsg());
 }
 
 std::string settings_of(bool http) {
@@ -129,7 +129,7 @@ ECF_TEST_CASE(test_full_replies_hold_the_readable_nodes) {
                 }
                 // A change of state between the rounds, so that the second round rebuilds the cache entries
                 auto client = server.administrator();
-                ECF_REQUIRE_MESSAGE(client->suspend("/m/seen/t") == 0, client->errorMsg());
+                ECF_REQUIREM(client->suspend("/m/seen/t") == 0, client->errorMsg());
             }
         }
     }
@@ -144,16 +144,16 @@ ECF_TEST_CASE(test_full_synchronisation_carries_changes) {
     load_suites(server);
     for (const auto& user : {alice, bob}) {
         auto client = server.client(user);
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
     }
 
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->suspend("/m/seen/t") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->suspend("/m/seen/t") == 0, administrator->errorMsg());
 
     for (const auto& user : {bob, alice}) {
         ECF_TEST_CONTEXT(user.user) {
             auto client = server.client(user);
-            ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+            ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
             ECF_REQUIRE(client->defs()->findAbsNode("/m/seen/t"));
             ECF_CHECK(client->defs()->findAbsNode("/m/seen/t")->isSuspended());
         }
@@ -183,17 +183,17 @@ ECF_TEST_CASE(test_incremental_synchronisation_holds_the_readable_nodes) {
                     << R"(      permissions [{"user": "admin", "permissions": "rwxlop"}, {"user": "alice", "permissions": "r"}])"
                     << "\n      task t\n    endfamily\n  endfamily\nendsuite\n";
                 auto administrator = server.administrator();
-                ECF_REQUIRE_MESSAGE(administrator->loadDefs(file.string()) == 0, administrator->errorMsg());
+                ECF_REQUIREM(administrator->loadDefs(file.string()) == 0, administrator->errorMsg());
             }
             std::vector<std::pair<Credentials, std::unique_ptr<ClientInvoker>>> clients;
             for (const auto& user : {alice, bob}) {
                 clients.emplace_back(user, server.client(user));
-                ECF_REQUIRE_MESSAGE(clients.back().second->sync_local() == 0, clients.back().second->errorMsg());
+                ECF_REQUIREM(clients.back().second->sync_local() == 0, clients.back().second->errorMsg());
             }
 
             auto administrator = server.administrator();
             const auto request = [&](const std::vector<std::string>& args) {
-                ECF_REQUIRE_MESSAGE(administrator->invoke(args) == 0, administrator->errorMsg());
+                ECF_REQUIREM(administrator->invoke(args) == 0, administrator->errorMsg());
             };
             request({"--alter", "add", "variable", "H", "1", "/m/hidden/t"});
             request({"--alter", "add", "variable", "V", "1", "/m/seen/t"});
@@ -202,14 +202,14 @@ ECF_TEST_CASE(test_incremental_synchronisation_holds_the_readable_nodes) {
             request({"--suspend=/own/t"});
             // A family moved by a local plug below a readable suite, holding a hidden family: a change of state,
             // sent as the children of /m, the hidden family left out
-            ECF_REQUIRE_MESSAGE(administrator->plug("/src/extra", "/m") == 0, administrator->errorMsg());
+            ECF_REQUIREM(administrator->plug("/src/extra", "/m") == 0, administrator->errorMsg());
 
             for (auto& [user, client] : clients) {
                 ECF_TEST_CONTEXT(user.user) {
-                    ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+                    ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
                     ECF_CHECK(!client->server_reply().full_sync());
                     auto fresh = server.client(user);
-                    ECF_REQUIRE_MESSAGE(fresh->sync_local() == 0, fresh->errorMsg());
+                    ECF_REQUIREM(fresh->sync_local() == 0, fresh->errorMsg());
                     CHECK_PATHS(ecf::test::node_paths(*client->defs()), ecf::test::node_paths(*fresh->defs()));
                     std::vector<std::string> received;
                     std::vector<std::string> expected;
@@ -266,11 +266,11 @@ ECF_TEST_CASE(test_client_handles) {
     ECF_CHECK(for_bob->ch_register(false, {"open", "own"}) != 0);
     ECF_CHECK(for_bob->server_reply().permission_denied());
 
-    ECF_REQUIRE_MESSAGE(for_bob->ch_register(true, {"open", "m"}) == 0, for_bob->errorMsg());
-    ECF_REQUIRE_MESSAGE(for_bob->sync_local() == 0, for_bob->errorMsg());
+    ECF_REQUIREM(for_bob->ch_register(true, {"open", "m"}) == 0, for_bob->errorMsg());
+    ECF_REQUIREM(for_bob->sync_local() == 0, for_bob->errorMsg());
     auto for_alice = server.client(alice);
-    ECF_REQUIRE_MESSAGE(for_alice->ch_register(false, {"open", "own", "m"}) == 0, for_alice->errorMsg());
-    ECF_REQUIRE_MESSAGE(for_alice->sync_local() == 0, for_alice->errorMsg());
+    ECF_REQUIREM(for_alice->ch_register(false, {"open", "own", "m"}) == 0, for_alice->errorMsg());
+    ECF_REQUIREM(for_alice->sync_local() == 0, for_alice->errorMsg());
     ECF_CHECK(suites_of(*for_bob) == (std::set<std::string>{"open", "m"}));
     ECF_CHECK(suites_of(*for_alice) == (std::set<std::string>{"open", "own", "m"}));
 
@@ -284,17 +284,17 @@ ECF_TEST_CASE(test_client_handles) {
                       "\n"
                     : "")
             << "  task t\nendsuite\n";
-        ECF_REQUIRE_MESSAGE(administrator->replace("/m", file.string(), false, true) == 0, administrator->errorMsg());
+        ECF_REQUIREM(administrator->replace("/m", file.string(), false, true) == 0, administrator->errorMsg());
     };
 
     replace_m(true); // bob loses read on m
-    ECF_REQUIRE_MESSAGE(for_bob->sync_local() == 0, for_bob->errorMsg());
+    ECF_REQUIREM(for_bob->sync_local() == 0, for_bob->errorMsg());
     ECF_CHECK(suites_of(*for_bob) == (std::set<std::string>{"open"}));
-    ECF_REQUIRE_MESSAGE(for_alice->sync_local() == 0, for_alice->errorMsg());
+    ECF_REQUIREM(for_alice->sync_local() == 0, for_alice->errorMsg());
     ECF_CHECK(suites_of(*for_alice) == (std::set<std::string>{"open", "own", "m"}));
 
     replace_m(false); // bob regains read on m
-    ECF_REQUIRE_MESSAGE(for_bob->sync_local() == 0, for_bob->errorMsg());
+    ECF_REQUIREM(for_bob->sync_local() == 0, for_bob->errorMsg());
     ECF_CHECK(suites_of(*for_bob) == (std::set<std::string>{"open", "m"}));
 
     // Suites added automatically to bob's handle
@@ -303,8 +303,8 @@ ECF_TEST_CASE(test_client_handles) {
         << "suite newpub\n  task t\nendsuite\nsuite newpriv\n"
         << R"(  permissions [{"user": "admin", "permissions": "rwxlop"}, {"user": "alice", "permissions": "r"}])"
         << "\n  task t\nendsuite\n";
-    ECF_REQUIRE_MESSAGE(administrator->loadDefs(file.string()) == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(for_bob->sync_local() == 0, for_bob->errorMsg());
+    ECF_REQUIREM(administrator->loadDefs(file.string()) == 0, administrator->errorMsg());
+    ECF_REQUIREM(for_bob->sync_local() == 0, for_bob->errorMsg());
     ECF_CHECK(suites_of(*for_bob) == (std::set<std::string>{"open", "m", "newpub"}));
 }
 
@@ -332,8 +332,8 @@ ECF_TEST_CASE(test_channel_matrix) {
                 // Zombies: tasks made active, then completed by hand
                 auto administrator = server.administrator();
                 for (const auto* task : {"/open/t", "/own/t", "/m/hidden/t"}) {
-                    ECF_REQUIRE_MESSAGE(administrator->force(task, "active") == 0, administrator->errorMsg());
-                    ECF_REQUIRE_MESSAGE(administrator->force(task, "complete") == 0, administrator->errorMsg());
+                    ECF_REQUIREM(administrator->force(task, "active") == 0, administrator->errorMsg());
+                    ECF_REQUIREM(administrator->force(task, "complete") == 0, administrator->errorMsg());
                 }
             }
 
@@ -373,7 +373,7 @@ ECF_TEST_CASE(test_channel_matrix) {
                                 ECF_CHECK(client->server_reply().permission_denied());
                             }
                             else {
-                                ECF_REQUIRE_MESSAGE(status == 0, client->errorMsg());
+                                ECF_REQUIREM(status == 0, client->errorMsg());
                                 std::string content = client->get_string();
                                 for (const auto& line : client->server_reply().get_string_vec()) {
                                     content += line + "\n";
@@ -381,7 +381,7 @@ ECF_TEST_CASE(test_channel_matrix) {
                                 if (const auto node = client->server_reply().client_node(); node) {
                                     content += node->name();
                                 }
-                                ECF_CHECK_MESSAGE(content.find(request.expected) != std::string::npos, content);
+                                ECF_CHECKM(content.find(request.expected) != std::string::npos, content);
                             }
                         }
                     }
@@ -390,7 +390,7 @@ ECF_TEST_CASE(test_channel_matrix) {
                 // --zombie_get lists the zombies of the readable tasks only
                 ECF_TEST_CONTEXT("--zombie_get by " << user.user) {
                     auto client = make();
-                    ECF_REQUIRE_MESSAGE(client->zombieGet() == 0, client->errorMsg());
+                    ECF_REQUIREM(client->zombieGet() == 0, client->errorMsg());
                     std::set<std::string> listed;
                     for (const auto& zombie : client->server_reply().zombies()) {
                         listed.insert(zombie.path_to_task());
@@ -412,40 +412,40 @@ ECF_TEST_CASE(test_root_state) {
     PermissionsServer server(admin, {alice, bob}, server_attribute);
     load_suites(server);
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->force("/own/t", "aborted") == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(administrator->force("/open/t", "complete") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/own/t", "aborted") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/open/t", "complete") == 0, administrator->errorMsg());
 
     const auto aggregate = [](const ClientInvoker& client) {
         return ecf::theComputedNodeState(client.defs()->suites(), true);
     };
     auto for_alice = server.client(alice);
-    ECF_REQUIRE_MESSAGE(for_alice->sync_local() == 0, for_alice->errorMsg());
+    ECF_REQUIREM(for_alice->sync_local() == 0, for_alice->errorMsg());
     ECF_CHECK_EQUAL(for_alice->defs()->state(), NState::ABORTED);
 
     auto for_bob = server.client(bob);
-    ECF_REQUIRE_MESSAGE(for_bob->sync_local() == 0, for_bob->errorMsg());
+    ECF_REQUIREM(for_bob->sync_local() == 0, for_bob->errorMsg());
     ECF_CHECK_NE(for_bob->defs()->state(), NState::ABORTED);
     ECF_CHECK_EQUAL(for_bob->defs()->state(), aggregate(*for_bob));
 
     // --query state / gives the same root
     for (const auto& user : {alice, bob}) {
         auto client = server.client(user);
-        ECF_REQUIRE_MESSAGE(client->query("state", "/", "") == 0, client->errorMsg());
+        ECF_REQUIREM(client->query("state", "/", "") == 0, client->errorMsg());
         ECF_CHECK_EQUAL(client->get_string(),
                         user.user == "alice" ? std::string("aborted") : NState::toString(for_bob->defs()->state()));
     }
 
     auto bob_handle = server.client(bob);
-    ECF_REQUIRE_MESSAGE(bob_handle->ch_register(false, {"open"}) == 0, bob_handle->errorMsg());
-    ECF_REQUIRE_MESSAGE(bob_handle->sync_local() == 0, bob_handle->errorMsg());
+    ECF_REQUIREM(bob_handle->ch_register(false, {"open"}) == 0, bob_handle->errorMsg());
+    ECF_REQUIREM(bob_handle->sync_local() == 0, bob_handle->errorMsg());
     ECF_CHECK_EQUAL(bob_handle->defs()->state(), NState::COMPLETE);
 
     // A change of a readable suite of the handle: news, then the root follows
-    ECF_REQUIRE_MESSAGE(administrator->force("/open/t", "aborted") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/open/t", "aborted") == 0, administrator->errorMsg());
     for (auto* client : {for_bob.get(), bob_handle.get()}) {
-        ECF_REQUIRE_MESSAGE(client->news_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->news_local() == 0, client->errorMsg());
         ECF_CHECK(client->get_news());
-        ECF_REQUIRE_MESSAGE(client->sync_local() == 0, client->errorMsg());
+        ECF_REQUIREM(client->sync_local() == 0, client->errorMsg());
         ECF_CHECK_EQUAL(client->defs()->state(), NState::ABORTED);
         ECF_CHECK_EQUAL(client->defs()->state(), aggregate(*client));
     }
@@ -464,7 +464,7 @@ ECF_TEST_CASE(test_node_replies_omit_unreadable_descendants) {
                      {bob, {"/m", "/m/seen", "/m/seen/t"}},
                      {alice, {"/m", "/m/seen", "/m/seen/t", "/m/hidden", "/m/hidden/t"}}}) {
                 auto client = server.client(user);
-                ECF_REQUIRE_MESSAGE(client->invoke(request) == 0, client->errorMsg());
+                ECF_REQUIREM(client->invoke(request) == 0, client->errorMsg());
                 ECF_REQUIRE(client->server_reply().client_node());
                 CHECK_PATHS(ecf::test::node_paths(*client->server_reply().client_node()), nodes);
             }
@@ -486,32 +486,32 @@ ECF_TEST_CASE(test_precondition_errors_name_readable_tasks_only) {
     g->add_task("t");
     g->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop"));
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->load(defs) == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(administrator->force("/s/g/t", "active") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->load(defs) == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/s/g/t", "active") == 0, administrator->errorMsg());
 
     auto client = server.client(alice);
     ECF_CHECK(client->delete_node("/s") != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("active tasks") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("/s/g/t") == std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("active tasks") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("/s/g/t") == std::string::npos, client->errorMsg());
     ECF_CHECK(client->begin("s") != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("not readable") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("/s/g/t") == std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("not readable") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("/s/g/t") == std::string::npos, client->errorMsg());
 
     // The administrator, who can read the task, is told which it is
     ECF_CHECK(administrator->delete_node("/s") != 0);
-    ECF_CHECK_MESSAGE(administrator->errorMsg().find("/s/g/t") != std::string::npos, administrator->errorMsg());
+    ECF_CHECKM(administrator->errorMsg().find("/s/g/t") != std::string::npos, administrator->errorMsg());
 
     // A suite the requester cannot read, with an active task, is neither named nor described by --begin
-    ECF_REQUIRE_MESSAGE(administrator->force("/s/g/t", "complete") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/s/g/t", "complete") == 0, administrator->errorMsg());
     auto hidden = Defs::create();
     auto h      = hidden->add_suite("hidden_suite");
     h->add_task("t");
     h->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop"));
-    ECF_REQUIRE_MESSAGE(administrator->load(hidden) == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(administrator->force("/hidden_suite/t", "active") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->load(hidden) == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->force("/hidden_suite/t", "active") == 0, administrator->errorMsg());
     ECF_CHECK(client->begin_all_suites() != 0);
-    ECF_CHECK_MESSAGE(client->errorMsg().find("not readable") != std::string::npos, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("hidden_suite") == std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("not readable") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("hidden_suite") == std::string::npos, client->errorMsg());
 }
 
 ///
@@ -523,18 +523,18 @@ ECF_TEST_CASE(test_effective_persona_below_a_partly_hidden_ancestor) {
     PermissionsServer server(admin, {alice, bob, carol}, server_attribute);
     load_suites(server);
     auto administrator = server.administrator();
-    ECF_REQUIRE_MESSAGE(administrator->persona("create", "/m", "alice") == 0, administrator->errorMsg());
-    ECF_REQUIRE_MESSAGE(administrator->persona("create", "/m/hidden", "hiddenacct") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->persona("create", "/m", "alice") == 0, administrator->errorMsg());
+    ECF_REQUIREM(administrator->persona("create", "/m/hidden", "hiddenacct") == 0, administrator->errorMsg());
 
     // bob reads /m and /m/seen, not /m/hidden
     auto client = server.client(bob);
-    ECF_REQUIRE_MESSAGE(client->persona("read", "/m/seen/t") == 0, client->errorMsg());
+    ECF_REQUIREM(client->persona("read", "/m/seen/t") == 0, client->errorMsg());
     ECF_CHECK_EQUAL(client->get_string(), "persona=<n/a>\neffective=alice\norigin=/m");
     ECF_CHECK(client->persona("read", "/m/hidden/t") != 0);
     ECF_CHECK(client->server_reply().permission_denied());
 
     // The definitions sent hold the Persona of /m, from which /m/seen/t inherits, and nothing of /m/hidden
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     const auto defs = client->defs();
     const auto m    = defs->findAbsNode("/m");
     ECF_REQUIRE(m);

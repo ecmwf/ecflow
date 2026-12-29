@@ -98,7 +98,7 @@ void synchronise(MockServer& server, Client& client, bool full) {
              : std::make_shared<CSyncCmd>(
                    CSyncCmd::SYNC, client.handle, client.defs->state_change_no(), client.defs->modify_change_no());
     const auto reply = TestHelper::invokeRequestAs(&server, request, client.user);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 
     ServerToClientResponse response;
     response.set_cmd(reply);
@@ -126,7 +126,7 @@ Client connect(MockServer& server, const std::string& user, const std::vector<st
     if (!suites.empty()) {
         const auto reply =
             TestHelper::invokeRequestAs(&server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-        ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+        ECF_REQUIREM(reply->error().empty(), reply->error());
         client.handle = server.defs()->client_suite_mgr().clientSuites().back().handle();
     }
     synchronise(server, client, true);
@@ -151,10 +151,9 @@ std::vector<std::string> alias_names(const Defs& defs) {
 ///
 void check_incremental(MockServer& server, Client& client, const std::vector<std::string>& hidden) {
     synchronise(server, client, false);
-    ECF_CHECK_MESSAGE(!client.last_full, "the synchronisation was full");
+    ECF_CHECKM(!client.last_full, "the synchronisation was full");
     for (const auto& name : hidden) {
-        ECF_CHECK_MESSAGE(client.last_reply.find(name) == std::string::npos,
-                          "the reply to " << client.user << " names " << name);
+        ECF_CHECKM(client.last_reply.find(name) == std::string::npos, {"the reply to ", client.user, " names ", name});
     }
 
     Client fresh        = connect(server, client.user);
@@ -351,7 +350,7 @@ ECF_TEST_CASE(test_changes_through_handle) {
 
     synchronise(server, bob, false);
     ECF_CHECK(!bob.last_full);
-    ECF_CHECK_MESSAGE(bob.last_reply.find("covertfam") == std::string::npos, "the reply names covertfam");
+    ECF_CHECKM(bob.last_reply.find("covertfam") == std::string::npos, "the reply names covertfam");
     ECF_CHECK_EQUAL(bob.defs->findAbsNode("/m/seen/t")->find_label("l").new_value(), "changed");
 }
 

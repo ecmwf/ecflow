@@ -88,8 +88,7 @@ ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
 
     for (const auto& rep : repeats) {
         Repeat restored = cereal_round_trip(rep);
-        ECF_CHECK_MESSAGE(restored == rep,
-                          "expected a round trip of " << rep.dump() << " but found " << restored.dump());
+        ECF_CHECKM(restored == rep, {"expected a round trip of ", rep.dump(), " but found ", restored.dump()});
         ECF_CHECK_EQUAL(restored.index_or_value(), rep.index_or_value());
     }
 }
@@ -176,8 +175,8 @@ ECF_TEST_CASE(generated_variables_of_an_expired_date_repeat_are_invalid) {
         rep.update_repeat_genvar();
 
         for (const std::string name : {"YMD_YYYY", "YMD_MM", "YMD_DD", "YMD_DOW", "YMD_JULIAN"}) {
-            ECF_CHECK_MESSAGE(rep.find_gen_variable(name).value() == "<invalid>",
-                              name << " of " << rep.toString() << " is " << rep.find_gen_variable(name).value());
+            ECF_CHECKM(rep.find_gen_variable(name).value() == "<invalid>",
+                       {name, " of ", rep.toString(), " is ", rep.find_gen_variable(name).value()});
         }
     }
 }
@@ -201,9 +200,9 @@ ECF_TEST_CASE(datetime_construction_errors) {
     ECF_CHECK_THROW(RepeatDateTime("DT", "garbage", end, "01:00:00"), std::runtime_error);
 
     auto ordering = error_of([&]() { RepeatDateTime("DT", end, start, "01:00:00"); });
-    ECF_CHECK_MESSAGE(ordering.find("The end must be greater than the start") != std::string::npos, ordering);
+    ECF_CHECKM(ordering.find("The end must be greater than the start") != std::string::npos, ordering);
     ordering = error_of([&]() { RepeatDateTime("DT", start, end, "-01:00:00"); });
-    ECF_CHECK_MESSAGE(ordering.find("The start must be greater than the end") != std::string::npos, ordering);
+    ECF_CHECKM(ordering.find("The start must be greater than the end") != std::string::npos, ordering);
 }
 
 ECF_TEST_CASE(datetime_construction_limits) {
@@ -225,9 +224,8 @@ ECF_TEST_CASE(datetime_construction_limits) {
 
 ECF_TEST_CASE(datetime_beyond_2038) {
     Repeat rep(RepeatDateTime("DT", "20400101T000000", "20400102T000000", "24:00:00"));
-    ECF_CHECK_MESSAGE(rep.toString().find("repeat datetime DT 20400101T000000 20400102T000000 24:00:00") !=
-                          std::string::npos,
-                      rep.toString());
+    ECF_CHECKM(rep.toString().find("repeat datetime DT 20400101T000000 20400102T000000 24:00:00") != std::string::npos,
+               rep.toString());
     ECF_CHECK_EQUAL(rep.valueAsString(), "20400101T000000");
     rep.increment();
     ECF_CHECK(rep.valid());

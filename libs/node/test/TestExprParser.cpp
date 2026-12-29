@@ -85,21 +85,20 @@ ECF_TEST_CASE(test_expression_parser_basic) {
         PartExpression part(expression);
         std::string error;
         auto ast = part.parseExpressions(error);
-        ECF_REQUIRE_MESSAGE(ast.get(), "Failed to parse\n" << expression << "  " << error);
+        ECF_REQUIREM(ast.get(), {"Failed to parse\n", expression, "  ", error});
 
         std::ostringstream ss;
         ast->print_flat(ss);
         std::string actual_expression = ss.str();
-        ECF_CHECK_MESSAGE(expression == actual_expression,
-                          " Failed\n'" << expression << "' != '" << actual_expression << "'");
+        ECF_CHECKM(expression == actual_expression, {" Failed\n'", expression, "' != '", actual_expression, "'"});
 
         std::string why;
         ast->why(why);
         if (ast->evaluate()) {
-            ECF_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << expression);
+            ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", expression});
         }
         else {
-            ECF_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << expression);
+            ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", expression});
         }
     }
 }
@@ -134,8 +133,8 @@ ECF_TEST_CASE(test_expression_simple_parser) {
     for (const auto& tc : test_cases) {
         SimpleExprParser parser(tc.expression);
         auto parsed = parser.doParse();
-        ECF_REQUIRE_MESSAGE(parsed == tc.parseable,
-                            "Parsing '" << tc.expression << "', expected " << tc.parseable << " found " << parsed);
+        ECF_REQUIREM(parsed == tc.parseable,
+                     {"Parsing '", tc.expression, "', expected ", tc.parseable, " found ", parsed});
     }
 }
 
@@ -168,21 +167,20 @@ ECF_TEST_CASE(test_expression_parser_basic_with_braces) {
         PartExpression part(expression);
         std::string error;
         std::unique_ptr<AstTop> ast = part.parseExpressions(error);
-        ECF_REQUIRE_MESSAGE(ast.get(), "Failed to parse " << expression << "  " << error);
+        ECF_REQUIREM(ast.get(), {"Failed to parse ", expression, "  ", error});
 
         std::ostringstream ss;
         ast->print_flat(ss, true /*add_brackets*/);
         std::string actual_expression = ss.str();
-        ECF_CHECK_MESSAGE(expression == actual_expression,
-                          " Failed '" << expression << "' != '" << actual_expression << "'");
+        ECF_CHECKM(expression == actual_expression, {" Failed '", expression, "' != '", actual_expression, "'"});
 
         std::string why;
         ast->why(why);
         if (ast->evaluate()) {
-            ECF_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << expression);
+            ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", expression});
         }
         else {
-            ECF_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << expression);
+            ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", expression});
         }
     }
 }
@@ -518,7 +516,7 @@ ECF_TEST_CASE(test_parser_good_expressions) {
         if (!ok) {
             parse_failure++;
         }
-        ECF_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -528,39 +526,42 @@ ECF_TEST_CASE(test_parser_good_expressions) {
             if (!top) {
                 ast_failure++;
             }
-            ECF_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                ECF_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                  "First child of top should be a root or attribute " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                  "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                ECF_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                  "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                         << top->left()->type() << "' " << p.first);
-                ECF_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                  "evaluation not as expected for:\n"
-                                      << p.first << "\n"
-                                      << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                ECF_CHECK_MESSAGE(top->check(error_msg),
-                                  error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 // cout << "why: " << p.first << " -> " << why << "\n";
                 if (top->evaluate()) {
-                    ECF_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    ECF_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    ECF_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                        "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
 ECF_TEST_CASE(test_parser_arithmetic_expressions) {
@@ -594,7 +595,7 @@ ECF_TEST_CASE(test_parser_arithmetic_expressions) {
         std::string errorMsg;
         if (bool ok = parser.doParse(errorMsg); !ok) {
             parse_failure++;
-            ECF_CHECK_MESSAGE(ok, errorMsg + "failed for " + expression);
+            ECF_CHECKM(ok, errorMsg + "failed for " + expression);
         }
         else {
             auto expected_type   = std::get<0>(p.second);
@@ -603,47 +604,59 @@ ECF_TEST_CASE(test_parser_arithmetic_expressions) {
 
             if (Ast* top = parser.getAst(); !top) {
                 ast_failure++;
-                ECF_CHECK_MESSAGE(top, "No abstract syntax tree for " + expression);
+                ECF_CHECKM(top, "No abstract syntax tree for " + expression);
             }
             else {
-                ECF_CHECK_MESSAGE(top->left(), "No root created for " + expression);
-                ECF_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                  "First child of top should be a root or attribute for " + expression);
-                ECF_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                  "expected ast to be evaluatable. found: " << top->left()->type() << " "
-                                                                            << expression);
-                ECF_CHECK_MESSAGE(top->left()->type() == expected_type || top->left()->type() == "variable",
-                                  "expected root type '" << expected_type << "' or 'variable' but found '"
-                                                         << top->left()->type() << "' " << expression);
+                ECF_CHECKM(top->left(), "No root created for " + expression);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute for " + expression);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", expression});
+                ECF_CHECKM(top->left()->type() == expected_type || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expected_type,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            expression});
 
                 auto actual_result = top->evaluate();
-                ECF_CHECK_MESSAGE(expected_result == actual_result,
-                                  "evaluation result for: " << expression << "\n  expected: " << expected_result
-                                                            << "\n  actual: " << actual_result << "\n\n"
-                                                            << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(expected_result == actual_result,
+                           {"evaluation result for: ",
+                            expression,
+                            "\n  expected: ",
+                            expected_result,
+                            "\n  actual: ",
+                            actual_result,
+                            "\n\n",
+                            ecf::as_string(*top, PrintStyle::DEFS)});
 
                 auto actual_value = top->value();
-                ECF_CHECK_MESSAGE(expected_value == actual_value,
-                                  "evaluation value for: " << expression << "\n  expected: " << expected_value
-                                                           << "\n  obtained: " << actual_value);
+                ECF_CHECKM(expected_value == actual_value,
+                           {"evaluation value for: ",
+                            expression,
+                            "\n  expected: ",
+                            expected_value,
+                            "\n  obtained: ",
+                            actual_value});
 
                 std::string error_msg;
-                ECF_CHECK_MESSAGE(top->check(error_msg),
-                                  error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 if (top->evaluate()) {
-                    ECF_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    ECF_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    ECF_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                        "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
 ECF_TEST_CASE(test_trigger_functions) {
@@ -672,7 +685,7 @@ ECF_TEST_CASE(test_trigger_functions) {
         if (!ok) {
             parse_failure++;
         }
-        ECF_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -682,39 +695,42 @@ ECF_TEST_CASE(test_trigger_functions) {
             if (!top) {
                 ast_failure++;
             }
-            ECF_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                ECF_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                  "First child of top should be a root or attribute " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                  "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                ECF_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                  "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                         << top->left()->type() << "' " << p.first);
-                ECF_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                  "evaluation not as expected for:\n"
-                                      << p.first << "\n"
-                                      << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                ECF_CHECK_MESSAGE(top->check(error_msg),
-                                  error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 // cout << "why: " << p.first << " -> " << why << "\n";
                 if (top->evaluate()) {
-                    ECF_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    ECF_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    ECF_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                        "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
 ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
@@ -727,18 +743,18 @@ ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
 
     std::string err_msg, warn_msg;
     theDefs.check(err_msg, warn_msg);
-    ECF_REQUIRE_MESSAGE(err_msg.empty() && warn_msg.empty(),
-                        "Expected no errors but found " << err_msg << "\nexpected no warnings but found: " << warn_msg);
+    ECF_REQUIREM(err_msg.empty() && warn_msg.empty(),
+                 {"Expected no errors but found ", err_msg, "\nexpected no warnings but found: ", warn_msg});
 
     // make sure we can resolve /s1:YMD if this the case bottom_up_why should return vector of size 0
     std::vector<std::string> theReasonWhy;
     t1->bottom_up_why(theReasonWhy);
-    ECF_CHECK_MESSAGE(theReasonWhy.empty(), "When all is well expected empty reason vec");
+    ECF_CHECKM(theReasonWhy.empty(), "When all is well expected empty reason vec");
 
     // be more flexible, of vector is returned we should not get: variable-not-found
     for (auto& i : theReasonWhy) {
         std::cout << i << "\n";
-        ECF_CHECK_MESSAGE(i.find("variable-not-found") == std::string::npos, "Variable YMD not found: " << i);
+        ECF_CHECKM(i.find("variable-not-found") == std::string::npos, {"Variable YMD not found: ", i});
     }
 }
 
@@ -777,7 +793,7 @@ ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
         if (!ok) {
             parse_failure++;
         }
-        ECF_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -787,29 +803,32 @@ ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
             if (!top) {
                 ast_failure++;
             }
-            ECF_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                ECF_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                  "First child of top should be a root or attribute " + p.first);
-                ECF_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                  "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                ECF_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                  "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                         << top->left()->type() << "' " << p.first);
-                ECF_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                  "evaluation not as expected for:\n"
-                                      << p.first << "\n"
-                                      << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                ECF_CHECK_MESSAGE(top->check(error_msg),
-                                  error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
             }
         }
     }
-    ECF_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                        "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
 ECF_TEST_CASE(test_trigger_expression_divide_by_zero) {
@@ -831,24 +850,23 @@ ECF_TEST_CASE(test_trigger_expression_divide_by_zero) {
         ExprParser theExprParser(p.first);
         std::string errorMsg;
         bool ok = theExprParser.doParse(errorMsg);
-        ECF_REQUIRE_MESSAGE(ok, errorMsg);
+        ECF_REQUIREM(ok, errorMsg);
 
         std::string expectedRootType  = p.second.first;
         bool expectedEvaluationResult = p.second.second;
 
         Ast* top = theExprParser.getAst();
-        ECF_REQUIRE_MESSAGE(top, "No abstract syntax tree");
-        ECF_CHECK_MESSAGE(top->left(), "No root created");
-        ECF_CHECK_MESSAGE(top->left()->isRoot(), "First child of top should be a root");
-        ECF_CHECK_MESSAGE(top->left()->type() == expectedRootType,
-                          "expected root type " << expectedRootType << " but found " << top->left()->type());
-        ECF_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                          "evaluation not as expected for " << ecf::as_string(*top, PrintStyle::DEFS));
+        ECF_REQUIREM(top, "No abstract syntax tree");
+        ECF_CHECKM(top->left(), "No root created");
+        ECF_CHECKM(top->left()->isRoot(), "First child of top should be a root");
+        ECF_CHECKM(top->left()->type() == expectedRootType,
+                   {"expected root type ", expectedRootType, " but found ", top->left()->type()});
+        ECF_CHECKM(expectedEvaluationResult == top->evaluate(),
+                   {"evaluation not as expected for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
         // expect check to fail, due to divide/modulo by zero
         std::string error_msg;
-        ECF_CHECK_MESSAGE(!top->check(error_msg),
-                          error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+        ECF_CHECKM(!top->check(error_msg), {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
     }
 }
 
@@ -910,7 +928,7 @@ ECF_TEST_CASE(test_parser_bad_expressions) {
         ExprParser theExprParser(expression);
         std::string error;
         auto actual = theExprParser.doParse(error);
-        ECF_CHECK_MESSAGE(!actual, expression << " expected to fail ");
+        ECF_CHECKM(!actual, {expression, " expected to fail "});
     }
 }
 
@@ -959,7 +977,7 @@ ECF_TEST_CASE(test_parser_with_attached_tokens) {
         ExprParser theExprParser(expression);
         std::string error;
         auto actual = theExprParser.doParse(error);
-        ECF_CHECK_MESSAGE(!actual, expression << " expected to fail (ECFLOW-2112 attached tokens)");
+        ECF_CHECKM(!actual, {expression, " expected to fail (ECFLOW-2112 attached tokens)"});
     }
 }
 

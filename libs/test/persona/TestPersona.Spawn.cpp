@@ -174,11 +174,11 @@ ECF_TEST_CASE(test_commands_take_the_identity_of_their_account) {
         std::ofstream(shared.path() / "outcomes") << outcomes.str();
         return wait_for_file(shared.path() / "today.done") ? 0 : 3;
     });
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", harness.observation("harness.error")});
     ECF_CHECK_EQUAL(read_file(shared.path() / "outcomes"), "alice exit 0\nbob exit 0\nnone exit 0\n");
 
     const auto today = observed(shared.path() / "today");
-    ECF_REQUIRE_MESSAGE(!today.status.empty(), "no observation of the command spawned as today");
+    ECF_REQUIREM(!today.status.empty(), "no observation of the command spawned as today");
     const auto [server_uid, server_gid] = ids_of(server_account);
 
     for (const auto& account : runs) {
@@ -293,7 +293,7 @@ ECF_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
                 }
                 return wait_for_file(shared.path() / "today.done") ? 0 : 3;
             });
-            ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+            ECF_REQUIREM(status == 0, {"status ", status, ": ", harness.observation("harness.error")});
 
             const auto today = observed(shared.path() / "today");
             ECF_REQUIRE(!today.std.empty());
@@ -304,8 +304,8 @@ ECF_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
             ECF_CHECK_EQUAL(today.std, pinned.at(lacking));
             for (const auto* tag : {"alice", "none"}) {
                 const auto now = observed(shared.path() / tag);
-                ECF_CHECK_MESSAGE(now.std == today.std, tag << ": streams\n" << now.std << "instead of\n" << today.std);
-                ECF_CHECK_MESSAGE(now.fd == today.fd, tag << ": descriptors\n" << now.fd << "instead of\n" << today.fd);
+                ECF_CHECKM(now.std == today.std, {tag, ": streams\n", now.std, "instead of\n", today.std});
+                ECF_CHECKM(now.fd == today.fd, {tag, ": descriptors\n", now.fd, "instead of\n", today.fd});
             }
         }
     }
@@ -334,8 +334,8 @@ ECF_TEST_CASE(test_server_identity_cannot_be_taken_back) {
                                                           "--clear-groups",
                                                           "/usr/bin/id",
                                                           "-u"});
-    ECF_REQUIRE_MESSAGE(control_status == 0 && control_output == std::to_string(server_uid) + "\n",
-                        "the control failed (" << control_status << "): " << control_output);
+    ECF_REQUIREM(control_status == 0 && control_output == std::to_string(server_uid) + "\n",
+                 {"the control failed (", control_status, "): ", control_output});
 
     AccountDirectory shared(server_account, 01777);
     InProcess harness;
@@ -364,7 +364,7 @@ ECF_TEST_CASE(test_server_identity_cannot_be_taken_back) {
         }
         return WIFEXITED(child_status) ? WEXITSTATUS(child_status) : 2;
     });
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", harness.observation("harness.error")});
 
     for (const auto* attempt : {"direct", "granting"}) {
         const auto output = read_file(shared.path() / attempt);

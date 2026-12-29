@@ -59,7 +59,7 @@ ECF_TEST_CASE(test_today) {
     std::string errorMsg;
     bool result = simulator.run(theDefs, findTestDataLocation("test_today.def"), errorMsg);
 
-    ECF_CHECK_MESSAGE(result, errorMsg);
+    ECF_CHECKM(result, errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today.def") + ".log";
@@ -94,7 +94,7 @@ ECF_TEST_CASE(test_today_time_series) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_today_time_series.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_today_time_series.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today_time_series.def") + ".log";
@@ -137,7 +137,7 @@ ECF_TEST_CASE(test_today_time_and_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_today_time_and_date.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_today_time_and_date.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today_time_and_date.def") + ".log";

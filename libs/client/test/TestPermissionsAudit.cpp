@@ -65,7 +65,7 @@ void load_suites(const PermissionsServer& server, bool attributes = true) {
         b->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop"));
     }
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -77,7 +77,7 @@ void load_suites(const PermissionsServer& server, bool attributes = true) {
 ///
 bool is_suspended(const PermissionsServer& server, const std::string& path) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     return client->defs()->findAbsNode(path)->isSuspended();
 }
 
@@ -122,16 +122,16 @@ ECF_TEST_CASE(test_denied_request_executed_and_logged) {
         auto server = start(true);
         load_suites(*server);
         auto client = server->client(alice);
-        ECF_CHECK_MESSAGE(client->suspend("/a") == 0, client->errorMsg());
+        ECF_CHECKM(client->suspend("/a") == 0, client->errorMsg());
         ECF_CHECK(is_suspended(*server, "/a"));
 
         const auto records = log_lines(*server, "Audit only");
         ECF_REQUIRE_EQUAL(records.size(), 1U);
-        ECF_CHECK_MESSAGE(records.front().rfind("WAR:[", 0) == 0, records.front());
-        ECF_CHECK_MESSAGE(records.front().find("Audit only, executed although denied: Authorisation (user) failed, "
-                                               "due to: Insufficient permissions (role x required at /a) "
-                                               "[--suspend /a :alice@") != std::string::npos,
-                          records.front());
+        ECF_CHECKM(records.front().rfind("WAR:[", 0) == 0, records.front());
+        ECF_CHECKM(records.front().find("Audit only, executed although denied: Authorisation (user) failed, "
+                                        "due to: Insufficient permissions (role x required at /a) "
+                                        "[--suspend /a :alice@") != std::string::npos,
+                   records.front());
         ECF_CHECK(log_lines(*server, "Command not accepted").empty());
 
         // A request the attributes allow is not recorded
@@ -147,7 +147,7 @@ ECF_TEST_CASE(test_group_in_audit_only_mode) {
     auto server = start(true);
     load_suites(*server);
     auto client = server->client(alice);
-    ECF_CHECK_MESSAGE(client->group("suspend /a; suspend /a/t") == 0, client->errorMsg());
+    ECF_CHECKM(client->group("suspend /a; suspend /a/t") == 0, client->errorMsg());
     ECF_CHECK(is_suspended(*server, "/a"));
     ECF_CHECK(is_suspended(*server, "/a/t"));
     ECF_CHECK_EQUAL(log_lines(*server, "Audit only").size(), 2U);
@@ -165,8 +165,8 @@ ECF_TEST_CASE(test_filtering_unchanged) {
     ECF_CHECK(!client->defs()->findAbsNode("/b"));
 
     // A readable node is sent
-    ECF_CHECK_MESSAGE(client->invoke("--get=/a") == 0, client->errorMsg());
-    ECF_CHECK_MESSAGE(client->query("state", "/a", "") == 0, client->errorMsg());
+    ECF_CHECKM(client->invoke("--get=/a") == 0, client->errorMsg());
+    ECF_CHECKM(client->query("state", "/a", "") == 0, client->errorMsg());
 }
 
 ///
@@ -184,8 +184,8 @@ ECF_TEST_CASE(test_reads_enforced) {
     fs::create_directories(server->home() / "b");
     std::ofstream(server->home() / "b" / "t.ecf") << "echo secret-script\n";
     auto administrator = server->administrator();
-    ECF_REQUIRE_MESSAGE(administrator->alter("/b/t", "add", "variable", "SECRET", "secret-variable") == 0,
-                        administrator->errorMsg());
+    ECF_REQUIREM(administrator->alter("/b/t", "add", "variable", "SECRET", "secret-variable") == 0,
+                 administrator->errorMsg());
 
     // Each read of /b/t is refused: alice holds r at server level, but nothing at /b
     auto client        = server->client(alice);
@@ -193,9 +193,9 @@ ECF_TEST_CASE(test_reads_enforced) {
         ECF_TEST_CONTEXT(request) {
             ECF_CHECK(result != 0);
             ECF_CHECK(client->server_reply().permission_denied());
-            ECF_CHECK_MESSAGE(client->errorMsg().find("role r required at " + target) != std::string::npos,
-                              client->errorMsg());
-            ECF_CHECK_MESSAGE(client->get_string().find("secret") == std::string::npos, client->get_string());
+            ECF_CHECKM(client->errorMsg().find("role r required at " + target) != std::string::npos,
+                       client->errorMsg());
+            ECF_CHECKM(client->get_string().find("secret") == std::string::npos, client->get_string());
         }
     };
     refused("--file", client->file("/b/t", "script"), "/b/t");
@@ -221,14 +221,14 @@ ECF_TEST_CASE(test_reads_enforced) {
     client = server->client(alice);
     ECF_CHECK(client->group("why=/b/t; suspend /a") != 0);
     ECF_CHECK(client->server_reply().permission_denied());
-    ECF_CHECK_MESSAGE(client->errorMsg().find("role r required at /b/t") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("role r required at /b/t") != std::string::npos, client->errorMsg());
     ECF_CHECK(is_suspended(*server, "/a"));
 
     // Refused reads are logged as refusals, never as audited; only the suspend of the group is audited
     ECF_CHECK_EQUAL(log_lines(*server, "Command not accepted").size(), 16U);
     const auto audited = log_lines(*server, "Audit only");
     ECF_REQUIRE_EQUAL(audited.size(), 1U);
-    ECF_CHECK_MESSAGE(audited.front().find("[--suspend /a :alice@") != std::string::npos, audited.front());
+    ECF_CHECKM(audited.front().find("[--suspend /a :alice@") != std::string::npos, audited.front());
 }
 
 ///
@@ -241,15 +241,15 @@ ECF_TEST_CASE(test_other_roles_audited) {
     auto client = server->client(alice);
 
     // w lacking at /a
-    ECF_CHECK_MESSAGE(client->alter("/a", "add", "variable", "V", "1") == 0, client->errorMsg());
+    ECF_CHECKM(client->alter("/a", "add", "variable", "V", "1") == 0, client->errorMsg());
     // x lacking at /b, which alice cannot read either: --suspend requires only x, and returns no content
-    ECF_CHECK_MESSAGE(client->suspend("/b") == 0, client->errorMsg());
+    ECF_CHECKM(client->suspend("/b") == 0, client->errorMsg());
     ECF_CHECK(is_suspended(*server, "/b"));
 
     const auto audited = log_lines(*server, "Audit only");
     ECF_REQUIRE_EQUAL(audited.size(), 2U);
-    ECF_CHECK_MESSAGE(audited[0].find("(role w required at /a)") != std::string::npos, audited[0]);
-    ECF_CHECK_MESSAGE(audited[1].find("(role x required at /b)") != std::string::npos, audited[1]);
+    ECF_CHECKM(audited[0].find("(role w required at /a)") != std::string::npos, audited[0]);
+    ECF_CHECKM(audited[1].find("(role x required at /b)") != std::string::npos, audited[1]);
     ECF_CHECK(log_lines(*server, "Command not accepted").empty());
 
     auto administrator = server->administrator();
@@ -271,7 +271,7 @@ ECF_TEST_CASE(test_mode_logged_and_whitelist_unaffected) {
         std::ofstream(server->home() / ecf::Host{}.prefix_host_and_port(server->port(), "ecf.lists"))
             << "4.5.0\nadmin\n-alice\n";
         auto administrator = server->administrator();
-        ECF_REQUIRE_MESSAGE(administrator->reloadwsfile() == 0, administrator->errorMsg());
+        ECF_REQUIREM(administrator->reloadwsfile() == 0, administrator->errorMsg());
         load_suites(*server, false);
         auto client = server->client(alice);
         ECF_CHECK(client->suspend("/a") != 0);

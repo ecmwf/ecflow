@@ -115,21 +115,21 @@ ECF_TEST_CASE(test_persona_copy_assignment_and_equality) {
     d.t->addPersona(PersonaAttr::create("bob"));
 
     Defs copy(d.defs);
-    ECF_CHECK_MESSAGE(copy == d.defs, "Copy constructor must preserve the Personas");
+    ECF_CHECKM(copy == d.defs, "Copy constructor must preserve the Personas");
     ECF_REQUIRE(copy.findAbsNode("/s/f/t"));
     ECF_CHECK_EQUAL(copy.findAbsNode("/s/f/t")->get_persona()->user(), "bob");
 
     Defs assigned;
     assigned = d.defs;
-    ECF_CHECK_MESSAGE(assigned == d.defs, "Assignment must preserve the Personas");
+    ECF_CHECKM(assigned == d.defs, "Assignment must preserve the Personas");
 
     // Equality detects a different, a missing and an extra Persona
     copy.findAbsNode("/s/f/t")->changePersona(PersonaAttr::create("charlie"));
-    ECF_CHECK_MESSAGE(!(copy == d.defs), "A different Persona must make the definitions differ");
+    ECF_CHECKM(!(copy == d.defs), "A different Persona must make the definitions differ");
     copy.findAbsNode("/s/f/t")->deletePersona();
-    ECF_CHECK_MESSAGE(!(copy == d.defs), "A missing Persona must make the definitions differ");
+    ECF_CHECKM(!(copy == d.defs), "A missing Persona must make the definitions differ");
     assigned.findAbsNode("/s/f")->addPersona(PersonaAttr::create("charlie"));
-    ECF_CHECK_MESSAGE(!(assigned == d.defs), "An extra Persona must make the definitions differ");
+    ECF_CHECKM(!(assigned == d.defs), "An extra Persona must make the definitions differ");
 }
 
 ECF_TEST_CASE(test_persona_node_assignment) {
@@ -156,12 +156,11 @@ ECF_TEST_CASE(test_persona_written_in_every_style) {
     for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         std::string text = ecf::as_string(d.defs, style);
         auto persona_pos = text.find("persona charlie");
-        ECF_CHECK_MESSAGE(persona_pos != std::string::npos,
-                          "Persona missing in style " << PrintStyle::to_string(style) << ":\n"
-                                                      << text);
+        ECF_CHECKM(persona_pos != std::string::npos,
+                   {"Persona missing in style ", PrintStyle::to_string(style), ":\n", text});
         auto defstatus_pos = text.find("defstatus complete");
-        ECF_CHECK_MESSAGE(defstatus_pos != std::string::npos && defstatus_pos < persona_pos,
-                          "Persona expected right after defstatus in style " << PrintStyle::to_string(style));
+        ECF_CHECKM(defstatus_pos != std::string::npos && defstatus_pos < persona_pos,
+                   {"Persona expected right after defstatus in style ", PrintStyle::to_string(style)});
         ECF_CHECK_EQUAL(text.find("persona", persona_pos + 1), std::string::npos);
     }
 }
@@ -174,9 +173,8 @@ ECF_TEST_CASE(test_no_persona_written_without_persona) {
 
     for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
         std::string text = ecf::as_string(d.defs, style);
-        ECF_CHECK_MESSAGE(text.find("persona") == std::string::npos,
-                          "No Persona expected in style " << PrintStyle::to_string(style) << ":\n"
-                                                          << text);
+        ECF_CHECKM(text.find("persona") == std::string::npos,
+                   {"No Persona expected in style ", PrintStyle::to_string(style), ":\n", text});
     }
 }
 

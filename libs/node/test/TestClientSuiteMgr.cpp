@@ -45,39 +45,39 @@ ECF_TEST_CASE(test_client_suite_mgr_remove_user) {
     ClientSuiteMgr mgr(&theDefs);
 
     unsigned int handle = mgr.create_client_suite(true, suites, "avi");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle == 1, "Expected handle 1 but found " << handle);
+    ECF_CHECKM(mgr.valid_handle(handle), "Expected valid handle");
+    ECF_CHECKM(handle == 1, {"Expected handle 1 but found ", handle});
     mgr.suites(handle, names);
-    ECF_CHECK_MESSAGE(names == suites, "suite not as expected");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 1,
-                      "Expected client suite of size 1 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites, "suite not as expected");
+    ECF_CHECKM(mgr.clientSuites().size() == 1,
+               {"Expected client suite of size 1 but found ", mgr.clientSuites().size()});
 
     names.clear();
     handle = mgr.create_client_suite(true, suites1, "avi");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle == 2, "Expected handle 2 but found " << handle);
+    ECF_CHECKM(mgr.valid_handle(handle), "Expected valid handle");
+    ECF_CHECKM(handle == 2, {"Expected handle 2 but found ", handle});
     mgr.suites(handle, names);
-    ECF_CHECK_MESSAGE(names == suites1, "suite not as expected for handle_fred");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 2,
-                      "Expected client suite of size 2 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites1, "suite not as expected for handle_fred");
+    ECF_CHECKM(mgr.clientSuites().size() == 2,
+               {"Expected client suite of size 2 but found ", mgr.clientSuites().size()});
 
     names.clear();
     handle = mgr.create_client_suite(true, suites, "fred");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle == 3, "Expected handle 3 but found " << handle);
+    ECF_CHECKM(mgr.valid_handle(handle), "Expected valid handle");
+    ECF_CHECKM(handle == 3, {"Expected handle 3 but found ", handle});
     mgr.suites(handle, names);
-    ECF_CHECK_MESSAGE(names == suites, "suite not as expected for handle_fred");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 3,
-                      "Expected client suite of size 3 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites, "suite not as expected for handle_fred");
+    ECF_CHECKM(mgr.clientSuites().size() == 3,
+               {"Expected client suite of size 3 but found ", mgr.clientSuites().size()});
 
     mgr.remove_client_suites("avi"); // should remove two handles
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 1,
-                      "Expected client suite of size 1 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(mgr.clientSuites().size() == 1,
+               {"Expected client suite of size 1 but found ", mgr.clientSuites().size()});
     ECF_CHECK_THROW(mgr.remove_client_suites("avi"), std::runtime_error);
 
     mgr.remove_client_suites("fred");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 0,
-                      "Expected client suite of size 0 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(mgr.clientSuites().size() == 0,
+               {"Expected client suite of size 0 but found ", mgr.clientSuites().size()});
     ECF_CHECK_THROW(mgr.remove_client_suites("fred"), std::runtime_error);
 }
 
@@ -96,44 +96,44 @@ ECF_TEST_CASE(test_client_suite_mgr_remove_handle) {
     ClientSuiteMgr mgr(&theDefs);
 
     unsigned int handle1 = mgr.create_client_suite(true, suites, "avi");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle1), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle1 == 1, "Expected handle 1 but found " << handle1);
+    ECF_CHECKM(mgr.valid_handle(handle1), "Expected valid handle");
+    ECF_CHECKM(handle1 == 1, {"Expected handle 1 but found ", handle1});
     mgr.suites(handle1, names);
-    ECF_CHECK_MESSAGE(names == suites, "suite not as expected");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 1,
-                      "Expected client suite of size 1 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites, "suite not as expected");
+    ECF_CHECKM(mgr.clientSuites().size() == 1,
+               {"Expected client suite of size 1 but found ", mgr.clientSuites().size()});
 
     names.clear();
     unsigned int handle2 = mgr.create_client_suite(true, suites1, "avi");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle2), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle2 == 2, "Expected handle 2 but found " << handle2);
+    ECF_CHECKM(mgr.valid_handle(handle2), "Expected valid handle");
+    ECF_CHECKM(handle2 == 2, {"Expected handle 2 but found ", handle2});
     mgr.suites(handle2, names);
-    ECF_CHECK_MESSAGE(names == suites1, "suite not as expected for handle_fred");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 2,
-                      "Expected client suite of size 2 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites1, "suite not as expected for handle_fred");
+    ECF_CHECKM(mgr.clientSuites().size() == 2,
+               {"Expected client suite of size 2 but found ", mgr.clientSuites().size()});
 
     names.clear();
     unsigned int handle3 = mgr.create_client_suite(true, suites, "fred");
-    ECF_CHECK_MESSAGE(mgr.valid_handle(handle3), "Expected valid handle");
-    ECF_CHECK_MESSAGE(handle3 == 3, "Expected handle 3 but found " << handle3);
+    ECF_CHECKM(mgr.valid_handle(handle3), "Expected valid handle");
+    ECF_CHECKM(handle3 == 3, {"Expected handle 3 but found ", handle3});
     mgr.suites(handle3, names);
-    ECF_CHECK_MESSAGE(names == suites, "suite not as expected for handle_fred");
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 3,
-                      "Expected client suite of size 3 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(names == suites, "suite not as expected for handle_fred");
+    ECF_CHECKM(mgr.clientSuites().size() == 3,
+               {"Expected client suite of size 3 but found ", mgr.clientSuites().size()});
 
     mgr.remove_client_suite(handle1);
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 2,
-                      "Expected client suite of size 2 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(mgr.clientSuites().size() == 2,
+               {"Expected client suite of size 2 but found ", mgr.clientSuites().size()});
     ECF_CHECK_THROW(mgr.remove_client_suite(handle1), std::runtime_error);
 
     mgr.remove_client_suite(handle2);
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 1,
-                      "Expected client suite of size 1 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(mgr.clientSuites().size() == 1,
+               {"Expected client suite of size 1 but found ", mgr.clientSuites().size()});
     ECF_CHECK_THROW(mgr.remove_client_suite(handle2), std::runtime_error);
 
     mgr.remove_client_suite(handle3);
-    ECF_CHECK_MESSAGE(mgr.clientSuites().size() == 0,
-                      "Expected client suite of size 0 but found " << mgr.clientSuites().size());
+    ECF_CHECKM(mgr.clientSuites().size() == 0,
+               {"Expected client suite of size 0 but found ", mgr.clientSuites().size()});
     ECF_CHECK_THROW(mgr.remove_client_suite(handle3), std::runtime_error);
 }
 

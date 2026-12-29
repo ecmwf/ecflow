@@ -56,7 +56,7 @@ void check_rejected_initialisation(const std::string& content,
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-            ECF_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
+            ECF_CHECKM(!error, {"Unable to restore config permissions: ", error.message()});
         }
     });
 
@@ -86,18 +86,18 @@ void check_rejected_initialisation(const std::string& content,
 
     Process process(ecflow_server_executable(), args, startup.path());
     const auto [exited, status, output] = wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "Invalid settings did not stop startup: " << output);
+    ECF_REQUIREM(exited, {"Invalid settings did not stop startup: ", output});
     ECF_CHECK_EQUAL(status, 1);
     for (const auto& fragment : fragments) {
-        ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+        ECF_CHECKM(output.find(fragment) != std::string::npos, output);
     }
     ECF_CHECK_EQUAL(fs::exists(log_path), !before_log);
 
     // Only the command line points the server at the reserved port; otherwise no listener could appear there
     if (!args.empty()) {
         const auto error = probe_no_listener(port.value());
-        ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                          "Expected connection refusal after failed startup, found: " << error.message());
+        ECF_CHECKM(error == boost::asio::error::connection_refused,
+                   {"Expected connection refusal after failed startup, found: ", error.message()});
     }
 }
 

@@ -51,8 +51,8 @@ ECF_TEST_CASE(test_stress) {
         }
     }
 
-    // ECF_REQUIRE_MESSAGE(TestFixture::job_submission_interval()==60,"Job submission interval not set correctly
-    // expected 60 but found " << TestFixture::job_submission_interval());
+    // ECF_REQUIREM(TestFixture::job_submission_interval()==60,{"Job submission interval not set correctly
+    // expected 60 but found ", TestFixture::job_submission_interval()});
 
     // The test harness will create corresponding directory structure
     // and populate with standard ecf files.
@@ -68,12 +68,10 @@ ECF_TEST_CASE(test_stress) {
     TestFixture::client().set_throw_on_error(false);
     sleep(run_test_for_n_seconds);
     std::cout << "   suspending suite, to let jobs complete" << std::endl;
-    ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                        "sync_local failed should return 0\n"
-                            << TestFixture::client().errorMsg());
-    ECF_REQUIRE_MESSAGE(TestFixture::client().suspend(test_name_path) == 0,
-                        "suspend failed should return 0\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().suspend(test_name_path) == 0,
+                 {"suspend failed should return 0\n", TestFixture::client().errorMsg()});
 
     std::cout << "   Waiting " << max_time_for_suspended_suite_to_complete << " seconds for all jobs to complete"
               << std::endl;
@@ -82,9 +80,8 @@ ECF_TEST_CASE(test_stress) {
     while (true) {
         sleep(3);
 
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs = TestFixture::client().defs();
         if (defs) {
             int no_of_active_tasks    = 0;
@@ -107,10 +104,12 @@ ECF_TEST_CASE(test_stress) {
 
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                "   test_stress : Test wait " << assertTimer.duration()
-                                                              << " taking longer than time constraint of "
-                                                              << assertTimer.timeConstraint() << " aborting\n");
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"   test_stress : Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n"});
             break;
         }
     }
@@ -136,7 +135,7 @@ ECF_TEST_CASE(test_stress) {
 //     // parse in file
 //     Defs theDefs;
 //     std::string errorMsg, warningMsg;
-//     ECF_REQUIRE_MESSAGE(theDefs.restore(path, errorMsg, warningMsg), errorMsg);
+//     ECF_REQUIREM(theDefs.restore(path, errorMsg, warningMsg), errorMsg);
 //
 //     ServerTestHarness serverTestHarness;
 //     serverTestHarness.check_task_duration_less_than_server_poll(false);

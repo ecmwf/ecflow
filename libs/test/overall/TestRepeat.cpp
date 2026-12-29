@@ -312,7 +312,7 @@ ECF_TEST_CASE(test_repeat_clears_user_edit) {
     cout << server_defs << "\n";
 
     node_ptr the_task = server_defs->findAbsNode(task->absNodePath());
-    ECF_REQUIRE_MESSAGE(the_task, "Task " << task->absNodePath() << " not found");
+    ECF_REQUIREM(the_task, {"Task ", task->absNodePath(), " not found"});
     WhyCmd whyCmd(server_defs, the_task->absNodePath());
     std::string reason = whyCmd.why();
     cout << "Why command ============================================\n";
@@ -333,7 +333,7 @@ ECF_TEST_CASE(test_repeat_clears_user_edit) {
     int timeout             = 20;
     bool verifyAttrInServer = true;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    ECF_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return defs after wait of 20 seconds");
+    ECF_REQUIREM(serverDefs.get(), " Failed to return defs after wait of 20 seconds");
 
 #ifdef DEBUG_ME
     cout << "At test finish ============================================\n";

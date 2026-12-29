@@ -66,7 +66,7 @@ ECF_TEST_CASE(test_permissions_user_name_rule) {
                                     "\xf0\x9f\x98\x80",
                                     "\xf4\x8f\xbf\xbf"}) {
         std::string error;
-        ECF_CHECK_MESSAGE(ecf::is_valid_user_name(valid, error), valid << ": " << error);
+        ECF_CHECKM(ecf::is_valid_user_name(valid, error), {valid, ": ", error});
     }
     for (const std::string invalid : {"",
                                       "al ice",
@@ -89,8 +89,8 @@ ECF_TEST_CASE(test_permissions_user_name_rule) {
                                       "\xed\xa0\x80",        // surrogate
                                       "\xf4\x90\x80\x80"}) { // above U+10FFFF
         std::string error;
-        ECF_CHECK_MESSAGE(!ecf::is_valid_user_name(invalid, error), "accepted: '" << invalid << "'");
-        ECF_CHECK_MESSAGE(!error.empty(), "no error for: '" << invalid << "'");
+        ECF_CHECKM(!ecf::is_valid_user_name(invalid, error), {"accepted: '", invalid, "'"});
+        ECF_CHECKM(!error.empty(), {"no error for: '", invalid, "'"});
     }
 }
 
@@ -145,7 +145,7 @@ ECF_TEST_CASE(test_permissions_parse_cli_form_rejects_invalid) {
         ECF_FAIL("expected an exception");
     }
     catch (const std::runtime_error& e) {
-        ECF_CHECK_MESSAGE(std::string(e.what()).find("alice") != std::string::npos, e.what());
+        ECF_CHECKM(std::string(e.what()).find("alice") != std::string::npos, e.what());
     }
 }
 

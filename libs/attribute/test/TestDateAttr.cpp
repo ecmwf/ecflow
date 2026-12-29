@@ -20,8 +20,8 @@ ECF_TEST_CASE(test_date) {
     {
         DateAttr empty;
         DateAttr empty2;
-        ECF_CHECK_MESSAGE(empty == empty2, "Equality failed");
-        ECF_CHECK_MESSAGE(empty.day() == 0 && empty.month() == 0 && empty.year() == 0, "");
+        ECF_CHECKM(empty == empty2, "Equality failed");
+        ECF_CHECKM(empty.day() == 0 && empty.month() == 0 && empty.year() == 0, "");
     }
     {
         for (int day = 0; day < 28; day++) {
@@ -54,8 +54,8 @@ ECF_TEST_CASE(test_date) {
 
                 DateAttr date1(day, month, year);
                 DateAttr date2(ss.str());
-                ECF_CHECK_MESSAGE(date1 == date2, "Equality failed");
-                ECF_CHECK_MESSAGE(date1.name() == date2.name(), "name failed");
+                ECF_CHECKM(date1 == date2, "Equality failed");
+                ECF_CHECKM(date1.name() == date2.name(), "name failed");
             }
         }
     }
@@ -79,23 +79,20 @@ ECF_TEST_CASE(test_date_parsing) {
         date.setFree();
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        ECF_CHECK_MESSAGE(date == parsed_date,
-                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECKM(date == parsed_date, {"Parse failed expected ", date.dump(), " but found ", parsed_date.dump()});
     }
     {
         DateAttr date("12.12.2019");
         date.setFree();
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        ECF_CHECK_MESSAGE(date == parsed_date,
-                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECKM(date == parsed_date, {"Parse failed expected ", date.dump(), " but found ", parsed_date.dump()});
     }
     {
         DateAttr date("12.12.2019");
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        ECF_CHECK_MESSAGE(date == parsed_date,
-                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECKM(date == parsed_date, {"Parse failed expected ", date.dump(), " but found ", parsed_date.dump()});
     }
 }
 

@@ -58,7 +58,7 @@ struct MyDefsFixture
         // Check expression parse
         std::string errorMsg, warningMsg;
         bool result = defsfile_.check(errorMsg, warningMsg);
-        ECF_REQUIRE_MESSAGE(result && errorMsg.empty(), "The definition of the fixture is not valid: " << errorMsg);
+        ECF_REQUIREM(result && errorMsg.empty(), {"The definition of the fixture is not valid: ", errorMsg});
     }
     ~MyDefsFixture() = default;
 
@@ -90,7 +90,7 @@ struct MyDefsFixture
         // Check expression parse
         std::string errorMsg, warningMsg;
         bool result = defs->check(errorMsg, warningMsg);
-        ECF_REQUIRE_MESSAGE(result && errorMsg.empty(), "The definition created is not valid: " << errorMsg);
+        ECF_REQUIREM(result && errorMsg.empty(), {"The definition created is not valid: ", errorMsg});
         return defs;
     }
 

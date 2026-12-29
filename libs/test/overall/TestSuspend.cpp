@@ -37,9 +37,8 @@ static void waitForTimeDependenciesToBeFree(int max_time_to_wait) {
     TestFixture::client().set_throw_on_error(false);
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     while (true) {
-        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                            "sync_local failed should return 0\n"
-                                << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs            = TestFixture::client().defs();
         auto tasks               = ecf::get_all_tasks(*defs);
         size_t taskTimeDepIsFree = 0;
@@ -58,10 +57,12 @@ static void waitForTimeDependenciesToBeFree(int max_time_to_wait) {
             break;
         }
 
-        ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                            "waitForTimeDependenciesToBeFree Test wait "
-                                << assertTimer.duration() << " taking longer than time constraint of "
-                                << assertTimer.timeConstraint() << " aborting");
+        ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                     {"waitForTimeDependenciesToBeFree Test wait ",
+                      assertTimer.duration(),
+                      " taking longer than time constraint of ",
+                      assertTimer.timeConstraint(),
+                      " aborting"});
         sleep(1);
     }
 }
@@ -122,22 +123,20 @@ ECF_TEST_CASE(test_shutdown) {
     // *** If this test fails, in that we fail to restart() server it will mess up
     // *** any following test.
     TestFixture::client().set_throw_on_error(false);
-    ECF_REQUIRE_MESSAGE(TestFixture::client().shutdownServer() == 0,
-                        CtsApi::shutdownServer() << " failed should return 0.\n"
-                                                 << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().shutdownServer() == 0,
+                 {CtsApi::shutdownServer(), " failed should return 0.\n", TestFixture::client().errorMsg()});
 
     // wait for a period of time, while time dependencies fire.
     (void)waitForTimeDependenciesToBeFree(timeout);
 
     // restart server, all jobs should be launched straight away
-    ECF_REQUIRE_MESSAGE(TestFixture::client().restartServer() == 0,
-                        CtsApi::restartServer() << " failed should return 0.\n"
-                                                << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().restartServer() == 0,
+                 {CtsApi::restartServer(), " failed should return 0.\n", TestFixture::client().errorMsg()});
 
     // Wait for submitted jobs in restart server to complete
     bool verifyAttrInServer = true;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    ECF_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return server after restartServer");
+    ECF_REQUIREM(serverDefs.get(), " Failed to return server after restartServer");
 
     // cout << "Printing Defs \n";
     // std::cout << *serverDefs.get();
@@ -199,24 +198,24 @@ ECF_TEST_CASE(test_suspend_node) {
 
     // SUSPEND the family. The time dependencies *should* still be handled
     TestFixture::client().set_throw_on_error(false);
-    ECF_REQUIRE_MESSAGE(TestFixture::client().suspend("/test_suspend_node/family") == 0,
-                        CtsApi::to_string(CtsApi::suspend("/test_suspend_node/family"))
-                            << " failed should return 0.\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().suspend("/test_suspend_node/family") == 0,
+                 {CtsApi::to_string(CtsApi::suspend("/test_suspend_node/family")),
+                  " failed should return 0.\n",
+                  TestFixture::client().errorMsg()});
 
     // wait for a period of time, while time dependencies fire.
     waitForTimeDependenciesToBeFree(timeout);
 
     // RESUME the family, all jobs should be launched straight away, since time dependencies should be free
-    ECF_REQUIRE_MESSAGE(TestFixture::client().resume("/test_suspend_node/family") == 0,
-                        CtsApi::to_string(CtsApi::resume("/test_suspend_node/family"))
-                            << " failed should return 0.\n"
-                            << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().resume("/test_suspend_node/family") == 0,
+                 {CtsApi::to_string(CtsApi::resume("/test_suspend_node/family")),
+                  " failed should return 0.\n",
+                  TestFixture::client().errorMsg()});
 
     // Wait for submitted jobs to complete
     bool verifyAttrInServer = true;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    ECF_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return server after restartServer");
+    ECF_REQUIREM(serverDefs.get(), " Failed to return server after restartServer");
 
     // cout << "Printing Defs \n";
     // std::cout << *serverDefs.get();

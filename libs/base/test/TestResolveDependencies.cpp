@@ -57,7 +57,7 @@ ECF_TEST_CASE(test_resolve_dependencies) {
         task_tt->add_trigger("t == complete");
 
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     // Ensure initial state is unknown
@@ -67,14 +67,14 @@ ECF_TEST_CASE(test_resolve_dependencies) {
     node_ptr node_tt       = defs.findAbsNode(suite_f_tt);
     suite_ptr suite        = defs.findSuite(suitename);
     family_ptr fam         = suite->findFamily(familyname);
-    ECF_CHECK_MESSAGE(suite->state() == NState::UNKNOWN,
-                      "expected state NState::UNKNOWN, but found to be " << NState::toString(suite->state()));
-    ECF_CHECK_MESSAGE(node_t->state() == NState::UNKNOWN,
-                      "expected state NState::UNKNOWN, but found to be " << NState::toString(node_t->state()));
-    ECF_CHECK_MESSAGE(node_tt->state() == NState::UNKNOWN,
-                      "expected state NState::UNKNOWN, but found to be " << NState::toString(node_tt->state()));
-    ECF_CHECK_MESSAGE(fam->state() == NState::UNKNOWN,
-                      "expected state NState::UNKNOWN, but found to be " << NState::toString(fam->state()));
+    ECF_CHECKM(suite->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(suite->state())});
+    ECF_CHECKM(node_t->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(node_t->state())});
+    ECF_CHECKM(node_tt->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(node_tt->state())});
+    ECF_CHECKM(fam->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(fam->state())});
 
     // ***********************************************************************
     // Create a request to begin suite
@@ -84,14 +84,14 @@ ECF_TEST_CASE(test_resolve_dependencies) {
     //     2/ Begin job submission, and hence changes state to ACTIVE for submitted jobs
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename)));
-        ECF_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(suite->state()));
-        ECF_CHECK_MESSAGE(fam->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(fam->state()));
-        ECF_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        ECF_CHECK_MESSAGE(node_tt->state() == NState::QUEUED,
-                          "expected state NState::QUEUED, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(suite->state())});
+        ECF_CHECKM(fam->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(fam->state())});
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::QUEUED,
+                   {"expected state NState::QUEUED, but found to be ", NState::toString(node_tt->state())});
     }
 
     //*******************************************************************************
@@ -105,13 +105,13 @@ ECF_TEST_CASE(test_resolve_dependencies) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                          "Expected 0 task to submit but found " << jobsParam.submitted().size());
-        ECF_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        ECF_CHECK_MESSAGE(node_tt->state() == NState::QUEUED,
-                          "expected state NState::QUEUED, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"Expected 0 task to submit but found ", jobsParam.submitted().size()});
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::QUEUED,
+                   {"expected state NState::QUEUED, but found to be ", NState::toString(node_tt->state())});
     }
 
     //**********************************************************************
@@ -128,18 +128,18 @@ ECF_TEST_CASE(test_resolve_dependencies) {
                                                        meterValue)));
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
         const Meter& theMeter = node_t->findMeter(metername);
-        ECF_CHECK_MESSAGE(!theMeter.empty(), "Could not find the meter ");
-        ECF_CHECK_MESSAGE(theMeter.value() == meterValue, "Meter value not set");
+        ECF_CHECKM(!theMeter.empty(), "Could not find the meter ");
+        ECF_CHECKM(theMeter.value() == meterValue, "Meter value not set");
 
-        ECF_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                          "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        ECF_CHECK_MESSAGE(node_tt->state() == NState::COMPLETE,
-                          "expected state NState::COMPLETE, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::COMPLETE,
+                   {"expected state NState::COMPLETE, but found to be ", NState::toString(node_tt->state())});
     }
 
     {
         std::string errorMsg;
-        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
@@ -247,11 +247,11 @@ ECF_TEST_CASE(test_trigger_after_delete) {
     {
         node_ptr suite2   = defs.findAbsNode("/suite2");
         auto suite2_tasks = ecf::get_all_tasks(*suite2);
-        ECF_REQUIRE_MESSAGE(suite2_tasks.size() == 5, "Expected 5 tasks on suite2 but found " << suite2_tasks.size());
+        ECF_REQUIREM(suite2_tasks.size() == 5, {"Expected 5 tasks on suite2 but found ", suite2_tasks.size()});
 
         for (auto& suite2_task : suite2_tasks) {
-            ECF_REQUIRE_MESSAGE(suite2_task->triggerAst()->evaluate(),
-                                "Expected task " << suite2_task->absNodePath() << " to evaluate");
+            ECF_REQUIREM(suite2_task->triggerAst()->evaluate(),
+                         {"Expected task ", suite2_task->absNodePath(), " to evaluate"});
         }
     }
 
@@ -260,20 +260,20 @@ ECF_TEST_CASE(test_trigger_after_delete) {
     // *** scope, otherwise it will keep the 'suite' live, and NOT delete the limits
     {
         node_ptr suite1 = defs.findAbsNode("/suite1");
-        ECF_REQUIRE_MESSAGE(suite1.get(), "Could not find the suite we want to delete?");
-        ECF_REQUIRE_MESSAGE(defs.deleteChild(suite1.get()), "Deletion failed?");
-        ECF_REQUIRE_MESSAGE(!defs.findAbsNode("/suite1").get(), "Deletion failed?");
+        ECF_REQUIREM(suite1.get(), "Could not find the suite we want to delete?");
+        ECF_REQUIREM(defs.deleteChild(suite1.get()), "Deletion failed?");
+        ECF_REQUIREM(!defs.findAbsNode("/suite1").get(), "Deletion failed?");
     }
 
     // revaluate the triggers in suite2. This should fail, since we have delete suite1
     {
         node_ptr suite2   = defs.findAbsNode("/suite2");
         auto suite2_tasks = ecf::get_all_tasks(*suite2);
-        ECF_REQUIRE_MESSAGE(suite2_tasks.size() == 5, "Expected 5 tasks on suite2 but found " << suite2_tasks.size());
+        ECF_REQUIREM(suite2_tasks.size() == 5, {"Expected 5 tasks on suite2 but found ", suite2_tasks.size()});
 
         for (auto& suite2_task : suite2_tasks) {
-            ECF_REQUIRE_MESSAGE(!suite2_task->triggerAst()->evaluate(),
-                                "Expected task " << suite2_task->absNodePath() << " to fail evaluation");
+            ECF_REQUIREM(!suite2_task->triggerAst()->evaluate(),
+                         {"Expected task ", suite2_task->absNodePath(), " to fail evaluation"});
         }
     }
 

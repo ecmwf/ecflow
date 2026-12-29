@@ -75,7 +75,7 @@ STC_Cmd_ptr request(MockServer& server, const Cmd_ptr& command, const std::strin
     ecf::restore_from_string(wire, received);
     Ecf::set_state_change_no(state_change_no);
     Ecf::set_modify_change_no(modify_change_no);
-    ECF_REQUIRE_MESSAGE(received.get_cmd()->error().empty(), received.get_cmd()->error());
+    ECF_REQUIREM(received.get_cmd()->error().empty(), received.get_cmd()->error());
     return received.get_cmd();
 }
 
@@ -149,7 +149,7 @@ bool news(MockServer& server, const std::string& user, unsigned int handle, cons
 unsigned int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     std::string wire;
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, false), user, wire);
-    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return server.defs()->client_suite_mgr().clientSuites().back().handle();
 }
 
@@ -183,10 +183,10 @@ ECF_TEST_CASE(test_suites) {
     MockServer server(reference());
     std::string wire;
     request(server, std::make_shared<CtsCmd>(CtsCmd::SUITES), "bob", wire);
-    ECF_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--suites names privsuite to bob");
-    ECF_CHECK_MESSAGE(wire.find("pub") != std::string::npos, "--suites misses pub");
+    ECF_CHECKM(wire.find("privsuite") == std::string::npos, "--suites names privsuite to bob");
+    ECF_CHECKM(wire.find("pub") != std::string::npos, "--suites misses pub");
     request(server, std::make_shared<CtsCmd>(CtsCmd::SUITES), "alice", wire);
-    ECF_CHECK_MESSAGE(wire.find("privsuite") != std::string::npos, "--suites misses privsuite for alice");
+    ECF_CHECKM(wire.find("privsuite") != std::string::npos, "--suites misses privsuite for alice");
 }
 
 ///
@@ -216,10 +216,10 @@ ECF_TEST_CASE(test_zombies) {
     }
     std::string wire;
     request(server, std::make_shared<CtsCmd>(CtsCmd::GET_ZOMBIES), "bob", wire);
-    ECF_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--zombie_get names privsuite to bob");
-    ECF_CHECK_MESSAGE(wire.find("/pub/t") != std::string::npos, "--zombie_get misses /pub/t");
+    ECF_CHECKM(wire.find("privsuite") == std::string::npos, "--zombie_get names privsuite to bob");
+    ECF_CHECKM(wire.find("/pub/t") != std::string::npos, "--zombie_get misses /pub/t");
     request(server, std::make_shared<CtsCmd>(CtsCmd::GET_ZOMBIES), "alice", wire);
-    ECF_CHECK_MESSAGE(wire.find("/privsuite/t") != std::string::npos, "--zombie_get misses /privsuite/t");
+    ECF_CHECKM(wire.find("/privsuite/t") != std::string::npos, "--zombie_get misses /privsuite/t");
 }
 
 ///
@@ -239,9 +239,9 @@ ECF_TEST_CASE(test_stats) {
             const auto report = request(server, std::make_shared<CtsCmd>(CtsCmd::STATS), user, wire);
             const auto& text  = report->get_string();
             const auto at     = text.find("Number of Suites");
-            ECF_REQUIRE_MESSAGE(at != std::string::npos, text);
+            ECF_REQUIREM(at != std::string::npos, text);
             const auto line = text.substr(at, text.find('\n', at) - at);
-            ECF_CHECK_MESSAGE(line.find(std::to_string(suites)) != std::string::npos, line);
+            ECF_CHECKM(line.find(std::to_string(suites)) != std::string::npos, line);
         }
     }
 }
@@ -321,11 +321,11 @@ ECF_TEST_CASE(test_root_state_through_handles) {
                 defs_ptr fresh;
                 synchronise(server, "bob", handle, fresh);
                 if (fresh->state() != copy->state()) {
-                    ECF_CHECK_MESSAGE(news(server, "bob", handle, copy), "the news misses a change of the root");
+                    ECF_CHECKM(news(server, "bob", handle, copy), "the news misses a change of the root");
                 }
                 ECF_CHECK(!synchronise(server, "bob", handle, copy));
                 ECF_CHECK_EQUAL(copy->state(), fresh->state());
-                ECF_CHECK_MESSAGE(!news(server, "bob", handle, copy), "news reported once synchronised");
+                ECF_CHECKM(!news(server, "bob", handle, copy), "news reported once synchronised");
             }
         }
     }

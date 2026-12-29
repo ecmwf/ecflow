@@ -201,7 +201,7 @@ ECF_TEST_CASE(test_setup_error_messages) {
                     std::string("could not set the user id: ") + std::strerror(EPERM));
     ECF_CHECK_EQUAL((SetupError{SetupStep::Verification, 0}.message()), "could not verify the change of identity");
     for (int step = 1; step <= 8; ++step) {
-        ECF_CHECK_MESSAGE(to_string(static_cast<SetupStep>(step)) != "set up the process", "step " << step);
+        ECF_CHECKM(to_string(static_cast<SetupStep>(step)) != "set up the process", {"step ", step});
     }
 }
 
@@ -216,7 +216,7 @@ ECF_TEST_CASE(test_command_runs_with_the_environment_of_the_plan) {
     const auto plan =
         plan_for("printf '%s %s %s' \"$ECF_TEST_SPAWN\" \"${HOME-unset}\" \"$(id -u)\" > '" + output.string() + "'");
     const auto spawned = spawn(plan);
-    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIREM(!spawned.error, describe(spawned));
     ECF_REQUIRE_GT(spawned.pid, 0);
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
     ECF_CHECK_EQUAL(read_file(output), "spawned unset " + std::to_string(::getuid()));
@@ -227,7 +227,7 @@ ECF_TEST_CASE(test_command_runs_with_the_environment_of_the_plan) {
 ///
 ECF_TEST_CASE(test_failing_command_is_not_a_setup_failure) {
     const auto spawned = spawn(plan_for("exit 3"));
-    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIREM(!spawned.error, describe(spawned));
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 3);
 }
 
@@ -268,7 +268,7 @@ ECF_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
                                         " ]; then r=open; else r=closed; fi; "
                                         "read line; printf '%s %s' \"$r\" \"$?\" > '" +
                                         result.string() + "'; echo out; echo err >&2"));
-    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIREM(!spawned.error, describe(spawned));
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
     // The descriptor was closed, stdin is at its end (read fails), and nothing reaches the output of the test
     ECF_CHECK_EQUAL(read_file(result), "closed 1");
@@ -331,7 +331,7 @@ ECF_TEST_CASE(test_standard_streams_when_the_caller_lacks_one) {
             spawned = spawn(plan);
         }
         ECF_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
-            ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+            ECF_REQUIREM(!spawned.error, describe(spawned));
             ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
             ECF_CHECK_EQUAL(read_file(report), expected);
         }
@@ -350,7 +350,7 @@ ECF_TEST_CASE(test_failed_opening_of_the_streams_is_reported) {
     auto plan            = plan_for("echo ran > '" + sentinel.string() + "'");
     plan.fault           = InjectedFault{SetupStep::Descriptors, false, ENFILE};
     const auto spawned   = spawn(plan);
-    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Descriptors, ENFILE), describe(spawned));
+    ECF_CHECKM(step_and_error(spawned.error) == failure(SetupStep::Descriptors, ENFILE), describe(spawned));
     ECF_REQUIRE_GT(spawned.pid, 0);
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
     ECF_CHECK(!fs::exists(sentinel));
@@ -359,8 +359,8 @@ ECF_TEST_CASE(test_failed_opening_of_the_streams_is_reported) {
     for (auto step : {SetupStep::GroupId, SetupStep::UserId, SetupStep::Execution}) {
         plan.fault             = InjectedFault{step, false, EPERM};
         const auto at_the_step = spawn(plan);
-        ECF_CHECK_MESSAGE(step_and_error(at_the_step.error) == failure(step, EPERM),
-                          to_string(step) << ": " << (at_the_step.error ? describe(at_the_step) : "no failure"));
+        ECF_CHECKM(step_and_error(at_the_step.error) == failure(step, EPERM),
+                   {to_string(step), ": ", (at_the_step.error ? describe(at_the_step) : "no failure")});
         ECF_REQUIRE_GT(at_the_step.pid, 0);
         ECF_CHECK_EQUAL(exit_status(collect(at_the_step.pid)), 127);
         ECF_CHECK(!fs::exists(sentinel));
@@ -379,7 +379,7 @@ ECF_TEST_CASE(test_failed_execution_is_reported) {
     // Beyond the limit of a single string on Linux (128 KiB), and of the whole arguments and environment on macOS
     plan.environment.push_back("ECF_TEST_HUGE=" + std::string(std::size_t{16} * 1024 * 1024, 'x'));
     const auto spawned = spawn(plan);
-    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Execution, E2BIG), describe(spawned));
+    ECF_CHECKM(step_and_error(spawned.error) == failure(SetupStep::Execution, E2BIG), describe(spawned));
     ECF_REQUIRE_GT(spawned.pid, 0);
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
     ECF_CHECK(!fs::exists(sentinel));
@@ -397,13 +397,13 @@ ECF_TEST_CASE(test_fault_at_each_step_is_reported) {
     auto check           = [&](ChildPlan plan, SetupStep step) {
         plan.fault         = InjectedFault{step};
         const auto spawned = spawn(plan);
-        ECF_REQUIRE_MESSAGE(spawned.error.has_value(), "step " << to_string(step) << ": no failure reported");
-        ECF_CHECK_MESSAGE(spawned.error->step == step, "step " << to_string(step) << ": " << spawned.error->message());
+        ECF_REQUIREM(spawned.error.has_value(), {"step ", to_string(step), ": no failure reported"});
+        ECF_CHECKM(spawned.error->step == step, {"step ", to_string(step), ": ", spawned.error->message()});
         ECF_CHECK_EQUAL(spawned.error->error, 0);
         ECF_REQUIRE_GT(spawned.pid, 0);
         // Not collected by spawn(): the caller collects it
         ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-        ECF_CHECK_MESSAGE(!fs::exists(sentinel), "step " << to_string(step) << ": the command ran");
+        ECF_CHECKM(!fs::exists(sentinel), {"step ", to_string(step), ": the command ran"});
     };
 
     const std::string command = "echo ran > '" + sentinel.string() + "'";
@@ -422,13 +422,13 @@ ECF_TEST_CASE(test_fault_at_each_step_is_reported) {
 ///
 ECF_TEST_CASE(test_run_capture_returns_the_output_and_the_status) {
     auto captured = run_capture(plan_for("printf 'first\\n\\nthird\\nlast'; echo hidden >&2; exit 3"));
-    ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+    ECF_REQUIREM(!captured.error, (captured.error ? captured.error->message() : std::string()));
     // What the command writes to its standard error is not part of its output
     ECF_CHECK_EQUAL(captured.output, "first\n\nthird\nlast");
     ECF_CHECK_EQUAL(exit_status(captured.status), 3);
 
     captured = run_capture(plan_for("echo \"$ECF_TEST_SPAWN\"; read line && echo \"read $line\""));
-    ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+    ECF_REQUIREM(!captured.error, (captured.error ? captured.error->message() : std::string()));
     ECF_CHECK_EQUAL(captured.output, "spawned\n"); // nothing read from /dev/null
     ECF_CHECK_EQUAL(exit_status(captured.status), 1);
 
@@ -496,10 +496,12 @@ ECF_TEST_CASE(test_lines_are_split_as_by_fgets) {
         const auto baseline = time(chunked);
         const auto spent    = time(line);
         ECF_CHECK_EQUAL(lines_as_read_by_fgets(line, LINE_MAX).size(), (size + LINE_MAX - 2) / (LINE_MAX - 1));
-        ECF_CHECK_MESSAGE(
-            spent < 20 * baseline + std::chrono::milliseconds(50),
-            "long line: " << std::chrono::duration_cast<std::chrono::microseconds>(spent).count() << " us, baseline: "
-                          << std::chrono::duration_cast<std::chrono::microseconds>(baseline).count() << " us");
+        ECF_CHECKM(spent < 20 * baseline + std::chrono::milliseconds(50),
+                   {"long line: ",
+                    std::chrono::duration_cast<std::chrono::microseconds>(spent).count(),
+                    " us, baseline: ",
+                    std::chrono::duration_cast<std::chrono::microseconds>(baseline).count(),
+                    " us"});
     }
     ECF_CHECK(lines_as_read_by_fgets("", LINE_MAX).empty());
     ECF_CHECK(lines_as_read_by_fgets("a\nbc", 3) == (std::vector<std::string>{"a", "bc"}));
@@ -528,7 +530,7 @@ ECF_TEST_CASE(test_run_capture_streams_when_the_caller_lacks_one) {
             captured = run_capture(plan_for(command));
         }
         ECF_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
-            ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+            ECF_REQUIREM(!captured.error, (captured.error ? captured.error->message() : std::string()));
             ECF_CHECK_EQUAL(captured.output, "0 null\n2 null\n");
             ECF_CHECK_EQUAL(exit_status(captured.status), 0);
         }
@@ -546,7 +548,7 @@ ECF_TEST_CASE(test_run_capture_reports_a_failed_read) {
     const auto captured = run_capture(plan);
     ECF_CHECK(!captured.error);
     ECF_CHECK_EQUAL(captured.read_error, EIO); // the errno of the failed read
-    ECF_CHECK_MESSAGE(captured.output.empty(), captured.output);
+    ECF_CHECKM(captured.output.empty(), captured.output);
     // Collected: ended by the closed pipe (SIGPIPE, or an exit on EPIPE)
     ECF_CHECK(WIFSIGNALED(captured.status) || WIFEXITED(captured.status));
 }
@@ -592,7 +594,7 @@ ECF_TEST_CASE(test_output_descriptor_of_the_plan) {
     plan.output        = write_end;
     const auto spawned = spawn(plan);
     ::close(write_end);
-    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIREM(!spawned.error, describe(spawned));
     std::array<char, 64> buffer{};
     const ssize_t n = ::read(read_end, buffer.data(), buffer.size());
     ::close(read_end);
@@ -632,7 +634,7 @@ ECF_TEST_CASE(test_unprivileged_persona_fails_at_the_groups) {
     auto plan            = plan_for("echo ran > '" + sentinel.string() + "'");
     plan.identity        = another_account();
     const auto spawned   = spawn(plan);
-    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Groups, EPERM), describe(spawned));
+    ECF_CHECKM(step_and_error(spawned.error) == failure(SetupStep::Groups, EPERM), describe(spawned));
     ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
     ECF_CHECK(!fs::exists(sentinel));
 }
@@ -704,7 +706,7 @@ ECF_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
     const auto start     = std::chrono::steady_clock::now();
     const auto spawned   = spawn(plan);
     ECF_CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
-    ECF_CHECK_MESSAGE(!spawned.error, describe(spawned));
+    ECF_CHECKM(!spawned.error, describe(spawned));
     ECF_CHECK_EQUAL(spawned.unreadable, ETIMEDOUT);
     ECF_REQUIRE_GT(spawned.pid, 0);
     ECF_CHECK(!fs::exists(sentinel));
@@ -736,8 +738,8 @@ ECF_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
     // Continued once seen stopped, and not before, else it would stop for good
     int status       = 0;
     const auto first = wait_until(WUNTRACED, status);
-    ECF_REQUIRE_MESSAGE(first != Seen::terminated, "the child terminated instead of stopping");
-    ECF_REQUIRE_MESSAGE(first != Seen::lost, "the child could not be waited for");
+    ECF_REQUIREM(first != Seen::terminated, "the child terminated instead of stopping");
+    ECF_REQUIREM(first != Seen::lost, "the child could not be waited for");
     if (first == Seen::nothing) {
         give_up("the child was not seen stopped");
     }
@@ -746,7 +748,7 @@ ECF_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
     if (last == Seen::nothing) {
         give_up("the child did not terminate once continued");
     }
-    ECF_REQUIRE_MESSAGE(last == Seen::terminated, "the child could not be waited for once continued");
+    ECF_REQUIREM(last == Seen::terminated, "the child could not be waited for once continued");
     ECF_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
     ECF_CHECK(fs::exists(sentinel));
 }

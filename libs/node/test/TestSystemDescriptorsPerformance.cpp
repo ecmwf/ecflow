@@ -82,7 +82,7 @@ milliseconds time_closing_in_child(bool allow_close_range) {
         close_descriptors_from(3, allow_close_range);
         ::_exit(0);
     }
-    ECF_REQUIRE_MESSAGE(pid > 0, "fork() failed");
+    ECF_REQUIREM(pid > 0, "fork() failed");
     int status = 0;
     ECF_REQUIRE(::waitpid(pid, &status, 0) == pid);
     return std::chrono::steady_clock::now() - start;
@@ -94,8 +94,8 @@ milliseconds time_closing_in_child(bool allow_close_range) {
 milliseconds time_spawn() {
     const auto start = std::chrono::steady_clock::now();
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, "true", "true", {}, "", errorMsg),
-                        "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(System::ECF_STATUS_CMD, "true", "true", {}, "", errorMsg),
+                 {"System::instance()->spawn() failed: ", errorMsg});
     while (System::instance()->process() != 0) {
         Signal unblock_on_destruction_then_reblock;
         System::instance()->processTerminatedChildren();
@@ -148,12 +148,11 @@ ECF_TEST_CASE(test_closing_time_does_not_grow_with_the_limit) {
     ECF_TEST_MESSAGE("With a limit of " << limit << " open files: the loop took " << loop.count() << " ms, close_range "
                                         << fast.count() << " ms, a spawned command " << spawn.count() << " ms");
 
-    ECF_CHECK_MESSAGE(fast * 5 < loop,
-                      "close_range (" << fast.count() << " ms) is not markedly faster than the loop (" << loop.count()
-                                      << " ms)");
-    ECF_CHECK_MESSAGE(spawn * 5 < loop,
-                      "A spawned command (" << spawn.count() << " ms) is not markedly faster than the loop ("
-                                            << loop.count() << " ms)");
+    ECF_CHECKM(fast * 5 < loop,
+               {"close_range (", fast.count(), " ms) is not markedly faster than the loop (", loop.count(), " ms)"});
+    ECF_CHECKM(
+        spawn * 5 < loop,
+        {"A spawned command (", spawn.count(), " ms) is not markedly faster than the loop (", loop.count(), " ms)"});
 }
 
 ECF_TEST_SUITE_END()

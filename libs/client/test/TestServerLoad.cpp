@@ -27,77 +27,58 @@ ECF_TEST_CASE(test_server_load) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
     InvokeServer invokeServer("Client:: ...test_server_load", SCPort::next());
-    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
-                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
 
     // add some text in log file, need at least 4 different time-stamps for plotting
     int load = 2;
     for (int i = 0; i < load; i++) {
-        ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                            CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                            CtsApi::shutdownServer() << " should return 0\n"
-                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                            CtsApi::haltServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                            CtsApi::restartServer() << " should return 0\n"
-                                                    << theClient.errorMsg());
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.shutdownServer() == 0,
+                     {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.restartServer() == 0,
+                     {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
     }
     sleep(1); // need a time gap
     for (int i = 0; i < load; i++) {
-        ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                            CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                            CtsApi::shutdownServer() << " should return 0\n"
-                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                            CtsApi::haltServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                            CtsApi::restartServer() << " should return 0\n"
-                                                    << theClient.errorMsg());
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.shutdownServer() == 0,
+                     {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.restartServer() == 0,
+                     {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
     }
     sleep(1); // need a time gap
     for (int i = 0; i < load; i++) {
-        ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                            CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                            CtsApi::shutdownServer() << " should return 0\n"
-                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                            CtsApi::haltServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                            CtsApi::restartServer() << " should return 0\n"
-                                                    << theClient.errorMsg());
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.shutdownServer() == 0,
+                     {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.restartServer() == 0,
+                     {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
     }
     sleep(1); // need a time gap
     for (int i = 0; i < load; i++) {
-        ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                            CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.shutdownServer() == 0,
-                            CtsApi::shutdownServer() << " should return 0\n"
-                                                     << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.haltServer() == 0,
-                            CtsApi::haltServer() << " should return 0\n"
-                                                 << theClient.errorMsg());
-        ECF_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                            CtsApi::restartServer() << " should return 0\n"
-                                                    << theClient.errorMsg());
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.shutdownServer() == 0,
+                     {CtsApi::shutdownServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.haltServer() == 0, {CtsApi::haltServer(), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.restartServer() == 0,
+                     {CtsApi::restartServer(), " should return 0\n", theClient.errorMsg()});
     }
 
     // Now generate gnuplot files.
-    ECF_REQUIRE_MESSAGE(theClient.server_load() == 0,
-                        CtsApi::server_load_arg() << " should return 0 server not started, or connection refused\n"
-                                                  << theClient.errorMsg());
+    ECF_REQUIREM(theClient.server_load() == 0,
+                 {CtsApi::server_load_arg(),
+                  " should return 0 server not started, or connection refused\n",
+                  theClient.errorMsg()});
 
     // Check files were created
     Host the_host(invokeServer.host());
@@ -105,19 +86,19 @@ ECF_TEST_CASE(test_server_load) {
     std::string gnuplot_script_file = the_host.prefix_host_and_port(invokeServer.port(), "gnuplot.script");
     std::string gnuplot_png_file    = the_host.prefix_host_and_port(invokeServer.port(), "png");
 
-    ECF_REQUIRE_MESSAGE(fs::exists(gnuplot_dat_file),
-                        CtsApi::server_load_arg() << " failed file(" << gnuplot_dat_file << ") not generated");
-    ECF_REQUIRE_MESSAGE(fs::exists(gnuplot_script_file),
-                        CtsApi::server_load_arg() << " failed file(" << gnuplot_script_file << ") not generated");
-    ECF_REQUIRE_MESSAGE(fs::exists(gnuplot_png_file),
-                        CtsApi::server_load_arg() << " failed file(" << gnuplot_png_file << ") not generated");
+    ECF_REQUIREM(fs::exists(gnuplot_dat_file),
+                 {CtsApi::server_load_arg(), " failed file(", gnuplot_dat_file, ") not generated"});
+    ECF_REQUIREM(fs::exists(gnuplot_script_file),
+                 {CtsApi::server_load_arg(), " failed file(", gnuplot_script_file, ") not generated"});
+    ECF_REQUIREM(fs::exists(gnuplot_png_file),
+                 {CtsApi::server_load_arg(), " failed file(", gnuplot_png_file, ") not generated"});
 
-    ECF_REQUIRE_MESSAGE(fs::file_size(gnuplot_dat_file) != 0,
-                        "Expected file(" << gnuplot_dat_file << ") to have file size > 0  ");
-    ECF_REQUIRE_MESSAGE(fs::file_size(gnuplot_script_file) != 0,
-                        "Expected file(" << gnuplot_script_file << ") to have file size > 0  ");
-    ECF_REQUIRE_MESSAGE(fs::file_size(gnuplot_png_file) != 0,
-                        "Expected file(" << gnuplot_png_file << ") to have file size > 0  ");
+    ECF_REQUIREM(fs::file_size(gnuplot_dat_file) != 0,
+                 {"Expected file(", gnuplot_dat_file, ") to have file size > 0  "});
+    ECF_REQUIREM(fs::file_size(gnuplot_script_file) != 0,
+                 {"Expected file(", gnuplot_script_file, ") to have file size > 0  "});
+    ECF_REQUIREM(fs::file_size(gnuplot_png_file) != 0,
+                 {"Expected file(", gnuplot_png_file, ") to have file size > 0  "});
 
     // remove generated gnuplot files.
     fs::remove(gnuplot_dat_file);

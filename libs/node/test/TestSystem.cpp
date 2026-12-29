@@ -19,8 +19,8 @@ ECF_TEST_CASE(test_system) {
     std::string cmd  = "echo sat siri akal dunyia > " + file;
 
     std::string errorMsg;
-    ECF_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
-                        "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
+                 {"System::instance()->spawn() failed: ", errorMsg});
     while (System::instance()->process() != 0) {
         // Capture child process termination. Child sends SIGNAl SIGCHLD, caught by parent
         Signal unblock_on_desctruction_then_reblock;
@@ -28,7 +28,7 @@ ECF_TEST_CASE(test_system) {
         System::instance()->processTerminatedChildren();
     }
 
-    ECF_CHECK_MESSAGE(fs::exists(file), "Expected cmd(" << cmd << ") to produce a file " << file);
+    ECF_CHECKM(fs::exists(file), {"Expected cmd(", cmd, ") to produce a file ", file});
 
     fs::remove(file); // Remove the file. Comment out for debugging
 }

@@ -25,7 +25,7 @@ ECF_TEST_SUITE(T_Order)
 static void test_invariants(Defs& the_defs, int line) {
     std::string errorMsg;
     bool passed = the_defs.checkInvariants(errorMsg);
-    ECF_REQUIRE_MESSAGE(passed, "Invariants failed " << errorMsg << " at line " << line);
+    ECF_REQUIREM(passed, {"Invariants failed ", errorMsg, " at line ", line});
 }
 
 ECF_TEST_CASE(test_order) {
@@ -58,9 +58,9 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/A").get(), NOrder::ALPHA);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::ALPHA expected " << ecf::algorithm::join(alpha) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::ALPHA expected ", ecf::algorithm::join(alpha), " but found ", ecf::algorithm::join(names)});
     }
 
     {
@@ -69,18 +69,18 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/a").get(), NOrder::ORDER);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == order,
-                            "NOrder::ORDER expected " << ecf::algorithm::join(order) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == order,
+            {"NOrder::ORDER expected ", ecf::algorithm::join(order), " but found ", ecf::algorithm::join(names)});
     }
 
     {
         // Change back to alpha, then move suite 'c' to the top
         theDefs.order(theDefs.findAbsNode("/A").get(), NOrder::ALPHA);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::ALPHA expected " << ecf::algorithm::join(alpha) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::ALPHA expected ", ecf::algorithm::join(alpha), " but found ", ecf::algorithm::join(names)});
         test_invariants(theDefs, __LINE__);
     }
 
@@ -94,9 +94,9 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/c").get(), NOrder::TOP);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::TOP expected " << ecf::algorithm::join(expected) << " but found "
-                                                    << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::TOP expected ", ecf::algorithm::join(expected), " but found ", ecf::algorithm::join(names)});
     }
 
     {
@@ -104,7 +104,7 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/c").get(), NOrder::BOTTOM);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha, "NOrder::BOTTOM order not as expected");
+        ECF_REQUIREM(names == alpha, "NOrder::BOTTOM order not as expected");
     }
 
     {
@@ -112,7 +112,7 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/a").get(), NOrder::UP);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha, "NOrder::UP order not as expected");
+        ECF_REQUIREM(names == alpha, "NOrder::UP order not as expected");
     }
 
     {
@@ -120,7 +120,7 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/c").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha, "NOrder::DOWN order not as expected");
+        ECF_REQUIREM(names == alpha, "NOrder::DOWN order not as expected");
     }
 
     {
@@ -130,7 +130,7 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/a").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected, "NOrder::DOWN order not as expected");
+        ECF_REQUIREM(names == expected, "NOrder::DOWN order not as expected");
     }
 
     {
@@ -140,21 +140,23 @@ ECF_TEST_CASE(test_order) {
         theDefs.order(theDefs.findAbsNode("/b").get(), NOrder::UP);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected, "NOrder::UP order not as expected");
+        ECF_REQUIREM(names == expected, "NOrder::UP order not as expected");
     }
 
     // Test family ordering ==========================================================================
     auto suite = theDefs.findSuite("a");
-    ECF_REQUIRE_MESSAGE(suite.get(), "Expected suite /a to exist ");
+    ECF_REQUIREM(suite.get(), "Expected suite /a to exist ");
 
     {
         // In init state all suite should be in alpha order
         theDefs.order(theDefs.findAbsNode("/a/a").get(), NOrder::ALPHA);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(theDefs.suites(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::ALPHA Init order " << ecf::algorithm::join(names) << " not as expected "
-                                                        << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(names == alpha,
+                     {"NOrder::ALPHA Init order ",
+                      ecf::algorithm::join(names),
+                      " not as expected ",
+                      ecf::algorithm::join(alpha)});
     }
 
     {
@@ -165,27 +167,27 @@ ECF_TEST_CASE(test_order) {
         suite->order(theDefs.findAbsNode("/a/a").get(), NOrder::ORDER);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == order,
-                            "NOrder::ORDER order " << ecf::algorithm::join(names) << " not as expected "
-                                                   << ecf::algorithm::join(order));
+        ECF_REQUIREM(
+            names == order,
+            {"NOrder::ORDER order ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(order)});
     }
 
     {
         // Change back to alpha, then move family 'e' to the top
         suite->order(theDefs.findAbsNode("/a/a").get(), NOrder::ALPHA);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::ALPHA expected " << ecf::algorithm::join(alpha) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::ALPHA expected ", ecf::algorithm::join(alpha), " but found ", ecf::algorithm::join(names)});
         test_invariants(theDefs, __LINE__);
 
         std::vector<std::string> expected = {"c", "a", "A", "b", "B"};
 
         suite->order(theDefs.findAbsNode("/a/c").get(), NOrder::TOP);
         names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::TOP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                  << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::TOP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 
     {
@@ -193,9 +195,9 @@ ECF_TEST_CASE(test_order) {
         suite->order(theDefs.findAbsNode("/a/c").get(), NOrder::BOTTOM);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::BOTTOM order  " << ecf::algorithm::join(names) << " not as expected "
-                                                     << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::BOTTOM order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -203,9 +205,9 @@ ECF_TEST_CASE(test_order) {
         suite->order(theDefs.findAbsNode("/a/a").get(), NOrder::UP);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::UP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                 << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::UP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -213,9 +215,9 @@ ECF_TEST_CASE(test_order) {
         suite->order(theDefs.findAbsNode("/a/c").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::DOWN order  " << ecf::algorithm::join(names) << " not as expected "
-                                                   << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::DOWN order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -225,9 +227,9 @@ ECF_TEST_CASE(test_order) {
         suite->order(theDefs.findAbsNode("/a/a").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::DOWN order  " << ecf::algorithm::join(names) << " not as expected "
-                                                   << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::DOWN order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 
     {
@@ -242,9 +244,9 @@ ECF_TEST_CASE(test_order) {
         expected.emplace_back("c");
         suite->order(theDefs.findAbsNode("/a/b").get(), NOrder::UP);
         auto names = ecf::algorithm::transform_to_vector(suite->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::UP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                 << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::UP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 
     // Test Task ordering ==========================================================================
@@ -252,13 +254,15 @@ ECF_TEST_CASE(test_order) {
     {
         // In init state all tasks should be in alpha order
 
-        ECF_REQUIRE_MESSAGE(family, "Expected family /a/a to exist ");
+        ECF_REQUIREM(family, "Expected family /a/a to exist ");
         family->order(theDefs.findAbsNode("/a/a/a").get(), NOrder::ALPHA);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::ALPHA Init state " << ecf::algorithm::join(names) << " not as expected "
-                                                        << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(names == alpha,
+                     {"NOrder::ALPHA Init state ",
+                      ecf::algorithm::join(names),
+                      " not as expected ",
+                      ecf::algorithm::join(alpha)});
     }
 
     {
@@ -266,9 +270,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/a").get(), NOrder::ORDER);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == order,
-                            "NOrder::ORDER  " << ecf::algorithm::join(names) << " not as expected "
-                                              << ecf::algorithm::join(order));
+        ECF_REQUIREM(
+            names == order,
+            {"NOrder::ORDER  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(order)});
     }
 
     {
@@ -280,9 +284,9 @@ ECF_TEST_CASE(test_order) {
         std::vector<std::string> expected = {"c", "a", "A", "b", "B"};
 
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::TOP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                  << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::TOP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 
     {
@@ -290,9 +294,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/c").get(), NOrder::BOTTOM);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::BOTTOM order  " << ecf::algorithm::join(names) << " not as expected "
-                                                     << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::BOTTOM order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -300,9 +304,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/a").get(), NOrder::UP);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::UP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                 << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::UP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -310,9 +314,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/c").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == alpha,
-                            "NOrder::DOWN order  " << ecf::algorithm::join(names) << " not as expected "
-                                                   << ecf::algorithm::join(alpha));
+        ECF_REQUIREM(
+            names == alpha,
+            {"NOrder::DOWN order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(alpha)});
     }
 
     {
@@ -322,9 +326,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/a").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::DOWN order  " << ecf::algorithm::join(names) << " not as expected "
-                                                   << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::DOWN order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 
     {
@@ -334,9 +338,9 @@ ECF_TEST_CASE(test_order) {
         family->order(theDefs.findAbsNode("/a/a/b").get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(family->children(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::UP order  " << ecf::algorithm::join(names) << " not as expected "
-                                                 << ecf::algorithm::join(expected));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::UP order  ", ecf::algorithm::join(names), " not as expected ", ecf::algorithm::join(expected)});
     }
 }
 
@@ -356,7 +360,7 @@ ECF_TEST_CASE(test_alias_order) {
 
     // In init state all suite should be in alpha order
     alias_ptr alias0 = task->find_alias("alias0");
-    ECF_REQUIRE_MESSAGE(alias0, "expected to find alias0");
+    ECF_REQUIREM(alias0, "expected to find alias0");
 
     {
         std::vector<std::string> expected = {"alias1", "alias0", "alias2", "alias3"};
@@ -364,9 +368,9 @@ ECF_TEST_CASE(test_alias_order) {
         task->order(alias0.get(), NOrder::DOWN);
         test_invariants(theDefs, __LINE__);
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::DOWN expected " << ecf::algorithm::join(expected) << " but found "
-                                                     << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::DOWN expected ", ecf::algorithm::join(expected), " but found ", ecf::algorithm::join(names)});
     }
 
     {
@@ -376,9 +380,9 @@ ECF_TEST_CASE(test_alias_order) {
         test_invariants(theDefs, __LINE__);
 
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::ALPHA expectex " << ecf::algorithm::join(expected) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::ALPHA expectex ", ecf::algorithm::join(expected), " but found ", ecf::algorithm::join(names)});
     }
 
     {
@@ -388,9 +392,9 @@ ECF_TEST_CASE(test_alias_order) {
         test_invariants(theDefs, __LINE__);
 
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::UP expected " << ecf::algorithm::join(expected) << " but found "
-                                                   << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::UP expected ", ecf::algorithm::join(expected), " but found ", ecf::algorithm::join(names)});
     }
 
     {
@@ -400,9 +404,9 @@ ECF_TEST_CASE(test_alias_order) {
         test_invariants(theDefs, __LINE__);
 
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        ECF_REQUIRE_MESSAGE(names == expected,
-                            "NOrder::ORDER expected " << ecf::algorithm::join(expected) << " but found "
-                                                      << ecf::algorithm::join(names));
+        ECF_REQUIREM(
+            names == expected,
+            {"NOrder::ORDER expected ", ecf::algorithm::join(expected), " but found ", ecf::algorithm::join(names)});
     }
 }
 
@@ -468,7 +472,7 @@ ECF_TEST_CASE(test_order_by_runtime) {
     defs.requeue();
     expectedDefs.requeue();
 
-    ECF_CHECK_MESSAGE(defs == expectedDefs, "Defs are not the same");
+    ECF_CHECKM(defs == expectedDefs, "Defs are not the same");
 }
 
 ECF_TEST_SUITE_END()

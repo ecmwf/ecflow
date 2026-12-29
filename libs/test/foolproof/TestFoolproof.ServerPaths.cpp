@@ -107,14 +107,14 @@ void check_server_runtime_paths(bool from_environment, const std::string& form) 
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
     auto server = MakeServer{}.with(host).with(port).with(startup).launch();
-    ECF_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
+    ECF_REQUIREM(server.ok(), (server.ok() ? "" : server.reason()));
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
     client.set_user_name(allowed.username);
     client.set_password(PasswordEncryption::encrypt(allowed.password, allowed.username));
 
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
 
     for (const auto& [name, value] : expected) {
@@ -124,8 +124,8 @@ void check_server_runtime_paths(bool from_environment, const std::string& form) 
     ECF_CHECK(fs::is_regular_file(destinations[0]));
 
     // Explicit saves exercise both selected checkpoint destinations without waiting for a timer.
-    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.checkPtDefs() == 0, client.errorMsg());
     ECF_CHECK(fs::is_regular_file(destinations[1]));
     ECF_CHECK(fs::is_regular_file(destinations[2]));
 
@@ -144,20 +144,20 @@ void check_server_runtime_paths(bool from_environment, const std::string& form) 
 
     client.set_password(PasswordEncryption::encrypt("incorrect_secret", allowed.username));
     ECF_CHECK_NE(client.getDefs(), 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
     client.set_user_name(excluded.username);
     client.set_password(PasswordEncryption::encrypt(excluded.password, excluded.username));
     ECF_CHECK_NE(client.getDefs(), 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
 
     client.set_user_name("");
     client.set_password(PasswordEncryption::encrypt(regular.password, regular.username));
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
 
     client.set_password(PasswordEncryption::encrypt("incorrect_regular_secret", regular.username));
     ECF_CHECK_NE(client.getDefs(), 0);
-    ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 }
 
 ///
@@ -177,7 +177,7 @@ void check_server_home_failure(const std::string& failure, bool from_environment
         if (fs::is_directory(home)) {
             std::error_code error;
             fs::permissions(home, fs::perms::owner_all, fs::perm_options::replace, error);
-            ECF_CHECK_MESSAGE(!error, "Unable to restore home permissions: " << error.message());
+            ECF_CHECKM(!error, {"Unable to restore home permissions: ", error.message()});
         }
     });
 
@@ -216,21 +216,21 @@ void check_server_home_failure(const std::string& failure, bool from_environment
 
     auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, root.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    ECF_REQUIRE_MESSAGE(exited, "Invalid home did not cause bounded startup rejection: " << output);
+    ECF_REQUIREM(exited, {"Invalid home did not cause bounded startup rejection: ", output});
     ECF_CHECK_EQUAL(status, 1);
-    ECF_CHECK_MESSAGE(output.find("ECF_HOME") != std::string::npos, output);
+    ECF_CHECKM(output.find("ECF_HOME") != std::string::npos, output);
     if (!selected.empty()) {
-        ECF_CHECK_MESSAGE(output.find(selected) != std::string::npos, output);
+        ECF_CHECKM(output.find(selected) != std::string::npos, output);
     }
     // Other failures are identified by the setting and the path, not by the wording of the cause
     if (failure == "empty") {
-        ECF_CHECK_MESSAGE(output.find("expected a non-empty value") != std::string::npos, output);
+        ECF_CHECKM(output.find("expected a non-empty value") != std::string::npos, output);
     }
     ECF_CHECK(!fs::exists(log));
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                      "Expected connection refusal after failed startup, found: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Expected connection refusal after failed startup, found: ", error.message()});
 }
 
 ///
@@ -264,12 +264,12 @@ void check_server_relative_home(const std::string& source, const std::string& ho
     auto port = ecf::test::foolproof::reserve_port();
 
     auto server = MakeServer{}.with(host).with(port).with(startup).launch();
-    ECF_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
+    ECF_REQUIREM(server.ok(), (server.ok() ? "" : server.reason()));
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
 
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     ECF_REQUIRE(client.defs());
     ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_HOME"), expected_home.string());
 
@@ -280,8 +280,8 @@ void check_server_relative_home(const std::string& source, const std::string& ho
                         (expected_home / (prefix + suffix)).string());
     }
 
-    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.checkPtDefs() == 0, client.errorMsg());
 
     for (const auto& suffix : {"ecf.log", "ecf.check", "ecf.check.b"}) {
         ECF_CHECK(fs::is_regular_file(expected_home / (prefix + suffix)));

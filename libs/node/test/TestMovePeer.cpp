@@ -86,7 +86,7 @@ ECF_TEST_CASE(test_move_peer) {
     }
     //   std::cout << defs << "\n";
 
-    ECF_CHECK_MESSAGE(defs == expectedDefs, "Defs are not the same");
+    ECF_CHECKM(defs == expectedDefs, "Defs are not the same");
 }
 
 ECF_TEST_SUITE_END()

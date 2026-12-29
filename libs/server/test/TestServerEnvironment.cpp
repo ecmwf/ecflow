@@ -89,7 +89,7 @@ public:
         Ecf::set_server(original_server_);
         std::error_code error;
         fs::current_path(original_path_, error);
-        ECF_CHECK_MESSAGE(!error, "Unable to restore test working directory: " << error.message());
+        ECF_CHECKM(!error, {"Unable to restore test working directory: ", error.message()});
     }
 
 private:
@@ -179,8 +179,8 @@ std::string logged_origin(const std::string& key) {
 ///
 void check_logged_value(const std::string& entry) {
     const auto values = logged_values();
-    ECF_CHECK_MESSAGE(std::find(values.begin(), values.end(), entry) != values.end(),
-                      "Expected '" << entry << "' in the runtime configuration");
+    ECF_CHECKM(std::find(values.begin(), values.end(), entry) != values.end(),
+               {"Expected '", entry, "' in the runtime configuration"});
 }
 
 ///
@@ -284,7 +284,7 @@ void check_runtime_configuration(const ServerEnvironment& serverEnv,
                                  const std::string& connection,
                                  const std::string& ssl_certificate = {}) {
     const auto startup = last_startup_lines();
-    ECF_REQUIRE_MESSAGE(startup.size() > 3, "Expected 'Started at', the version line and the runtime configuration");
+    ECF_REQUIREM(startup.size() > 3, "Expected 'Started at', the version line and the runtime configuration");
     ECF_CHECK_EQUAL(startup[2], "Runtime Configuration:");
     ECF_CHECK_EQUAL(startup[3], "  Sources:");
     ECF_CHECK_EQUAL(runtime_configuration_section("Sources:").size(), 5U);
@@ -345,7 +345,7 @@ void check_server_home_resolution(bool from_environment, bool nested_home, bool 
             const std::vector<std::string> args = {"ServerEnvironment"};
             ServerEnvironment serverEnv(args);
             std::string error;
-            ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+            ECF_REQUIREM(serverEnv.valid(error), error);
             ECF_CHECK_EQUAL(serverEnv.ecf_home(), expected_home.string());
             ECF_CHECK(fs::equivalent(fs::current_path(), expected_home));
             ECF_CHECK_EQUAL(server_variable(serverEnv, "ECF_HOME"), expected_home.string());
@@ -459,7 +459,7 @@ void check_server_checkpoint_interval(std::optional<int> configured_interval, st
     ServerEnvironment serverEnv(args, config.path().string());
     ECF_CHECK_EQUAL(serverEnv.checkPtInterval(), expected);
     std::string error;
-    ECF_CHECK_MESSAGE(serverEnv.valid(error), error);
+    ECF_CHECKM(serverEnv.valid(error), error);
 }
 
 ///
@@ -499,7 +499,7 @@ void check_server_config_discovery(const std::optional<std::string>& startup_con
     const std::vector<std::string> args = {"ServerEnvironment"};
     ServerEnvironment serverEnv(args);
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
     ECF_CHECK_EQUAL(serverEnv.the_port(), "3141");
     ECF_CHECK_EQUAL(serverEnv.checkPtInterval(), expected_interval);
     ECF_CHECK_EQUAL(serverEnv.submitJobsInterval(), expected_schedule);
@@ -562,11 +562,11 @@ void check_server_precedence(const std::string& content,
     std::string error;
     const bool valid = serverEnv.valid(error);
     if (expected_error.empty()) {
-        ECF_REQUIRE_MESSAGE(valid, error);
+        ECF_REQUIREM(valid, error);
     }
     else {
         ECF_CHECK(!valid);
-        ECF_CHECK_MESSAGE(error.find(expected_error) != std::string::npos, error);
+        ECF_CHECKM(error.find(expected_error) != std::string::npos, error);
     }
     check(serverEnv, directory.path());
 }
@@ -705,7 +705,7 @@ void check_server_filename_resolution(const std::string& form) {
             fs::current_path(directory.path());
             ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
             std::string error;
-            ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+            ECF_REQUIREM(serverEnv.valid(error), error);
             ECF_CHECK_EQUAL(serverEnv.ecf_home(), home.string());
             ECF_CHECK(fs::equivalent(fs::current_path(), home));
             for (const auto& [name, value] : expected) {
@@ -791,7 +791,7 @@ void check_server_with_file(const WithConfigurationFile& startup, Check check) {
 
     ServerEnvironment serverEnv(startup.args);
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
     check(serverEnv);
 }
 
@@ -900,11 +900,10 @@ ECF_TEST_CASE(test_server_environment_ecfinterval) {
         if (i > 0 && i < 61) {
             std::string errorMsg;
             ServerEnvironment serverEnv(args);
-            ECF_REQUIRE_MESSAGE(serverEnv.valid(errorMsg),
-                                "Server environment ecfinterval valid range is [1-60] " << errorMsg);
-            ECF_CHECK_MESSAGE(serverEnv.submitJobsInterval() == i,
-                              "Expected submit jobs interval of " << i << " but found "
-                                                                  << serverEnv.submitJobsInterval());
+            ECF_REQUIREM(serverEnv.valid(errorMsg),
+                         {"Server environment ecfinterval valid range is [1-60] ", errorMsg});
+            ECF_CHECKM(serverEnv.submitJobsInterval() == i,
+                       {"Expected submit jobs interval of ", i, " but found ", serverEnv.submitJobsInterval()});
             port = serverEnv.the_port();
         }
         else {
@@ -935,8 +934,8 @@ ECF_TEST_CASE(test_server_environment_port) {
         std::string errorMsg;
         std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
         ServerEnvironment serverEnv(args);
-        ECF_CHECK_MESSAGE(serverEnv.valid(errorMsg), " Server environment not valid " << errorMsg);
-        ECF_CHECK_MESSAGE(serverEnv.port() == 3144, "Expected 3144 but found " << serverEnv.port());
+        ECF_CHECKM(serverEnv.valid(errorMsg), {" Server environment not valid ", errorMsg});
+        ECF_CHECKM(serverEnv.port() == 3144, {"Expected 3144 but found ", serverEnv.port()});
         fs::remove(h.ecf_log_file(serverEnv.the_port()));
     }
 }
@@ -947,8 +946,8 @@ ECF_TEST_CASE(test_server_environment_log_file) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
 
-    ECF_CHECK_MESSAGE(Log::instance(), "Log singleton not created");
-    ECF_CHECK_MESSAGE(fs::exists(Log::instance()->path()), "Log file not created");
+    ECF_CHECKM(Log::instance(), "Log singleton not created");
+    ECF_CHECKM(fs::exists(Log::instance()->path()), "Log file not created");
 
     // Check that server variable ECF_LOG created and value is correct
     std::vector<std::pair<std::string, std::string>> server_vars;
@@ -958,13 +957,13 @@ ECF_TEST_CASE(test_server_environment_log_file) {
     using mpair    = std::pair<std::string, std::string>;
     for (const mpair& p : server_vars) {
         if (ecf::environment::ECF_LOG == p.first) {
-            ECF_CHECK_MESSAGE(p.second == Log::instance()->path(),
-                              "Expected " << Log::instance()->path() << " but found " << p.second);
+            ECF_CHECKM(p.second == Log::instance()->path(),
+                       {"Expected ", Log::instance()->path(), " but found ", p.second});
             found_var = true;
             break;
         }
     }
-    ECF_CHECK_MESSAGE(found_var, "Failed to find server variable ECF_LOG");
+    ECF_CHECKM(found_var, "Failed to find server variable ECF_LOG");
 
     // tear down remove the log file created by ServerEnvironment
     Host h;
@@ -977,7 +976,7 @@ ECF_TEST_CASE(test_server_environment_log_file) {
 ECF_TEST_CASE(test_server_environment_logs_version_after_start_time) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
     Log::instance()->flush();
 
     std::vector<std::string> lines;
@@ -987,14 +986,14 @@ ECF_TEST_CASE(test_server_environment_logs_version_after_start_time) {
     auto started = std::find_if(lines.rbegin(), lines.rend(), [](const std::string& line) {
         return line.find("] Started at ") != std::string::npos;
     });
-    ECF_REQUIRE_MESSAGE(started != lines.rend(), "Expected a 'Started at' line in the log");
+    ECF_REQUIREM(started != lines.rend(), "Expected a 'Started at' line in the log");
 
     auto version = started.base(); // the line following 'Started at'
-    ECF_REQUIRE_MESSAGE(version != lines.end(), "Expected a line after 'Started at' in the log");
-    ECF_CHECK_MESSAGE(ecf::algorithm::starts_with(*version, "MSG:["),
-                      "Expected a MSG line after 'Started at', but found: " << *version);
-    ECF_CHECK_MESSAGE(ecf::algorithm::ends_with(*version, "] " + Version::description()),
-                      "Expected the version description after 'Started at', but found: " << *version);
+    ECF_REQUIREM(version != lines.end(), "Expected a line after 'Started at' in the log");
+    ECF_CHECKM(ecf::algorithm::starts_with(*version, "MSG:["),
+               {"Expected a MSG line after 'Started at', but found: ", *version});
+    ECF_CHECKM(ecf::algorithm::ends_with(*version, "] " + Version::description()),
+               {"Expected the version description after 'Started at', but found: ", *version});
 
     remove_log_file(serverEnv);
     Log::destroy();
@@ -1003,7 +1002,7 @@ ECF_TEST_CASE(test_server_environment_logs_version_after_start_time) {
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_plain_connection) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
 
     check_runtime_configuration(serverEnv, "TCP/IP v4");
 
@@ -1014,7 +1013,7 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_plain_conne
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_http_connection) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http"};
     ServerEnvironment serverEnv(args);
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
 
     check_runtime_configuration(serverEnv, "HTTP over TCP/IP v4");
 
@@ -1025,7 +1024,7 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_http_connec
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ipv6) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--v6"};
     ServerEnvironment serverEnv(args);
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
 
     check_runtime_configuration(serverEnv, "TCP/IP v6");
 
@@ -1041,7 +1040,7 @@ ECF_TEST_CASE(test_server_environment_logs_non_default_runtime_configuration) {
 
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--dis_job_gen"};
     ServerEnvironment serverEnv(args, "non_default.server_environment.cfg");
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
 
     check_runtime_configuration(serverEnv, "TCP/IP v4");
 
@@ -1064,13 +1063,13 @@ ECF_TEST_CASE(test_server_environment_masks_credentials_in_runtime_configuration
 
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args, "masks_credentials.server_environment.cfg");
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
 
     auto startup = last_startup_lines();
     check_logged_value("ECF_JOB_CMD = submit --token *** %ECF_JOB%");
     check_logged_value("ECF_URL = https://user:***@host/");
     for (const auto& line : startup) {
-        ECF_CHECK_MESSAGE(line.find("s3cr3t") == std::string::npos, "Unmasked credential in: " << line);
+        ECF_CHECKM(line.find("s3cr3t") == std::string::npos, {"Unmasked credential in: ", line});
     }
 
     remove_log_file(serverEnv);
@@ -1081,7 +1080,7 @@ ECF_TEST_CASE(test_server_config_file) {
     // Verify that the shipped configuration preserves the expected server variables and defaults.
 
     const auto config_path = File::test_data("libs/server/server_environment.cfg", "libs/server");
-    ECF_REQUIRE_MESSAGE(fs::is_regular_file(config_path), "Shipped server configuration not found: " << config_path);
+    ECF_REQUIREM(fs::is_regular_file(config_path), {"Shipped server configuration not found: ", config_path});
 
     std::vector<std::string> args = {"ServerEnvironment"};
     ServerEnvironment serverEnv(args, config_path);
@@ -1100,7 +1099,7 @@ ECF_TEST_CASE(test_server_config_file) {
                 break;
             }
         }
-        ECF_CHECK_MESSAGE(found_var, "Failed to find server var " << expected_var);
+        ECF_CHECKM(found_var, {"Failed to find server var ", expected_var});
     }
 
     {
@@ -1114,7 +1113,7 @@ ECF_TEST_CASE(test_server_config_file) {
                     break;
                 }
             }
-            ECF_CHECK_MESSAGE(found_var, "Failed to update test for server var " << p.first);
+            ECF_CHECKM(found_var, {"Failed to update test for server var ", p.first});
         }
     }
 
@@ -1130,74 +1129,64 @@ ECF_TEST_CASE(test_server_config_file) {
     for (const mpair& p : server_vars) {
         // std::cout << "server variables " << p.first << "  " << p.second << "\n";
         if (ecf::environment::ECF_HOME == p.first) {
-            ECF_CHECK_MESSAGE(p.second == fs::current_path().string(),
-                              "for ECF_HOME expected " << fs::current_path().string() << " but found " << p.second);
+            ECF_CHECKM(p.second == fs::current_path().string(),
+                       {"for ECF_HOME expected ", fs::current_path().string(), " but found ", p.second});
             continue;
         }
         if (std::string("ECF_PORT") == p.first && !ecf::environment::has("ECF_PORT")) {
-            ECF_CHECK_MESSAGE(p.second == ecf::string_constants::default_port_number,
-                              "for ECF_PORT expected " << ecf::string_constants::default_port_number << " but found "
-                                                       << p.second);
+            ECF_CHECKM(p.second == ecf::string_constants::default_port_number,
+                       {"for ECF_PORT expected ", ecf::string_constants::default_port_number, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_CHECKINTERVAL") == p.first) {
             std::string expected = ecf::convert_to<std::string>(CheckPt::default_interval());
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_CHECKINTERVAL expected " << CheckPt::default_interval() << " but found "
-                                                                << p.second);
+            ECF_CHECKM(p.second == expected,
+                       {"for ECF_CHECKINTERVAL expected ", CheckPt::default_interval(), " but found ", p.second});
             continue;
         }
         if (std::string("ECF_INTERVAL") == p.first) {
             std::string expected = "60";
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_INTERVAL expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_INTERVAL expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_JOB_CMD") == p.first) {
             std::string expected = Ecf::JOB_CMD();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_JOB_CMD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_JOB_CMD expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_KILL_CMD") == p.first) {
             std::string expected = Ecf::KILL_CMD();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_KILL_CMD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_KILL_CMD expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_STATUS_CMD") == p.first) {
             std::string expected = Ecf::STATUS_CMD();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_STATUS_CMD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_STATUS_CMD expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_CHECK_CMD") == p.first) {
             std::string expected = Ecf::CHECK_CMD();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_CHECK_CMD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_CHECK_CMD expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_URL_CMD") == p.first) {
             std::string expected = Ecf::URL_CMD();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_URL_CMD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_URL_CMD expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_URL_BASE") == p.first) {
             std::string expected = Ecf::URL_BASE();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_URL_BASE expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_URL_BASE expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_URL") == p.first) {
             std::string expected = Ecf::URL();
-            ECF_CHECK_MESSAGE(p.second == expected, "for ECF_URL expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_URL expected ", expected, " but found ", p.second});
             continue;
         }
         if (std::string("ECF_MICRODEF") == p.first) {
             std::string expected = Ecf::MICRO();
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_MICRODEF expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_MICRODEF expected ", expected, " but found ", p.second});
             continue;
         }
 
@@ -1210,8 +1199,7 @@ ECF_TEST_CASE(test_server_config_file) {
             }
             std::string expected = host.prefix_host_and_port(port, Ecf::PASSWD_FILE());
 
-            ECF_CHECK_MESSAGE(p.second == expected,
-                              "for ECF_PASSWD expected " << expected << " but found " << p.second);
+            ECF_CHECKM(p.second == expected, {"for ECF_PASSWD expected ", expected, " but found ", p.second});
             continue;
         }
     }
@@ -1252,14 +1240,14 @@ ECF_TEST_CASE(test_server_config_file_applies_non_default_values) {
 ECF_TEST_CASE(test_server_config_file_shipped_values_are_applied) {
     const auto shipped_path = File::test_data("libs/server/server_environment.cfg", "libs/server");
     std::ifstream shipped(shipped_path);
-    ECF_REQUIRE_MESSAGE(shipped.is_open(), "Shipped server configuration not found: " << shipped_path);
+    ECF_REQUIREM(shipped.is_open(), {"Shipped server configuration not found: ", shipped_path});
     std::string content{std::istreambuf_iterator<char>(shipped), std::istreambuf_iterator<char>()};
 
     for (const auto& [from, to] :
          std::vector<std::pair<std::string, std::string>>{{"ECF_CHECKINTERVAL = 120\n", "ECF_CHECKINTERVAL = 121\n"},
                                                           {"ECF_PRUNE_NODE_LOG = 30\n", "ECF_PRUNE_NODE_LOG = 31\n"}}) {
         const auto position = content.find(from);
-        ECF_REQUIRE_MESSAGE(position != std::string::npos, "Shipped configuration has no line: " << from);
+        ECF_REQUIREM(position != std::string::npos, {"Shipped configuration has no line: ", from});
         content.replace(position, from.size(), to);
     }
 
@@ -1294,7 +1282,7 @@ ECF_TEST_CASE(test_server_help_describes_configuration_files) {
                                  "environment variables",
                                  "command-line options",
                                  "the source of each value"}) {
-        ECF_CHECK_MESSAGE(help.find(fragment) != std::string::npos, "Expected '" << fragment << "' in:\n" << help);
+        ECF_CHECKM(help.find(fragment) != std::string::npos, {"Expected '", fragment, "' in:\n", help});
     }
 
     // The origins are listed from lowest to highest precedence
@@ -1306,7 +1294,7 @@ ECF_TEST_CASE(test_server_help_describes_configuration_files) {
     ECF_CHECK(position("  5. command-line options") != std::string::npos);
 
     // The file is not part of an installation
-    ECF_CHECK_MESSAGE(help.find("ecFlow source tree") == std::string::npos, help);
+    ECF_CHECKM(help.find("ecFlow source tree") == std::string::npos, help);
 }
 
 ///
@@ -1356,7 +1344,7 @@ ECF_TEST_CASE(test_server_whitelist_failed_reload_reports_cause) {
     const std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args, (directory.path() / "missing.cfg").string());
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     for (const std::string replacement : {"malformed", "directory", "missing"}) {
         ECF_TEST_CONTEXT("Replacement " << replacement) {
@@ -1372,11 +1360,11 @@ ECF_TEST_CASE(test_server_whitelist_failed_reload_reports_cause) {
             error = "prefix: ";
             ECF_CHECK(!serverEnv.reloadWhiteListFile(error));
             ECF_CHECK_EQUAL(error.rfind("prefix: ", 0), 0u);
-            ECF_CHECK_MESSAGE(error.find(lists.string()) != std::string::npos, error);
+            ECF_CHECKM(error.find(lists.string()) != std::string::npos, error);
             const std::string cause = replacement == "malformed"   ? "Could not load ECF_LISTS file"
                                       : replacement == "directory" ? "is not a regular file"
                                                                    : "does not exist";
-            ECF_CHECK_MESSAGE(error.find(cause) != std::string::npos, error);
+            ECF_CHECKM(error.find(cause) != std::string::npos, error);
 
             fs::remove_all(lists);
             {
@@ -1384,7 +1372,7 @@ ECF_TEST_CASE(test_server_whitelist_failed_reload_reports_cause) {
                 output << valid_content;
             }
             error.clear();
-            ECF_CHECK_MESSAGE(serverEnv.reloadWhiteListFile(error), error);
+            ECF_CHECKM(serverEnv.reloadWhiteListFile(error), error);
         }
     }
 }
@@ -1401,7 +1389,7 @@ ECF_TEST_CASE(test_server_config_file_cannot_be_inspected) {
     const ScopeExit permissions_guard([&] {
         std::error_code error;
         fs::permissions(locked, fs::perms::owner_all, fs::perm_options::replace, error);
-        ECF_CHECK_MESSAGE(!error, "Unable to restore directory permissions: " << error.message());
+        ECF_CHECKM(!error, {"Unable to restore directory permissions: ", error.message()});
         Log::destroy();
     });
     fs::permissions(locked, fs::perms::none, fs::perm_options::replace);
@@ -2102,7 +2090,7 @@ ECF_TEST_CASE(test_server_validation_pruning_boundaries) {
                             Defs restored;
                             restored.ecf_prune_node_log(serverEnv.ecf_prune_node_log());
                             std::string error, warning;
-                            ECF_REQUIRE_MESSAGE(restored.restore(checkpoint, error, warning), error);
+                            ECF_REQUIREM(restored.restore(checkpoint, error, warning), error);
                             const auto& entries = restored.get_edit_history();
                             if (days == 0) {
                                 ECF_REQUIRE_EQUAL(entries.count("/retained"), 1);
@@ -2330,7 +2318,7 @@ ECF_TEST_CASE(test_server_environment_variables) {
                 break;
             }
         }
-        ECF_CHECK_MESSAGE(found_var, "Failed to find server var " << expected_var);
+        ECF_CHECKM(found_var, {"Failed to find server var ", expected_var});
     }
 
     // check other way, so that this test gets updated
@@ -2343,7 +2331,7 @@ ECF_TEST_CASE(test_server_environment_variables) {
                 break;
             }
         }
-        ECF_CHECK_MESSAGE(found_var, "Failed to update test for server var " << p.first);
+        ECF_CHECKM(found_var, {"Failed to update test for server var ", p.first});
     }
 
     // tear down remove the log file created by ServerEnvironment
@@ -2362,8 +2350,8 @@ ECF_TEST_CASE(test_server_profile_threshold_environment_variable) {
     {
         WithTestEnvironmentVariable threshold("ECF_TASK_THRESHOLD", "9");
         ServerEnvironment serverEnv(args);
-        ECF_CHECK_MESSAGE(JobProfiler::task_threshold() == 9,
-                          "Expected task threshold of 9 but found " << JobProfiler::task_threshold());
+        ECF_CHECKM(JobProfiler::task_threshold() == 9,
+                   {"Expected task threshold of 9 but found ", JobProfiler::task_threshold()});
 
         Host h;
         fs::remove(h.ecf_log_file(serverEnv.the_port()));
@@ -2381,8 +2369,8 @@ ECF_TEST_CASE(test_server_environment_protocol_is_plain_by_default) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
 
-    ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Plain,
-                      "Expected protocol PLAIN but found " << ecf::to_ui_designation(serverEnv.protocol()));
+    ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Plain,
+               {"Expected protocol PLAIN but found ", ecf::to_ui_designation(serverEnv.protocol())});
 
     remove_log_file(serverEnv);
 }
@@ -2391,8 +2379,8 @@ ECF_TEST_CASE(test_server_environment_protocol_is_http_when_requested) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http"};
     ServerEnvironment serverEnv(args);
 
-    ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Http,
-                      "Expected protocol HTTP but found " << ecf::to_ui_designation(serverEnv.protocol()));
+    ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Http,
+               {"Expected protocol HTTP but found ", ecf::to_ui_designation(serverEnv.protocol())});
 
     remove_log_file(serverEnv);
 }
@@ -2489,9 +2477,11 @@ ECF_TEST_CASE(test_server_precedence_tcp_protocol) {
             check_server_precedence("", {}, args, [&](const auto& serverEnv, const auto&) {
                 const auto expected_tcp = c.v6 ? boost::asio::ip::tcp::v6() : boost::asio::ip::tcp::v4();
                 ECF_CHECK(serverEnv.tcp_protocol() == expected_tcp);
-                ECF_CHECK_MESSAGE(serverEnv.protocol() == c.expected_protocol,
-                                  "Expected protocol " << ecf::to_ui_designation(c.expected_protocol) << " but found "
-                                                       << ecf::to_ui_designation(serverEnv.protocol()));
+                ECF_CHECKM(serverEnv.protocol() == c.expected_protocol,
+                           {"Expected protocol ",
+                            ecf::to_ui_designation(c.expected_protocol),
+                            " but found ",
+                            ecf::to_ui_designation(serverEnv.protocol())});
             });
         }
     }
@@ -2557,8 +2547,8 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ssl_connect
 
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--ssl"};
     ServerEnvironment serverEnv(args);
-    ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
-    ECF_REQUIRE_MESSAGE(serverEnv.ssl(), "Expected SSL to be enabled");
+    ECF_REQUIREM(Log::instance(), "Log singleton not created");
+    ECF_REQUIREM(serverEnv.ssl(), "Expected SSL to be enabled");
 
     check_runtime_configuration(
         serverEnv, "TCP/IP v4 with SSL", serverEnv.openssl().certificate()->crt_file().string() + " (shared)");
@@ -2575,10 +2565,10 @@ ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_ssl_when_ssl_is_en
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--ssl"};
     ServerEnvironment serverEnv(args);
 
-    ECF_REQUIRE_MESSAGE(serverEnv.ssl(), "Expected SSL to be enabled");
-    ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Ssl,
-                      "Expected the TCP/IP protocol to be promoted to SSL, but found "
-                          << ecf::to_ui_designation(serverEnv.protocol()));
+    ECF_REQUIREM(serverEnv.ssl(), "Expected SSL to be enabled");
+    ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Ssl,
+               {"Expected the TCP/IP protocol to be promoted to SSL, but found ",
+                ecf::to_ui_designation(serverEnv.protocol())});
 
     remove_log_file(serverEnv);
 }
@@ -2595,10 +2585,10 @@ ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_https_when_ssl_is_
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http", "--ssl"};
     ServerEnvironment serverEnv(args);
 
-    ECF_REQUIRE_MESSAGE(serverEnv.ssl(), "Expected SSL to be enabled");
-    ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Https,
-                      "Expected the HTTP protocol to be promoted to HTTPS, but found "
-                          << ecf::to_ui_designation(serverEnv.protocol()));
+    ECF_REQUIREM(serverEnv.ssl(), "Expected SSL to be enabled");
+    ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Https,
+               {"Expected the HTTP protocol to be promoted to HTTPS, but found ",
+                ecf::to_ui_designation(serverEnv.protocol())});
 
     remove_log_file(serverEnv);
 }
@@ -2612,10 +2602,9 @@ ECF_TEST_CASE(test_server_environment_protocol_is_unchanged_when_ssl_is_not_enab
         std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
         ServerEnvironment serverEnv(args);
 
-        ECF_REQUIRE_MESSAGE(!serverEnv.ssl(), "Expected SSL to remain disabled");
-        ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Plain,
-                          "Expected protocol to remain PLAIN but found "
-                              << ecf::to_ui_designation(serverEnv.protocol()));
+        ECF_REQUIREM(!serverEnv.ssl(), "Expected SSL to remain disabled");
+        ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Plain,
+                   {"Expected protocol to remain PLAIN but found ", ecf::to_ui_designation(serverEnv.protocol())});
 
         remove_log_file(serverEnv);
     }
@@ -2623,10 +2612,9 @@ ECF_TEST_CASE(test_server_environment_protocol_is_unchanged_when_ssl_is_not_enab
         std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http"};
         ServerEnvironment serverEnv(args);
 
-        ECF_REQUIRE_MESSAGE(!serverEnv.ssl(), "Expected SSL to remain disabled");
-        ECF_CHECK_MESSAGE(serverEnv.protocol() == ecf::Protocol::Http,
-                          "Expected protocol to remain HTTP but found "
-                              << ecf::to_ui_designation(serverEnv.protocol()));
+        ECF_REQUIREM(!serverEnv.ssl(), "Expected SSL to remain disabled");
+        ECF_CHECKM(serverEnv.protocol() == ecf::Protocol::Http,
+                   {"Expected protocol to remain HTTP but found ", ecf::to_ui_designation(serverEnv.protocol())});
 
         remove_log_file(serverEnv);
     }
@@ -2699,9 +2687,11 @@ ECF_TEST_CASE(test_server_precedence_ssl) {
                 ECF_REQUIRE(serverEnv.ssl());
                 ECF_REQUIRE(serverEnv.openssl().certificate());
                 ECF_CHECK_EQUAL(serverEnv.openssl().certificate()->shared(), c.expected_shared);
-                ECF_CHECK_MESSAGE(serverEnv.protocol() == c.expected_protocol,
-                                  "Expected protocol " << ecf::to_ui_designation(c.expected_protocol) << " but found "
-                                                       << ecf::to_ui_designation(serverEnv.protocol()));
+                ECF_CHECKM(serverEnv.protocol() == c.expected_protocol,
+                           {"Expected protocol ",
+                            ecf::to_ui_designation(c.expected_protocol),
+                            " but found ",
+                            ecf::to_ui_designation(serverEnv.protocol())});
             });
         }
     }
@@ -2805,7 +2795,7 @@ ECF_TEST_CASE(test_server_configuration_file_absent) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
     ECF_CHECK_EQUAL(serverEnv.checkPtInterval(), 200);
     ECF_CHECK_EQUAL(serverEnv.submitJobsInterval(), Ecf::SUBMIT_INTERVAL());
 }
@@ -2922,7 +2912,7 @@ ECF_TEST_CASE(test_server_configuration_file_sets_the_default_persona) {
         [](const ServerEnvironment& serverEnv) {
             ECF_CHECK(!serverEnv.default_persona().has_value());
             for (const auto& value : logged_values()) {
-                ECF_CHECK_MESSAGE(value.find("Default Persona") == std::string::npos, value);
+                ECF_CHECKM(value.find("Default Persona") == std::string::npos, value);
             }
         });
     // Set, with Personas enabled
@@ -2983,7 +2973,7 @@ ECF_TEST_CASE(test_server_configuration_file_enables_personas) {
     const std::vector<std::string> args{"ServerEnvironment", "--port=3144"};
     auto no_line_about_personas = [] {
         for (const auto& value : logged_values()) {
-            ECF_CHECK_MESSAGE(value.find("Persona") == std::string::npos, value);
+            ECF_CHECKM(value.find("Persona") == std::string::npos, value);
         }
     };
     // An absent key
@@ -3117,7 +3107,7 @@ ECF_TEST_CASE(test_server_configuration_file_cannot_be_inspected) {
     const ScopeExit permissions_guard([&] {
         std::error_code error;
         fs::permissions(locked, fs::perms::owner_all, fs::perm_options::replace, error);
-        ECF_CHECK_MESSAGE(!error, "Unable to restore directory permissions: " << error.message());
+        ECF_CHECKM(!error, {"Unable to restore directory permissions: ", error.message()});
     });
 
     // The server starts in a directory it cannot search, so the file in it cannot be inspected
@@ -3158,7 +3148,7 @@ ECF_TEST_CASE(test_server_environment_logs_configuration_sources) {
         const auto startup = fs::current_path();
 
         ServerEnvironment serverEnv(args);
-        ECF_REQUIRE_MESSAGE(Log::instance(), "Log singleton not created");
+        ECF_REQUIREM(Log::instance(), "Log singleton not created");
         const std::vector<std::string> expected{
             "defaults = loaded",
             "env.cfg (" + (startup / "server_environment.cfg").string() + ") = absent",
@@ -3214,8 +3204,8 @@ ECF_TEST_CASE(test_server_environment_logs_configuration_origins) {
                                                               {"--v6", "ecf.cfg"},
                                                               {"--dis_job_gen", "commandline"},
                                                               {"--ssl", "defaults"}}) {
-            ECF_CHECK_MESSAGE(logged_origin(key) == origin,
-                              "Expected '" << key << "' from " << origin << ", found " << logged_origin(key));
+            ECF_CHECKM(logged_origin(key) == origin,
+                       {"Expected '", key, "' from ", origin, ", found ", logged_origin(key)});
         }
 
         // The switches follow the other values, each true when given
@@ -3239,12 +3229,12 @@ ECF_TEST_CASE(test_server_environment_dump_matches_log) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     auto dump = serverEnv.dump();
-    ECF_CHECK_MESSAGE(ecf::algorithm::starts_with(dump, "Runtime Configuration:\n"), dump);
-    ECF_CHECK_MESSAGE(dump.find("Authentication:") == std::string::npos, dump);
-    ECF_CHECK_MESSAGE(dump.find("Authorisation:") == std::string::npos, dump);
+    ECF_CHECKM(ecf::algorithm::starts_with(dump, "Runtime Configuration:\n"), dump);
+    ECF_CHECKM(dump.find("Authentication:") == std::string::npos, dump);
+    ECF_CHECKM(dump.find("Authorisation:") == std::string::npos, dump);
 
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
     dump = serverEnv.dump();
 
     // The log holds the same lines, from the runtime configuration on
@@ -3269,7 +3259,7 @@ ECF_TEST_CASE(test_server_environment_debug_output_matches_log) {
     const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144", "--debug"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
     std::cout.rdbuf(original);
 
     // Every start-up line of the log is shown, in the same order, from the start time on
@@ -3278,10 +3268,8 @@ ECF_TEST_CASE(test_server_environment_debug_output_matches_log) {
     for (const auto& line : startup) {
         logged += line + "\n";
     }
-    ECF_CHECK_MESSAGE(output.str().find(logged) != std::string::npos,
-                      "Expected the log lines\n"
-                          << logged << "in the output\n"
-                          << output.str());
+    ECF_CHECKM(output.str().find(logged) != std::string::npos,
+               {"Expected the log lines\n", logged, "in the output\n", output.str()});
     ECF_CHECK(ecf::algorithm::starts_with(logged, "Started at "));
 }
 
@@ -3298,7 +3286,7 @@ ECF_TEST_CASE(test_server_environment_logs_authentication) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     const std::vector<std::string> expected{
         "ECF_PASSWD (" + passwd.string() + ") = loaded",
@@ -3311,7 +3299,7 @@ ECF_TEST_CASE(test_server_environment_logs_authentication) {
 
     // No password is ever logged
     for (const auto& line : last_startup_lines()) {
-        ECF_CHECK_MESSAGE(line.find("secret_") == std::string::npos, "Password in: " << line);
+        ECF_CHECKM(line.find("secret_") == std::string::npos, {"Password in: ", line});
     }
 }
 
@@ -3327,7 +3315,7 @@ ECF_TEST_CASE(test_server_environment_logs_authorisation_from_whitelist) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     // The server user is granted write access, as it is not listed with it
     std::vector<std::string> users{
@@ -3349,7 +3337,7 @@ ECF_TEST_CASE(test_server_environment_logs_authorisation_without_whitelist) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     const std::vector<std::string> expected{
         "Mode = unrestricted",
@@ -3369,7 +3357,7 @@ ECF_TEST_CASE(test_server_environment_ignores_permissions_variable) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     auto defs = Defs::create();
     defs->server_state().add_or_update_user_variables("PERMISSIONS", "alice");
@@ -3395,10 +3383,10 @@ ECF_TEST_CASE(test_server_environment_logs_authorisation_after_reload) {
 
     ServerEnvironment serverEnv({"ServerEnvironment", "--port=3144"});
     std::string error;
-    ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+    ECF_REQUIREM(serverEnv.valid(error), error);
 
     std::ofstream(lists) << "4.5.0\n-carol\n" << get_login_name() << "\n";
-    ECF_REQUIRE_MESSAGE(serverEnv.reloadWhiteListFile(error), error);
+    ECF_REQUIREM(serverEnv.reloadWhiteListFile(error), error);
 
     std::vector<std::string> users{"  carol = read", "  " + get_login_name() + " = read/write"};
     std::sort(users.begin(), users.end());
@@ -3454,7 +3442,7 @@ ECF_TEST_CASE(test_server_configuration_file_ignores_whitelist) {
 
             ServerEnvironment serverEnv(std::vector<std::string>{"ServerEnvironment"});
             std::string error;
-            ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+            ECF_REQUIREM(serverEnv.valid(error), error);
             ECF_CHECK_EQUAL(serverEnv.authorisation().uses_whitelist(), !ignore);
 
             const auto block = last_block("Authorisation:");
@@ -3463,7 +3451,7 @@ ECF_TEST_CASE(test_server_configuration_file_ignores_whitelist) {
                 ECF_CHECK_EQUAL(block[0], "Mode = unrestricted");
                 ECF_CHECK_EQUAL(block[1], "ECF_LISTS (" + lists.string() + ") = ignored");
                 ECF_CHECK(!serverEnv.reloadWhiteListFile(error));
-                ECF_CHECK_MESSAGE(error.find("/ecflow/server/whitelist/ignore") != std::string::npos, error);
+                ECF_CHECKM(error.find("/ecflow/server/whitelist/ignore") != std::string::npos, error);
                 ECF_CHECK(!serverEnv.authorisation().uses_whitelist());
             }
             else {
@@ -3501,7 +3489,7 @@ ECF_TEST_CASE(test_server_configuration_file_permissions_mode_logged) {
 
             ServerEnvironment serverEnv(std::vector<std::string>{"ServerEnvironment"});
             std::string error;
-            ECF_REQUIRE_MESSAGE(serverEnv.valid(error), error);
+            ECF_REQUIREM(serverEnv.valid(error), error);
 
             const auto block = last_block("Authorisation:");
             ECF_REQUIRE_GE(block.size(), 1U);

@@ -97,10 +97,10 @@ public:
 
             ClientInvoker theClient(host_, port_);
             theClient.logMsg(test_name);
-            ECF_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                                CtsApi::to_string(CtsApi::delete_node())
-                                    << " failed should return 0. Should Delete ALL existing defs in the server\n"
-                                    << theClient.errorMsg());
+            ECF_REQUIREM(theClient.delete_all() == 0,
+                         {CtsApi::to_string(CtsApi::delete_node()),
+                          " failed should return 0. Should Delete ALL existing defs in the server\n",
+                          theClient.errorMsg()});
             server_started_ = true;
         }
     }
@@ -182,10 +182,10 @@ private:
         }
 
         const std::string theServerInvokePath = ecf::File::find_ecf_server_path();
-        ECF_REQUIRE_MESSAGE(!theServerInvokePath.empty(),
-                            "InvokeServer::doStart: `ecflow_server` executable must be available");
-        ECF_REQUIRE_MESSAGE(fs::exists(theServerInvokePath),
-                            "InvokeServer::doStart: `ecflow_server` executable available at:" << theServerInvokePath);
+        ECF_REQUIREM(!theServerInvokePath.empty(),
+                     "InvokeServer::doStart: `ecflow_server` executable must be available");
+        ECF_REQUIREM(fs::exists(theServerInvokePath),
+                     {"InvokeServer::doStart: `ecflow_server` executable available at:", theServerInvokePath});
 
         // The files of this object only, so that another object on the same port neither removes nor overwrites them
         const auto name =
@@ -308,7 +308,7 @@ private:
             }
             killed = exited() != std::optional<bool>{true};
         }
-        ECF_CHECK_MESSAGE(!killed, "Failed to terminate the server on port " << port_ << ", killed instead");
+        ECF_CHECKM(!killed, {"Failed to terminate the server on port ", port_, ", killed instead"});
         // Reaps the server, which has exited, or kills it, when it still runs
         process_->terminate();
         // The server removes its report only on a clean exit
@@ -322,8 +322,7 @@ private:
         ecf::Host h;
         if (remove_log_file_after_server_exit_) {
             fs::remove(h.ecf_log_file(port_));
-            ECF_CHECK_MESSAGE(!fs::exists(h.ecf_log_file(port_)),
-                              "log file " << h.ecf_log_file(port_) << " not deleted\n");
+            ECF_CHECKM(!fs::exists(h.ecf_log_file(port_)), {"log file ", h.ecf_log_file(port_), " not deleted\n"});
         }
         if (!killed) {
             // The output is kept for diagnosis when the server had to be killed
@@ -332,10 +331,9 @@ private:
         if (remove_checkpt_file_after_server_exit_) {
             fs::remove(h.ecf_checkpt_file(port_));
             fs::remove(h.ecf_backup_checkpt_file(port_));
-            ECF_CHECK_MESSAGE(!fs::exists(h.ecf_checkpt_file(port_)),
-                              "file " << h.ecf_checkpt_file(port_) << " not deleted\n");
-            ECF_CHECK_MESSAGE(!fs::exists(h.ecf_backup_checkpt_file(port_)),
-                              "file " << h.ecf_backup_checkpt_file(port_) << " not deleted\n");
+            ECF_CHECKM(!fs::exists(h.ecf_checkpt_file(port_)), {"file ", h.ecf_checkpt_file(port_), " not deleted\n"});
+            ECF_CHECKM(!fs::exists(h.ecf_backup_checkpt_file(port_)),
+                       {"file ", h.ecf_backup_checkpt_file(port_), " not deleted\n"});
         }
     }
 

@@ -98,11 +98,11 @@ ECF_TEST_CASE(test_ecf_simple_include_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -116,22 +116,20 @@ ECF_TEST_CASE(test_ecf_simple_include_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     std::string expected_job_file_contents = "#head.h\n#body\n#tail.h";
-    ECF_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                      "Expected\n"
-                          << expected_job_file_contents << "' but found \n"
-                          << job_file_contents << "'");
+    ECF_CHECKM(job_file_contents == expected_job_file_contents,
+               {"Expected\n", expected_job_file_contents, "' but found \n", job_file_contents, "'"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -173,11 +171,11 @@ ECF_TEST_CASE(test_ECFLOW_495) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -190,21 +188,21 @@ ECF_TEST_CASE(test_ECFLOW_495) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file and check job file contents match what we expected
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     std::string expected_job_file_contents =
         "#a.h\n#b.h\nparallel --gnu --verbose -j $PAR_THR ${run:-0} ::: $(seq 0 50)";
-    ECF_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                      "Expected\n'" << expected_job_file_contents << "' but found \n'" << job_file_contents << "'");
+    ECF_CHECKM(job_file_contents == expected_job_file_contents,
+               {"Expected\n'", expected_job_file_contents, "' but found \n'", job_file_contents, "'"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -264,11 +262,11 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
     // *******************************************************************************************************
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     /// Check generation of job files
     JobsParam jobsParam(true); // spawn_jobs = false
@@ -279,19 +277,19 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.create_job(jobsParam);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
         }
 
         std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-        ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+        ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
         // Open the job file and check contents
         std::string job_file_contents;
-        ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                          "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+        ECF_CHECKM(File::open(job_file_location, job_file_contents),
+                   {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
         std::string expected_job_file_contents = "#head.h\n#body\n#tail.h";
-        ECF_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                          "Expected\n'" << expected_job_file_contents << "' but found:\n'" << job_file_contents << "'");
+        ECF_CHECKM(job_file_contents == expected_job_file_contents,
+                   {"Expected\n'", expected_job_file_contents, "' but found:\n'", job_file_contents, "'"});
     }
 
     /// Check pre-processing arbitrary file, should return same result as task pre-processing for job generation
@@ -300,21 +298,21 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
 
         std::string ecf_file_location = ecf_home + task_t1->absNodePath() + ".ecf";
         std::vector<std::string> user_edit_file;
-        ECF_CHECK_MESSAGE(File::splitFileIntoLines(ecf_file_location, user_edit_file),
-                          "Could not open file " << ecf_file_location);
+        ECF_CHECKM(File::splitFileIntoLines(ecf_file_location, user_edit_file),
+                   {"Could not open file ", ecf_file_location});
 
         std::string processed_file;
         try {
             ecfFile.pre_process_user_file(user_edit_file, processed_file);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected pre-processing succeed " << e.what());
+            ECF_CHECKM(false, {"Expected pre-processing succeed ", e.what()});
         }
 
         // because we have read file, as a vector of lines, expect extra \n at the end
         std::string expected_job_file_contents = "#head.h\n#body\n#tail.h\n";
-        ECF_CHECK_MESSAGE(processed_file == expected_job_file_contents,
-                          "Expected\n'" << expected_job_file_contents << "' but found:\n'" << processed_file << "'");
+        ECF_CHECKM(processed_file == expected_job_file_contents,
+                   {"Expected\n'", expected_job_file_contents, "' but found:\n'", processed_file, "'"});
     }
 
     /// Check manual extraction
@@ -324,12 +322,11 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.manual(manual);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected manual extraction to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected manual extraction to succeed ", e.what()});
         }
 
         std::string expected_manual = "This is a manual\n";
-        ECF_CHECK_MESSAGE(manual == expected_manual,
-                          "Expected:\n'" << expected_manual << "' but found:\n'" << manual << "'");
+        ECF_CHECKM(manual == expected_manual, {"Expected:\n'", expected_manual, "' but found:\n'", manual, "'"});
     }
 
     /// Check script
@@ -339,10 +336,10 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.script(script);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected script extraction to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected script extraction to succeed ", e.what()});
         }
         std::string the_ecf_file = ecfFile.ecf_file_origin_dump() + "\n" + ecf_file;
-        ECF_CHECK_MESSAGE(script == the_ecf_file, "Expected:\n'" << the_ecf_file << "' but found:\n'" << script << "'");
+        ECF_CHECKM(script == the_ecf_file, {"Expected:\n'", the_ecf_file, "' but found:\n'", script, "'"});
     }
 
     /// Remove all the generated files
@@ -401,11 +398,11 @@ ECF_TEST_CASE(test_ecf_include_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -420,14 +417,14 @@ ECF_TEST_CASE(test_ecf_include_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -482,11 +479,11 @@ ECF_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -501,14 +498,14 @@ ECF_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -562,18 +559,18 @@ ECF_TEST_CASE(test_ecf_include_ECFLOW_274) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     //   std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // generate bill.h
     std::string header_file          = "# in t1.h";
     std::string header_file_location = ecf_home + task_t1->absNodePath() + ".h";
     //   std::cout << "file_location = " << header_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::create(header_file_location, header_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(header_file_location), "Expected File " << header_file_location << " to exist");
+    ECF_CHECKM(File::create(header_file_location, header_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(header_file_location), {"Expected File ", header_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -588,14 +585,14 @@ ECF_TEST_CASE(test_ecf_include_ECFLOW_274) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove the directories that were generated. This occasionally fails on ecgb and lxg ???
     try {
@@ -649,11 +646,11 @@ ECF_TEST_CASE(test_ecf_simple_used_variables) {
     std::string ecf_file          = "%include <used_variables.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -665,10 +662,8 @@ ECF_TEST_CASE(test_ecf_simple_used_variables) {
     ecfFile.edit_used_variables(file_with_used_variables);
     std::string expected_used_variables =
         "%comment - ecf user variables\nESUITE = suite\n%end - ecf user variables\n%include <used_variables.h>\n";
-    ECF_CHECK_MESSAGE(file_with_used_variables == expected_used_variables,
-                      "Expected\n"
-                          << expected_used_variables << "\nBut found:\n"
-                          << file_with_used_variables);
+    ECF_CHECKM(file_with_used_variables == expected_used_variables,
+               {"Expected\n", expected_used_variables, "\nBut found:\n", file_with_used_variables});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -723,11 +718,11 @@ ECF_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     std::string ecf_file          = "%include <used_variables_with_comments.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -739,10 +734,8 @@ ECF_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     ecfFile.edit_used_variables(file_with_used_variables);
     std::string expected_used_variables = "%comment - ecf user variables\nETASK = suite\nFRED = fred\n%end - ecf user "
                                           "variables\n%include <used_variables_with_comments.h>\n";
-    ECF_CHECK_MESSAGE(file_with_used_variables == expected_used_variables,
-                      "Expected\n"
-                          << expected_used_variables << "\nBut found:\n"
-                          << file_with_used_variables);
+    ECF_CHECKM(file_with_used_variables == expected_used_variables,
+               {"Expected\n", expected_used_variables, "\nBut found:\n", file_with_used_variables});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -792,11 +785,11 @@ ECF_TEST_CASE(test_ecf_simple_used_variables_errors) {
     std::string ecf_file          = "%include <used_variables_with_comments.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -891,11 +884,11 @@ ECF_TEST_CASE(test_ecf_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     //	cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -914,10 +907,10 @@ ECF_TEST_CASE(test_ecf_file) {
         ecfFile.manual(theExtractedManual);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, e.what());
+        ECF_CHECKM(false, e.what());
     }
-    ECF_CHECK_MESSAGE(theExtractedManual == expected_manual,
-                      "Expected \n'" << expected_manual << "' but found \n'" << theExtractedManual << "'");
+    ECF_CHECKM(theExtractedManual == expected_manual,
+               {"Expected \n'", expected_manual, "' but found \n'", theExtractedManual, "'"});
 
     /// Test script extraction
     std::string theExtractedScript;
@@ -925,24 +918,28 @@ ECF_TEST_CASE(test_ecf_file) {
         ecfFile.script(theExtractedScript);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, e.what());
+        ECF_CHECKM(false, e.what());
     }
-    ECF_CHECK_MESSAGE(theExtractedScript == ecf_file,
-                      "\nExpected\n"
-                          << ecf_file << "\nsize = " << ecf_file.size() << " but found-----------------\n"
-                          << theExtractedScript << "\nsize = " << theExtractedScript.size());
+    ECF_CHECKM(theExtractedScript == ecf_file,
+               {"\nExpected\n",
+                ecf_file,
+                "\nsize = ",
+                ecf_file.size(),
+                " but found-----------------\n",
+                theExtractedScript,
+                "\nsize = ",
+                theExtractedScript.size()});
 
     /// Test User edit script, this should return all the used variables, between %comment -%end
     std::string file_with_used_variables;
     ecfFile.edit_used_variables(file_with_used_variables);
     //    std::cout << "file_with_used_variables:----------------------------------------------------------------\n" <<
     //    file_with_used_variables << "\n";
-    ECF_CHECK_MESSAGE(file_with_used_variables.find("%comment") == 0,
-                      "Expected to find variable %comment on the very first line: but found at: "
-                          << file_with_used_variables.find("%comment"));
+    ECF_CHECKM(file_with_used_variables.find("%comment") == 0,
+               {"Expected to find variable %comment on the very first line: but found at: ",
+                file_with_used_variables.find("%comment")});
     for (std::pair<std::string, std::string> p : expected_used_variables) {
-        ECF_CHECK_MESSAGE(file_with_used_variables.find(p.first) != std::string::npos,
-                          "Expected to find variable" << p.first);
+        ECF_CHECKM(file_with_used_variables.find(p.first) != std::string::npos, {"Expected to find variable", p.first});
     }
 
     /// Test extraction of all the used variables
@@ -951,16 +948,16 @@ ECF_TEST_CASE(test_ecf_file) {
     NameValueMap extracted_used_variables;
     EcfFile::extract_used_variables(extracted_used_variables, script_lines);
     for (std::pair<std::string, std::string> p : expected_used_variables) {
-        ECF_CHECK_MESSAGE(extracted_used_variables.find(p.first) != extracted_used_variables.end(),
-                          " expected to find variable " << p.first << " in the extracted variables\n");
+        ECF_CHECKM(extracted_used_variables.find(p.first) != extracted_used_variables.end(),
+                   {" expected to find variable ", p.first, " in the extracted variables\n"});
     }
 
     /// Test pre-processing
     std::string pre_processed_file;
     ecfFile.pre_process(pre_processed_file);
     //	cout << "pre_processed_file\n" << pre_processed_file << "\n";
-    ECF_CHECK_MESSAGE(!pre_processed_file.empty(), "Expected file not to be empty");
-    ECF_CHECK_MESSAGE(pre_processed_file.find("%include") == std::string::npos, "Expected all includes to be removed");
+    ECF_CHECKM(!pre_processed_file.empty(), "Expected file not to be empty");
+    ECF_CHECKM(pre_processed_file.find("%include") == std::string::npos, "Expected all includes to be removed");
 
     /// Check generation of '.usr' and job files
     std::string man_file_location = ecf_home + task_t1->absNodePath() + File::MAN_EXTN();
@@ -973,33 +970,28 @@ ECF_TEST_CASE(test_ecf_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    ECF_CHECK_MESSAGE(fs::exists(usr_file_location), "Expected File " << usr_file_location << " to exist");
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(usr_file_location), {"Expected File ", usr_file_location, " to exist"});
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     // Test the contents of the job file.
     //    std::cout << "\n" << job_file_contents << "\n";
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_PORT%") == std::string::npos,
-                      "Expected variables to be substituted:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_HOST%") == std::string::npos,
-                      "Expected variables to be substituted:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_NAME%") == std::string::npos,
-                      "Expected variables to be substituted:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_PASS%") == std::string::npos,
-                      "Expected variables to be substituted");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_TRYNO%") == std::string::npos,
-                      "Expected variables to be substituted");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%include") == std::string::npos, "Expected all includes to be expanded");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%manual") == std::string::npos, "%manual should have been removed");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%comment") == std::string::npos, "%comment should have been removed:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%end") == std::string::npos, "%end should have been removed:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ecfmicro") == std::string::npos, "%ecfmicro should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PORT%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_HOST%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_NAME%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PASS%") == std::string::npos, "Expected variables to be substituted");
+    ECF_CHECKM(job_file_contents.find("%ECF_TRYNO%") == std::string::npos, "Expected variables to be substituted");
+    ECF_CHECKM(job_file_contents.find("%include") == std::string::npos, "Expected all includes to be expanded");
+    ECF_CHECKM(job_file_contents.find("%manual") == std::string::npos, "%manual should have been removed");
+    ECF_CHECKM(job_file_contents.find("%comment") == std::string::npos, "%comment should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%end") == std::string::npos, "%end should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%ecfmicro") == std::string::npos, "%ecfmicro should have been removed:");
 
     /// Remove all the generated files
     fs::remove(man_file_location);
@@ -1050,12 +1042,12 @@ ECF_TEST_CASE(test_ecf_file_includenoop) {
     ecf_file += tail;
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location),
-                      "Could not create missing dir " << ecf_file_location << "\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location),
+               {"Could not create missing dir ", ecf_file_location, "\n"});
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables. Then EcfFile
     task_t1->update_generated_variables();
@@ -1069,31 +1061,29 @@ ECF_TEST_CASE(test_ecf_file_includenoop) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     // Open the job file and check the contents
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected job File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected job File ", job_file_location, " to exist"});
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     // Test the contents of the job file. We expect includenopp to be expanded
     // The contents should be left as is: i.e no pre_processing,hence expect to find %manual %comment, %VARIABLES%
     // std::cout << "\n" << job_file_contents << "\n";
-    ECF_CHECK_MESSAGE(job_file_contents.find("%includenopp") == std::string::npos,
-                      "Expected all includes to be removed");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_PORT%") != std::string::npos, "Expected variables as is:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_HOST%") != std::string::npos, "Expected variables as is:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_NAME%") != std::string::npos, "Expected variables as is:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_PASS%") != std::string::npos, "Expected variables as is:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%ECF_TRYNO%") != std::string::npos, "Expected variables as is:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%manual") != std::string::npos,
-                      "%manual should exist inside %nopp/%end pair:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%comment") != std::string::npos,
-                      "%comment should exist inside %nopp/%end pair:");
-    ECF_CHECK_MESSAGE(job_file_contents.find("%end") != std::string::npos,
-                      "%end associated with comment and manual should exist:");
+    ECF_CHECKM(job_file_contents.find("%includenopp") == std::string::npos, "Expected all includes to be removed");
+    ECF_CHECKM(job_file_contents.find("%ECF_PORT%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_HOST%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_NAME%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PASS%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_TRYNO%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%manual") != std::string::npos, "%manual should exist inside %nopp/%end pair:");
+    ECF_CHECKM(job_file_contents.find("%comment") != std::string::npos,
+               "%comment should exist inside %nopp/%end pair:");
+    ECF_CHECKM(job_file_contents.find("%end") != std::string::npos,
+               "%end associated with comment and manual should exist:");
 
     // Remove all the generated files
     fs::remove(ecf_file_location);
@@ -1148,12 +1138,12 @@ ECF_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     ecf_file += tail;
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location),
-                      "Could not create missing dir " << ecf_file_location << "\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location),
+               {"Could not create missing dir ", ecf_file_location, "\n"});
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables. Then EcfFile
     task_t1->update_generated_variables();
@@ -1165,15 +1155,15 @@ ECF_TEST_CASE(test_ecf_file_override_ECF_JOB) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     // Open the job file and check the contents
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected job File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected job File ", job_file_location, " to exist"});
     std::string job_file_contents;
-    ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                      "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
-    ECF_CHECK_MESSAGE(!job_file_contents.empty(), "Job should not be empty");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
+    ECF_CHECKM(!job_file_contents.empty(), "Job should not be empty");
 
     // Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -1225,18 +1215,15 @@ ECF_TEST_CASE(test_manual_files) {
         std::string manual;
         EcfFile ecf_file = task_t1->locatedEcfFile(); // will throw std::runtime_error for errors
         ecf_file.manual(manual);                      // will throw std::runtime_error for errors
-        ECF_REQUIRE_MESSAGE(!manual.empty(), "Manual not found");
-        ECF_CHECK_MESSAGE(manual.find("ECF_MICRO=%") != std::string::npos,
-                          "Variable pre-processing failed during manual extraction");
-        ECF_CHECK_MESSAGE(manual.find("manual-1") != std::string::npos,
-                          "Pre-processing of ecfmicro in manuals failed, expected to find std::string 'manual-1'\n"
-                              << manual);
-        ECF_CHECK_MESSAGE(manual.find("end-1") != std::string::npos,
-                          "Pre-processing of ecfmicro in manuals failed, expected to find std::string 'end-1'\n"
-                              << manual);
-        ECF_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                          "%include <manual.h> pre-processing failed inside manual->end\n"
-                              << manual);
+        ECF_REQUIREM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("ECF_MICRO=%") != std::string::npos,
+                   "Variable pre-processing failed during manual extraction");
+        ECF_CHECKM(manual.find("manual-1") != std::string::npos,
+                   {"Pre-processing of ecfmicro in manuals failed, expected to find std::string 'manual-1'\n", manual});
+        ECF_CHECKM(manual.find("end-1") != std::string::npos,
+                   {"Pre-processing of ecfmicro in manuals failed, expected to find std::string 'end-1'\n", manual});
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   {"%include <manual.h> pre-processing failed inside manual->end\n", manual});
     }
 
     {
@@ -1249,11 +1236,11 @@ ECF_TEST_CASE(test_manual_files) {
         std::string manual;
         ecf_file.manual(manual);
         // std::cout << manual << "\n";
-        ECF_CHECK_MESSAGE(!manual.empty(), "Manual not found");
-        ECF_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                          "Pre-processing in manual failed");
-        ECF_CHECK_MESSAGE(manual.find("Special case where there are no manual directives") != std::string::npos,
-                          "family manual extraction failed");
+        ECF_CHECKM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   "Pre-processing in manual failed");
+        ECF_CHECKM(manual.find("Special case where there are no manual directives") != std::string::npos,
+                   "family manual extraction failed");
     }
 
     {
@@ -1264,10 +1251,10 @@ ECF_TEST_CASE(test_manual_files) {
         std::string manual;
         ecf_file.manual(manual);
         // std::cout << manual << "\n";
-        ECF_CHECK_MESSAGE(!manual.empty(), "Manual not found");
-        ECF_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                          "Pre-processing in manual failed");
-        ECF_CHECK_MESSAGE(manual.find("suite manual") != std::string::npos, "Suite manual extraction failed");
+        ECF_CHECKM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   "Pre-processing in manual failed");
+        ECF_CHECKM(manual.find("suite manual") != std::string::npos, "Suite manual extraction failed");
     }
 }
 
@@ -1300,7 +1287,7 @@ ECF_TEST_CASE(test_ECFLOW_672) {
     theDefs.beginAll();
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -1313,11 +1300,11 @@ ECF_TEST_CASE(test_ECFLOW_672) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     /// Remove generate file
     fs::remove(job_file_location);
@@ -1369,11 +1356,11 @@ static void basic_test_template(const std::string& test_name,
     std::string ecf_file          = ecf_file1;
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    ECF_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    ECF_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    ECF_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -1389,27 +1376,25 @@ static void basic_test_template(const std::string& test_name,
             ecfFile.edit_used_variables(file_with_used_variables);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected edit_used_variables to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected edit_used_variables to succeed ", e.what()});
         }
 
         try {
             ecfFile.create_job(jobsParam);
         }
         catch (std::exception& e) {
-            ECF_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
         }
 
         std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-        ECF_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+        ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
         // Open the job file, make sure it matches our expected file
         std::string job_file_contents;
-        ECF_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                          "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
-        ECF_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                          "Expected\n"
-                              << expected_job_file_contents << "' but found \n"
-                              << job_file_contents << "'");
+        ECF_CHECKM(File::open(job_file_location, job_file_contents),
+                   {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
+        ECF_CHECKM(job_file_contents == expected_job_file_contents,
+                   {"Expected\n", expected_job_file_contents, "' but found \n", job_file_contents, "'"});
     }
     else {
         ECF_REQUIRE_THROW(ecfFile.create_job(jobsParam), std::runtime_error);

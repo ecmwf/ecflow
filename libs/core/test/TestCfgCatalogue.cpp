@@ -233,10 +233,10 @@ ECF_TEST_CASE(test_parse_from) {
 ///
 ECF_TEST_CASE(test_is_integer) {
     for (const std::string text : {"0", "80", "-1", "+8080", "99999999999999999999"}) {
-        ECF_CHECK_MESSAGE(ecf::cfg::is_integer(text), text);
+        ECF_CHECKM(ecf::cfg::is_integer(text), text);
     }
     for (const std::string text : {"", "-", "+", "--1", "8080x", "x", " 80", "80 ", "8.0", "0x50"}) {
-        ECF_CHECK_MESSAGE(!ecf::cfg::is_integer(text), "'" << text << "'");
+        ECF_CHECKM(!ecf::cfg::is_integer(text), {"'", text, "'"});
     }
 }
 

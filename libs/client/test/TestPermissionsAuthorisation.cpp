@@ -56,12 +56,12 @@ void load_suites(const PermissionsServer& server, const std::string& on_b = {}) 
         }
     }
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 bool is_suspended(const PermissionsServer& server, const std::string& path) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     return client->defs()->findAbsNode(path)->isSuspended();
 }
 
@@ -158,14 +158,14 @@ ECF_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
     load_suites(server);
 
     auto writer = server.client(alice);
-    ECF_CHECK_MESSAGE(writer->suspend("/a") == 0, writer->errorMsg());
-    ECF_CHECK_MESSAGE(writer->group("suspend=/b") == 0, writer->errorMsg());
-    ECF_CHECK_MESSAGE(writer->group("resume=/a; resume=/b") == 0, writer->errorMsg());
-    ECF_CHECK_MESSAGE(writer->group("suspend=/c") != 0, "a group outside the paths of alice is allowed");
+    ECF_CHECKM(writer->suspend("/a") == 0, writer->errorMsg());
+    ECF_CHECKM(writer->group("suspend=/b") == 0, writer->errorMsg());
+    ECF_CHECKM(writer->group("resume=/a; resume=/b") == 0, writer->errorMsg());
+    ECF_CHECKM(writer->group("suspend=/c") != 0, "a group outside the paths of alice is allowed");
 
     auto reader = server.client(carol);
-    ECF_CHECK_MESSAGE(reader->group("get=/a") == 0, reader->errorMsg());
-    ECF_CHECK_MESSAGE(reader->group("suspend=/a") != 0, "a change by a read-only user is allowed");
+    ECF_CHECKM(reader->group("get=/a") == 0, reader->errorMsg());
+    ECF_CHECKM(reader->group("suspend=/a") != 0, "a change by a read-only user is allowed");
 
     // The same requests as given on the command line
     for (const auto& [client, option, allowed] :
@@ -177,7 +177,7 @@ ECF_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
         ECF_TEST_CONTEXT(option) {
             client->set_throw_on_error(false);
             const int status = client->invoke(std::vector<std::string>{"ClientInvoker", option});
-            ECF_CHECK_MESSAGE((status == 0) == allowed, client->errorMsg());
+            ECF_CHECKM((status == 0) == allowed, client->errorMsg());
         }
     }
 }
@@ -219,7 +219,7 @@ namespace {
 ///
 std::string snapshot(const PermissionsServer& server) {
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     const auto defs = client->defs();
     std::string text;
     for (const auto* path : {"/hidden/h", "/s/t1", "/s/t2"}) {
@@ -239,11 +239,11 @@ void wait_for_submitted(const PermissionsServer& server, const std::string& path
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(90);
     for (;;) {
         auto client = server.administrator();
-        ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+        ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
         if (client->defs()->findAbsNode(path)->state() == NState::SUBMITTED) {
             return;
         }
-        ECF_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < deadline, path << " is never submitted");
+        ECF_REQUIREM(std::chrono::steady_clock::now() < deadline, {path, " is never submitted"});
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
 }
@@ -262,7 +262,7 @@ void run_job(const PermissionsServer& server, const std::string& path) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     }
-    ECF_REQUIRE_MESSAGE(!password.empty(), "no password in the job of " << path);
+    ECF_REQUIREM(!password.empty(), {"no password in the job of ", path});
 
     // The task requests carry the identity of the job, which no Permissions attribute lists
     ClientInvoker job(std::string(ecf::string_constants::localhost), server.port());
@@ -310,17 +310,17 @@ std::vector<std::string> run_scheduling_scenario(bool attributes) {
     }
 
     auto client = server.administrator();
-    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
-    ECF_REQUIRE_MESSAGE(client->restartServer() == 0, client->errorMsg()); // the server starts halted
-    ECF_REQUIRE_MESSAGE(client->begin_all_suites() == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->restartServer() == 0, client->errorMsg()); // the server starts halted
+    ECF_REQUIREM(client->begin_all_suites() == 0, client->errorMsg());
 
     std::vector<std::string> snapshots{snapshot(server)};
-    ECF_REQUIRE_MESSAGE(client->force("/hidden/h", "complete") == 0, client->errorMsg());
+    ECF_REQUIREM(client->force("/hidden/h", "complete") == 0, client->errorMsg());
     wait_for_submitted(server, "/s/t1");
     snapshots.push_back(snapshot(server)); // the trigger holds: one task submitted, within the limit
     run_job(server, "/s/t1");
     // Task requests do not generate jobs: the next scheduling cycle does, which --job_gen runs at once
-    ECF_REQUIRE_MESSAGE(client->job_gen("") == 0, client->errorMsg());
+    ECF_REQUIREM(client->job_gen("") == 0, client->errorMsg());
     wait_for_submitted(server, "/s/t2");
     snapshots.push_back(snapshot(server)); // the limit released: the other task submitted
     run_job(server, "/s/t2");

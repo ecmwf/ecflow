@@ -49,7 +49,7 @@ defs_ptr make_defs(const std::string& suite, const std::string& user, const std:
 /// @return The user of the Persona of the node, "<none>" without one, or "<no node>" when there is no such node.
 ///
 std::string persona_on_server(ClientInvoker& client, const std::string& path) {
-    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, "get failed: " << client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, {"get failed: ", client.errorMsg()});
     ECF_REQUIRE(client.defs());
     node_ptr node = client.defs()->findAbsNode(path);
     if (!node) {
@@ -67,7 +67,7 @@ std::string persona_on_server(ClientInvoker& client, const std::string& path) {
 ///         final newline).
 ///
 std::string read_on_server(ClientInvoker& client, const std::string& path) {
-    ECF_REQUIRE_MESSAGE(client.persona("read", path) == 0, "read of " << path << " failed: " << client.errorMsg());
+    ECF_REQUIREM(client.persona("read", path) == 0, {"read of ", path, " failed: ", client.errorMsg()});
     return client.server_reply().get_string();
 }
 
@@ -84,19 +84,19 @@ ECF_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
     }
 
     InvokeServer server("", SCPort::next());
-    ECF_REQUIRE_MESSAGE(server.server_started(), "Server failed to start on " << server.host() << ":" << server.port());
+    ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
     ClientInvoker client(server.host(), server.port());
     client.set_throw_on_error(false);
 
     // --load: Personas of accounts that do not exist are accepted and kept
-    ECF_REQUIRE_MESSAGE(client.load(make_defs("s", persona_a)) == 0, "load failed: " << client.errorMsg());
+    ECF_REQUIREM(client.load(make_defs("s", persona_a)) == 0, {"load failed: ", client.errorMsg()});
     ECF_CHECK_EQUAL(persona_on_server(client, "/s"), persona_a);
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f/t"), persona_b);
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f"), "<none>");
 
     // --replace: the Personas of the replacement are kept, on the replaced node and on its descendants
-    ECF_REQUIRE_MESSAGE(client.replace_1("/s", make_defs("s", persona_b, persona_a)) == 0,
-                        "replace failed: " << client.errorMsg());
+    ECF_REQUIREM(client.replace_1("/s", make_defs("s", persona_b, persona_a)) == 0,
+                 {"replace failed: ", client.errorMsg()});
     ECF_CHECK_EQUAL(persona_on_server(client, "/s"), persona_b);
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f/t"), persona_a);
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f"), "<none>");
@@ -104,8 +104,8 @@ ECF_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
     // --plug (local, into another suite; a plug between siblings only reorders them): the Persona moves with the node
     auto other = std::make_shared<Defs>();
     other->add_suite("other");
-    ECF_REQUIRE_MESSAGE(client.load(other) == 0, "load failed: " << client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.plug("/s/f", "/other") == 0, "plug failed: " << client.errorMsg());
+    ECF_REQUIREM(client.load(other) == 0, {"load failed: ", client.errorMsg()});
+    ECF_REQUIREM(client.plug("/s/f", "/other") == 0, {"plug failed: ", client.errorMsg()});
     ECF_CHECK_EQUAL(persona_on_server(client, "/other/f/t"), persona_a);
     ECF_CHECK_EQUAL(persona_on_server(client, "/other"), "<none>");
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f"), "<no node>");
@@ -118,7 +118,7 @@ ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
     }
 
     InvokeServer server("", SCPort::next());
-    ECF_REQUIRE_MESSAGE(server.server_started(), "Server failed to start on " << server.host() << ":" << server.port());
+    ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
     ClientInvoker client(server.host(), server.port());
     client.set_throw_on_error(false);
 
@@ -129,19 +129,19 @@ ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
     f->addPersona(PersonaAttr::create(persona_b));
     f->isFamily()->add_task("u");
     defs->findSuite(suite)->add_family("g")->add_task("v");
-    ECF_REQUIRE_MESSAGE(client.load(defs) == 0, "load failed: " << client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, {"load failed: ", client.errorMsg()});
 
     const std::string s = "/" + suite;
     for (const auto* family : {"/f", "/g"}) {
-        ECF_REQUIRE_MESSAGE(client.archive(s + family, true) == 0, "archive failed: " << client.errorMsg());
+        ECF_REQUIREM(client.archive(s + family, true) == 0, {"archive failed: ", client.errorMsg()});
         ECF_REQUIRE_EQUAL(persona_on_server(client, s + family + (family[1] == 'f' ? "/t" : "/v")), "<no node>");
     }
 
     // The ancestor changes while the families are archived: the restored nodes inherit its Persona of now
-    ECF_REQUIRE_MESSAGE(client.persona("update", s, persona_b) == 0, "update failed: " << client.errorMsg());
+    ECF_REQUIREM(client.persona("update", s, persona_b) == 0, {"update failed: ", client.errorMsg()});
 
     for (const auto* family : {"/f", "/g"}) {
-        ECF_REQUIRE_MESSAGE(client.restore(s + family) == 0, "restore failed: " << client.errorMsg());
+        ECF_REQUIREM(client.restore(s + family) == 0, {"restore failed: ", client.errorMsg()});
     }
     ECF_CHECK_EQUAL(read_on_server(client, s + "/f"),
                     "persona=" + persona_b + "\neffective=" + persona_b + "\norigin=" + s + "/f");
@@ -153,9 +153,9 @@ ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
 
     // Archived and restored again, after a change of its own Persona (held by the family, which stays in place): its
     // children inherit it once restored
-    ECF_REQUIRE_MESSAGE(client.persona("update", s + "/f", persona_a) == 0, "update failed: " << client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.archive(s + "/f", true) == 0, "archive failed: " << client.errorMsg());
-    ECF_REQUIRE_MESSAGE(client.restore(s + "/f") == 0, "restore failed: " << client.errorMsg());
+    ECF_REQUIREM(client.persona("update", s + "/f", persona_a) == 0, {"update failed: ", client.errorMsg()});
+    ECF_REQUIREM(client.archive(s + "/f", true) == 0, {"archive failed: ", client.errorMsg()});
+    ECF_REQUIREM(client.restore(s + "/f") == 0, {"restore failed: ", client.errorMsg()});
     ECF_CHECK_EQUAL(persona_on_server(client, s + "/f"), persona_a);
     ECF_CHECK_EQUAL(read_on_server(client, s + "/f/u"),
                     "persona=<n/a>\neffective=" + persona_a + "\norigin=" + s + "/f");
@@ -169,18 +169,17 @@ ECF_TEST_CASE(test_remote_plug_keeps_personas) {
 
     InvokeServer server1("", SCPort::next());
     InvokeServer server2("", SCPort::next());
-    ECF_REQUIRE_MESSAGE(server1.server_started(), "Server 1 failed to start on " << server1.port());
-    ECF_REQUIRE_MESSAGE(server2.server_started(), "Server 2 failed to start on " << server2.port());
+    ECF_REQUIREM(server1.server_started(), {"Server 1 failed to start on ", server1.port()});
+    ECF_REQUIREM(server2.server_started(), {"Server 2 failed to start on ", server2.port()});
     ClientInvoker client1(server1.host(), server1.port());
     client1.set_throw_on_error(false);
     ClientInvoker client2(server2.host(), server2.port());
     client2.set_throw_on_error(false);
 
-    ECF_REQUIRE_MESSAGE(client1.load(make_defs("s", persona_a)) == 0, "load failed: " << client1.errorMsg());
+    ECF_REQUIREM(client1.load(make_defs("s", persona_a)) == 0, {"load failed: ", client1.errorMsg()});
 
     // Move the suite from the first server to the second one
-    ECF_REQUIRE_MESSAGE(client1.plug("/s", "//localhost:" + server2.port()) == 0,
-                        "plug failed: " << client1.errorMsg());
+    ECF_REQUIREM(client1.plug("/s", "//localhost:" + server2.port()) == 0, {"plug failed: ", client1.errorMsg()});
 
     ECF_CHECK_EQUAL(persona_on_server(client1, "/s"), "<no node>");
     ECF_CHECK_EQUAL(persona_on_server(client2, "/s"), persona_a);

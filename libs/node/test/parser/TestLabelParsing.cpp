@@ -33,26 +33,34 @@ void check_label_round_trip(const std::string& value, const std::string& new_val
 
     Defs restored;
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(restored.restore_from_string(text, errorMsg, warningMsg),
-                        "Failed to restore definition:\n"
-                            << text << "\n"
-                            << errorMsg);
+    ECF_REQUIREM(restored.restore_from_string(text, errorMsg, warningMsg),
+                 {"Failed to restore definition:\n", text, "\n", errorMsg});
 
     node_ptr node = restored.findAbsNode("/s/t");
-    ECF_REQUIRE_MESSAGE(node, "Could not find task /s/t in restored definition");
+    ECF_REQUIREM(node, "Could not find task /s/t in restored definition");
     const Label& label = node->find_label("L");
 
-    ECF_CHECK_MESSAGE(label.value() == value,
-                      "Style " << PrintStyle::to_string(style) << ": expected default value '" << value
-                               << "' but found '" << label.value() << "' when restoring:\n"
-                               << text);
+    ECF_CHECKM(label.value() == value,
+               {"Style ",
+                PrintStyle::to_string(style),
+                ": expected default value '",
+                value,
+                "' but found '",
+                label.value(),
+                "' when restoring:\n",
+                text});
 
     // A definition without state carries no current value
     const std::string& expected_new_value = (style == PrintStyle::DEFS) ? std::string() : new_value;
-    ECF_CHECK_MESSAGE(label.new_value() == expected_new_value,
-                      "Style " << PrintStyle::to_string(style) << ": expected current value '" << expected_new_value
-                               << "' but found '" << label.new_value() << "' when restoring:\n"
-                               << text);
+    ECF_CHECKM(label.new_value() == expected_new_value,
+               {"Style ",
+                PrintStyle::to_string(style),
+                ": expected current value '",
+                expected_new_value,
+                "' but found '",
+                label.new_value(),
+                "' when restoring:\n",
+                text});
 }
 
 struct ValuePair
@@ -108,17 +116,17 @@ ECF_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIREM(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     node_ptr task = defs.findAbsNode("/label_hash/f/t");
-    ECF_REQUIRE_MESSAGE(task, "Could not find task /label_hash/f/t");
+    ECF_REQUIREM(task, "Could not find task /label_hash/f/t");
 
     auto check = [&](const std::string& name, const std::string& expected) {
         const Label& label = task->find_label(name);
-        ECF_CHECK_MESSAGE(label.value() == expected,
-                          "Label " << name << ": expected '" << expected << "' but found '" << label.value() << "'");
-        ECF_CHECK_MESSAGE(label.new_value().empty(),
-                          "Label " << name << ": expected no current value but found '" << label.new_value() << "'");
+        ECF_CHECKM(label.value() == expected,
+                   {"Label ", name, ": expected '", expected, "' but found '", label.value(), "'"});
+        ECF_CHECKM(label.new_value().empty(),
+                   {"Label ", name, ": expected no current value but found '", label.new_value(), "'"});
     };
     check("version", "#40fd83");
     check("dirty", "#af412e-dirty");
@@ -144,19 +152,17 @@ ECF_TEST_CASE(test_label_state_file_with_hash_and_quotes) {
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    ECF_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIREM(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     node_ptr task = defs.findAbsNode("/label_hash_state/f/t");
-    ECF_REQUIRE_MESSAGE(task, "Could not find task /label_hash_state/f/t");
+    ECF_REQUIREM(task, "Could not find task /label_hash_state/f/t");
 
     auto check = [&](const std::string& name, const std::string& expected, const std::string& expected_new) {
         const Label& label = task->find_label(name);
-        ECF_CHECK_MESSAGE(label.value() == expected,
-                          "Label " << name << ": expected default '" << expected << "' but found '" << label.value()
-                                   << "'");
-        ECF_CHECK_MESSAGE(label.new_value() == expected_new,
-                          "Label " << name << ": expected current '" << expected_new << "' but found '"
-                                   << label.new_value() << "'");
+        ECF_CHECKM(label.value() == expected,
+                   {"Label ", name, ": expected default '", expected, "' but found '", label.value(), "'"});
+        ECF_CHECKM(label.new_value() == expected_new,
+                   {"Label ", name, ": expected current '", expected_new, "' but found '", label.new_value(), "'"});
     };
     check("Traj", "", "#0 96/96");
     check("Min", "", "#1 28/50 or 0.043 ~> 0.050");

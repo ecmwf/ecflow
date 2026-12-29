@@ -23,9 +23,9 @@ check(const std::string& line, const StringSplitter& string_splitter, const std:
         std::string_view ref = string_splitter.next();
         result.emplace_back(ref.begin(), ref.end());
     }
-    ECF_CHECK_MESSAGE(result.size() == expected.size(),
-                      "expected size " << expected.size() << " but found " << result.size() << " for '" << line << "'");
-    ECF_CHECK_MESSAGE(result == expected, "failed for '" << line << "'");
+    ECF_CHECKM(result.size() == expected.size(),
+               {"expected size ", expected.size(), " but found ", result.size(), " for '", line, "'"});
+    ECF_CHECKM(result == expected, {"failed for '", line, "'"});
     if (result != expected) {
         ECF_TEST_DBG("Line    :'" << line);
         ECF_TEST_DBG("Actual  :");
@@ -47,9 +47,9 @@ static void check(const std::string& line, const std::vector<std::string>& expec
         return std::string(sv.begin(), sv.end());
     });
 
-    ECF_CHECK_MESSAGE(result.size() == expected.size(),
-                      "expected size " << expected.size() << " but found " << result.size() << " for '" << line << "'");
-    ECF_CHECK_MESSAGE(result == expected, "failed for '" << line << "'");
+    ECF_CHECKM(result.size() == expected.size(),
+               {"expected size ", expected.size(), " but found ", result.size(), " for '", line, "'"});
+    ECF_CHECKM(result == expected, {"failed for '", line, "'"});
     if (result != expected) {
         ECF_TEST_DBG("Line    :'" << line);
         ECF_TEST_DBG("Actual  :");
@@ -263,11 +263,11 @@ static void test_get_token(const std::string& line, const char* delims = " \t") 
     ecf::algorithm::split_at(tokens, line, delims);
     for (size_t i = 0; i < tokens.size(); i++) {
         std::string token;
-        ECF_CHECK_MESSAGE(StringSplitter::get_token(line, i, token, delims) && token == tokens[i],
-                          "Expected to find " << tokens[i] << " but found " << token);
+        ECF_CHECKM(StringSplitter::get_token(line, i, token, delims) && token == tokens[i],
+                   {"Expected to find ", tokens[i], " but found ", token});
     }
     std::string token;
-    ECF_CHECK_MESSAGE(!StringSplitter::get_token(line, tokens.size(), token), "Expected to fail");
+    ECF_CHECKM(!StringSplitter::get_token(line, tokens.size(), token), "Expected to fail");
 }
 
 ECF_TEST_CASE(test_StringSplitter_get_token) {

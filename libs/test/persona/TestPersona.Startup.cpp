@@ -62,13 +62,13 @@ ECF_TEST_SUITE(T_Startup)
 ECF_TEST_CASE(test_private_executable_with_permitted_capabilities_passes) {
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {});
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
     ECF_CHECK_EQUAL(capability(output, "self", "CapPrm"), setid_capabilities);
     ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // raised
     ECF_CHECK_EQUAL(capability(output, "self", "CapInh"), 0U);
     ECF_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        ECF_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
 }
 
@@ -79,11 +79,11 @@ ECF_TEST_CASE(test_private_executable_with_permitted_capabilities_passes) {
 ECF_TEST_CASE(test_ambient_capabilities_are_cleared) {
     Helper helper(server_account, "", 0700);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {});
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
     ECF_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
     ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities);
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        ECF_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
 
     // The control: the same command, started with the ambient capabilities and without the checks, holds them
@@ -152,9 +152,9 @@ ECF_TEST_CASE(test_refusals_of_a_real_process) {
             }
             const auto [status, output] = c.account == "root" ? run(helper.copy.path(), {})
                                                               : run_as(c.account, c.ambient, helper.copy.path(), {});
-            ECF_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-            ECF_CHECK_MESSAGE(output.find(c.reason) != std::string::npos, output);
-            ECF_CHECK_MESSAGE(output.find("Personas are enabled") != std::string::npos, output);
+            ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+            ECF_CHECKM(output.find(c.reason) != std::string::npos, output);
+            ECF_CHECKM(output.find("Personas are enabled") != std::string::npos, output);
         }
     }
 }
@@ -167,14 +167,14 @@ ECF_TEST_CASE(test_extended_access_control_list_is_refused) {
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [acl_status, acl_output] =
         run(required_executable("setfacl"), {"-m", "u:" + alice + ":r", helper.copy.path().string()});
-    ECF_REQUIRE_MESSAGE(acl_status == 0, acl_output);
+    ECF_REQUIREM(acl_status == 0, acl_output);
     struct stat info{};
     ECF_REQUIRE_EQUAL(::stat(helper.copy.path().c_str(), &info), 0);
     ECF_REQUIRE_EQUAL(static_cast<unsigned>(info.st_mode) & static_cast<unsigned>(S_IXGRP | S_IXOTH), 0U);
 
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {});
-    ECF_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    ECF_CHECK_MESSAGE(output.find("extended access control list") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("extended access control list") != std::string::npos, output);
 }
 
 ///
@@ -184,8 +184,8 @@ ECF_TEST_CASE(test_extended_access_control_list_is_refused) {
 ECF_TEST_CASE(test_saved_root_user_id_is_refused) {
     Helper helper(server_account, "", 0700);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {"--saved-uid=0"});
-    ECF_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    ECF_CHECK_MESSAGE(output.find("saved user id is 0") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("saved user id is 0") != std::string::npos, output);
 }
 
 ///
@@ -196,8 +196,8 @@ ECF_TEST_CASE(test_mixed_user_ids_are_refused) {
     Helper helper(server_account, "", 0700);
     const auto other            = std::to_string(ids_of(alice).first);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {"--saved-uid=" + other});
-    ECF_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    ECF_CHECK_MESSAGE(output.find("user ids differ") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("user ids differ") != std::string::npos, output);
 }
 
 ///
@@ -212,18 +212,18 @@ ECF_TEST_CASE(test_popen_helper_cannot_regain_capabilities) {
     // The control: run by the server account without the checks, it gains them
     const auto [control_status, control_output] =
         run_as(server_account, false, "/bin/sh", {"-c", "sed 's/^/popen /' <<EOF\n$(" + report + ")\nEOF"});
-    ECF_REQUIRE_MESSAGE(control_status == 0, control_output);
+    ECF_REQUIREM(control_status == 0, control_output);
     ECF_REQUIRE_EQUAL(capability(control_output, "popen", "CapPrm"), setid_capabilities);
 
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {"--popen=" + report});
-    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
     ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // the process keeps its own
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        ECF_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
-    ECF_CHECK_MESSAGE(output.find("self NoNewPrivs:\t1") != std::string::npos, output);
-    ECF_CHECK_MESSAGE(output.find("popen NoNewPrivs:\t1") != std::string::npos, output);
+    ECF_CHECKM(output.find("self NoNewPrivs:\t1") != std::string::npos, output);
+    ECF_CHECKM(output.find("popen NoNewPrivs:\t1") != std::string::npos, output);
 }
 
 ECF_TEST_SUITE_END()

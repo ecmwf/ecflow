@@ -57,9 +57,8 @@ ECF_TEST_CASE(test_time) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time.def") + ".log";
@@ -96,9 +95,8 @@ ECF_TEST_CASE(test_time_series) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_series.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_series.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_series.def") + ".log";
@@ -139,9 +137,8 @@ ECF_TEST_CASE(test_time_and_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_and_date.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_and_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_and_date.def") + ".log";
@@ -183,9 +180,8 @@ ECF_TEST_CASE(test_time_and_tomorrows_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_and_tomorrows_date.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_and_tomorrows_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_and_tomorrows_date.def") + ".log";
@@ -234,9 +230,8 @@ ECF_TEST_CASE(test_multiple_times_and_dates) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_dates.def") + ".log";
@@ -283,10 +278,8 @@ ECF_TEST_CASE(test_multiple_times_and_dates_hybrid) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(
-        simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates_hybrid.def"), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates_hybrid.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_dates_hybrid.def") + ".log";
@@ -328,9 +321,8 @@ ECF_TEST_CASE(test_multiple_times_and_days) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_days.def") + ".log";
@@ -369,11 +361,10 @@ ECF_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs,
-                                    (directory.path() / "test_time_series_and_day_begun_later_in_the_day.def").string(),
-                                    errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs,
+                             (directory.path() / "test_time_series_and_day_begun_later_in_the_day.def").string(),
+                             errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
 ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
@@ -407,11 +398,10 @@ ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(
-        simulator.run(
-            theDefs, (directory.path() / "test_time_series_and_date_begun_later_in_the_day.def").string(), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs,
+                             (directory.path() / "test_time_series_and_date_begun_later_in_the_day.def").string(),
+                             errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
 ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
@@ -444,10 +434,9 @@ ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(
+    ECF_CHECKM(
         simulator.run(theDefs, (directory.path() / "test_time_series_begun_after_last_slot.def").string(), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+        {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
 ECF_TEST_CASE(test_multiple_times_and_days_hybrid) {
@@ -485,9 +474,8 @@ ECF_TEST_CASE(test_multiple_times_and_days_hybrid) {
 
     Simulator simulator;
     std::string errorMsg;
-    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days_hybrid.def"), errorMsg),
-                      errorMsg << "\n"
-                               << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days_hybrid.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_days_hybrid.def") + ".log";

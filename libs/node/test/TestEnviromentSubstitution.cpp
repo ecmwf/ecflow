@@ -36,50 +36,49 @@ ECF_TEST_CASE(test_environment_substitution) {
     // Check for recursive, in which case we only substitute once
     std::string expected = "$REP/bill";
     std::string cmd      = "$REP";
-    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIREM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     cmd      = "$ECF_HOME";
     expected = "/home/smshome";
-    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIREM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "$ECF_HOME/include";
     expected = "/home/smshome/include";
-    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIREM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "$ECF_HOME$FRED$BILL$JANE";
     expected = "/home/smshome/home/fred/home/bill/home/jane";
-    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIREM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "$ECF_HOME/$FRED/$BILL/$JANE";
     expected = "/home/smshome//home/fred//home/bill//home/jane";
-    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH";
     expected = "%PATH";
-    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "$$";
     expected = "$$";
-    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "$ERROR$";
     expected = "$ERROR$";
-    ECF_CHECK_MESSAGE(!s->variable_dollar_substitution(cmd),
-                      " substitution expected to fail since ERROR does not exist");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variable_dollar_substitution(cmd), " substitution expected to fail since ERROR does not exist");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "";
     expected = "";
-    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed ");
-    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_dollar_substitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
 ECF_TEST_SUITE_END()
