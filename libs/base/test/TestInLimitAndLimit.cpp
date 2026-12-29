@@ -5,8 +5,6 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/AlterCmd.hpp"
@@ -27,8 +25,8 @@
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -44,31 +42,27 @@ struct LogFixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_InLimitAndLimit, LogFixture)
+ECF_TEST_SUITE_WITH(T_InLimitAndLimit, LogFixture)
 
-BOOST_AUTO_TEST_CASE(test_add_limit) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_add_limit) {
     suite_ptr suite = Suite::create("suite");
     suite->addLimit(Limit("fast", 1)); // " Adding limit first time should be ok");
-    BOOST_REQUIRE_THROW(suite->addLimit(Limit("fast", 1)),
-                        std::runtime_error); //" Adding same limit second time should fail");
+    ECF_REQUIRE_THROW(suite->addLimit(Limit("fast", 1)),
+                      std::runtime_error); //" Adding same limit second time should fail");
 
     suite->addInLimit(InLimit("fast", "/suite")); //" Adding in-limit first time should be ok");
-    BOOST_REQUIRE_THROW(suite->addInLimit(InLimit("fast", "/suite")),
-                        std::runtime_error); // " Adding in-limit second time should fail");
+    ECF_REQUIRE_THROW(suite->addInLimit(InLimit("fast", "/suite")),
+                      std::runtime_error); // " Adding in-limit second time should fail");
 
     // adding inlimit with limit node only and submission should fail
-    BOOST_REQUIRE_THROW(
+    ECF_REQUIRE_THROW(
         suite->addInLimit(InLimit("limit", "/suite", 1, true, /*limit_this_node_only*/ true /*limit submission*/)),
         std::runtime_error); // " Adding in-limit second time should fail");
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_increment) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_increment) {
     // Test than when a job is submitted multiple times, it should only consume 1 token
     //
     // Create the defs file
@@ -96,9 +90,9 @@ BOOST_AUTO_TEST_CASE(test_limit_increment) {
         // Resolve dependencies:: BEFORE calling beginCmd, should be a NO OP
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
     }
 
     {
@@ -110,52 +104,50 @@ BOOST_AUTO_TEST_CASE(test_limit_increment) {
         //
         //  Resolve dependencies. Only one task should be submitted due to Limit
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename)));
-        BOOST_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
-        BOOST_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-        BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+        ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+        ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
+        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
     }
 
     {
         // Resolve dependencies. No task should submit since we have reached the limit
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 task to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 task to submit but found " << jobsParam.submitted().size());
     }
 
     {
         // Try resubmitting the an active task, it should still only consume 1 token in the limit
-        BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
 
         // Hack the state, to allow job to re- resubmitted
         t1->setStateOnly(NState::QUEUED);
 
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 1,
-                            "Expected 1 task to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 1,
+                          "Expected 1 task to submit but found " << jobsParam.submitted().size());
 
         // Limit should still have only consumed one token
         limit_ptr limit = s->find_limit(limitName);
-        BOOST_CHECK_MESSAGE(limit.get(), "Limit not found");
-        BOOST_CHECK_MESSAGE(limit->value() == 1, "Expected limit of value 1, but found " << limit->value());
-        BOOST_CHECK_MESSAGE(limit->paths().size() == 1,
-                            "Expected Only 1 task path in limit but found " << limit->paths().size());
+        ECF_CHECK_MESSAGE(limit.get(), "Limit not found");
+        ECF_CHECK_MESSAGE(limit->value() == 1, "Expected limit of value 1, but found " << limit->value());
+        ECF_CHECK_MESSAGE(limit->paths().size() == 1,
+                          "Expected Only 1 task path in limit but found " << limit->paths().size());
     }
 }
 
 //===============================================================================
 // This TEST is used to test limit and inLimit.
 // Both examples taken from the documentation
-BOOST_AUTO_TEST_CASE(test_limit) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit) {
     ///////////////////////////////////////////////////////////////////////////
     // Create the defs file
     //	suite suite
@@ -191,9 +183,9 @@ BOOST_AUTO_TEST_CASE(test_limit) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
     }
 
     // ***********************************************************************
@@ -207,14 +199,14 @@ BOOST_AUTO_TEST_CASE(test_limit) {
     //
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename)));
-        BOOST_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
-        BOOST_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-        BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-        BOOST_CHECK_MESSAGE(t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(t2->state()));
+        ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+        ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
+        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+        ECF_CHECK_MESSAGE(t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(t2->state()));
     }
 
     //*******************************************************************************
@@ -222,20 +214,18 @@ BOOST_AUTO_TEST_CASE(test_limit) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 task to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 task to submit but found " << jobsParam.submitted().size());
     }
 
     {
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_limit1) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit1) {
     ////////////////////////////////////////////////////////////////////////////////////////////////////
     // Create the defs file
     //	suite suite
@@ -276,9 +266,9 @@ BOOST_AUTO_TEST_CASE(test_limit1) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 tasks to submit but found " << jobsParam.submitted().size());
     }
 
     // ***********************************************************************
@@ -291,16 +281,16 @@ BOOST_AUTO_TEST_CASE(test_limit1) {
     //  Resolve dependencies. Only TWO task should be active due to Limit
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename)));
-        BOOST_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
-        BOOST_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-        BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-        BOOST_CHECK_MESSAGE(t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t2->state()));
-        BOOST_CHECK_MESSAGE(t3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(t3->state()));
+        ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+        ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
+        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+        ECF_CHECK_MESSAGE(t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t2->state()));
+        ECF_CHECK_MESSAGE(t3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(t3->state()));
     }
 
     //*******************************************************************************
@@ -308,9 +298,9 @@ BOOST_AUTO_TEST_CASE(test_limit1) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 task to submit but found " << jobsParam.submitted().size());
+        ECF_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
+                          "Expected 0 task to submit but found " << jobsParam.submitted().size());
         if (jobsParam.submitted().size() != 0) {
             for (Submittable* t : jobsParam.submitted()) {
                 std::cerr << "Submittable " << t->absNodePath() << "\n";
@@ -320,16 +310,14 @@ BOOST_AUTO_TEST_CASE(test_limit1) {
 
     {
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_references_after_delete) {
+ECF_TEST_CASE(test_limit_references_after_delete) {
     /// In-limit have a reference to a limit. This limit can be on another node. If that node is deleted
     /// The limits are also deleted, hence we need to ensure in-limit reference to limits that are being
     /// deleted are cleared. Currently we use shared_ptr to achieve this
-    ECF_NAME_THIS_TEST();
-
     ////////////////////////////////////////////////////////////////////////////////////////////////////
     //  Create the defs file
     //	suite suiteLimits    # the limit we want delete
@@ -392,40 +380,36 @@ BOOST_AUTO_TEST_CASE(test_limit_references_after_delete) {
     node_ptr f  = defs.findAbsNode("/suite/f");
     node_ptr f1 = defs.findAbsNode("/suite/f1");
     node_ptr f2 = defs.findAbsNode("/suite/f2");
-    BOOST_REQUIRE_MESSAGE(f.get() && f1.get() && f2.get(), "Failed to find family than contain the inlimits");
+    ECF_REQUIRE_MESSAGE(f.get() && f1.get() && f2.get(), "Failed to find family than contain the inlimits");
 
-    BOOST_REQUIRE_MESSAGE(f->findInLimitByNameAndPath(in_limit1) && f1->findInLimitByNameAndPath(in_limit2) &&
-                              f2->findInLimitByNameAndPath(in_limit3),
-                          "Failed to find in-limits on the families" << ecf::as_string(defs, PrintStyle::DEFS));
+    ECF_REQUIRE_MESSAGE(f->findInLimitByNameAndPath(in_limit1) && f1->findInLimitByNameAndPath(in_limit2) &&
+                            f2->findInLimitByNameAndPath(in_limit3),
+                        "Failed to find in-limits on the families" << ecf::as_string(defs, PrintStyle::DEFS));
 
     // Now check they all reference the limits
-    BOOST_REQUIRE_MESSAGE(f->findLimitViaInLimit(in_limit1),
-                          "Inlimit does not reference its limit. Post process failed ?");
-    BOOST_REQUIRE_MESSAGE(f1->findLimitViaInLimit(in_limit2),
-                          "Inlimit does not reference its limit. Post process failed ?");
-    BOOST_REQUIRE_MESSAGE(f2->findLimitViaInLimit(in_limit3),
-                          "Inlimit does not reference its limit. Post process failed ?");
+    ECF_REQUIRE_MESSAGE(f->findLimitViaInLimit(in_limit1),
+                        "Inlimit does not reference its limit. Post process failed ?");
+    ECF_REQUIRE_MESSAGE(f1->findLimitViaInLimit(in_limit2),
+                        "Inlimit does not reference its limit. Post process failed ?");
+    ECF_REQUIRE_MESSAGE(f2->findLimitViaInLimit(in_limit3),
+                        "Inlimit does not reference its limit. Post process failed ?");
 
     // Ok Now delete suiteLimits, as this is where the limits reside
     // *** It is extremely important that shared_ptr for '/suiteLimit' is in its own
     // *** scope, otherwise it will keep the 'suite' live, and NOT delete the limits
     {
         node_ptr suiteLimits = defs.findAbsNode("/suiteLimits");
-        BOOST_REQUIRE_MESSAGE(suiteLimits.get(), "Could not find the suite we want to delete?");
-        BOOST_REQUIRE_MESSAGE(defs.deleteChild(suiteLimits.get()), "Deletion failed?");
-        BOOST_REQUIRE_MESSAGE(!defs.findAbsNode("/suiteLimits").get(), "Deletion failed?");
+        ECF_REQUIRE_MESSAGE(suiteLimits.get(), "Could not find the suite we want to delete?");
+        ECF_REQUIRE_MESSAGE(defs.deleteChild(suiteLimits.get()), "Deletion failed?");
+        ECF_REQUIRE_MESSAGE(!defs.findAbsNode("/suiteLimits").get(), "Deletion failed?");
     }
 
-    BOOST_REQUIRE_MESSAGE(!f->findLimitViaInLimit(in_limit1), "In-limit still references limit that has been deleted?");
-    BOOST_REQUIRE_MESSAGE(!f1->findLimitViaInLimit(in_limit2),
-                          "In-limit still references limit that has been deleted?");
-    BOOST_REQUIRE_MESSAGE(!f2->findLimitViaInLimit(in_limit3),
-                          "In-limit still references limit that has been deleted?");
+    ECF_REQUIRE_MESSAGE(!f->findLimitViaInLimit(in_limit1), "In-limit still references limit that has been deleted?");
+    ECF_REQUIRE_MESSAGE(!f1->findLimitViaInLimit(in_limit2), "In-limit still references limit that has been deleted?");
+    ECF_REQUIRE_MESSAGE(!f2->findLimitViaInLimit(in_limit3), "In-limit still references limit that has been deleted?");
 }
 
-BOOST_AUTO_TEST_CASE(test_limits_after_force_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limits_after_force_cmd) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -463,24 +447,24 @@ BOOST_AUTO_TEST_CASE(test_limits_after_force_cmd) {
     //  Resolve dependencies. All tasks are within the limit and hence should start
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
 
         limit_ptr the_limit = s1->find_limit("A");
-        BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
-        BOOST_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
+        ECF_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
     }
 
     {
@@ -489,24 +473,24 @@ BOOST_AUTO_TEST_CASE(test_limits_after_force_cmd) {
             Cmd_ptr(new ForceCmd(
                 f2->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
 
         limit_ptr the_limit = s1->find_limit("A");
-        BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
-        BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
+        ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
     }
 
     {
@@ -515,30 +499,28 @@ BOOST_AUTO_TEST_CASE(test_limits_after_force_cmd) {
             Cmd_ptr(new ForceCmd(
                 f1->absNodePath(), "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::COMPLETE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::COMPLETE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
 
         limit_ptr the_limit = s1->find_limit("A");
-        BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
-        BOOST_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
+        ECF_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
     // This test is used to ensure that, requeue causes node to release tokens held by the Limits
 
     // Create the following defs
@@ -577,26 +559,26 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
     //  Resolve dependencies. All tasks are within the limit and hence should start
     int expected_limit_value = 4;
     limit_ptr the_limit      = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
-                            "Expected limit value to be 4 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
+                          "Expected limit value to be 4 but found " << the_limit->value());
     }
 
     {
@@ -608,23 +590,23 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
         f2->add_trigger("1 == 0");
         TestHelper::invokeRequest(&defs, Cmd_ptr(new RequeueNodeCmd(f2->absNodePath(), RequeueNodeCmd::FORCE)));
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
-                            "Expected limit value to be 2 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
+                          "Expected limit value to be 2 but found " << the_limit->value());
     }
 
     {
@@ -636,29 +618,27 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
         f1->add_trigger("1 == 0");
         TestHelper::invokeRequest(&defs, Cmd_ptr(new RequeueNodeCmd(f1->absNodePath(), RequeueNodeCmd::FORCE)));
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::QUEUED,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::QUEUED,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::QUEUED,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::QUEUED,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::QUEUED,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::QUEUED,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::QUEUED,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::QUEUED,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
-                            "Expected limit value to be 0 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->value() == expected_limit_value,
+                          "Expected limit value to be 0 but found " << the_limit->value());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
     // This test is used to ensure that, requeue causes node to release tokens held by the Limits
 
     // Create the following def, i.e using internal and external limits
@@ -712,7 +692,7 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
     limit_ptr the_A_limit = s1->find_limit("A");
     limit_ptr the_B_limit = s1->find_limit("B");
     limit_ptr the_X_limit = s0->find_limit("X");
-    BOOST_CHECK_MESSAGE(the_A_limit && the_B_limit && the_X_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_A_limit && the_B_limit && the_X_limit, "Could not find limits");
 
     // Create a request to begin suite
     // make sure chosen suite can begin to resolve dependencies.
@@ -724,30 +704,30 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
     int expected_limit_value = 4;
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
 
-        BOOST_CHECK_MESSAGE(the_A_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_A_limit->value());
-        BOOST_CHECK_MESSAGE(the_B_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_B_limit->value());
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_A_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_A_limit->value());
+        ECF_CHECK_MESSAGE(the_B_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_B_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
     }
 
     {
@@ -761,22 +741,17 @@ BOOST_AUTO_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
         for (auto& task : tasks) {
             TestHelper::invokeRequest(&defs, Cmd_ptr(new RequeueNodeCmd(task->absNodePath(), RequeueNodeCmd::FORCE)));
             expected_limit_value--;
-            BOOST_CHECK_MESSAGE(the_A_limit->value() == expected_limit_value,
-                                "Expected limit value " << expected_limit_value << " but found "
-                                                        << the_A_limit->value());
-            BOOST_CHECK_MESSAGE(the_B_limit->value() == expected_limit_value,
-                                "Expected limit value " << expected_limit_value << " but found "
-                                                        << the_B_limit->value());
-            BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                                "Expected limit value " << expected_limit_value << " but found "
-                                                        << the_X_limit->value());
+            ECF_CHECK_MESSAGE(the_A_limit->value() == expected_limit_value,
+                              "Expected limit value " << expected_limit_value << " but found " << the_A_limit->value());
+            ECF_CHECK_MESSAGE(the_B_limit->value() == expected_limit_value,
+                              "Expected limit value " << expected_limit_value << " but found " << the_B_limit->value());
+            ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                              "Expected limit value " << expected_limit_value << " but found " << the_X_limit->value());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
     // This test places a limit on the families. Should ignore the tasks
     // With this test only 1 family can start at a time
     //
@@ -817,7 +792,7 @@ BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
 
     // cout << defs;
     limit_ptr the_X_limit = s0->find_limit("X");
-    BOOST_CHECK_MESSAGE(the_X_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_X_limit, "Could not find limits");
 
     // Create a request to begin suite
     // make sure chosen suite can begin to resolve dependencies.
@@ -832,37 +807,37 @@ BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
         //      PrintStyle::setStyle(PrintStyle::MIGRATE);
         //      cout << defs;
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // should only have 1 path, and it should be path to family f1
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f1->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f1->absNodePath());
 
         //      // why f2_t1 is queued
         //      cout << "why ============================================";
@@ -882,36 +857,36 @@ BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
             &defs,
             Cmd_ptr(new ForceCmd(task_paths, "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // Paths should be empty
         // should only have 1 path, and it should be path to family f1
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f2->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f2->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f2->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f2->absNodePath());
     }
 
     // Now set tasks f2_t1, f2_t2 to complete, this should release the limit, so that next family can run
@@ -923,35 +898,35 @@ BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
             &defs,
             Cmd_ptr(new ForceCmd(task_paths, "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // should only have 1 path, and it should be path to family f3
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f3->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f3->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f3->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f3->absNodePath());
     }
 
     // Now set tasks f3_t1, f3_t2 to complete, this should release the limit
@@ -963,42 +938,40 @@ BOOST_AUTO_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
             &defs,
             Cmd_ptr(new ForceCmd(task_paths, "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 0;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // Paths should be empty
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(the_X_limit->paths().empty(), "Expected no paths, but found" << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(the_X_limit->paths().empty(), "Expected no paths, but found" << x_limit_paths.size());
     }
 
     //   PrintStyle::setStyle(PrintStyle::MIGRATE);
     //   cout << defs;
 }
 
-BOOST_AUTO_TEST_CASE(test_inlimit_ECFLOW_878) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_inlimit_ECFLOW_878) {
     // This test places a limit on the families. Should ignore the tasks
     // With this test only 1 family can start at a time.
     // However we *ALSO* want to constrain the tasks, to only 1 task at a time
@@ -1049,7 +1022,7 @@ BOOST_AUTO_TEST_CASE(test_inlimit_ECFLOW_878) {
     // cout << defs;
     limit_ptr the_X_limit = s0->find_limit("X");
     limit_ptr the_T_limit = s0->find_limit("T");
-    BOOST_CHECK_MESSAGE(the_X_limit && the_T_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_X_limit && the_T_limit, "Could not find limits");
 
     // Create a request to begin suite
     // make sure chosen suite can begin to resolve dependencies.
@@ -1064,40 +1037,40 @@ BOOST_AUTO_TEST_CASE(test_inlimit_ECFLOW_878) {
         // PrintStyle::setStyle(PrintStyle::MIGRATE);
         // cout << defs;
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // should only have 1 path, and it should be path to family f1
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f1->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f1->absNodePath());
 
         const std::set<std::string>& t_limit_paths = the_T_limit->paths();
-        BOOST_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
+        ECF_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
 
         //      // why f2_t1 is queued
         //      cout << "why ============================================";
@@ -1116,38 +1089,38 @@ BOOST_AUTO_TEST_CASE(test_inlimit_ECFLOW_878) {
             &defs,
             Cmd_ptr(new ForceCmd(task_paths, "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // should only have 1 path, and it should be path to family f1
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f1->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f1->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f1->absNodePath());
 
         const std::set<std::string>& t_limit_paths = the_T_limit->paths();
-        BOOST_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
+        ECF_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
     }
 
     // Now set tasks f1_t2 complete, this should release  f2_1
@@ -1158,47 +1131,45 @@ BOOST_AUTO_TEST_CASE(test_inlimit_ECFLOW_878) {
             &defs,
             Cmd_ptr(new ForceCmd(task_paths, "complete", true /*recursive */, false /* set Repeat to last value */)));
 
-        BOOST_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::COMPLETE,
+                          "expected state NState::COMPLETE, but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::QUEUED,
+                          "expected state NState::QUEUED, but found to be " << NState::toString(f3_t2->state()));
 
         int expected_limit_value = 1;
-        BOOST_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_X_limit->value());
+        ECF_CHECK_MESSAGE(the_X_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_X_limit->value());
 
         // should only have 1 path, and it should be path to family f2
         const std::set<std::string>& x_limit_paths = the_X_limit->paths();
-        BOOST_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
-        BOOST_CHECK_MESSAGE(x_limit_paths.find(f2->absNodePath()) != x_limit_paths.end(),
-                            "Expected to find path " << f2->absNodePath());
+        ECF_CHECK_MESSAGE(x_limit_paths.size() == 1, "Expected one path in limit but found " << x_limit_paths.size());
+        ECF_CHECK_MESSAGE(x_limit_paths.find(f2->absNodePath()) != x_limit_paths.end(),
+                          "Expected to find path " << f2->absNodePath());
 
         const std::set<std::string>& t_limit_paths = the_T_limit->paths();
-        BOOST_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
+        ECF_CHECK_MESSAGE(t_limit_paths.size() == 1, "Expected one path in limit but found " << t_limit_paths.size());
     }
 
     // PrintStyle::setStyle(PrintStyle::MIGRATE);
     // cout << defs;
 }
 
-BOOST_AUTO_TEST_CASE(test_inlimit_submission_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_inlimit_submission_only) {
     // Create the following def. with inlimit -s, we limit submission
     // suite s0
     //   limit T 1   # Only allow one task at a time to start
@@ -1236,7 +1207,7 @@ BOOST_AUTO_TEST_CASE(test_inlimit_submission_only) {
 
     // cout << defs;
     limit_ptr the_T_limit = s0->find_limit("T");
-    BOOST_CHECK_MESSAGE(the_T_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_T_limit, "Could not find limits");
 
     // Create a request to begin suite
     // make sure chosen suite can begin to resolve dependencies.
@@ -1251,32 +1222,32 @@ BOOST_AUTO_TEST_CASE(test_inlimit_submission_only) {
         // PrintStyle::setStyle(PrintStyle::MIGRATE);
         // cout << defs;
 
-        BOOST_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
-        BOOST_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
-        BOOST_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
-        BOOST_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f1_t2->state()));
-        BOOST_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f2->state()));
-        BOOST_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f2_t1->state()));
-        BOOST_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f2_t2->state()));
-        BOOST_CHECK_MESSAGE(f3->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f3->state()));
-        BOOST_CHECK_MESSAGE(f3_t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f3_t1->state()));
-        BOOST_CHECK_MESSAGE(f3_t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE , but found to be " << NState::toString(f3_t2->state()));
+        ECF_CHECK_MESSAGE(s1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s1->state()));
+        ECF_CHECK_MESSAGE(f1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1->state()));
+        ECF_CHECK_MESSAGE(f1_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f1_t1->state()));
+        ECF_CHECK_MESSAGE(f1_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f1_t2->state()));
+        ECF_CHECK_MESSAGE(f2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f2->state()));
+        ECF_CHECK_MESSAGE(f2_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f2_t1->state()));
+        ECF_CHECK_MESSAGE(f2_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f2_t2->state()));
+        ECF_CHECK_MESSAGE(f3->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f3->state()));
+        ECF_CHECK_MESSAGE(f3_t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f3_t1->state()));
+        ECF_CHECK_MESSAGE(f3_t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE , but found to be " << NState::toString(f3_t2->state()));
 
         // The active state *decrements* the inlimit/limit value
         int expected_limit_value = 0;
-        BOOST_CHECK_MESSAGE(the_T_limit->value() == expected_limit_value,
-                            "Expected limit value to be " << expected_limit_value << " but found "
-                                                          << the_T_limit->value());
+        ECF_CHECK_MESSAGE(the_T_limit->value() == expected_limit_value,
+                          "Expected limit value to be " << expected_limit_value << " but found "
+                                                        << the_T_limit->value());
 
         //      // why f2_t1 is queued
         //      cout << "why ============================================";
@@ -1294,9 +1265,7 @@ BOOST_AUTO_TEST_CASE(test_inlimit_submission_only) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_restores_consumed_tokens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_restores_consumed_tokens) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1325,40 +1294,38 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_restores_consumed_tokens) {
     task_ptr f2_t2 = f2->add_task("t2");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2", "/s1/f2/t1", "/s1/f2/t2"};
 
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
-        BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the 4 active tasks to be consuming");
+        ECF_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the 4 active tasks to be consuming");
     }
 
     {
         // Desynchronise the limit, as the ecflow_ui 'Reset' menu entry used to do
         TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
-        BOOST_CHECK_MESSAGE(the_limit->paths().empty(), "Expected no consumed paths");
+        ECF_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->paths().empty(), "Expected no consumed paths");
     }
 
     {
         // Re-synchronise the limit with the tasks that are actually consuming it
         TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
-        BOOST_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
-        BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the 4 active tasks to be consuming");
+        ECF_CHECK_MESSAGE(the_limit->value() == 4, "Expected limit value to be 4 but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the 4 active tasks to be consuming");
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1386,7 +1353,7 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming
     f2->add_task("t2");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
     TestHelper::invokeRequest(
@@ -1394,25 +1361,23 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming
         Cmd_ptr(
             new ForceCmd(f2->absNodePath(), "complete", true /* recursive */, false /* set Repeat to last value */)));
 
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
 
     // Set an arbitrary (and wrong) value, and then re-synchronise
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "7")));
-    BOOST_CHECK_MESSAGE(the_limit->value() == 7, "Expected limit value to be 7 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 7, "Expected limit value to be 7 but found " << the_limit->value());
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected only the tasks of f1 to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected only the tasks of f1 to be consuming");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_honours_inlimit_tokens_and_precedence) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_honours_inlimit_tokens_and_precedence) {
     // Create the following defs
     // suite s1
     //   limit A 100
@@ -1434,25 +1399,23 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_honours_inlimit_tokens_and_precedenc
     f1_t2->addInLimit(InLimit("A", "/s1", 3));
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-    BOOST_CHECK_MESSAGE(the_limit->value() == 13, "Expected limit value to be 13 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 13, "Expected limit value to be 13 but found " << the_limit->value());
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 13, "Expected limit value to be 13 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both tasks to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 13, "Expected limit value to be 13 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both tasks to be consuming");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_this_node_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_this_node_only) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1481,27 +1444,25 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_this_node_only
     f2->add_task("t2");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     std::set<std::string> expected_paths{"/s1/f1", "/s1/f2"};
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both families to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both families to be consuming");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both families to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both families to be consuming");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_submission_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_submission_only) {
     // Create the following defs, with the limit and the inlimits held by different suites
     // suite s0
     //   limit T 10
@@ -1525,27 +1486,25 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_submission_onl
     f1->add_task("t2");
 
     limit_ptr the_limit = s0->find_limit("T");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-    BOOST_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
 
     // Set an arbitrary (and wrong) value, and then re-synchronise
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s0->absNodePath(), AlterCmd::LIMIT_VAL, "T", "5")));
-    BOOST_CHECK_MESSAGE(the_limit->value() == 5, "Expected limit value to be 5 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 5, "Expected limit value to be 5 but found " << the_limit->value());
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s0->absNodePath(), AlterCmd::LIMIT_VAL, "T", "reset")));
 
-    BOOST_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths().empty(), "Expected no consumed paths");
+    ECF_CHECK_MESSAGE(the_limit->value() == 0, "Expected limit value to be 0 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths().empty(), "Expected no consumed paths");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_leaves_the_other_limits_untouched) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_leaves_the_other_limits_untouched) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1567,26 +1526,24 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_leaves_the_other_limits_untouched) {
 
     limit_ptr the_A_limit = s1->find_limit("A");
     limit_ptr the_B_limit = s1->find_limit("B");
-    BOOST_CHECK_MESSAGE(the_A_limit && the_B_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_A_limit && the_B_limit, "Could not find limits");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
-    BOOST_CHECK_MESSAGE(the_A_limit->value() == 1, "Expected limit A value to be 1 but found " << the_A_limit->value());
-    BOOST_CHECK_MESSAGE(the_B_limit->value() == 1, "Expected limit B value to be 1 but found " << the_B_limit->value());
+    ECF_CHECK_MESSAGE(the_A_limit->value() == 1, "Expected limit A value to be 1 but found " << the_A_limit->value());
+    ECF_CHECK_MESSAGE(the_B_limit->value() == 1, "Expected limit B value to be 1 but found " << the_B_limit->value());
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "B", "0")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
-    BOOST_CHECK_MESSAGE(the_A_limit->value() == 1, "Expected limit A value to be 1 but found " << the_A_limit->value());
-    BOOST_CHECK_MESSAGE(the_B_limit->value() == 0, "Expected limit B value to be 0 but found " << the_B_limit->value());
+    ECF_CHECK_MESSAGE(the_A_limit->value() == 1, "Expected limit A value to be 1 but found " << the_A_limit->value());
+    ECF_CHECK_MESSAGE(the_B_limit->value() == 0, "Expected limit B value to be 0 but found " << the_B_limit->value());
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_can_exceed_the_limit_maximum) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_can_exceed_the_limit_maximum) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1606,23 +1563,20 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_can_exceed_the_limit_maximum) {
     f1->add_task("t2");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_MAX, "A", "1")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
-    BOOST_CHECK_MESSAGE(the_limit->theLimit() == 1,
-                        "Expected limit maximum to be 1 but found " << the_limit->theLimit());
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->theLimit() == 1, "Expected limit maximum to be 1 but found " << the_limit->theLimit());
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_is_repeatable) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_is_repeatable) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1640,37 +1594,33 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_is_repeatable) {
     f1->add_task("t1");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
 
     for (int i = 0; i < 3; ++i) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
-        BOOST_CHECK_MESSAGE(the_limit->value() == 1,
-                            "Expected limit value to be 1 at iteration " << i << " but found " << the_limit->value());
+        ECF_CHECK_MESSAGE(the_limit->value() == 1,
+                          "Expected limit value to be 1 at iteration " << i << " but found " << the_limit->value());
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_rejects_other_non_numeric_values) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_rejects_other_non_numeric_values) {
     // Only the special value 'reset' is accepted in place of an integer.
     Defs defs;
     suite_ptr s1 = defs.add_suite("s1");
     s1->addLimit(Limit("A", 10));
 
-    BOOST_CHECK_THROW(s1->changeLimitValue("A", "current"), std::runtime_error);
-    BOOST_CHECK_THROW(s1->changeLimitValue("A", "RESET"), std::runtime_error);
-    BOOST_CHECK_NO_THROW(s1->changeLimitValue("A", "reset"));
-    BOOST_CHECK_NO_THROW(s1->changeLimitValue("A", "3"));
+    ECF_CHECK_THROW(s1->changeLimitValue("A", "current"), std::runtime_error);
+    ECF_CHECK_THROW(s1->changeLimitValue("A", "RESET"), std::runtime_error);
+    ECF_CHECK_NO_THROW(s1->changeLimitValue("A", "reset"));
+    ECF_CHECK_NO_THROW(s1->changeLimitValue("A", "3"));
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
     // Create the following defs
     // suite s1
     //   limit A 10
@@ -1689,7 +1639,7 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
     task_ptr t1 = f1->add_task("t1");
 
     limit_ptr the_limit = s1->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
 
@@ -1702,23 +1652,21 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
         &defs, Cmd_ptr(new ForceCmd(alias0->absNodePath(), "active", false /* recursive */, false /* set Repeat */)));
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t1/alias0"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the task and its alias to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the task and its alias to be consuming");
 
     // Desynchronise the limit, and then re-synchronise
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s1->absNodePath(), AlterCmd::LIMIT_VAL, "A", "reset")));
 
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the task and its alias to be consuming");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the task and its alias to be consuming");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
     // Create the following defs, with the limit and the inlimits held by different suites
     // suite s0
     //   limit A 10
@@ -1747,14 +1695,14 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
 
     limit_ptr the_limit            = s0->find_limit("A");
     limit_ptr the_submission_limit = s0->find_limit("S");
-    BOOST_CHECK_MESSAGE(the_limit && the_submission_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_limit && the_submission_limit, "Could not find limits");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("/s1")));
 
     // Both tasks are active, and hence the tokens taken on submission have been released
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_submission_limit->value() == 0,
-                        "Expected submission limit value to be 0 but found " << the_submission_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_submission_limit->value() == 0,
+                      "Expected submission limit value to be 0 but found " << the_submission_limit->value());
 
     // Return a single task to the submitted state, so that it holds a token on both inlimits
     TestHelper::invokeRequest(
@@ -1763,9 +1711,9 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2"};
     std::set<std::string> expected_submission_paths{"/s1/f1/t1"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_submission_limit->value() == 1,
-                        "Expected submission limit value to be 1 but found " << the_submission_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_submission_limit->value() == 1,
+                      "Expected submission limit value to be 1 but found " << the_submission_limit->value());
 
     // Desynchronise both limits, and then re-synchronise them
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s0->absNodePath(), AlterCmd::LIMIT_VAL, "A", "0")));
@@ -1774,12 +1722,12 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
     TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd(s0->absNodePath(), AlterCmd::LIMIT_VAL, "S", "reset")));
 
     // The submitted task is accounted for on both inlimits, and the active task only on the first
-    BOOST_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both tasks to be consuming");
-    BOOST_CHECK_MESSAGE(the_submission_limit->value() == 1,
-                        "Expected submission limit value to be 1 but found " << the_submission_limit->value());
-    BOOST_CHECK_MESSAGE(the_submission_limit->paths() == expected_submission_paths,
-                        "Expected only the submitted task to be consuming the submission limit");
+    ECF_CHECK_MESSAGE(the_limit->value() == 2, "Expected limit value to be 2 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected both tasks to be consuming");
+    ECF_CHECK_MESSAGE(the_submission_limit->value() == 1,
+                      "Expected submission limit value to be 1 but found " << the_submission_limit->value());
+    ECF_CHECK_MESSAGE(the_submission_limit->paths() == expected_submission_paths,
+                      "Expected only the submitted task to be consuming the submission limit");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
@@ -1836,9 +1784,7 @@ defs_ptr copy_through_checkpoint(const Defs& defs, const std::string& file) {
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchronisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchronisation) {
     // A reset changes a limit held by one suite, based on the nodes consuming it in another suite,
     // and clears the 'incremented' flag of the referencing inlimits. This test checks that a client
     // that only synchronises incrementally is told about all of it.
@@ -1847,13 +1793,13 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchron
     server_defs->server_state().set_state(SState::HALTED); // the default state of a server
 
     limit_ptr the_limit = server_defs->findSuite("s0")->find_limit("A");
-    BOOST_CHECK_MESSAGE(the_limit, "Could not find limit");
-    BOOST_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit, "Could not find limit");
+    ECF_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
 
     ServerReply server_reply;
     server_reply.set_client_defs(copy_through_checkpoint(*server_defs, "test_limit_value_reset_sync.check"));
-    BOOST_REQUIRE_MESSAGE(*server_defs == *server_reply.client_defs(),
-                          "Expected the client and the server to start out the same");
+    ECF_REQUIRE_MESSAGE(*server_defs == *server_reply.client_defs(),
+                        "Expected the client and the server to start out the same");
 
     // The change numbers held by the client, before the server is changed
     unsigned int client_state_change_no  = Ecf::state_change_no();
@@ -1867,36 +1813,34 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchron
     }
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2", "/s1/f2"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the reset to restore the consumed paths");
+    ECF_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the reset to restore the consumed paths");
 
     MockServer mock_server(server_defs);
     unsigned int client_handle = 0;
     SNewsCmd news_cmd(client_handle, client_state_change_no, client_modify_change_no, &mock_server);
     SSyncCmd sync_cmd(client_handle, client_state_change_no, client_modify_change_no, &mock_server);
 
-    BOOST_CHECK_MESSAGE(news_cmd.get_news(), "Expected the server to report a change");
-    BOOST_CHECK_MESSAGE(sync_cmd.do_sync(server_reply), "Expected the server to report a change");
-    BOOST_CHECK_MESSAGE(server_reply.in_sync(), "Expected the client to be brought in sync");
-    BOOST_CHECK_MESSAGE(!server_reply.full_sync(), "Expected an incremental sync, rather than a full one");
+    ECF_CHECK_MESSAGE(news_cmd.get_news(), "Expected the server to report a change");
+    ECF_CHECK_MESSAGE(sync_cmd.do_sync(server_reply), "Expected the server to report a change");
+    ECF_CHECK_MESSAGE(server_reply.in_sync(), "Expected the client to be brought in sync");
+    ECF_CHECK_MESSAGE(!server_reply.full_sync(), "Expected an incremental sync, rather than a full one");
 
     limit_ptr client_limit = server_reply.client_defs()->findSuite("s0")->find_limit("A");
-    BOOST_REQUIRE_MESSAGE(client_limit, "Could not find limit in the client definition");
-    BOOST_CHECK_MESSAGE(client_limit->value() == 3,
-                        "Expected the client limit value to be 3 but found " << client_limit->value());
-    BOOST_CHECK_MESSAGE(client_limit->paths() == expected_paths, "Expected the client to receive the restored paths");
+    ECF_REQUIRE_MESSAGE(client_limit, "Could not find limit in the client definition");
+    ECF_CHECK_MESSAGE(client_limit->value() == 3,
+                      "Expected the client limit value to be 3 but found " << client_limit->value());
+    ECF_CHECK_MESSAGE(client_limit->paths() == expected_paths, "Expected the client to receive the restored paths");
 
     DebugEquality debug_equality; // only has effect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        "Expected the client and the server to be the same after synchronisation");
+    ECF_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
+                      "Expected the client and the server to be the same after synchronisation");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
     // A reset changes a limit and the 'incremented' flag of the inlimits referencing it. The two are
     // stored separately, and a restart must restore them as a matching pair; otherwise the restored
     // accounting does not release the tokens when the consumers complete.
@@ -1905,7 +1849,7 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
 
     limit_ptr the_limit            = defs->findSuite("s0")->find_limit("A");
     limit_ptr the_submission_limit = defs->findSuite("s0")->find_limit("S");
-    BOOST_CHECK_MESSAGE(the_limit && the_submission_limit, "Could not find limits");
+    ECF_CHECK_MESSAGE(the_limit && the_submission_limit, "Could not find limits");
 
     // Hold a task in the submitted state, so that the submission limit is consumed as well
     TestHelper::invokeRequest(
@@ -1918,26 +1862,26 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
     TestHelper::invokeRequest(defs.get(), Cmd_ptr(new AlterCmd("/s0", AlterCmd::LIMIT_VAL, "S", "reset")));
 
     std::set<std::string> expected_paths{"/s1/f1/t1", "/s1/f1/t2", "/s1/f2"};
-    BOOST_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
-    BOOST_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the reset to restore the consumed paths");
-    BOOST_CHECK_MESSAGE(the_submission_limit->value() == 1,
-                        "Expected submission limit value to be 1 but found " << the_submission_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->value() == 3, "Expected limit value to be 3 but found " << the_limit->value());
+    ECF_CHECK_MESSAGE(the_limit->paths() == expected_paths, "Expected the reset to restore the consumed paths");
+    ECF_CHECK_MESSAGE(the_submission_limit->value() == 1,
+                      "Expected submission limit value to be 1 but found " << the_submission_limit->value());
 
     defs_ptr restored = copy_through_checkpoint(*defs, "test_limit_value_reset_checkpoint.check");
 
     std::string error_msg;
-    BOOST_CHECK_MESSAGE(restored->checkInvariants(error_msg), "Invariants failed after restore: " << error_msg);
-    BOOST_CHECK_MESSAGE(*restored == *defs, "Expected the restored definition to match the saved one");
+    ECF_CHECK_MESSAGE(restored->checkInvariants(error_msg), "Invariants failed after restore: " << error_msg);
+    ECF_CHECK_MESSAGE(*restored == *defs, "Expected the restored definition to match the saved one");
 
     limit_ptr restored_limit            = restored->findSuite("s0")->find_limit("A");
     limit_ptr restored_submission_limit = restored->findSuite("s0")->find_limit("S");
-    BOOST_REQUIRE_MESSAGE(restored_limit && restored_submission_limit, "Could not find limits after restore");
-    BOOST_CHECK_MESSAGE(restored_limit->value() == 3,
-                        "Expected the restored limit value to be 3 but found " << restored_limit->value());
-    BOOST_CHECK_MESSAGE(restored_limit->paths() == expected_paths, "Expected the restored paths to match");
-    BOOST_CHECK_MESSAGE(restored_submission_limit->value() == 1,
-                        "Expected the restored submission limit value to be 1 but found "
-                            << restored_submission_limit->value());
+    ECF_REQUIRE_MESSAGE(restored_limit && restored_submission_limit, "Could not find limits after restore");
+    ECF_CHECK_MESSAGE(restored_limit->value() == 3,
+                      "Expected the restored limit value to be 3 but found " << restored_limit->value());
+    ECF_CHECK_MESSAGE(restored_limit->paths() == expected_paths, "Expected the restored paths to match");
+    ECF_CHECK_MESSAGE(restored_submission_limit->value() == 1,
+                      "Expected the restored submission limit value to be 1 but found "
+                          << restored_submission_limit->value());
 
     // Completing every consumer must release every token. This only holds if the 'incremented' flag
     // of the inlimit that limits a single node (i.e. -n) was restored together with the limit: a
@@ -1946,17 +1890,17 @@ BOOST_AUTO_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
         restored.get(),
         Cmd_ptr(new ForceCmd("/s1", "complete", true /* recursive */, false /* set Repeat to last value */)));
 
-    BOOST_CHECK_MESSAGE(restored_limit->value() == 0,
-                        "Expected the restored limit to be released but found " << restored_limit->value());
-    BOOST_CHECK_MESSAGE(restored_limit->paths().empty(), "Expected no consumed paths once every task is complete");
-    BOOST_CHECK_MESSAGE(restored_submission_limit->value() == 0,
-                        "Expected the restored submission limit to be released but found "
-                            << restored_submission_limit->value());
+    ECF_CHECK_MESSAGE(restored_limit->value() == 0,
+                      "Expected the restored limit to be released but found " << restored_limit->value());
+    ECF_CHECK_MESSAGE(restored_limit->paths().empty(), "Expected no consumed paths once every task is complete");
+    ECF_CHECK_MESSAGE(restored_submission_limit->value() == 0,
+                      "Expected the restored submission limit to be released but found "
+                          << restored_submission_limit->value());
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -9,14 +9,12 @@
 #include <streambuf>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// \brief Tests that the client retries a request whose connection to the server fails
@@ -134,13 +132,11 @@ private:
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ClientRetryAgainstServer)
+ECF_TEST_SUITE(T_ClientRetryAgainstServer)
 
-BOOST_AUTO_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_retries) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_retries) {
     const auto port = SCPort::next();
 
     // The request is sent while no server is listening. The server is started only once the first attempt has
@@ -156,33 +152,30 @@ BOOST_AUTO_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_r
         if (!reported && request.wait_for(std::chrono::seconds{0}) == std::future_status::ready) {
             // The request ended before the server started: something else answered it, or refused it for good
             const auto outcome = request.get();
-            BOOST_FAIL("expected the request to retry until the server starts, but it ended with result "
-                       << outcome.result << " after "
-                       << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count()
-                       << "ms, on port " << port << "\n"
-                       << outcome.error);
+            ECF_FAIL("expected the request to retry until the server starts, but it ended with result "
+                     << outcome.result << " after "
+                     << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count() << "ms, on port "
+                     << port << "\n"
+                     << outcome.error);
         }
     }
-    BOOST_REQUIRE_MESSAGE(reported,
-                          "no connection error reported on the standard error within 10 s, for port " << port);
+    ECF_REQUIRE_MESSAGE(reported, "no connection error reported on the standard error within 10 s, for port " << port);
 
     InvokeServer invokeServer("Client:: ...test_a_request_succeeds_when_the_server_starts_during_the_retries:", port);
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
+                        "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
 
     const auto outcome = request.get();
     // The first attempt failed, so a success is the outcome of a retry
-    BOOST_CHECK_MESSAGE(outcome.result == 0, "expected the request to succeed\n" << outcome.error);
+    ECF_CHECK_MESSAGE(outcome.result == 0, "expected the request to succeed\n" << outcome.error);
     // The retry took place only after the retry period
-    BOOST_CHECK_MESSAGE(outcome.elapsed >= RETRY_PERIOD,
-                        "expected the retry after "
-                            << RETRY_PERIOD.count() << "ms, but the request took "
-                            << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count() << "ms");
+    ECF_CHECK_MESSAGE(outcome.elapsed >= RETRY_PERIOD,
+                      "expected the retry after "
+                          << RETRY_PERIOD.count() << "ms, but the request took "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count() << "ms");
 }
 
-BOOST_AUTO_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_server_listens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_server_listens) {
     // The port is reserved (and released) by MakePort, so that no other test starts a server on it meanwhile.
     const auto reserved = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{}).create();
     const auto port     = std::to_string(reserved.value());
@@ -190,15 +183,15 @@ BOOST_AUTO_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_
     const unsigned int attempts = 3;
     const auto outcome          = request_definitions(port, attempts);
 
-    BOOST_CHECK_MESSAGE(outcome.result == 1, "expected the request to fail");
-    BOOST_CHECK_MESSAGE(outcome.error.find("Failed to connect to ") != std::string::npos, outcome.error);
+    ECF_CHECK_MESSAGE(outcome.result == 1, "expected the request to fail");
+    ECF_CHECK_MESSAGE(outcome.error.find("Failed to connect to ") != std::string::npos, outcome.error);
     // Each attempt but the last is followed by a wait of the retry period
-    BOOST_CHECK_MESSAGE(outcome.elapsed >= (attempts - 1) * RETRY_PERIOD,
-                        "expected " << attempts << " attempts, but the request took "
-                                    << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count()
-                                    << "ms");
+    ECF_CHECK_MESSAGE(outcome.elapsed >= (attempts - 1) * RETRY_PERIOD,
+                      "expected " << attempts << " attempts, but the request took "
+                                  << std::chrono::duration_cast<std::chrono::milliseconds>(outcome.elapsed).count()
+                                  << "ms");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

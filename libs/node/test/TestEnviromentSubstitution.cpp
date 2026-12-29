@@ -4,23 +4,19 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_EnvironmentSubstitution)
+ECF_TEST_SUITE(T_EnvironmentSubstitution)
 
-BOOST_AUTO_TEST_CASE(test_environment_substitution) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_environment_substitution) {
     Defs defs;
     Suite* s = nullptr;
     {
@@ -40,52 +36,52 @@ BOOST_AUTO_TEST_CASE(test_environment_substitution) {
     // Check for recursive, in which case we only substitute once
     std::string expected = "$REP/bill";
     std::string cmd      = "$REP";
-    BOOST_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     cmd      = "$ECF_HOME";
     expected = "/home/smshome";
-    BOOST_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "$ECF_HOME/include";
     expected = "/home/smshome/include";
-    BOOST_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "$ECF_HOME$FRED$BILL$JANE";
     expected = "/home/smshome/home/fred/home/bill/home/jane";
-    BOOST_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_REQUIRE_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "$ECF_HOME/$FRED/$BILL/$JANE";
     expected = "/home/smshome//home/fred//home/bill//home/jane";
-    BOOST_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "%PATH";
     expected = "%PATH";
-    BOOST_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "$$";
     expected = "$$";
-    BOOST_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "$ERROR$";
     expected = "$ERROR$";
-    BOOST_CHECK_MESSAGE(!s->variable_dollar_substitution(cmd),
-                        " substitution expected to fail since ERROR does not exist");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECK_MESSAGE(!s->variable_dollar_substitution(cmd),
+                      " substitution expected to fail since ERROR does not exist");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 
     cmd      = "";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECK_MESSAGE(s->variable_dollar_substitution(cmd), " substitution failed ");
+    ECF_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

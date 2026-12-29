@@ -4,8 +4,6 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -13,15 +11,13 @@
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_MirrorAttr)
+ECF_TEST_SUITE(T_MirrorAttr)
 
-BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters) {
     using namespace ecf;
 
     std::string definition = R"(
@@ -37,33 +33,31 @@ BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters)
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
 
     const auto& suites = defs.suites();
-    BOOST_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
 
     const auto& families = suites[0]->familyVec();
-    BOOST_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
 
     const auto& tasks = families[0]->taskVec();
-    BOOST_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
 
     const auto& mirrors = tasks[0]->mirrors();
-    BOOST_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
 
     const auto& mirror = mirrors[0];
-    BOOST_CHECK_EQUAL(mirror.name(), "A");
-    BOOST_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
-    BOOST_CHECK_EQUAL(mirror.remote_host(), "%ECF_MIRROR_REMOTE_HOST%");
-    BOOST_CHECK_EQUAL(mirror.remote_port(), "%ECF_MIRROR_REMOTE_PORT%");
-    BOOST_CHECK_EQUAL(mirror.polling(), "%ECF_MIRROR_REMOTE_POLLING%");
-    BOOST_CHECK_EQUAL(mirror.ssl(), false);
-    BOOST_CHECK_EQUAL(mirror.propagate(), false);
+    ECF_CHECK_EQUAL(mirror.name(), "A");
+    ECF_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
+    ECF_CHECK_EQUAL(mirror.remote_host(), "%ECF_MIRROR_REMOTE_HOST%");
+    ECF_CHECK_EQUAL(mirror.remote_port(), "%ECF_MIRROR_REMOTE_PORT%");
+    ECF_CHECK_EQUAL(mirror.polling(), "%ECF_MIRROR_REMOTE_POLLING%");
+    ECF_CHECK_EQUAL(mirror.ssl(), false);
+    ECF_CHECK_EQUAL(mirror.propagate(), false);
 }
 
-BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
     using namespace ecf;
 
     std::string definition = R"(
@@ -79,33 +73,31 @@ BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
 
     const auto& suites = defs.suites();
-    BOOST_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
 
     const auto& families = suites[0]->familyVec();
-    BOOST_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
 
     const auto& tasks = families[0]->taskVec();
-    BOOST_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
 
     const auto& mirrors = tasks[0]->mirrors();
-    BOOST_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
 
     const auto& mirror = mirrors[0];
-    BOOST_CHECK_EQUAL(mirror.name(), "A");
-    BOOST_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
-    BOOST_CHECK_EQUAL(mirror.remote_host(), "hostname");
-    BOOST_CHECK_EQUAL(mirror.remote_port(), "1234");
-    BOOST_CHECK_EQUAL(mirror.polling(), "20");
-    BOOST_CHECK_EQUAL(mirror.ssl(), true);
-    BOOST_CHECK_EQUAL(mirror.propagate(), false);
+    ECF_CHECK_EQUAL(mirror.name(), "A");
+    ECF_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
+    ECF_CHECK_EQUAL(mirror.remote_host(), "hostname");
+    ECF_CHECK_EQUAL(mirror.remote_port(), "1234");
+    ECF_CHECK_EQUAL(mirror.polling(), "20");
+    ECF_CHECK_EQUAL(mirror.ssl(), true);
+    ECF_CHECK_EQUAL(mirror.propagate(), false);
 }
 
-BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) {
     using namespace ecf;
 
     std::string definition = R"(
@@ -121,33 +113,31 @@ BOOST_AUTO_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) 
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
 
     const auto& suites = defs.suites();
-    BOOST_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(suites.size(), static_cast<size_t>(1));
 
     const auto& families = suites[0]->familyVec();
-    BOOST_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(families.size(), static_cast<size_t>(1));
 
     const auto& tasks = families[0]->taskVec();
-    BOOST_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(tasks.size(), static_cast<size_t>(1));
 
     const auto& mirrors = tasks[0]->mirrors();
-    BOOST_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
+    ECF_CHECK_EQUAL(mirrors.size(), static_cast<size_t>(1));
 
     const auto& mirror = mirrors[0];
-    BOOST_CHECK_EQUAL(mirror.name(), "A");
-    BOOST_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
-    BOOST_CHECK_EQUAL(mirror.remote_host(), "hostname");
-    BOOST_CHECK_EQUAL(mirror.remote_port(), "1234");
-    BOOST_CHECK_EQUAL(mirror.polling(), "20");
-    BOOST_CHECK_EQUAL(mirror.ssl(), true);
-    BOOST_CHECK_EQUAL(mirror.propagate(), true);
+    ECF_CHECK_EQUAL(mirror.name(), "A");
+    ECF_CHECK_EQUAL(mirror.remote_path(), "/s1/f1/t2");
+    ECF_CHECK_EQUAL(mirror.remote_host(), "hostname");
+    ECF_CHECK_EQUAL(mirror.remote_port(), "1234");
+    ECF_CHECK_EQUAL(mirror.polling(), "20");
+    ECF_CHECK_EQUAL(mirror.ssl(), true);
+    ECF_CHECK_EQUAL(mirror.propagate(), true);
 }
 
-BOOST_AUTO_TEST_CASE(can_roundtrip_serialise_mirror_preserving_propagate_option) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_roundtrip_serialise_mirror_preserving_propagate_option) {
     using namespace ecf;
 
     {
@@ -158,15 +148,15 @@ BOOST_AUTO_TEST_CASE(can_roundtrip_serialise_mirror_preserving_propagate_option)
         MirrorAttr restored;
         ecf::restore_from_string(data, restored);
 
-        BOOST_CHECK_EQUAL(restored.name(), "A");
-        BOOST_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
-        BOOST_CHECK_EQUAL(restored.remote_host(), "host");
-        BOOST_CHECK_EQUAL(restored.remote_port(), "1234");
-        BOOST_CHECK_EQUAL(restored.polling(), "20");
-        BOOST_CHECK_EQUAL(restored.ssl(), true);
-        BOOST_CHECK_EQUAL(restored.auth(), "auth");
-        BOOST_CHECK_EQUAL(restored.reason(), "");
-        BOOST_CHECK_EQUAL(restored.propagate(), true);
+        ECF_CHECK_EQUAL(restored.name(), "A");
+        ECF_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
+        ECF_CHECK_EQUAL(restored.remote_host(), "host");
+        ECF_CHECK_EQUAL(restored.remote_port(), "1234");
+        ECF_CHECK_EQUAL(restored.polling(), "20");
+        ECF_CHECK_EQUAL(restored.ssl(), true);
+        ECF_CHECK_EQUAL(restored.auth(), "auth");
+        ECF_CHECK_EQUAL(restored.reason(), "");
+        ECF_CHECK_EQUAL(restored.propagate(), true);
     }
 
     {
@@ -177,15 +167,15 @@ BOOST_AUTO_TEST_CASE(can_roundtrip_serialise_mirror_preserving_propagate_option)
         MirrorAttr restored;
         ecf::restore_from_string(data, restored);
 
-        BOOST_CHECK_EQUAL(restored.name(), "B");
-        BOOST_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
-        BOOST_CHECK_EQUAL(restored.remote_host(), "host");
-        BOOST_CHECK_EQUAL(restored.remote_port(), "1234");
-        BOOST_CHECK_EQUAL(restored.polling(), "20");
-        BOOST_CHECK_EQUAL(restored.ssl(), false);
-        BOOST_CHECK_EQUAL(restored.auth(), "auth");
-        BOOST_CHECK_EQUAL(restored.reason(), "");
-        BOOST_CHECK_EQUAL(restored.propagate(), false);
+        ECF_CHECK_EQUAL(restored.name(), "B");
+        ECF_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
+        ECF_CHECK_EQUAL(restored.remote_host(), "host");
+        ECF_CHECK_EQUAL(restored.remote_port(), "1234");
+        ECF_CHECK_EQUAL(restored.polling(), "20");
+        ECF_CHECK_EQUAL(restored.ssl(), false);
+        ECF_CHECK_EQUAL(restored.auth(), "auth");
+        ECF_CHECK_EQUAL(restored.reason(), "");
+        ECF_CHECK_EQUAL(restored.propagate(), false);
     }
 }
 
@@ -220,9 +210,7 @@ struct MirrorAttrV0
 
 } // namespace legacy
 
-BOOST_AUTO_TEST_CASE(can_deserialise_mirror_v0_with_propagate_defaulting_to_false) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_deserialise_mirror_v0_with_propagate_defaulting_to_false) {
     using namespace ecf;
 
     legacy::MirrorAttrV0 legacy;
@@ -242,21 +230,19 @@ BOOST_AUTO_TEST_CASE(can_deserialise_mirror_v0_with_propagate_defaulting_to_fals
     ecf::restore_from_string(data, restored);
 
     // Fields present in v0 are restored as expected...
-    BOOST_CHECK_EQUAL(restored.name(), "A");
-    BOOST_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
-    BOOST_CHECK_EQUAL(restored.remote_host(), "host");
-    BOOST_CHECK_EQUAL(restored.remote_port(), "1234");
-    BOOST_CHECK_EQUAL(restored.polling(), "20");
-    BOOST_CHECK_EQUAL(restored.ssl(), true);
-    BOOST_CHECK_EQUAL(restored.auth(), "auth");
-    BOOST_CHECK_EQUAL(restored.reason(), "");
+    ECF_CHECK_EQUAL(restored.name(), "A");
+    ECF_CHECK_EQUAL(restored.remote_path(), "/s/f/t");
+    ECF_CHECK_EQUAL(restored.remote_host(), "host");
+    ECF_CHECK_EQUAL(restored.remote_port(), "1234");
+    ECF_CHECK_EQUAL(restored.polling(), "20");
+    ECF_CHECK_EQUAL(restored.ssl(), true);
+    ECF_CHECK_EQUAL(restored.auth(), "auth");
+    ECF_CHECK_EQUAL(restored.reason(), "");
     // ...and the absent `propagate` field defaults deterministically to false (rather than an indeterminate value)
-    BOOST_CHECK_EQUAL(restored.propagate(), false);
+    ECF_CHECK_EQUAL(restored.propagate(), false);
 }
 
-BOOST_AUTO_TEST_CASE(can_roundtrip_print_parse_mirror_preserving_propagate_option) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_roundtrip_print_parse_mirror_preserving_propagate_option) {
     using namespace ecf;
 
     std::string definition = R"(
@@ -271,26 +257,26 @@ BOOST_AUTO_TEST_CASE(can_roundtrip_print_parse_mirror_preserving_propagate_optio
     DefsStructureParser parser(&defs, definition, true);
 
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
 
     // Print the in-memory defs back to the text definition format...
     std::string printed = ecf::as_string(defs, PrintStyle::DEFS);
-    BOOST_CHECK_MESSAGE(printed.find("--propagate") != std::string::npos,
-                        "Expected '--propagate' in printed defs:\n"
-                            << printed);
+    ECF_CHECK_MESSAGE(printed.find("--propagate") != std::string::npos,
+                      "Expected '--propagate' in printed defs:\n"
+                          << printed);
 
     // ...and re-parse it, ensuring the `propagate` flag survives the print/parse round-trip
     Defs reparsed;
     DefsStructureParser reparser(&reparsed, printed, true);
-    BOOST_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg),
-                          "Failed to re-parse printed definition: " << errorMsg << "\n"
-                                                                    << printed);
+    ECF_REQUIRE_MESSAGE(reparser.doParse(errorMsg, warningMsg),
+                        "Failed to re-parse printed definition: " << errorMsg << "\n"
+                                                                  << printed);
 
     const auto& mirror = reparsed.suites()[0]->familyVec()[0]->taskVec()[0]->mirrors()[0];
-    BOOST_CHECK_EQUAL(mirror.ssl(), true);
-    BOOST_CHECK_EQUAL(mirror.propagate(), true);
+    ECF_CHECK_EQUAL(mirror.ssl(), true);
+    ECF_CHECK_EQUAL(mirror.propagate(), true);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

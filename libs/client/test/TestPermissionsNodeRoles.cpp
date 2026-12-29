@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <map>
 #include <string>
 #include <vector>
-
-#include <boost/test/unit_test.hpp>
 
 #include "PermissionsServer.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -17,8 +16,8 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -166,7 +165,7 @@ void load_suites(const PermissionsServer& server, bool attributes) {
         }
     }
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
 }
 
 bool denied(const PermissionsServer& server, const Credentials& user, const Case& c) {
@@ -197,8 +196,8 @@ template <typename Allowed>
 void check_cases(const PermissionsServer& server, const std::string& script, Allowed allowed) {
     for (const auto& c : cases(script)) {
         for (const auto& user : users) {
-            BOOST_TEST_CONTEXT(describe(c) << " by " << user.user) {
-                BOOST_CHECK_EQUAL(denied(server, user, c), !allowed(user, c));
+            ECF_TEST_CONTEXT(describe(c) << " by " << user.user) {
+                ECF_CHECK_EQUAL(denied(server, user, c), !allowed(user, c));
             }
         }
     }
@@ -210,9 +209,9 @@ std::string settings_of(bool http) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsNodeRoles)
+ECF_TEST_SUITE(T_PermissionsNodeRoles)
 
 ///
 /// @brief Provides a script on the client, uniquely named, for the duration of a test.
@@ -227,9 +226,7 @@ struct ScriptFixture
 ///
 /// @brief Verifies the roles each node command requires, in Permissions mode.
 ///
-BOOST_FIXTURE_TEST_CASE(test_node_roles_in_permissions_mode, ScriptFixture) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE_WITH(test_node_roles_in_permissions_mode, ScriptFixture) {
     const std::map<std::string, std::string> roles{
         {"reader", "r"}, {"writer", "rw"}, {"executor", "rx"}, {"granter", "rwp"}, {"operator", "rwx"}};
     std::string attribute = R"([{"user": "admin", "permissions": "rwxlops"})";
@@ -239,7 +236,7 @@ BOOST_FIXTURE_TEST_CASE(test_node_roles_in_permissions_mode, ScriptFixture) {
     attribute += "]";
 
     for (const bool http : {false, true}) {
-        BOOST_TEST_CONTEXT("http: " << http) {
+        ECF_TEST_CONTEXT("http: " << http) {
             PermissionsServer server(admin,
                                      users,
                                      attribute,
@@ -267,17 +264,15 @@ BOOST_FIXTURE_TEST_CASE(test_node_roles_in_permissions_mode, ScriptFixture) {
 ///
 /// @brief Verifies that, in white-list mode, node commands require read or write access by their effects.
 ///
-BOOST_FIXTURE_TEST_CASE(test_node_roles_in_whitelist_mode, ScriptFixture) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE_WITH(test_node_roles_in_whitelist_mode, ScriptFixture) {
     for (const bool http : {false, true}) {
-        BOOST_TEST_CONTEXT("http: " << http) {
+        ECF_TEST_CONTEXT("http: " << http) {
             PermissionsServer server(
                 admin, users, "", std::chrono::seconds(30), std::nullopt, std::nullopt, false, settings_of(http));
             std::ofstream(server.home() / ecf::Host{}.prefix_host_and_port(server.port(), "ecf.lists"))
                 << "4.5.0\nadmin\nwriter\nexecutor\ngranter\noperator\n-reader\nnodewriter /s/f/t\n"
                 << "-scopedreader /s\n";
-            BOOST_REQUIRE_EQUAL(server.administrator()->reloadwsfile(), 0);
+            ECF_REQUIRE_EQUAL(server.administrator()->reloadwsfile(), 0);
             load_suites(server, false);
             check_cases(server, script(), [](const Credentials& user, const Case& c) {
                 if (user.user == "stranger") {
@@ -305,9 +300,7 @@ BOOST_FIXTURE_TEST_CASE(test_node_roles_in_whitelist_mode, ScriptFixture) {
 /// @brief Verifies that node roles are independent: a user holding w but not r on a suite changes it, and neither
 ///        reads nor operates it.
 ///
-BOOST_AUTO_TEST_CASE(test_write_without_read) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_write_without_read) {
     const Credentials blind{"blind", "blind-secret"};
     PermissionsServer server(
         admin, {blind}, R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "blind", "permissions": "r"}])");
@@ -317,52 +310,50 @@ BOOST_AUTO_TEST_CASE(test_write_without_read) {
         suite->add_task("t")->addLabel(Label("l", "v"));
         suite->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop,blind:w"));
         auto client = server.administrator();
-        BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
     }
 
     auto client = server.client(blind);
-    BOOST_CHECK_MESSAGE(client->alter(std::vector<std::string>{"/w_only/t"}, "change", "label", "l", "changed") == 0,
-                        client->errorMsg());
-    BOOST_CHECK(client->getDefs() == 0); // the server level: r
-    BOOST_CHECK(client->query("label", "/w_only/t", "l") != 0);
-    BOOST_CHECK(client->server_reply().permission_denied());
-    BOOST_CHECK(client->suspend("/w_only/t") != 0);
-    BOOST_CHECK(client->server_reply().permission_denied());
+    ECF_CHECK_MESSAGE(client->alter(std::vector<std::string>{"/w_only/t"}, "change", "label", "l", "changed") == 0,
+                      client->errorMsg());
+    ECF_CHECK(client->getDefs() == 0); // the server level: r
+    ECF_CHECK(client->query("label", "/w_only/t", "l") != 0);
+    ECF_CHECK(client->server_reply().permission_denied());
+    ECF_CHECK(client->suspend("/w_only/t") != 0);
+    ECF_CHECK(client->server_reply().permission_denied());
 
     auto check = server.administrator();
-    BOOST_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
-    BOOST_CHECK_EQUAL(check->defs()->findAbsNode("/w_only/t")->find_label("l").new_value(), "changed");
+    ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+    ECF_CHECK_EQUAL(check->defs()->findAbsNode("/w_only/t")->find_label("l").new_value(), "changed");
 }
 
 ///
 /// @brief Verifies that a request denied on one of its targets changes none of them, whatever their order.
 ///
-BOOST_AUTO_TEST_CASE(test_denied_targets_change_nothing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denied_targets_change_nothing) {
     PermissionsServer server(
         admin, users, R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "operator", "permissions": "rwx"}])");
     load_suites(server, true);
     auto client = server.client(operator_);
     for (const auto& order :
          std::vector<std::vector<std::string>>{{"/s/f/t", "/secret/f/t"}, {"/secret/f/t", "/s/f/t"}}) {
-        BOOST_TEST_CONTEXT("order: " << order.front() << ", " << order.back()) {
-            BOOST_CHECK(client->suspend(order) != 0);
-            BOOST_CHECK(client->server_reply().permission_denied());
-            BOOST_CHECK(client->alter(order, "add", "variable", "Y", "z") != 0);
-            BOOST_CHECK(client->server_reply().permission_denied());
+        ECF_TEST_CONTEXT("order: " << order.front() << ", " << order.back()) {
+            ECF_CHECK(client->suspend(order) != 0);
+            ECF_CHECK(client->server_reply().permission_denied());
+            ECF_CHECK(client->alter(order, "add", "variable", "Y", "z") != 0);
+            ECF_CHECK(client->server_reply().permission_denied());
 
             auto check = server.administrator();
-            BOOST_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+            ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
             for (const auto* path : {"/s/f/t", "/secret/f/t"}) {
                 const auto node = check->defs()->findAbsNode(path);
-                BOOST_CHECK(!node->isSuspended());
-                BOOST_CHECK(node->findVariable("Y").empty());
+                ECF_CHECK(!node->isSuspended());
+                ECF_CHECK(node->findVariable("Y").empty());
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

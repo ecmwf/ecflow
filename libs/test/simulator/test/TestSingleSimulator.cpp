@@ -4,8 +4,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -14,14 +12,15 @@
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_SingleSimulator)
+ECF_TEST_SUITE(T_SingleSimulator)
 
-BOOST_AUTO_TEST_CASE(test_analysys, *boost::unit_test::disabled()) {
+ECF_TEST_CASE(test_analysys, *ecf::test::disabled()) {
     std::cout << "Simulator:: ...test_analysys\n";
     // suite suite
     //   family family
@@ -50,7 +49,7 @@ BOOST_AUTO_TEST_CASE(test_analysys, *boost::unit_test::disabled()) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
+    ECF_CHECK_MESSAGE(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_analysys.def") + ".log";
@@ -64,7 +63,7 @@ BOOST_AUTO_TEST_CASE(test_analysys, *boost::unit_test::disabled()) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_single_from_file) {
+ECF_TEST_CASE(test_single_from_file) {
     std::cout << "Simulator:: ...test_single_from_file\n";
 
     std::string path = File::test_data("libs/test/simulator/test/data/good_defs/day/family.def", "libs/test/simulator");
@@ -73,9 +72,9 @@ BOOST_AUTO_TEST_CASE(test_single_from_file) {
     std::string errorMsg;
     bool passed = simulator.run(path, errorMsg);
 
-    BOOST_REQUIRE_MESSAGE(passed, path << " failed simulation \n" << errorMsg);
+    ECF_REQUIRE_MESSAGE(passed, path << " failed simulation \n" << errorMsg);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -88,7 +88,6 @@ ecflow_add_test(
     ecflow_all
     test_scaffold
     test_harness.base
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     Threads::Threads
   DEPENDS
@@ -111,7 +110,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   TEST_DEPENDS
     u_base
   CONDITION
@@ -134,7 +132,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     Threads::Threads
   TEST_DEPENDS

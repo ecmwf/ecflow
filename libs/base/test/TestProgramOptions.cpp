@@ -6,17 +6,14 @@
 #include <string>
 
 #include <boost/program_options.hpp>
-#include <boost/test/unit_test.hpp>
 
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_ProgramOptions)
+ECF_TEST_SUITE(T_ProgramOptions)
 
-BOOST_AUTO_TEST_CASE(test_program_options_implicit_value) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_program_options_implicit_value) {
     namespace po = boost::program_options;
 
     // Declare the supported options.
@@ -31,9 +28,9 @@ BOOST_AUTO_TEST_CASE(test_program_options_implicit_value) {
         po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm); // populate variable map
         po::notify(vm);                                                        // raise any errors
 
-        BOOST_CHECK_MESSAGE(vm.count("help"), "Expected help");
-        BOOST_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
-        BOOST_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "", "Expected arg1 to be empty");
+        ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
+        ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+        ECF_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "", "Expected arg1 to be empty");
     }
     {
         std::array argv = {"test_program_options_implicit_value", "--arg1=11"};
@@ -42,15 +39,13 @@ BOOST_AUTO_TEST_CASE(test_program_options_implicit_value) {
         po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm);
         po::notify(vm);
 
-        BOOST_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
-        BOOST_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "11",
-                            "Expected arg1 with value of 11 but found " << vm["arg1"].as<std::string>());
+        ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+        ECF_CHECK_MESSAGE(vm["arg1"].as<std::string>() == "11",
+                          "Expected arg1 with value of 11 but found " << vm["arg1"].as<std::string>());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_program_options_multitoken) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_program_options_multitoken) {
     namespace po = boost::program_options;
 
     // Declare the supported options.
@@ -64,18 +59,16 @@ BOOST_AUTO_TEST_CASE(test_program_options_multitoken) {
     po::store(po::parse_command_line(argv.size(), argv.data(), desc), vm);
     po::notify(vm);
 
-    BOOST_CHECK_MESSAGE(vm.count("help"), "Expected help");
-    BOOST_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+    ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
+    ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
 
     std::vector<std::string> expected;
     expected.emplace_back("a");
     expected.emplace_back("b");
-    BOOST_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
+    ECF_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
 }
 
-BOOST_AUTO_TEST_CASE(test_program_options_multitoken_with_negative_values) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_program_options_multitoken_with_negative_values) {
     namespace po = boost::program_options;
 
     // Declare the supported options.
@@ -98,15 +91,15 @@ BOOST_AUTO_TEST_CASE(test_program_options_multitoken_with_negative_values) {
         vm);
     po::notify(vm);
 
-    BOOST_CHECK_MESSAGE(vm.count("help"), "Expected help");
-    BOOST_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
+    ECF_CHECK_MESSAGE(vm.count("help"), "Expected help");
+    ECF_CHECK_MESSAGE(vm.count("arg1"), "Expected arg1");
 
     std::vector<std::string> expected;
     expected.emplace_back("-1");
     expected.emplace_back("-w");
-    BOOST_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
+    ECF_CHECK_MESSAGE(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

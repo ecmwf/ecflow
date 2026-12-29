@@ -1,20 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_HistoryParser)
+ECF_TEST_SUITE(T_HistoryParser)
 
 static std::string dump(const std::vector<std::string>& vec) {
     std::ostringstream ss;
@@ -22,9 +21,7 @@ static std::string dump(const std::vector<std::string>& vec) {
     return ss.str();
 }
 
-BOOST_AUTO_TEST_CASE(test_defs_history_parser) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_defs_history_parser) {
     {
         std::string str1("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");
         DefsHistoryParser parser;
@@ -33,10 +30,10 @@ BOOST_AUTO_TEST_CASE(test_defs_history_parser) {
         std::vector<std::string> expected_messages;
         expected_messages.emplace_back("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");
 
-        BOOST_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                            "Expected:\n"
-                                << dump(expected_messages) << "but found:\n"
-                                << dump(parser.parsed_messages()));
+        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
+                          "Expected:\n"
+                              << dump(expected_messages) << "but found:\n"
+                              << dump(parser.parsed_messages()));
     }
     {
         std::string str1("MSG:[12:03:55 21.8.2013] --shutdown=yes :mapMSG:[12:34:08 21.8.2013] --restart :map");
@@ -46,10 +43,10 @@ BOOST_AUTO_TEST_CASE(test_defs_history_parser) {
         std::vector<std::string> expected_messages;
         expected_messages.emplace_back("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("MSG:[12:34:08 21.8.2013] --restart :map");
-        BOOST_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                            "Expected:\n"
-                                << dump(expected_messages) << "but found:\n"
-                                << dump(parser.parsed_messages()));
+        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
+                          "Expected:\n"
+                              << dump(expected_messages) << "but found:\n"
+                              << dump(parser.parsed_messages()));
     }
     {
         std::string str1(
@@ -69,10 +66,10 @@ BOOST_AUTO_TEST_CASE(test_defs_history_parser) {
             "MSG:[13:44:09 21.8.2013] --alter add variable SMSHOME /vol/emos/output /  :map");
         expected_messages.emplace_back("MSG:[15:36:14 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("MSG:[16:04:26 21.8.2013] --alter add variable SMSNODE 0 /  :map");
-        BOOST_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                            "Expected:\n"
-                                << dump(expected_messages) << "but found:\n"
-                                << dump(parser.parsed_messages()));
+        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
+                          "Expected:\n"
+                              << dump(expected_messages) << "but found:\n"
+                              << dump(parser.parsed_messages()));
     }
     {
         std::string str1(
@@ -92,13 +89,13 @@ BOOST_AUTO_TEST_CASE(test_defs_history_parser) {
             "DBG:[13:44:09 21.8.2013] --alter add variable SMSHOME /vol/emos/output /  :map");
         expected_messages.emplace_back("OTH:[15:36:14 21.8.2013] --shutdown=yes :map");
         expected_messages.emplace_back("OTH:[16:04:26 21.8.2013] --alter add variable SMSNODE 0 /  :map");
-        BOOST_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
-                            "Expected:\n"
-                                << dump(expected_messages) << "but found:\n"
-                                << dump(parser.parsed_messages()));
+        ECF_CHECK_MESSAGE(parser.parsed_messages() == expected_messages,
+                          "Expected:\n"
+                              << dump(expected_messages) << "but found:\n"
+                              << dump(parser.parsed_messages()));
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

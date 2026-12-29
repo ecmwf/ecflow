@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/ClockAttr.hpp"
@@ -20,21 +18,19 @@
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/attribute/ZombieAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 // Globals used throughout the test
 static std::string fileName = "test.txt";
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_AttrSerialization)
+ECF_TEST_SUITE(T_AttrSerialization)
 
-BOOST_AUTO_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
     doSaveAndRestore<VerifyAttr>(fileName);
     doSaveAndRestore<TodayAttr>(fileName);
     doSaveAndRestore<TimeAttr>(fileName);
@@ -60,16 +56,12 @@ BOOST_AUTO_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
     doSaveAndRestore<GenericAttr>(fileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_VerifyAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_VerifyAttr_serialisation) {
     VerifyAttr saved(NState::COMPLETE, 10);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_TodayAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_TodayAttr_serialisation) {
     {
         TodayAttr saved(TimeSlot(10, 12));
         doSaveAndRestore(fileName, saved);
@@ -88,9 +80,7 @@ BOOST_AUTO_TEST_CASE(test_TodayAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_TimeAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_TimeAttr_serialisation) {
     {
         TimeAttr saved(TimeSlot(10, 12));
         doSaveAndRestore(fileName, saved);
@@ -105,9 +95,7 @@ BOOST_AUTO_TEST_CASE(test_TimeAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_RepeatAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_RepeatAttr_serialisation) {
     {
         RepeatDate saved("varname", 20101210, 20101230, 3);
         doSaveAndRestore(fileName, saved);
@@ -161,9 +149,7 @@ BOOST_AUTO_TEST_CASE(test_RepeatAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_LateAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_LateAttr_serialisation) {
     LateAttr saved;
     saved.addSubmitted(TimeSlot(10, 12));
     saved.addActive(TimeSlot(10, 12));
@@ -171,9 +157,7 @@ BOOST_AUTO_TEST_CASE(test_LateAttr_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_DayAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_DayAttr_serialisation) {
     std::vector<DayAttr::Day_t> dvec;
     dvec.push_back(DayAttr::SUNDAY);
     dvec.push_back(DayAttr::MONDAY);
@@ -188,16 +172,12 @@ BOOST_AUTO_TEST_CASE(test_DayAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_DateAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_DateAttr_serialisation) {
     DateAttr saved(1, 1, 2010);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_CronAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_CronAttr_serialisation) {
     CronAttr saved;
     std::vector<int> weekDays;
     weekDays.push_back(1);
@@ -216,9 +196,7 @@ BOOST_AUTO_TEST_CASE(test_CronAttr_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_ClockAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ClockAttr_serialisation) {
     {
         ClockAttr saved(false);
         saved.date(1, 1, 2009);
@@ -232,9 +210,7 @@ BOOST_AUTO_TEST_CASE(test_ClockAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_AutoCancelAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_AutoCancelAttr_serialisation) {
     {
         AutoCancelAttr saved(100);
         doSaveAndRestore(fileName, saved);
@@ -245,9 +221,7 @@ BOOST_AUTO_TEST_CASE(test_AutoCancelAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_AutoArchiveAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_AutoArchiveAttr_serialisation) {
     {
         AutoArchiveAttr saved(100);
         doSaveAndRestore(fileName, saved);
@@ -266,25 +240,19 @@ BOOST_AUTO_TEST_CASE(test_AutoArchiveAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Label_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_Label_serialisation) {
     {
         Label saved("labelName", "some text");
         doSaveAndRestore(fileName, saved);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Variable_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_Variable_serialisation) {
     auto saved = Variable::new_variable("varname", "var value 123 12 =");
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_Event_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_Event_serialisation) {
     {
         Event saved(3);
         doSaveAndRestore(fileName, saved);
@@ -303,16 +271,12 @@ BOOST_AUTO_TEST_CASE(test_Event_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Meter_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_Meter_serialisation) {
     Meter saved("meter", 0, 20, 20);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_queue_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_queue_serialisation) {
     std::vector<std::string> queue_items;
     queue_items.emplace_back("a");
     queue_items.emplace_back("b");
@@ -320,9 +284,7 @@ BOOST_AUTO_TEST_CASE(test_queue_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_generic_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_generic_serialisation) {
     std::vector<std::string> queue_items;
     queue_items.emplace_back("a");
     queue_items.emplace_back("b");
@@ -330,9 +292,7 @@ BOOST_AUTO_TEST_CASE(test_generic_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_zombie_attr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_zombie_attr_serialisation) {
     std::vector<ecf::Child::CmdType> child_cmds = ecf::Child::list();
 
     doSaveAndRestore(fileName, ZombieAttr(ecf::Child::USER, child_cmds, ecf::ZombieCtrlAction::FOB, 10));
@@ -343,6 +303,6 @@ BOOST_AUTO_TEST_CASE(test_zombie_attr_serialisation) {
     doSaveAndRestore(fileName, ZombieAttr(ecf::Child::ECF_PASSWD, child_cmds, ecf::ZombieCtrlAction::ADOPT, 10));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

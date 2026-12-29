@@ -4,8 +4,6 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/task/AbortCmd.hpp"
 #include "ecflow/base/cts/user/BeginCmd.hpp"
@@ -18,19 +16,17 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_Cmd)
+ECF_TEST_SUITE(T_Cmd)
 
-BOOST_AUTO_TEST_CASE(test_simple_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_simple_cmd) {
     TestLog test_log("test_simple_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     // Create the defs file. Note that the default ECF_TRIES = 3
@@ -62,14 +58,14 @@ BOOST_AUTO_TEST_CASE(test_simple_cmd) {
     //     2/ Begin job submission, and hence changes state to ACTIVE for submitted jobs
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename, false)));
-        BOOST_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
-        BOOST_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-        BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-        BOOST_CHECK_MESSAGE(t2->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(t2->state()));
+        ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+        ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
+        ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+        ECF_CHECK_MESSAGE(t2->state() == NState::ACTIVE,
+                          "expected state NState::ACTIVE, but found to be " << NState::toString(t2->state()));
     }
 
     // ***********************************************************************
@@ -85,12 +81,12 @@ BOOST_AUTO_TEST_CASE(test_simple_cmd) {
                     Cmd_ptr(new AbortCmd(
                         suite_f_t1, Submittable::DUMMY_JOBS_PASSWORD(), Submittable::DUMMY_PROCESS_OR_REMOTE_ID(), 1)));
                 TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
-                BOOST_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
-                                    "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
-                BOOST_CHECK_MESSAGE(f->state() == NState::ACTIVE,
-                                    "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
-                BOOST_CHECK_MESSAGE(s->state() == NState::ACTIVE,
-                                    "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
+                ECF_CHECK_MESSAGE(t1->state() == NState::ACTIVE,
+                                  "expected state NState::ACTIVE, but found to be " << NState::toString(t1->state()));
+                ECF_CHECK_MESSAGE(f->state() == NState::ACTIVE,
+                                  "expected state NState::ACTIVE, but found to be " << NState::toString(f->state()));
+                ECF_CHECK_MESSAGE(s->state() == NState::ACTIVE,
+                                  "expected state NState::ACTIVE, but found to be " << NState::toString(s->state()));
                 // std::cout << "tryNo = " << t1->try_no() << " ECF_TRIES = " <<  ecf_tries << "\n";
                 if (t1->try_no() == ecf_tries) {
                     break;
@@ -103,24 +99,24 @@ BOOST_AUTO_TEST_CASE(test_simple_cmd) {
                 Cmd_ptr(new AbortCmd(
                     suite_f_t1, Submittable::DUMMY_JOBS_PASSWORD(), Submittable::DUMMY_PROCESS_OR_REMOTE_ID(), 1)));
             TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)), false);
-            BOOST_CHECK_MESSAGE(t1->state() == NState::ABORTED,
-                                "expected state NState::ABORTED, but found to be " << NState::toString(t1->state()));
-            BOOST_CHECK_MESSAGE(f->state() == NState::ABORTED,
-                                "expected state NState::ABORTED, but found to be " << NState::toString(f->state()));
-            BOOST_CHECK_MESSAGE(s->state() == NState::ABORTED,
-                                "expected state NState::ABORTED, but found to be " << NState::toString(s->state()));
+            ECF_CHECK_MESSAGE(t1->state() == NState::ABORTED,
+                              "expected state NState::ABORTED, but found to be " << NState::toString(t1->state()));
+            ECF_CHECK_MESSAGE(f->state() == NState::ABORTED,
+                              "expected state NState::ABORTED, but found to be " << NState::toString(f->state()));
+            ECF_CHECK_MESSAGE(s->state() == NState::ABORTED,
+                              "expected state NState::ABORTED, but found to be " << NState::toString(s->state()));
         }
     }
 
     {
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

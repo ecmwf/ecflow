@@ -12,8 +12,6 @@
 #include <thread>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
@@ -24,7 +22,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -120,17 +118,15 @@ struct OutlivingJob
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_JobOutlivesServer)
+ECF_TEST_SUITE(T_JobOutlivesServer)
 
 ///
 /// A job inherits none of the descriptors of the server that spawns it, in particular not its listening socket:
 /// once the server stops, a job still running does not keep the port, and a new server can bind it again.
 ///
-BOOST_AUTO_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         // The test starts and stops the server itself
         std::cout << "Ignoring test when ECF_HOST specified..." << std::endl;
@@ -142,19 +138,19 @@ BOOST_AUTO_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
 
     {
         InvokeServer server("Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it", port);
-        BOOST_REQUIRE_MESSAGE(server.server_started(), "Server failed to start on " << server.host() << ":" << port);
+        ECF_REQUIRE_MESSAGE(server.server_started(), "Server failed to start on " << server.host() << ":" << port);
 
         ClientInvoker client(server.host(), port);
         client.set_throw_on_error(false);
-        BOOST_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
-        BOOST_REQUIRE_MESSAGE(client.load(job.defs()) == 0, "load failed: " << client.errorMsg());
-        BOOST_REQUIRE_MESSAGE(client.begin(suite_name) == 0, "begin failed: " << client.errorMsg());
+        ECF_REQUIRE_MESSAGE(client.restartServer() == 0, "restart failed: " << client.errorMsg());
+        ECF_REQUIRE_MESSAGE(client.load(job.defs()) == 0, "load failed: " << client.errorMsg());
+        ECF_REQUIRE_MESSAGE(client.begin(suite_name) == 0, "begin failed: " << client.errorMsg());
 
-        BOOST_REQUIRE_MESSAGE(job.wait_for_start(std::chrono::seconds(60)),
-                              "The job did not start: " << job.diagnose(client));
+        ECF_REQUIRE_MESSAGE(job.wait_for_start(std::chrono::seconds(60)),
+                            "The job did not start: " << job.diagnose(client));
     } // the server is terminated here, while the job goes on
 
-    BOOST_REQUIRE_MESSAGE(job.alive(), "The job ended with the server, so that it does not outlive it");
+    ECF_REQUIRE_MESSAGE(job.alive(), "The job ended with the server, so that it does not outlive it");
 
     auto server = std::make_unique<InvokeServer>(
         "Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it (again)", port);
@@ -168,11 +164,11 @@ BOOST_AUTO_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
         job.stop();
         ecf::test::scaffold::EcfPortLock::remove(port);
     }
-    BOOST_CHECK_MESSAGE(
+    ECF_CHECK_MESSAGE(
         restarted, "A new server failed to start on port " << port << " while the job of the previous one still runs");
-    BOOST_CHECK_MESSAGE(job_alive, "The job ended before the new server started");
+    ECF_CHECK_MESSAGE(job_alive, "The job ended before the new server started");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

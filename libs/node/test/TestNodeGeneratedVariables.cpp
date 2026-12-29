@@ -1,26 +1,24 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_NodeGeneratedVariables)
+ECF_TEST_SUITE(T_NodeGeneratedVariables)
 
 template <typename NodePtr>
 static void check_gen_var(const NodePtr& node, const std::string& name, const std::string& expected) {
     std::string value;
-    BOOST_CHECK_MESSAGE(node->findParentVariableValue(name, value),
-                        "Node " << node->debugNodePath() << " could not find variable '" << name << "'");
-    BOOST_CHECK_MESSAGE(value == expected,
-                        "Node " << node->debugNodePath() << " variable '" << name << "' expected '" << expected
-                                << "' but got '" << value << "'");
+    ECF_CHECK_MESSAGE(node->findParentVariableValue(name, value),
+                      "Node " << node->debugNodePath() << " could not find variable '" << name << "'");
+    ECF_CHECK_MESSAGE(value == expected,
+                      "Node " << node->debugNodePath() << " variable '" << name << "' expected '" << expected
+                              << "' but got '" << value << "'");
 }
 
 template <typename NodePtr>
@@ -30,14 +28,12 @@ static void check_composite_absolute_path(const NodePtr& node, const std::string
     std::string basename;
     node->findParentVariableValue("ECF_BASENAME", basename);
     std::string absolute = dirname + "/" + basename;
-    BOOST_CHECK_MESSAGE(absolute == expected,
-                        "Node " << node->debugNodePath() << " expected composite absolute path '" << expected
-                                << "' but got '" << absolute << "'");
+    ECF_CHECK_MESSAGE(absolute == expected,
+                      "Node " << node->debugNodePath() << " expected composite absolute path '" << expected
+                              << "' but got '" << absolute << "'");
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_dirname_and_basename) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ecf_dirname_and_basename) {
     Defs defs;
     suite_ptr s   = defs.add_suite("s");
     family_ptr f1 = s->add_family("f1");
@@ -67,6 +63,6 @@ BOOST_AUTO_TEST_CASE(test_ecf_dirname_and_basename) {
     check_composite_absolute_path(t, "/s/f1/f2/t");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

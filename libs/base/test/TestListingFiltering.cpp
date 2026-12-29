@@ -6,8 +6,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -28,8 +26,8 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -77,7 +75,7 @@ STC_Cmd_ptr request(MockServer& server, const Cmd_ptr& command, const std::strin
     ecf::restore_from_string(wire, received);
     Ecf::set_state_change_no(state_change_no);
     Ecf::set_modify_change_no(modify_change_no);
-    BOOST_REQUIRE_MESSAGE(received.get_cmd()->error().empty(), received.get_cmd()->error());
+    ECF_REQUIRE_MESSAGE(received.get_cmd()->error().empty(), received.get_cmd()->error());
     return received.get_cmd();
 }
 
@@ -151,7 +149,7 @@ bool news(MockServer& server, const std::string& user, unsigned int handle, cons
 unsigned int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     std::string wire;
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, false), user, wire);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
     return server.defs()->client_suite_mgr().clientSuites().back().handle();
 }
 
@@ -174,31 +172,27 @@ std::vector<std::string> zombies_of(MockServer& server, const std::string& user)
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_ListingFiltering, LogFixture)
+ECF_TEST_SUITE_WITH(T_ListingFiltering, LogFixture)
 
 ///
 /// @brief Verifies that --suites lists the readable suites only.
 ///
-BOOST_AUTO_TEST_CASE(test_suites) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_suites) {
     MockServer server(reference());
     std::string wire;
     request(server, std::make_shared<CtsCmd>(CtsCmd::SUITES), "bob", wire);
-    BOOST_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--suites names privsuite to bob");
-    BOOST_CHECK_MESSAGE(wire.find("pub") != std::string::npos, "--suites misses pub");
+    ECF_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--suites names privsuite to bob");
+    ECF_CHECK_MESSAGE(wire.find("pub") != std::string::npos, "--suites misses pub");
     request(server, std::make_shared<CtsCmd>(CtsCmd::SUITES), "alice", wire);
-    BOOST_CHECK_MESSAGE(wire.find("privsuite") != std::string::npos, "--suites misses privsuite for alice");
+    ECF_CHECK_MESSAGE(wire.find("privsuite") != std::string::npos, "--suites misses privsuite for alice");
 }
 
 ///
 /// @brief Verifies that --query state / returns the state of the root aggregated from the readable suites.
 ///
-BOOST_AUTO_TEST_CASE(test_query_root_state) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_query_root_state) {
     MockServer server(reference());
     set_state(server, "/pub/t", NState::COMPLETE);
     set_state(server, "/privsuite/t", NState::ABORTED);
@@ -206,16 +200,14 @@ BOOST_AUTO_TEST_CASE(test_query_root_state) {
     for (const auto& [user, state] :
          std::vector<std::pair<std::string, std::string>>{{"bob", "complete"}, {"alice", "aborted"}}) {
         const auto reply = request(server, std::make_shared<QueryCmd>("state", "/", "", ""), user, wire);
-        BOOST_CHECK_EQUAL(reply->get_string(), state);
+        ECF_CHECK_EQUAL(reply->get_string(), state);
     }
 }
 
 ///
 /// @brief Verifies that --zombie_get lists the zombies of readable tasks only.
 ///
-BOOST_AUTO_TEST_CASE(test_zombies) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_zombies) {
     MockServer server(reference());
     for (const auto* path : {"/pub/t", "/privsuite/t"}) {
         auto task = server.defs()->findAbsNode(path)->isTask();
@@ -224,34 +216,32 @@ BOOST_AUTO_TEST_CASE(test_zombies) {
     }
     std::string wire;
     request(server, std::make_shared<CtsCmd>(CtsCmd::GET_ZOMBIES), "bob", wire);
-    BOOST_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--zombie_get names privsuite to bob");
-    BOOST_CHECK_MESSAGE(wire.find("/pub/t") != std::string::npos, "--zombie_get misses /pub/t");
+    ECF_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "--zombie_get names privsuite to bob");
+    ECF_CHECK_MESSAGE(wire.find("/pub/t") != std::string::npos, "--zombie_get misses /pub/t");
     request(server, std::make_shared<CtsCmd>(CtsCmd::GET_ZOMBIES), "alice", wire);
-    BOOST_CHECK_MESSAGE(wire.find("/privsuite/t") != std::string::npos, "--zombie_get misses /privsuite/t");
+    ECF_CHECK_MESSAGE(wire.find("/privsuite/t") != std::string::npos, "--zombie_get misses /privsuite/t");
 }
 
 ///
 /// @brief Verifies that --stats counts the readable suites only.
 ///
-BOOST_AUTO_TEST_CASE(test_stats) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_stats) {
     MockServer server(reference());
     std::string wire;
     for (const auto& [user, suites] : std::vector<std::pair<std::string, int>>{{"bob", 1}, {"alice", 2}}) {
-        BOOST_TEST_CONTEXT(user) {
+        ECF_TEST_CONTEXT(user) {
             // The statistics, as returned to the REST API (--stats_server)
             const auto reply  = request(server, std::make_shared<CtsCmd>(CtsCmd::STATS_SERVER), user, wire);
             const auto* stats = dynamic_cast<const SStatsCmd*>(reply.get());
-            BOOST_REQUIRE(stats);
-            BOOST_CHECK_EQUAL(stats->stats().no_of_suites_, suites);
+            ECF_REQUIRE(stats);
+            ECF_CHECK_EQUAL(stats->stats().no_of_suites_, suites);
             // The report (--stats)
             const auto report = request(server, std::make_shared<CtsCmd>(CtsCmd::STATS), user, wire);
             const auto& text  = report->get_string();
             const auto at     = text.find("Number of Suites");
-            BOOST_REQUIRE_MESSAGE(at != std::string::npos, text);
+            ECF_REQUIRE_MESSAGE(at != std::string::npos, text);
             const auto line = text.substr(at, text.find('\n', at) - at);
-            BOOST_CHECK_MESSAGE(line.find(std::to_string(suites)) != std::string::npos, line);
+            ECF_CHECK_MESSAGE(line.find(std::to_string(suites)) != std::string::npos, line);
         }
     }
 }
@@ -260,16 +250,14 @@ BOOST_AUTO_TEST_CASE(test_stats) {
 /// @brief Verifies that the state of the root is aggregated from the readable suites, in full and incremental
 ///        synchronisations.
 ///
-BOOST_AUTO_TEST_CASE(test_root_state) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_root_state) {
     MockServer server(reference());
     set_state(server, "/pub/t", NState::COMPLETE);
     set_state(server, "/privsuite/t", NState::ABORTED);
-    BOOST_REQUIRE_EQUAL(server.defs()->state(), NState::ABORTED);
+    ECF_REQUIRE_EQUAL(server.defs()->state(), NState::ABORTED);
 
-    BOOST_CHECK_EQUAL(root_state(server, "bob"), NState::COMPLETE);
-    BOOST_CHECK_EQUAL(root_state(server, "alice"), NState::ABORTED);
+    ECF_CHECK_EQUAL(root_state(server, "bob"), NState::COMPLETE);
+    ECF_CHECK_EQUAL(root_state(server, "alice"), NState::ABORTED);
 
     // Incremental: a readable suite changes while the aggregate of every suite does not
     std::string wire;
@@ -286,7 +274,7 @@ BOOST_AUTO_TEST_CASE(test_root_state) {
     auto copy = server_reply.client_defs();
 
     set_state(server, "/pub/t", NState::ACTIVE);
-    BOOST_REQUIRE_EQUAL(server.defs()->state(), NState::ABORTED);
+    ECF_REQUIRE_EQUAL(server.defs()->state(), NState::ABORTED);
     const auto sync = std::make_shared<CSyncCmd>(CSyncCmd::SYNC, 0, copy->state_change_no(), copy->modify_change_no());
     reply           = request(server, sync, "bob", wire);
     ServerReply incremental;
@@ -296,8 +284,8 @@ BOOST_AUTO_TEST_CASE(test_root_state) {
     reply->handle_server_response(incremental, sync, false);
     Ecf::set_state_change_no(state_change_no);
     Ecf::set_modify_change_no(modify_change_no);
-    BOOST_CHECK(!incremental.full_sync());
-    BOOST_CHECK_EQUAL(incremental.client_defs()->state(), NState::ACTIVE);
+    ECF_CHECK(!incremental.full_sync());
+    ECF_CHECK_EQUAL(incremental.client_defs()->state(), NState::ACTIVE);
 }
 
 ///
@@ -306,9 +294,7 @@ BOOST_AUTO_TEST_CASE(test_root_state) {
 ///        the suites of the handle; that the news reports every change of that state; and that it reports nothing
 ///        once synchronised.
 ///
-BOOST_AUTO_TEST_CASE(test_root_state_through_handles) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_root_state_through_handles) {
     auto defs = reference();
     defs->add_suite("pub2")->add_task("t");
     MockServer server(defs);
@@ -323,7 +309,7 @@ BOOST_AUTO_TEST_CASE(test_root_state_through_handles) {
         const auto handle = register_handle(server, "bob", suites);
         synchronise(server, "bob", handle, copy);
         // the readable suites of the handle: complete, or none (unknown)
-        BOOST_CHECK_EQUAL(copy->state(), suites.front() == "future" ? NState::UNKNOWN : NState::COMPLETE);
+        ECF_CHECK_EQUAL(copy->state(), suites.front() == "future" ? NState::UNKNOWN : NState::COMPLETE);
         clients.emplace_back(handle, copy);
     }
 
@@ -331,15 +317,15 @@ BOOST_AUTO_TEST_CASE(test_root_state_through_handles) {
              {"/pub/t", NState::ACTIVE}, {"/pub2/t", NState::ABORTED}, {"/privsuite/t", NState::COMPLETE}}) {
         set_state(server, path, state);
         for (auto& [handle, copy] : clients) {
-            BOOST_TEST_CONTEXT("change of " << path << ", handle " << handle) {
+            ECF_TEST_CONTEXT("change of " << path << ", handle " << handle) {
                 defs_ptr fresh;
                 synchronise(server, "bob", handle, fresh);
                 if (fresh->state() != copy->state()) {
-                    BOOST_CHECK_MESSAGE(news(server, "bob", handle, copy), "the news misses a change of the root");
+                    ECF_CHECK_MESSAGE(news(server, "bob", handle, copy), "the news misses a change of the root");
                 }
-                BOOST_CHECK(!synchronise(server, "bob", handle, copy));
-                BOOST_CHECK_EQUAL(copy->state(), fresh->state());
-                BOOST_CHECK_MESSAGE(!news(server, "bob", handle, copy), "news reported once synchronised");
+                ECF_CHECK(!synchronise(server, "bob", handle, copy));
+                ECF_CHECK_EQUAL(copy->state(), fresh->state());
+                ECF_CHECK_MESSAGE(!news(server, "bob", handle, copy), "news reported once synchronised");
             }
         }
     }
@@ -349,9 +335,7 @@ BOOST_AUTO_TEST_CASE(test_root_state_through_handles) {
 /// @brief Verifies that the zombie of a task that no longer exists is listed only when its closest existing ancestor
 ///        below the server is readable.
 ///
-BOOST_AUTO_TEST_CASE(test_zombies_of_deleted_tasks) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_zombies_of_deleted_tasks) {
     auto defs = reference();
     defs->findSuite("pub")->add_family("f")->add_family("g")->add_task("u");
     defs->findSuite("privsuite")->add_family("f")->add_task("u");
@@ -369,13 +353,13 @@ BOOST_AUTO_TEST_CASE(test_zombies_of_deleted_tasks) {
         ->findAbsNode("/privsuite/f")
         ->isFamily()
         ->removeChild(server.defs()->findAbsNode("/privsuite/f/u").get());
-    BOOST_REQUIRE(server.defs()->deleteChild(server.defs()->findSuite("gone").get()));
+    ECF_REQUIRE(server.defs()->deleteChild(server.defs()->findSuite("gone").get()));
 
-    BOOST_CHECK(zombies_of(server, "bob") == (std::vector<std::string>{"/pub/f/g/u", "/pub/t"}));
-    BOOST_CHECK(zombies_of(server, "alice") ==
-                (std::vector<std::string>{"/privsuite/f/u", "/privsuite/t", "/pub/f/g/u", "/pub/t"}));
+    ECF_CHECK(zombies_of(server, "bob") == (std::vector<std::string>{"/pub/f/g/u", "/pub/t"}));
+    ECF_CHECK(zombies_of(server, "alice") ==
+              (std::vector<std::string>{"/privsuite/f/u", "/privsuite/t", "/pub/f/g/u", "/pub/t"}));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

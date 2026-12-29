@@ -1,92 +1,78 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/base/cts/task/CompleteCmd.hpp"
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Environment.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ClientRetry)
+ECF_TEST_SUITE(T_ClientRetry)
 
 const ClientToServerCmd& ping = CtsCmd(CtsCmd::Api::PING);
 const ClientToServerCmd& task = CompleteCmd("/path/to/task", "password", "rid", 1);
 const ClientToServerCmd& user = CtsCmd(CtsCmd::Api::RESTART_SERVER);
 
-BOOST_AUTO_TEST_CASE(test_client_does_not_retry_ping_command) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_does_not_retry_ping_command) {
     ClientInvoker client;
-    BOOST_CHECK(client.is_not_retrying(ping));
+    ECF_CHECK(client.is_not_retrying(ping));
 }
 
-BOOST_AUTO_TEST_CASE(test_client_does_not_retry_user_command_by_default) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_does_not_retry_user_command_by_default) {
     ClientInvoker client;
-    BOOST_CHECK(client.is_not_retrying(user));
+    ECF_CHECK(client.is_not_retrying(user));
 }
 
-BOOST_AUTO_TEST_CASE(test_client_does_not_retry_when_denied_is_set) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_does_not_retry_when_denied_is_set) {
     using namespace ecf::test::scaffold;
 
     WithTestEnvironmentVariable env_var(ecf::environment::ECF_DENIED, "true");
     ClientInvoker client;
-    BOOST_CHECK(client.is_not_retrying(ping));
-    BOOST_CHECK(client.is_not_retrying(task));
-    BOOST_CHECK(client.is_not_retrying(user));
+    ECF_CHECK(client.is_not_retrying(ping));
+    ECF_CHECK(client.is_not_retrying(task));
+    ECF_CHECK(client.is_not_retrying(user));
 }
 
-BOOST_AUTO_TEST_CASE(test_client_does_not_retry_when_testing_is_set) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_does_not_retry_when_testing_is_set) {
     ClientInvoker client;
     client.taskPath("/path/to/task"); // This effectively sets the testing mode
-    BOOST_CHECK(client.is_not_retrying(ping));
-    BOOST_CHECK(client.is_not_retrying(task));
-    BOOST_CHECK(client.is_not_retrying(user));
+    ECF_CHECK(client.is_not_retrying(ping));
+    ECF_CHECK(client.is_not_retrying(task));
+    ECF_CHECK(client.is_not_retrying(user));
 }
 
-BOOST_AUTO_TEST_CASE(test_client_retries_task_command_by_default) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_retries_task_command_by_default) {
     ClientInvoker client;
-    BOOST_CHECK(!client.is_not_retrying(task));
+    ECF_CHECK(!client.is_not_retrying(task));
 }
 
-BOOST_AUTO_TEST_CASE(test_client_follows_host_file_policy) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_client_follows_host_file_policy) {
     using namespace ecf::test::scaffold;
 
     {
         WithTestEnvironmentVariable env_var(ecf::environment::ECF_HOSTFILE_POLICY, "task");
 
         ClientInvoker client;
-        BOOST_CHECK(client.is_not_retrying(ping));
-        BOOST_CHECK(client.is_not_retrying(user));
-        BOOST_CHECK(!client.is_not_retrying(task));
+        ECF_CHECK(client.is_not_retrying(ping));
+        ECF_CHECK(client.is_not_retrying(user));
+        ECF_CHECK(!client.is_not_retrying(task));
     }
 
     {
         WithTestEnvironmentVariable env_var(ecf::environment::ECF_HOSTFILE_POLICY, "all");
 
         ClientInvoker client;
-        BOOST_CHECK(!client.is_not_retrying(ping));
-        BOOST_CHECK(!client.is_not_retrying(user));
-        BOOST_CHECK(!client.is_not_retrying(task));
+        ECF_CHECK(!client.is_not_retrying(ping));
+        ECF_CHECK(!client.is_not_retrying(user));
+        ECF_CHECK(!client.is_not_retrying(task));
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

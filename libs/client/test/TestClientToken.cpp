@@ -11,13 +11,11 @@
 #include <system_error>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using namespace ecf::test::scaffold;
@@ -44,7 +42,7 @@ std::string ping_and_capture_errors(const std::string& port, bool debug, int att
         client.enable_http();
         client.debug(debug);
 
-        BOOST_REQUIRE_MESSAGE(client.pingServer() == 1, "expected the request to fail");
+        ECF_REQUIRE_MESSAGE(client.pingServer() == 1, "expected the request to fail");
     }
     return errors.str();
 }
@@ -88,20 +86,18 @@ fs::path create_unique_tmp_directory() {
     std::string path   = "/tmp/ecflow-XXXXXX";
     const bool created = ::mkdtemp(path.data()) != nullptr;
     const int error    = errno; // read before the check, whose arguments are evaluated in an unspecified order
-    BOOST_REQUIRE_MESSAGE(created,
-                          "Unable to create a directory " << path << ": " << std::generic_category().message(error));
+    ECF_REQUIRE_MESSAGE(created,
+                        "Unable to create a directory " << path << ": " << std::generic_category().message(error));
     return path;
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ClientToken)
+ECF_TEST_SUITE(T_ClientToken)
 
-BOOST_AUTO_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
     auto directory      = MakeDirectory{}.create();
     const auto location = (directory.path() / "missing.ecflowapirc").string();
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", location);
@@ -111,32 +107,28 @@ BOOST_AUTO_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
 
     for (bool debug : {false, true}) {
         const auto errors = ping_and_capture_errors(port, debug, 2);
-        BOOST_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
-        BOOST_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-        BOOST_CHECK_MESSAGE(errors.find(location) == errors.rfind(location), errors);
-        BOOST_CHECK_MESSAGE(
-            errors.find(std::error_code(ENOENT, std::generic_category()).message()) != std::string::npos, errors);
+        ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
+        ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
+        ECF_CHECK_MESSAGE(errors.find(location) == errors.rfind(location), errors);
+        ECF_CHECK_MESSAGE(errors.find(std::error_code(ENOENT, std::generic_category()).message()) != std::string::npos,
+                          errors);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_explicit_tokens_directory_is_reported_as_unreadable) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_explicit_tokens_directory_is_reported_as_unreadable) {
     const auto directory = MakeDirectory{}.create();
     const auto location  = directory.path().string();
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", location);
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    BOOST_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
-    BOOST_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-    BOOST_CHECK_MESSAGE(errors.find(std::error_code(EISDIR, std::generic_category()).message()) != std::string::npos,
-                        errors);
+    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") != std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find(std::error_code(EISDIR, std::generic_category()).message()) != std::string::npos,
+                      errors);
 }
 
-BOOST_AUTO_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
     if (::geteuid() == 0) {
         return; // Mode bits do not prevent a superuser from opening the file.
     }
@@ -163,9 +155,9 @@ BOOST_AUTO_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported)
     std::optional<Directory> tmp_directory;
     if (!enforces_file_modes(working_directory.path())) {
         tmp_directory.emplace(create_unique_tmp_directory());
-        BOOST_REQUIRE_MESSAGE(enforces_file_modes(tmp_directory->path()),
-                              "This test requires a file system that enforces file modes, but neither "
-                                  << working_directory.path() << " nor " << tmp_directory->path() << " does");
+        ECF_REQUIRE_MESSAGE(enforces_file_modes(tmp_directory->path()),
+                            "This test requires a file system that enforces file modes, but neither "
+                                << working_directory.path() << " nor " << tmp_directory->path() << " does");
     }
     const Directory& directory = tmp_directory ? *tmp_directory : working_directory;
 
@@ -176,14 +168,12 @@ BOOST_AUTO_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported)
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    BOOST_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
-    BOOST_CHECK_MESSAGE(errors.find(std::error_code(EACCES, std::generic_category()).message()) != std::string::npos,
-                        errors);
+    ECF_CHECK_MESSAGE(errors.find(location) != std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find(std::error_code(EACCES, std::generic_category()).message()) != std::string::npos,
+                      errors);
 }
 
-BOOST_AUTO_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mode) {
     const auto home = MakeDirectory{}.create();
     const auto path = home.path() / ".ecflowapirc";
     fs::create_directory(path);
@@ -192,15 +182,13 @@ BOOST_AUTO_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_de
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto port     = std::to_string(reserved.value());
-    BOOST_CHECK(ping_and_capture_errors(port, false).find(path.string()) == std::string::npos);
+    ECF_CHECK(ping_and_capture_errors(port, false).find(path.string()) == std::string::npos);
     const auto errors = ping_and_capture_errors(port, true);
-    BOOST_CHECK_MESSAGE(errors.find(path.string()) != std::string::npos, errors);
-    BOOST_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") == std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find(path.string()) != std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS") == std::string::npos, errors);
 }
 
-BOOST_AUTO_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_contents) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_contents) {
     const auto directory       = MakeDirectory{}.create();
     const std::string sentinel = "unclosed-password-sentinel";
     const auto file            = MakeTestFile{}
@@ -211,24 +199,20 @@ BOOST_AUTO_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_c
 
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto port     = std::to_string(reserved.value());
-    BOOST_CHECK(ping_and_capture_errors(port, false).find(file.path().string()) == std::string::npos);
+    ECF_CHECK(ping_and_capture_errors(port, false).find(file.path().string()) == std::string::npos);
     const auto errors = ping_and_capture_errors(port, true);
-    BOOST_CHECK(errors.find("invalid JSON") != std::string::npos);
-    BOOST_CHECK(errors.find(sentinel) == std::string::npos);
+    ECF_CHECK(errors.find("invalid JSON") != std::string::npos);
+    ECF_CHECK(errors.find(sentinel) == std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(test_empty_explicit_tokens_path_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_empty_explicit_tokens_path_is_reported) {
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", "");
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
     const auto errors   = ping_and_capture_errors(std::to_string(reserved.value()), false);
-    BOOST_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS is set to an empty path") != std::string::npos, errors);
+    ECF_CHECK_MESSAGE(errors.find("ECF_AUTHTOKENS is set to an empty path") != std::string::npos, errors);
 }
 
-BOOST_AUTO_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
     auto directory      = MakeDirectory{}.create();
     const auto file     = make_tokens_file(directory, "https://elsewhere:.*");
     const auto location = file.path().string();
@@ -239,20 +223,18 @@ BOOST_AUTO_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_
 
     {
         const auto errors = ping_and_capture_errors(port, false);
-        BOOST_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
+        ECF_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
     }
     {
         const auto errors = ping_and_capture_errors(port, true);
         const auto url    = "http://" + std::string{ecf::string_constants::localhost} + ":" + port;
-        BOOST_CHECK_MESSAGE(errors.find("Unable to find token for URL: " + url + ", in tokens file: " + location) !=
-                                std::string::npos,
-                            errors);
+        ECF_CHECK_MESSAGE(errors.find("Unable to find token for URL: " + url + ", in tokens file: " + location) !=
+                              std::string::npos,
+                          errors);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_matched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_matched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
     auto directory      = MakeDirectory{}.create();
     const auto file     = make_tokens_file(directory, "http://.*");
     const auto location = file.path().string();
@@ -263,16 +245,16 @@ BOOST_AUTO_TEST_CASE(test_matched_token_is_reported_with_the_tokens_file_only_in
 
     {
         const auto errors = ping_and_capture_errors(port, false);
-        BOOST_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
+        ECF_CHECK_MESSAGE(errors.find("token") == std::string::npos, errors);
     }
     {
         const auto errors = ping_and_capture_errors(port, true);
         const auto url    = "http://" + std::string{ecf::string_constants::localhost} + ":" + port;
-        BOOST_CHECK_MESSAGE(
+        ECF_CHECK_MESSAGE(
             errors.find("Found token for URL: " + url + ", in tokens file: " + location) != std::string::npos, errors);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

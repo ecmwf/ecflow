@@ -3,15 +3,14 @@
 
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/AvisoAttr.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_AvisoAttr)
+ECF_TEST_SUITE(T_AvisoAttr)
 
-BOOST_AUTO_TEST_CASE(can_create_aviso_attribute_with_all_parameters) {
+ECF_TEST_CASE(can_create_aviso_attribute_with_all_parameters) {
 
     using namespace ecf;
 
@@ -23,14 +22,14 @@ BOOST_AUTO_TEST_CASE(can_create_aviso_attribute_with_all_parameters) {
                            "/path/to/auth",
                            "'this is a reason'"};
 
-    BOOST_CHECK_EQUAL(aviso.name(), "A");
-    BOOST_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "od"} }')");
-    BOOST_CHECK_EQUAL(aviso.url(), "http://host:port");
-    BOOST_CHECK_EQUAL(aviso.auth(), "/path/to/auth");
-    BOOST_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
+    ECF_CHECK_EQUAL(aviso.name(), "A");
+    ECF_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "od"} }')");
+    ECF_CHECK_EQUAL(aviso.url(), "http://host:port");
+    ECF_CHECK_EQUAL(aviso.auth(), "/path/to/auth");
+    ECF_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
 }
 
-BOOST_AUTO_TEST_CASE(can_create_aviso_attribute_ensuring_single_quotes_when_absent) {
+ECF_TEST_CASE(can_create_aviso_attribute_ensuring_single_quotes_when_absent) {
 
     using namespace ecf;
 
@@ -43,13 +42,13 @@ BOOST_AUTO_TEST_CASE(can_create_aviso_attribute_ensuring_single_quotes_when_abse
                            "/path/to/auth",
                            "this is a reason"};
 
-    BOOST_CHECK_EQUAL(aviso.name(), "A");
-    BOOST_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "od"} }')");
-    BOOST_CHECK_EQUAL(aviso.url(), "http://host:port");
-    BOOST_CHECK_EQUAL(aviso.auth(), "/path/to/auth");
-    BOOST_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
+    ECF_CHECK_EQUAL(aviso.name(), "A");
+    ECF_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "od"} }')");
+    ECF_CHECK_EQUAL(aviso.url(), "http://host:port");
+    ECF_CHECK_EQUAL(aviso.auth(), "/path/to/auth");
+    ECF_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -8,14 +8,13 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/ListenReport.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -80,11 +79,11 @@ void terminate_cleanly(ecf::test::scaffold::Process& process,
     if (http) {
         client.enable_http();
     }
-    BOOST_REQUIRE_MESSAGE(client.terminateServer() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.terminateServer() == 0, client.errorMsg());
 
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "the server did not exit after --terminate: " << output);
-    BOOST_CHECK_EQUAL(status, 0);
+    ECF_REQUIRE_MESSAGE(exited, "the server did not exit after --terminate: " << output);
+    ECF_CHECK_EQUAL(status, 0);
 }
 
 ///
@@ -103,36 +102,34 @@ void check_refused(const std::string& value, const std::string& fragment) {
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", value}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "expected no listener after the refusal, found: " << error.message());
+    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                      "expected no listener after the refusal, found: " << error.message());
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerListenReport)
+ECF_TEST_SUITE(T_ServerListenReport)
 
 ///
 /// @brief Verifies that the help of the server describes --listen_report_file.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_is_described_in_the_help) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_is_described_in_the_help) {
     using namespace ecf::test::scaffold;
     auto startup = MakeDirectory{}.create();
     ecf::test::foolproof::ClearedServerEnvironment cleared;
 
     auto process                        = ecf::test::foolproof::launch_server({"--help"}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
-    BOOST_CHECK_EQUAL(status, 0);
-    BOOST_CHECK_MESSAGE(output.find("--listen_report_file") != std::string::npos, output);
+    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_CHECK_EQUAL(status, 0);
+    ECF_CHECK_MESSAGE(output.find("--listen_report_file") != std::string::npos, output);
 }
 
 namespace {
@@ -158,13 +155,13 @@ void check_report_until_terminated(bool http) {
     auto process = ecf::test::foolproof::launch_server(arguments, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
 
-    BOOST_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
-                          "no report of the server on port " << port.value());
+    ECF_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
+                        "no report of the server on port " << port.value());
     // The report is written once the server listens
-    BOOST_CHECK(!ecf::test::foolproof::connect_once(port.value()));
+    ECF_CHECK(!ecf::test::foolproof::connect_once(port.value()));
 
     terminate_cleanly(process, host.value(), port.value(), http);
-    BOOST_CHECK(!fs::exists(report));
+    ECF_CHECK(!fs::exists(report));
 }
 
 } // namespace
@@ -173,18 +170,14 @@ void check_report_until_terminated(bool http) {
 /// @brief Verifies that a server reports the process and the port on which it listens, and removes its report when it
 ///        terminates.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_names_the_server_until_it_terminates) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_names_the_server_until_it_terminates) {
     check_report_until_terminated(false);
 }
 
 ///
 /// @brief Verifies the same of a server started with --http.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_names_the_http_server_until_it_terminates) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_names_the_http_server_until_it_terminates) {
     check_report_until_terminated(true);
 }
 
@@ -192,9 +185,7 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_names_the_http_server_until_it_te
 /// @brief Verifies that a relative --listen_report_file names a file of the directory in which the server starts, not
 ///        of ECF_HOME, into which the server changes.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_is_relative_to_the_start_directory) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_is_relative_to_the_start_directory) {
     using namespace ecf::test::scaffold;
     auto startup = MakeDirectory{}.create();
     auto home    = MakeDirectory{}.create();
@@ -207,20 +198,18 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_is_relative_to_the_start_director
         {"--port", std::to_string(port.value()), "--listen_report_file", "listen"}, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
 
-    BOOST_REQUIRE_MESSAGE(reported_within(startup.path() / "listen", process, port.value()),
-                          "no report of the server in the start directory");
-    BOOST_CHECK(!fs::exists(home.path() / "listen"));
+    ECF_REQUIRE_MESSAGE(reported_within(startup.path() / "listen", process, port.value()),
+                        "no report of the server in the start directory");
+    ECF_CHECK(!fs::exists(home.path() / "listen"));
 
     terminate_cleanly(process, host.value(), port.value());
-    BOOST_CHECK(!fs::exists(startup.path() / "listen"));
+    ECF_CHECK(!fs::exists(startup.path() / "listen"));
 }
 
 ///
 /// @brief Verifies that a server keeps its report when it handles SIGTERM, saving a checkpoint and continuing.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_is_kept_on_sigterm) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_is_kept_on_sigterm) {
     using namespace ecf::test::scaffold;
     auto startup = MakeDirectory{}.create();
     ecf::test::foolproof::ClearedServerEnvironment cleared;
@@ -233,24 +222,22 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_is_kept_on_sigterm) {
     auto process = ecf::test::foolproof::launch_server(
         {"--port", std::to_string(port.value()), "--listen_report_file", report.string()}, startup.path());
     const ScopeExit process_guard([&] { process.terminate(); });
-    BOOST_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
-                          "no report of the server on port " << port.value());
+    ECF_REQUIRE_MESSAGE(reported_within(report, process, port.value()),
+                        "no report of the server on port " << port.value());
 
-    BOOST_REQUIRE_EQUAL(::kill(process.pid(), SIGTERM), 0);
-    BOOST_REQUIRE_MESSAGE(exists_within(checkpoint, process), "the server did not save a checkpoint on SIGTERM");
-    BOOST_CHECK(process.is_running());
-    BOOST_CHECK(ecf::ListenReport::reports(report, process.pid(), static_cast<int>(port.value())));
+    ECF_REQUIRE_EQUAL(::kill(process.pid(), SIGTERM), 0);
+    ECF_REQUIRE_MESSAGE(exists_within(checkpoint, process), "the server did not save a checkpoint on SIGTERM");
+    ECF_CHECK(process.is_running());
+    ECF_CHECK(ecf::ListenReport::reports(report, process.pid(), static_cast<int>(port.value())));
 
     terminate_cleanly(process, host.value(), port.value());
-    BOOST_CHECK(!fs::exists(report));
+    ECF_CHECK(!fs::exists(report));
 }
 
 ///
 /// @brief Verifies that a server whose report cannot be written stops, with exit status 1.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_unwritable_stops_the_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_unwritable_stops_the_server) {
     auto directory = ecf::test::scaffold::MakeDirectory{}.create();
     check_refused((directory.path() / "missing" / "listen").string(), "Failed to");
 }
@@ -258,9 +245,7 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_unwritable_stops_the_server) {
 ///
 /// @brief Verifies that a server refuses an empty --listen_report_file.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_requires_a_file_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_requires_a_file_name) {
     check_refused("", "--listen_report_file requires a file name");
 }
 
@@ -268,9 +253,7 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_requires_a_file_name) {
 /// @brief Verifies that a server refuses a relative --listen_report_file when the directory in which it starts no
 ///        longer exists, so that the file cannot be named.
 ///
-BOOST_AUTO_TEST_CASE(test_server_listen_report_requires_a_start_directory_for_a_relative_file) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_listen_report_requires_a_start_directory_for_a_relative_file) {
     using namespace ecf::test::scaffold;
     auto parent = MakeDirectory{}.create();
     ecf::test::foolproof::ClearedServerEnvironment cleared;
@@ -289,18 +272,16 @@ BOOST_AUTO_TEST_CASE(test_server_listen_report_requires_a_start_directory_for_a_
     Process process(
         "/bin/sh", {"-c", command, ecf::test::foolproof::ecflow_server_executable().string(), doomed.string()}, doomed);
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find("--listen_report_file listen") != std::string::npos, output);
-    BOOST_CHECK(!fs::exists(doomed));
+    ECF_REQUIRE_MESSAGE(exited, "the server did not exit: " << output);
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECK_MESSAGE(output.find("--listen_report_file listen") != std::string::npos, output);
+    ECF_CHECK(!fs::exists(doomed));
 }
 
 ///
 /// @brief Verifies that the start-up report accepts its own server, once the server listens on its port.
 ///
-BOOST_AUTO_TEST_CASE(test_startup_report_accepts_its_own_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_startup_report_accepts_its_own_server) {
     using namespace ecf::test::scaffold;
     auto startup = MakeDirectory{}.create();
     ecf::test::foolproof::ClearedServerEnvironment cleared;
@@ -309,22 +290,20 @@ BOOST_AUTO_TEST_CASE(test_startup_report_accepts_its_own_server) {
 
     auto process =
         ecf::test::foolproof::launch_server(report.with({"--port=" + std::to_string(port.value())}), startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), error);
-    BOOST_CHECK(ecf::ListenReport::reports(report.file(), process.pid(), static_cast<int>(port.value())));
+    ECF_REQUIRE_MESSAGE(error.empty(), error);
+    ECF_CHECK(ecf::ListenReport::reports(report.file(), process.pid(), static_cast<int>(port.value())));
     // The report lives apart from the directory of the test
-    BOOST_CHECK(!fs::equivalent(report.file().parent_path(), startup.path()));
+    ECF_CHECK(!fs::equivalent(report.file().parent_path(), startup.path()));
 }
 
 ///
 /// @brief Verifies that the start-up report rejects a server whose port is served by another ecFlow server, as soon as
 ///        the server exits, although the port answers.
 ///
-BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto port = ecf::test::foolproof::reserve_port();
@@ -333,9 +312,9 @@ BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server
     ecf::test::foolproof::StartupReport first_report;
     auto first = ecf::test::foolproof::launch_server(first_report.with({"--port=" + std::to_string(port.value())}),
                                                      first_startup.path());
-    const ScopeExit first_guard([&] { BOOST_CHECK_EQUAL(first.terminate(), 0); });
+    const ScopeExit first_guard([&] { ECF_CHECK_EQUAL(first.terminate(), 0); });
     const auto first_error = first_report.wait_for(first, port.value());
-    BOOST_REQUIRE_MESSAGE(first_error.empty(), first_error);
+    ECF_REQUIRE_MESSAGE(first_error.empty(), first_error);
 
     auto second_startup = MakeDirectory{}.create();
     ecf::test::foolproof::StartupReport second_report;
@@ -344,24 +323,22 @@ BOOST_AUTO_TEST_CASE(test_startup_report_rejects_a_port_served_by_another_server
     const ScopeExit second_guard([&] { second.terminate(); });
 
     // The port answers, served by the first server
-    BOOST_CHECK(!ecf::test::foolproof::connect_once(port.value()));
+    ECF_CHECK(!ecf::test::foolproof::connect_once(port.value()));
 
     const auto started = std::chrono::steady_clock::now();
     const auto error   = second_report.wait_for(second, port.value());
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    BOOST_CHECK_MESSAGE(error.find("exited") != std::string::npos, "unexpected outcome: [" << error << "]");
-    BOOST_CHECK_MESSAGE(error.find("Could not bind port " + std::to_string(port.value())) != std::string::npos, error);
-    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                        "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECK_MESSAGE(error.find("exited") != std::string::npos, "unexpected outcome: [" << error << "]");
+    ECF_CHECK_MESSAGE(error.find("Could not bind port " + std::to_string(port.value())) != std::string::npos, error);
+    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                      "reported after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
 }
 
 ///
 /// @brief Verifies that the start-up report rejects a server that does not report within the timeout, without
 ///        reading its output, and leaves the server to the test.
 ///
-BOOST_AUTO_TEST_CASE(test_startup_report_ends_at_the_deadline) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_startup_report_ends_at_the_deadline) {
     using namespace ecf::test::scaffold;
     auto startup = MakeDirectory{}.create();
     ecf::test::foolproof::StartupReport report;
@@ -373,13 +350,13 @@ BOOST_AUTO_TEST_CASE(test_startup_report_ends_at_the_deadline) {
     const auto started = std::chrono::steady_clock::now();
     const auto error   = report.wait_for(process, 3141, std::chrono::seconds(1));
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    BOOST_CHECK_MESSAGE(error.find("did not report") != std::string::npos, "unexpected outcome: [" << error << "]");
-    BOOST_CHECK(!process.has_exited());
+    ECF_CHECK_MESSAGE(error.find("did not report") != std::string::npos, "unexpected outcome: [" << error << "]");
+    ECF_CHECK(!process.has_exited());
     // The wait honours the timeout given, not the default bound of a start-up
     const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-    BOOST_CHECK_MESSAGE(waited >= 1000 && waited < 10000, "waited " << waited << " ms");
+    ECF_CHECK_MESSAGE(waited >= 1000 && waited < 10000, "waited " << waited << " ms");
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_ServerListenReport
+ECF_TEST_SUITE_END() // T_ServerListenReport
 
-BOOST_AUTO_TEST_SUITE_END() // S_Foolproof
+ECF_TEST_SUITE_END() // S_Foolproof

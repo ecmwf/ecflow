@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "MirrorTestHelper.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/ZombieCtrl.hpp"
@@ -15,9 +13,9 @@
 #include "ecflow/node/MirrorAttr.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -47,24 +45,22 @@ std::string failure_of(MockServer& server, const Cmd_ptr& cmd) {
     catch (const std::runtime_error& e) {
         return e.what();
     }
-    BOOST_CHECK_MESSAGE(false, "Expected the request to fail");
+    ECF_CHECK_MESSAGE(false, "Expected the request to fail");
     return {};
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
 ///
 /// The commands other than alter (run, edit script, requeue, and the zombies created by a forced replace) applied to
 /// mirrored nodes; the addition and removal of mirrors are tested with the alter command, in T_AlterCmd, and the
 /// replacement of mirrored nodes in U_Node/T_Replace.
 ///
-BOOST_FIXTURE_TEST_SUITE(T_MirrorCommands, MirrorCommandsLogFixture)
+ECF_TEST_SUITE_WITH(T_MirrorCommands, MirrorCommandsLogFixture)
 
-BOOST_AUTO_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
     for (bool alias_node : {false, true}) {
         Defs defs;
         auto task     = defs.add_suite("s")->add_task("t");
@@ -73,16 +69,16 @@ BOOST_AUTO_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
         defs.beginAll();
         node->addMirror(ecf::test::make_test_mirror(node.get()));
         auto* submittable = node->isSubmittable();
-        BOOST_REQUIRE(submittable);
+        ECF_REQUIRE(submittable);
         const auto initial_state = node->state();
         JobsParam jobs(60, false);
-        BOOST_CHECK(!submittable->run(jobs, false));
-        BOOST_CHECK(!submittable->run(jobs, true));
-        BOOST_CHECK(!submittable->submitJob(jobs));
-        BOOST_CHECK(jobs.getErrorMsg().find("mirrored task or alias") != std::string::npos);
-        BOOST_CHECK(!jobs.getErrorMsg().empty() && jobs.getErrorMsg().back() == '\n');
-        BOOST_CHECK_EQUAL(submittable->try_no(), 0);
-        BOOST_CHECK_EQUAL(node->state(), initial_state);
+        ECF_CHECK(!submittable->run(jobs, false));
+        ECF_CHECK(!submittable->run(jobs, true));
+        ECF_CHECK(!submittable->submitJob(jobs));
+        ECF_CHECK(jobs.getErrorMsg().find("mirrored task or alias") != std::string::npos);
+        ECF_CHECK(!jobs.getErrorMsg().empty() && jobs.getErrorMsg().back() == '\n');
+        ECF_CHECK_EQUAL(submittable->try_no(), 0);
+        ECF_CHECK_EQUAL(node->state(), initial_state);
 
         MockServer server(&defs);
         server.shutdown();
@@ -101,11 +97,11 @@ BOOST_AUTO_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
                     server,
                     Cmd_ptr(new EditScriptCmd(
                         task->absNodePath(), NameValueVec{}, std::vector<std::string>{"echo test"}, true, run_alias)));
-                BOOST_CHECK_EQUAL(task->aliases().size(), alias_count);
+                ECF_CHECK_EQUAL(task->aliases().size(), alias_count);
             }
         }
-        BOOST_CHECK_EQUAL(submittable->try_no(), 0);
-        BOOST_CHECK_EQUAL(node->state(), initial_state);
+        ECF_CHECK_EQUAL(submittable->try_no(), 0);
+        ECF_CHECK_EQUAL(node->state(), initial_state);
     }
 
     Defs local_defs;
@@ -118,12 +114,10 @@ BOOST_AUTO_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
         &local_server,
         Cmd_ptr(new EditScriptCmd(
             local_task->absNodePath(), NameValueVec{}, std::vector<std::string>{"echo test"}, true, false)));
-    BOOST_CHECK_EQUAL(local_task->aliases().size(), 1u);
+    ECF_CHECK_EQUAL(local_task->aliases().size(), 1u);
 }
 
-BOOST_AUTO_TEST_CASE(test_run_continues_past_mirrored_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_continues_past_mirrored_path) {
     Defs defs;
     auto suite  = defs.add_suite("s");
     auto remote = suite->add_task("remote");
@@ -135,14 +129,12 @@ BOOST_AUTO_TEST_CASE(test_run_continues_past_mirrored_path) {
     server.shutdown();
     const auto error = failure_of(
         server, Cmd_ptr(new RunNodeCmd(std::vector<std::string>{remote->absNodePath(), local->absNodePath()}, false)));
-    BOOST_CHECK_MESSAGE(error.find("mirrored task or its alias /s/remote") != std::string::npos, error);
-    BOOST_CHECK_EQUAL(remote->try_no(), 0);
-    BOOST_CHECK_EQUAL(local->try_no(), 1);
+    ECF_CHECK_MESSAGE(error.find("mirrored task or its alias /s/remote") != std::string::npos, error);
+    ECF_CHECK_EQUAL(remote->try_no(), 0);
+    ECF_CHECK_EQUAL(local->try_no(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
     Defs defs;
     auto begun  = defs.add_suite("begun");
     auto remote = begun->add_task("remote");
@@ -161,16 +153,14 @@ BOOST_AUTO_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths
                        std::vector<std::string>{
                            remote->absNodePath(), "/begun/missing", waiting->absNodePath(), local->absNodePath()},
                        false)));
-    BOOST_CHECK_MESSAGE(error.find("mirrored task or its alias /begun/remote") != std::string::npos, error);
-    BOOST_CHECK_MESSAGE(error.find("Could not find node at path /begun/missing") != std::string::npos, error);
-    BOOST_CHECK_MESSAGE(error.find("The suite waiting must be 'begun' first") != std::string::npos, error);
-    BOOST_CHECK_EQUAL(remote->try_no(), 0);
-    BOOST_CHECK_EQUAL(local->try_no(), 0);
+    ECF_CHECK_MESSAGE(error.find("mirrored task or its alias /begun/remote") != std::string::npos, error);
+    ECF_CHECK_MESSAGE(error.find("Could not find node at path /begun/missing") != std::string::npos, error);
+    ECF_CHECK_MESSAGE(error.find("The suite waiting must be 'begun' first") != std::string::npos, error);
+    ECF_CHECK_EQUAL(remote->try_no(), 0);
+    ECF_CHECK_EQUAL(local->try_no(), 0);
 }
 
-BOOST_AUTO_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
     Defs defs;
     auto family = defs.add_suite("s")->add_family("f");
     auto remote = family->add_task("remote");
@@ -182,14 +172,12 @@ BOOST_AUTO_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child
     MockServer server(&defs);
     server.shutdown();
     const auto error = failure_of(server, Cmd_ptr(new RunNodeCmd(family->absNodePath(), false)));
-    BOOST_CHECK_MESSAGE(error.find("mirrored task or alias /s/f/remote") != std::string::npos, error);
-    BOOST_CHECK_EQUAL(remote->try_no(), 0);
-    BOOST_CHECK_EQUAL(local->try_no(), 1);
+    ECF_CHECK_MESSAGE(error.find("mirrored task or alias /s/f/remote") != std::string::npos, error);
+    ECF_CHECK_EQUAL(remote->try_no(), 0);
+    ECF_CHECK_EQUAL(local->try_no(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(test_local_alias_under_mirrored_task_cannot_submit) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_local_alias_under_mirrored_task_cannot_submit) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
     auto alias = task->add_alias_only();
@@ -197,19 +185,17 @@ BOOST_AUTO_TEST_CASE(test_local_alias_under_mirrored_task_cannot_submit) {
     defs.beginAll();
     task->addMirror(ecf::test::make_test_mirror(task.get()));
     JobsParam jobs(60, false);
-    BOOST_CHECK(!alias->run(jobs, false));
-    BOOST_CHECK(!alias->submitJob(jobs));
-    BOOST_CHECK_EQUAL(alias->try_no(), 0);
+    ECF_CHECK(!alias->run(jobs, false));
+    ECF_CHECK(!alias->submitJob(jobs));
+    ECF_CHECK_EQUAL(alias->try_no(), 0);
     MockServer server(&defs);
     server.shutdown();
     TestHelper::invokeFailureRequest(server, Cmd_ptr(new RunNodeCmd(alias->absNodePath(), false, true)));
     TestHelper::invokeFailureRequest(server, Cmd_ptr(new EditScriptCmd(alias->absNodePath(), NameValueVec{})));
-    BOOST_CHECK_EQUAL(alias->try_no(), 0);
+    ECF_CHECK_EQUAL(alias->try_no(), 0);
 }
 
-BOOST_AUTO_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates_no_zombie) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates_no_zombie) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
     auto alias = task->add_alias_only();
@@ -220,13 +206,11 @@ BOOST_AUTO_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates
     server.shutdown();
 
     TestHelper::invokeFailureRequest(server, Cmd_ptr(new RunNodeCmd(alias->absNodePath(), true, true)));
-    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
-    BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
+    ECF_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+    ECF_CHECK_EQUAL(alias->state(), NState::ACTIVE);
 }
 
-BOOST_AUTO_TEST_CASE(test_forced_operations_only_zombify_local_submittables) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_forced_operations_only_zombify_local_submittables) {
     Defs defs;
     auto suite  = defs.add_suite("s");
     auto family = suite->add_family("f");
@@ -241,14 +225,12 @@ BOOST_AUTO_TEST_CASE(test_forced_operations_only_zombify_local_submittables) {
     alias->set_state(NState::SUBMITTED);
     MockServer server(&defs);
     server.zombie_ctrl().add_user_zombies(family.get(), "replace");
-    BOOST_CHECK(!server.zombie_ctrl().find_by_path_only(local->absNodePath()).empty());
-    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(remote->absNodePath()).empty());
-    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+    ECF_CHECK(!server.zombie_ctrl().find_by_path_only(local->absNodePath()).empty());
+    ECF_CHECK(server.zombie_ctrl().find_by_path_only(remote->absNodePath()).empty());
+    ECF_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
 }
 
-BOOST_AUTO_TEST_CASE(test_forced_requeue_filters_direct_mirror_zombies) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_forced_requeue_filters_direct_mirror_zombies) {
     Defs defs;
     auto family = defs.add_suite("s")->add_family("f");
     auto local  = family->add_task("local");
@@ -260,10 +242,10 @@ BOOST_AUTO_TEST_CASE(test_forced_requeue_filters_direct_mirror_zombies) {
     MockServer server(&defs);
     server.shutdown();
     TestHelper::invokeRequest(&server, Cmd_ptr(new RequeueNodeCmd(family->absNodePath(), RequeueNodeCmd::FORCE)));
-    BOOST_CHECK(!server.zombie_ctrl().find_by_path_only(local->absNodePath()).empty());
-    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(remote->absNodePath()).empty());
+    ECF_CHECK(!server.zombie_ctrl().find_by_path_only(local->absNodePath()).empty());
+    ECF_CHECK(server.zombie_ctrl().find_by_path_only(remote->absNodePath()).empty());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

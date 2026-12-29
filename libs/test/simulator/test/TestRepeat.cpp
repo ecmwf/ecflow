@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Chrono.hpp"
@@ -17,17 +15,18 @@
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 /// Simulate definition files that are created on then fly. This us to validate
 /// Defs file, to check for correctness
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_Repeat)
+ECF_TEST_SUITE(T_Repeat)
 
-BOOST_AUTO_TEST_CASE(test_repeat_integer) {
+ECF_TEST_CASE(test_repeat_integer) {
     std::cout << "Simulator:: ...test_repeat_integer\n";
 
     // suite suite
@@ -60,16 +59,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_integer) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_integer.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_integer_relative) {
+ECF_TEST_CASE(test_repeat_integer_relative) {
     std::cout << "Simulator:: ...test_repeat_integer_relative\n";
 
     // suite suite
@@ -105,16 +104,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_integer_relative) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer_relative.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_integer_relative.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_integer_relative.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date) {
+ECF_TEST_CASE(test_repeat_date) {
     std::cout << "Simulator:: ...test_repeat_date\n";
     // suite suite
     //   clock real <fixed date + time>
@@ -145,16 +144,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date_2) {
+ECF_TEST_CASE(test_repeat_date_2) {
     std::cout << "Simulator:: ...test_repeat_date_2\n";
     // suite suite
     //   clock real <fixed date + time>
@@ -185,16 +184,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_date_2) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date_for_loop) {
+ECF_TEST_CASE(test_repeat_date_for_loop) {
     std::cout << "Simulator:: ...test_repeat_date_for_loop\n";
 
     // suite suite
@@ -230,16 +229,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_date_for_loop) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date_for_loop.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date_for_loop2) {
+ECF_TEST_CASE(test_repeat_date_for_loop2) {
     std::cout << "Simulator:: ...test_repeat_date_for_loop2\n";
 
     // suite suite
@@ -277,16 +276,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_date_for_loop2) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop2.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date_for_loop2.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date_for_loop2.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date_list) {
+ECF_TEST_CASE(test_repeat_date_list) {
     std::cout << "Simulator:: ...test_repeat_date_list\n";
     // suite suite
     //   clock real <fixed date + time>
@@ -316,16 +315,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_date_list) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_date.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_with_cron) {
+ECF_TEST_CASE(test_repeat_with_cron) {
     std::cout << "Simulator:: ...test_repeat_with_cron\n";
     // suite s
     //   clock real <today date>
@@ -381,16 +380,16 @@ BOOST_AUTO_TEST_CASE(test_repeat_with_cron) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_with_cron.def"), errorMsg),
-                          errorMsg << "\n"
-                                   << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_REQUIRE_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_with_cron.def"), errorMsg),
+                        errorMsg << "\n"
+                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_repeat_with_cron.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_enumerated) {
+ECF_TEST_CASE(test_repeat_enumerated) {
     std::cout << "Simulator:: ...test_repeat_enumerated\n";
     // suite suite
     //   family family
@@ -419,21 +418,20 @@ BOOST_AUTO_TEST_CASE(test_repeat_enumerated) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_enumerated.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_enumerated.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     auto tasks = ecf::get_all_tasks(theDefs);
     for (auto task : tasks) {
         // verify repeat has the last value
         auto* family         = dynamic_cast<Family*>(task->parent());
         const Repeat& repeat = family->findRepeat("ENUM");
-        BOOST_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
-        BOOST_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
-        BOOST_REQUIRE_MESSAGE(repeat.value() == 3, "Expected to find repeat with value 3 but found " << repeat.value());
-        BOOST_REQUIRE_MESSAGE(repeat.last_valid_value() == 2,
-                              "Expected to find repeat with last valid value 2 but found "
-                                  << repeat.last_valid_value());
+        ECF_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
+        ECF_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
+        ECF_REQUIRE_MESSAGE(repeat.value() == 3, "Expected to find repeat with value 3 but found " << repeat.value());
+        ECF_REQUIRE_MESSAGE(repeat.last_valid_value() == 2,
+                            "Expected to find repeat with last valid value 2 but found " << repeat.last_valid_value());
     }
 
     // remove generated log file. Comment out to debug
@@ -441,7 +439,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_enumerated) {
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_string) {
+ECF_TEST_CASE(test_repeat_string) {
     std::cout << "Simulator:: ...test_repeat_string\n";
     // suite suite
     //   family family
@@ -469,21 +467,20 @@ BOOST_AUTO_TEST_CASE(test_repeat_string) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_string.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_repeat_string.def"), errorMsg),
+                      errorMsg << "\n"
+                               << ecf::as_string(theDefs, PrintStyle::DEFS));
 
     auto tasks = ecf::get_all_tasks(theDefs);
     for (auto task : tasks) {
         // verify repeat has the last value
         auto* family         = dynamic_cast<Family*>(task->parent());
         const Repeat& repeat = family->findRepeat("STRING");
-        BOOST_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
-        BOOST_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
-        BOOST_REQUIRE_MESSAGE(repeat.value() == 2, "Expected to find repeat with value 2 but found " << repeat.value());
-        BOOST_REQUIRE_MESSAGE(repeat.last_valid_value() == 1,
-                              "Expected to find repeat with last valid value 1 but found "
-                                  << repeat.last_valid_value());
+        ECF_REQUIRE_MESSAGE(!repeat.empty(), "Expected to find repeat on family " << family->absNodePath());
+        ECF_REQUIRE_MESSAGE(!repeat.valid(), "Expected invalid repeat");
+        ECF_REQUIRE_MESSAGE(repeat.value() == 2, "Expected to find repeat with value 2 but found " << repeat.value());
+        ECF_REQUIRE_MESSAGE(repeat.last_valid_value() == 1,
+                            "Expected to find repeat with last valid value 1 but found " << repeat.last_valid_value());
     }
 
     // remove generated log file. Comment out to debug
@@ -491,6 +488,6 @@ BOOST_AUTO_TEST_CASE(test_repeat_string) {
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

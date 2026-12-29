@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <iostream>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -19,7 +18,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -27,9 +26,9 @@ using namespace ecf;
 /// \note This is used to INVOKE a SINGLE test. Easier for debugging
 ///
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_KillCmd)
+ECF_TEST_SUITE(T_KillCmd)
 
 // forward declare functions
 static bool kill_cmd(bool kill_task);
@@ -37,21 +36,17 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait);
 
 // test:: test the kill command. Create a task that runs a long time
 // The associated job is then killed. This should leave task in aborted state
-BOOST_AUTO_TEST_CASE(test_kill_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
-    BOOST_REQUIRE_MESSAGE(kill_cmd(true), " kill of task '/test_kill_cmd/family/t0' failed");
+    ECF_REQUIRE_MESSAGE(kill_cmd(true), " kill of task '/test_kill_cmd/family/t0' failed");
     std::cout << timer.duration() << "\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_hierarchical_kill_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_hierarchical_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
-    BOOST_REQUIRE_MESSAGE(kill_cmd(false), "kill of suite '/test_kill_cmd' failed");
+    ECF_REQUIRE_MESSAGE(kill_cmd(false), "kill of suite '/test_kill_cmd' failed");
     std::cout << timer.duration() << "\n";
 }
 
@@ -105,9 +100,9 @@ static bool kill_cmd(bool kill_task) {
     (void)waitForTaskState(NState::ACTIVE, 10);
 
     // cout << "test_kill_cmd Now kill the active jobs\n";
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().kill(kill_path) == 0,
-                          CtsApi::to_string(CtsApi::kill(kill_path)) << " failed should return 0.\n"
-                                                                     << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().kill(kill_path) == 0,
+                        CtsApi::to_string(CtsApi::kill(kill_path)) << " failed should return 0.\n"
+                                                                   << TestFixture::client().errorMsg());
 
     // cout << "test_kill_cmd Wait for the task to be aborted\n";
     return waitForTaskState(NState::ABORTED, 20);
@@ -116,9 +111,9 @@ static bool kill_cmd(bool kill_task) {
 static bool waitForTaskState(NState::State state, int max_time_to_wait) {
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     while (true) {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "sync_local failed should return 0\n"
+                                << TestFixture::client().errorMsg());
 
         auto defs  = TestFixture::client().defs();
         auto tasks = ecf::get_all_tasks(*defs);
@@ -130,12 +125,12 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait) {
 
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            BOOST_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                  "waitForTaskState "
-                                      << NState::toString(state) << " Test wait " << assertTimer.duration()
-                                      << " taking longer than time constraint of " << assertTimer.timeConstraint()
-                                      << " aborting\n"
-                                      << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
+                                "waitForTaskState "
+                                    << NState::toString(state) << " Test wait " << assertTimer.duration()
+                                    << " taking longer than time constraint of " << assertTimer.timeConstraint()
+                                    << " aborting\n"
+                                    << ecf::as_string(*defs, PrintStyle::DEFS));
             break;
         }
         sleep(2);
@@ -143,6 +138,6 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait) {
     return false;
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

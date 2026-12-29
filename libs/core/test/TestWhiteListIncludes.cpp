@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cassert>
 #include <fstream>
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/WhiteListFile.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -123,13 +123,11 @@ private:
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_WhiteListIncludes)
+ECF_TEST_SUITE(T_WhiteListIncludes)
 
-BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_single_include) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_parse_whitelist_file_with_single_include) {
     auto included = MakeTestFile()
                         .with(SpecificFileLocation("whitelist.included.txt", fs::current_path()))
                         .with("# This is the included whitelist file\n"
@@ -158,49 +156,47 @@ BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_single_include) {
     std::string error;
     auto loaded = wl.load(main.path().c_str(), error);
 
-    BOOST_CHECK(loaded);
-    BOOST_CHECK(error.empty());
+    ECF_CHECK(loaded);
+    ECF_CHECK(error.empty());
 
-    BOOST_CHECK(wl.verify_read_access("a"));
-    BOOST_CHECK(wl.verify_write_access("a"));
-    BOOST_CHECK(wl.verify_read_access("a", "/any/path"));
-    BOOST_CHECK(wl.verify_write_access("a", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("a"));
+    ECF_CHECK(wl.verify_write_access("a"));
+    ECF_CHECK(wl.verify_read_access("a", "/any/path"));
+    ECF_CHECK(wl.verify_write_access("a", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("b"));
-    BOOST_CHECK(!wl.verify_write_access("b"));
-    BOOST_CHECK(wl.verify_read_access("b", "/b"));
-    BOOST_CHECK(wl.verify_write_access("b", "/b"));
-    BOOST_CHECK(!wl.verify_read_access("b", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("b", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("b"));
+    ECF_CHECK(!wl.verify_write_access("b"));
+    ECF_CHECK(wl.verify_read_access("b", "/b"));
+    ECF_CHECK(wl.verify_write_access("b", "/b"));
+    ECF_CHECK(!wl.verify_read_access("b", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("b", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("i"));
-    BOOST_CHECK(wl.verify_write_access("i"));
-    BOOST_CHECK(wl.verify_read_access("i", "/any/path"));
-    BOOST_CHECK(wl.verify_write_access("i", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("i"));
+    ECF_CHECK(wl.verify_write_access("i"));
+    ECF_CHECK(wl.verify_read_access("i", "/any/path"));
+    ECF_CHECK(wl.verify_write_access("i", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("j"));
-    BOOST_CHECK(!wl.verify_write_access("j"));
-    BOOST_CHECK(wl.verify_read_access("j", "/j"));
-    BOOST_CHECK(wl.verify_write_access("j", "/j"));
-    BOOST_CHECK(!wl.verify_read_access("j", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("j", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("j"));
+    ECF_CHECK(!wl.verify_write_access("j"));
+    ECF_CHECK(wl.verify_read_access("j", "/j"));
+    ECF_CHECK(wl.verify_write_access("j", "/j"));
+    ECF_CHECK(!wl.verify_read_access("j", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("j", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("k"));
-    BOOST_CHECK(!wl.verify_write_access("k"));
-    BOOST_CHECK(wl.verify_read_access("k", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("k", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("k"));
+    ECF_CHECK(!wl.verify_write_access("k"));
+    ECF_CHECK(wl.verify_read_access("k", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("k", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("z"));
-    BOOST_CHECK(!wl.verify_write_access("z"));
-    BOOST_CHECK(wl.verify_read_access("z", "/z"));
-    BOOST_CHECK(!wl.verify_write_access("z", "/z"));
-    BOOST_CHECK(!wl.verify_read_access("z", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("z", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("z"));
+    ECF_CHECK(!wl.verify_write_access("z"));
+    ECF_CHECK(wl.verify_read_access("z", "/z"));
+    ECF_CHECK(!wl.verify_write_access("z", "/z"));
+    ECF_CHECK(!wl.verify_read_access("z", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("z", "/any/path"));
 }
 
-BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_multiple_include) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_parse_whitelist_file_with_multiple_include) {
     auto i = MakeTestFile()
                  .with(SpecificFileLocation("whitelist.i.txt", fs::current_path()))
                  .with("# This is an included whitelist file\n"
@@ -242,49 +238,47 @@ BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_multiple_include) {
     std::string error;
     auto loaded = wl.load(main.path().c_str(), error);
 
-    BOOST_CHECK(loaded);
-    BOOST_CHECK(error.empty());
+    ECF_CHECK(loaded);
+    ECF_CHECK(error.empty());
 
-    BOOST_CHECK(wl.verify_read_access("a"));
-    BOOST_CHECK(wl.verify_write_access("a"));
-    BOOST_CHECK(wl.verify_read_access("a", "/any/path"));
-    BOOST_CHECK(wl.verify_write_access("a", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("a"));
+    ECF_CHECK(wl.verify_write_access("a"));
+    ECF_CHECK(wl.verify_read_access("a", "/any/path"));
+    ECF_CHECK(wl.verify_write_access("a", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("b"));
-    BOOST_CHECK(!wl.verify_write_access("b"));
-    BOOST_CHECK(wl.verify_read_access("b", "/b"));
-    BOOST_CHECK(wl.verify_write_access("b", "/b"));
-    BOOST_CHECK(!wl.verify_read_access("b", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("b", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("b"));
+    ECF_CHECK(!wl.verify_write_access("b"));
+    ECF_CHECK(wl.verify_read_access("b", "/b"));
+    ECF_CHECK(wl.verify_write_access("b", "/b"));
+    ECF_CHECK(!wl.verify_read_access("b", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("b", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("i"));
-    BOOST_CHECK(wl.verify_write_access("i"));
-    BOOST_CHECK(wl.verify_read_access("i", "/any/path"));
-    BOOST_CHECK(wl.verify_write_access("i", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("i"));
+    ECF_CHECK(wl.verify_write_access("i"));
+    ECF_CHECK(wl.verify_read_access("i", "/any/path"));
+    ECF_CHECK(wl.verify_write_access("i", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("j"));
-    BOOST_CHECK(!wl.verify_write_access("j"));
-    BOOST_CHECK(wl.verify_read_access("j", "/j"));
-    BOOST_CHECK(wl.verify_write_access("j", "/j"));
-    BOOST_CHECK(!wl.verify_read_access("j", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("j", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("j"));
+    ECF_CHECK(!wl.verify_write_access("j"));
+    ECF_CHECK(wl.verify_read_access("j", "/j"));
+    ECF_CHECK(wl.verify_write_access("j", "/j"));
+    ECF_CHECK(!wl.verify_read_access("j", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("j", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("k"));
-    BOOST_CHECK(!wl.verify_write_access("k"));
-    BOOST_CHECK(wl.verify_read_access("k", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("k", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("k"));
+    ECF_CHECK(!wl.verify_write_access("k"));
+    ECF_CHECK(wl.verify_read_access("k", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("k", "/any/path"));
 
-    BOOST_CHECK(wl.verify_read_access("z"));
-    BOOST_CHECK(!wl.verify_write_access("z"));
-    BOOST_CHECK(wl.verify_read_access("z", "/z"));
-    BOOST_CHECK(!wl.verify_write_access("z", "/z"));
-    BOOST_CHECK(!wl.verify_read_access("z", "/any/path"));
-    BOOST_CHECK(!wl.verify_write_access("z", "/any/path"));
+    ECF_CHECK(wl.verify_read_access("z"));
+    ECF_CHECK(!wl.verify_write_access("z"));
+    ECF_CHECK(wl.verify_read_access("z", "/z"));
+    ECF_CHECK(!wl.verify_write_access("z", "/z"));
+    ECF_CHECK(!wl.verify_read_access("z", "/any/path"));
+    ECF_CHECK(!wl.verify_write_access("z", "/any/path"));
 }
 
-BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_nonexistent_include) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_parse_whitelist_file_with_nonexistent_include) {
     auto main = MakeTestFile()
                     .with(SpecificFileLocation("whitelist.main.txt", fs::current_path()))
                     .with("5.0.0 # comment"
@@ -305,10 +299,10 @@ BOOST_AUTO_TEST_CASE(test_parse_whitelist_file_with_nonexistent_include) {
 
     std::cout << " =========> : " << error << std::endl;
 
-    BOOST_CHECK(!loaded);
-    BOOST_CHECK(error.find("Could not open invalid file specified by ECF_LISTS") != std::string::npos);
+    ECF_CHECK(!loaded);
+    ECF_CHECK(error.find("Could not open invalid file specified by ECF_LISTS") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

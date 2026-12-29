@@ -6,8 +6,6 @@
 #include <memory>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/ServerReply.hpp"
@@ -21,9 +19,9 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/server/AuthorisationService.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -34,25 +32,23 @@ struct LogFixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_Denial, LogFixture)
+ECF_TEST_SUITE_WITH(T_Denial, LogFixture)
 
 ///
 /// @brief Verifies that the code of a denial survives serialisation, and that an error reply without one is not a
 ///        denial.
 ///
-BOOST_AUTO_TEST_CASE(test_denial_code_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denial_code_serialisation) {
     for (const auto code : {ecf::ErrorCode::UNCLASSIFIED, ecf::ErrorCode::PERMISSION_DENIED}) {
         const ErrorCmd original("message", code);
         std::string data;
         ecf::save_as_string(data, original);
         ErrorCmd restored;
         ecf::restore_from_string(data, restored);
-        BOOST_CHECK_EQUAL(restored.code(), static_cast<int>(code));
-        BOOST_CHECK_EQUAL(restored.error(), "message");
+        ECF_CHECK_EQUAL(restored.code(), static_cast<int>(code));
+        ECF_CHECK_EQUAL(restored.error(), "message");
     }
 }
 
@@ -60,9 +56,7 @@ BOOST_AUTO_TEST_CASE(test_denial_code_serialisation) {
 /// @brief Verifies that a request refused by the authorisation is denied, with a message naming the reason, the request
 ///        and its requester, also written to the server log.
 ///
-BOOST_AUTO_TEST_CASE(test_denial_reply) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denial_reply) {
     using namespace ecf::test::scaffold;
 
     auto defs = Defs::create();
@@ -71,42 +65,40 @@ BOOST_AUTO_TEST_CASE(test_denial_reply) {
     WithTestFile file(AutomaticTestFile{"whitelist"}, "4.5.0\n-bob\n");
     WhiteListFile whitelist;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
     server.set_authorisation(ecf::AuthorisationService::load_permissions_from_whitelist(whitelist).value());
 
     auto cmd           = std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/secret_suite");
     const auto reply   = TestHelper::invokeRequestAs(&server, cmd, "bob");
     const auto* denied = dynamic_cast<const ErrorCmd*>(reply.get());
-    BOOST_REQUIRE(denied != nullptr);
-    BOOST_CHECK_EQUAL(denied->code(), static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
+    ECF_REQUIRE(denied != nullptr);
+    ECF_CHECK_EQUAL(denied->code(), static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
     const std::string expected = "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient "
                                  "permissions (write access required at /secret_suite) [--suspend /secret_suite :bob@";
-    BOOST_CHECK_MESSAGE(denied->error().rfind(expected, 0) == 0, denied->error());
+    ECF_CHECK_MESSAGE(denied->error().rfind(expected, 0) == 0, denied->error());
 
     // The server log holds the same message
     { ecf::LogFlusher flusher; }
     std::ifstream log(ecf::Log::instance()->path());
     const std::string text{std::istreambuf_iterator<char>(log), {}};
-    BOOST_CHECK_MESSAGE(text.find(denied->error()) != std::string::npos, text);
+    ECF_CHECK_MESSAGE(text.find(denied->error()) != std::string::npos, text);
 
     // The client records the denial
     ServerReply client;
     reply->handle_server_response(client, cmd, false);
-    BOOST_CHECK(client.permission_denied());
-    BOOST_CHECK_MESSAGE(client.get_error_msg().find(expected) != std::string::npos, client.get_error_msg());
+    ECF_CHECK(client.permission_denied());
+    ECF_CHECK_MESSAGE(client.get_error_msg().find(expected) != std::string::npos, client.get_error_msg());
 
     // An error that is not a denial is not recorded as one
     ServerReply other;
     ErrorCmd("failed").handle_server_response(other, cmd, false);
-    BOOST_CHECK(!other.permission_denied());
+    ECF_CHECK(!other.permission_denied());
 }
 
 ///
 /// @brief Verifies that a denial whose request holds line breaks is answered, and logged, on one line.
 ///
-BOOST_AUTO_TEST_CASE(test_denial_on_one_line) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denial_on_one_line) {
     using namespace ecf::test::scaffold;
 
     auto defs = Defs::create();
@@ -115,13 +107,13 @@ BOOST_AUTO_TEST_CASE(test_denial_on_one_line) {
     WithTestFile file(AutomaticTestFile{"whitelist"}, "4.5.0\n-bob\n");
     WhiteListFile whitelist;
     std::string error;
-    BOOST_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
+    ECF_REQUIRE_MESSAGE(whitelist.load(file.path().string(), error), error);
     server.set_authorisation(ecf::AuthorisationService::load_permissions_from_whitelist(whitelist).value());
 
     auto cmd         = std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s\nERR:[00:00:00 1.1.2026] forged\r\nline");
     const auto reply = TestHelper::invokeRequestAs(&server, cmd, "bob");
-    BOOST_REQUIRE(reply->error().find("Command not accepted") == 0);
-    BOOST_CHECK(reply->error().find_first_of("\r\n") == std::string::npos);
+    ECF_REQUIRE(reply->error().find("Command not accepted") == 0);
+    ECF_CHECK(reply->error().find_first_of("\r\n") == std::string::npos);
 
     { ecf::LogFlusher flusher; }
     std::ifstream log(ecf::Log::instance()->path());
@@ -129,17 +121,15 @@ BOOST_AUTO_TEST_CASE(test_denial_on_one_line) {
     for (std::string line; std::getline(log, line);) {
         if (line.find("forged") != std::string::npos) {
             ++lines;
-            BOOST_CHECK_MESSAGE(line.find("Command not accepted") != std::string::npos, line);
+            ECF_CHECK_MESSAGE(line.find("Command not accepted") != std::string::npos, line);
         }
     }
-    BOOST_CHECK_EQUAL(lines, 1U);
+    ECF_CHECK_EQUAL(lines, 1U);
 }
 ///
 /// @brief Verifies that the code of a denial survives the polymorphic reply envelope.
 ///
-BOOST_AUTO_TEST_CASE(test_denial_code_in_reply_envelope) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denial_code_in_reply_envelope) {
     ServerToClientResponse response;
     response.set_cmd(std::make_shared<ErrorCmd>("Permission denied: --suspend", ecf::ErrorCode::PERMISSION_DENIED));
     std::string envelope;
@@ -147,11 +137,11 @@ BOOST_AUTO_TEST_CASE(test_denial_code_in_reply_envelope) {
     ServerToClientResponse received;
     ecf::restore_from_string(envelope, received);
     const auto* denial = dynamic_cast<const ErrorCmd*>(received.get_cmd().get());
-    BOOST_REQUIRE(denial != nullptr);
-    BOOST_CHECK_EQUAL(denial->code(), static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
-    BOOST_CHECK_EQUAL(denial->error(), "Permission denied: --suspend");
+    ECF_REQUIRE(denial != nullptr);
+    ECF_CHECK_EQUAL(denial->code(), static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
+    ECF_CHECK_EQUAL(denial->error(), "Permission denied: --suspend");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

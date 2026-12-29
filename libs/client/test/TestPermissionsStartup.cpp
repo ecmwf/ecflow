@@ -9,8 +9,6 @@
 #include <string>
 #include <tuple>
 
-#include <boost/test/unit_test.hpp>
-
 #include "PermissionsServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -20,9 +18,9 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 using ecf::test::Credentials;
@@ -154,7 +152,7 @@ start_expecting_exit(const std::string& primary,
     auto status = std::async(std::launch::async, [&server]() { return server.wait(); });
     if (status.wait_for(std::chrono::seconds(30)) != std::future_status::ready) {
         server.terminate();
-        BOOST_FAIL("the server did not exit");
+        ECF_FAIL("the server did not exit");
     }
     return {status.get(), server.read_stdout() + server.read_stderr(), primary_path.string(), backup_path.string()};
 }
@@ -170,94 +168,84 @@ std::string invalid_checkpoint(const std::string& name, int& line) {
     auto text            = checkpoint(name, "admin:rwxlop,alice:r");
     line                 = line_of(text, R"("permissions":"r","user":"alice")");
     const auto attribute = text.find(R"("permissions":"r","user":"alice")");
-    BOOST_REQUIRE(line > 0 && attribute != std::string::npos);
+    ECF_REQUIRE(line > 0 && attribute != std::string::npos);
     text.replace(attribute, std::string(R"("permissions":"r")").size(), R"("permissions":"q")");
     return text;
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsStartup)
+ECF_TEST_SUITE(T_PermissionsStartup)
 
 ///
 /// @brief an invalid attribute at line N of the checkpoint, and no backup: the server exits with a non-zero
 ///        status naming the file and the line, before opening its port.
 ///
-BOOST_AUTO_TEST_CASE(test_invalid_checkpoint_without_backup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_invalid_checkpoint_without_backup) {
     int line                                 = 0;
     const auto text                          = invalid_checkpoint("s", line);
     const auto [status, output, primary, _b] = start_expecting_exit(text, "");
-    BOOST_CHECK_NE(status, 0);
-    BOOST_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos,
-                        "line " << line << " not named in: " << output);
+    ECF_CHECK_NE(status, 0);
+    ECF_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos,
+                      "line " << line << " not named in: " << output);
 }
 
 ///
 /// @brief An attribute naming a user the server attribute does not list makes the checkpoint unusable too:
 ///        without a backup, the server does not start, naming the file, the line and the node.
 ///
-BOOST_AUTO_TEST_CASE(test_unlisted_user_in_checkpoint_without_backup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unlisted_user_in_checkpoint_without_backup) {
     const auto text                          = checkpoint("s", "admin:rwxlop,dave:r");
     const auto line                          = line_of(text, R"("user":"dave")");
     const auto [status, output, primary, _b] = start_expecting_exit(text, "");
-    BOOST_CHECK_NE(status, 0);
-    BOOST_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("/s names the user 'dave'") != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
-                        "line " << line << " not named in: " << output);
+    ECF_CHECK_NE(status, 0);
+    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("/s names the user 'dave'") != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
+                      "line " << line << " not named in: " << output);
 }
 
 ///
 /// @brief Both checkpoints invalid, the primary by its syntax and the backup by an unlisted user: the server does not
 ///        start, naming both files and their reasons.
 ///
-BOOST_AUTO_TEST_CASE(test_both_checkpoints_invalid) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_both_checkpoints_invalid) {
     int line                                     = 0;
     const auto text                              = invalid_checkpoint("s", line);
     const auto [status, output, primary, backup] = start_expecting_exit(text, checkpoint("b", "admin:rwxlop,dave:r"));
-    BOOST_CHECK_NE(status, 0);
-    BOOST_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find(primary) != std::string::npos && output.find(backup) != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("/b names the user 'dave'") != std::string::npos, output);
+    ECF_CHECK_NE(status, 0);
+    ECF_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos && output.find(backup) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("line number " + std::to_string(line)) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("/b names the user 'dave'") != std::string::npos, output);
 }
 
 ///
 /// @brief Without a server attribute, a checkpoint carrying a node attribute is unusable: without a backup,
 ///        the server does not start, naming the file, the line and the node.
 ///
-BOOST_AUTO_TEST_CASE(test_node_attribute_in_checkpoint_without_server_attribute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_attribute_in_checkpoint_without_server_attribute) {
     const auto text                          = checkpoint("s", "alice:r");
     const auto line                          = line_of(text, R"("user":"alice")");
     const auto [status, output, primary, _b] = start_expecting_exit(text, "", "");
-    BOOST_CHECK_NE(status, 0);
-    BOOST_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("The Permissions attribute of /s requires a server Permissions attribute") !=
-                            std::string::npos,
-                        output);
-    BOOST_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
-                        "line " << line << " not named in: " << output);
+    ECF_CHECK_NE(status, 0);
+    ECF_CHECK_MESSAGE(output.find(primary) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find("The Permissions attribute of /s requires a server Permissions attribute") !=
+                          std::string::npos,
+                      output);
+    ECF_CHECK_MESSAGE(output.find("(line number " + std::to_string(line) + ")") != std::string::npos,
+                      "line " << line << " not named in: " << output);
 }
 
 ///
 /// @brief Verifies that, with a valid backup, the server starts from the backup, and logs the event and the number of
 ///        nodes carrying an attribute.
 ///
-BOOST_AUTO_TEST_CASE(test_start_from_backup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_start_from_backup) {
     PermissionsServer server(admin,
                              {},
                              server_attribute,
@@ -274,26 +262,24 @@ BOOST_AUTO_TEST_CASE(test_start_from_backup) {
                              });
     const auto home = server.home();
     auto client     = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
-    BOOST_CHECK(!client->defs()->findSuite("primary"));
-    BOOST_CHECK(client->defs()->findSuite("backup"));
+    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_CHECK(!client->defs()->findSuite("primary"));
+    ECF_CHECK(client->defs()->findSuite("backup"));
 
     std::ifstream log(home / "server.log");
     std::stringstream text;
     text << log.rdbuf();
-    BOOST_CHECK_MESSAGE(text.str().find("WAR:") != std::string::npos &&
-                            text.str().find("the backup may carry older Permissions attributes") != std::string::npos,
-                        text.str());
-    BOOST_CHECK_MESSAGE(text.str().find("Nodes with permissions = 1") != std::string::npos, text.str());
+    ECF_CHECK_MESSAGE(text.str().find("WAR:") != std::string::npos &&
+                          text.str().find("the backup may carry older Permissions attributes") != std::string::npos,
+                      text.str());
+    ECF_CHECK_MESSAGE(text.str().find("Nodes with permissions = 1") != std::string::npos, text.str());
 }
 
 ///
 /// @brief --restore_from_checkpt at run time: a primary naming an unlisted user is rejected, the backup used, with the
 ///        warning; the configured server attribute stays in force.
 ///
-BOOST_AUTO_TEST_CASE(test_runtime_restore_from_backup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_runtime_restore_from_backup) {
     PermissionsServer server(admin, {}, server_attribute);
     const auto home = server.home();
     const auto port = server.port();
@@ -302,19 +288,19 @@ BOOST_AUTO_TEST_CASE(test_runtime_restore_from_backup) {
     std::ofstream(home / ecf::Host{}.prefix_host_and_port(port, Ecf::BACKUP_CHECKPT()))
         << checkpoint("backup", "admin:rwxlop,alice:r");
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->restoreDefsFromCheckPt() == 0, client->errorMsg());
-    BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
-    BOOST_CHECK(!client->defs()->findSuite("primary"));
-    BOOST_CHECK(client->defs()->findSuite("backup"));
-    BOOST_REQUIRE(client->defs()->server_state().permissions());
-    BOOST_CHECK_EQUAL(client->defs()->server_state().permissions()->to_cli(), "admin:rwxlops,alice:r");
+    ECF_REQUIRE_MESSAGE(client->restoreDefsFromCheckPt() == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_CHECK(!client->defs()->findSuite("primary"));
+    ECF_CHECK(client->defs()->findSuite("backup"));
+    ECF_REQUIRE(client->defs()->server_state().permissions());
+    ECF_CHECK_EQUAL(client->defs()->server_state().permissions()->to_cli(), "admin:rwxlops,alice:r");
 
     std::ifstream log(home / "server.log");
     std::stringstream text;
     text << log.rdbuf();
-    BOOST_CHECK_MESSAGE(text.str().find("Restored from the backup checkpoint") != std::string::npos, text.str());
+    ECF_CHECK_MESSAGE(text.str().find("Restored from the backup checkpoint") != std::string::npos, text.str());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -19,14 +19,13 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/wait.h>
 
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
 #include "ecflow/core/os/Spawn.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf::os;
 namespace scaffold = ecf::test::scaffold;
@@ -113,7 +112,7 @@ std::vector<std::string> read_by_popen(const std::string& command) {
     std::vector<std::string> lines;
     // The reader of the server while Personas are disabled, which the lines are compared with
     FILE* fp = ::popen(command.c_str(), "r"); // NOLINT(bugprone-command-processor)
-    BOOST_REQUIRE(fp != nullptr);
+    ECF_REQUIRE(fp != nullptr);
     std::array<char, LINE_MAX> line{};
     while (::fgets(line.data(), static_cast<int>(line.size()), fp)) {
         std::string text(line.data());
@@ -137,17 +136,15 @@ const std::vector<SetupStep> steps_without_persona{SetupStep::Descriptors,
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Spawn)
+ECF_TEST_SUITE(T_Spawn)
 
 ///
 /// @brief The environment of a Persona is that of the server, with HOME, USER, LOGNAME and SHELL of the account
 ///        replaced in place, every other variable unchanged and in its order (R-EXE-0650, R-EXE-0660).
 ///
-BOOST_AUTO_TEST_CASE(test_persona_environment_replaces_the_account_variables) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona_environment_replaces_the_account_variables) {
     OsIdentity persona;
     persona.user  = "alice";
     persona.home  = "/home/alice";
@@ -173,7 +170,7 @@ BOOST_AUTO_TEST_CASE(test_persona_environment_replaces_the_account_variables) {
                                             "SHELL=/bin/bash",
                                             "EMPTY=",
                                             "TZ=UTC"};
-    BOOST_CHECK(persona_environment(persona, server.data()) == expected);
+    ECF_CHECK(persona_environment(persona, server.data()) == expected);
 }
 
 ///
@@ -181,9 +178,7 @@ BOOST_AUTO_TEST_CASE(test_persona_environment_replaces_the_account_variables) {
 ///        /bin/sh for an account without a shell; a repeated name is kept as it is, each entry of a variable of the
 ///        account replaced (R-EXE-0660).
 ///
-BOOST_AUTO_TEST_CASE(test_persona_environment_adds_missing_variables) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona_environment_adds_missing_variables) {
     OsIdentity persona;
     persona.user = "bob";
     persona.home = "/home/bob";
@@ -191,24 +186,22 @@ BOOST_AUTO_TEST_CASE(test_persona_environment_adds_missing_variables) {
     const std::array<const char*, 5> server{"TZ=UTC", "USER=ecflow", "TZ=CET", "USER=again", nullptr};
     const std::vector<std::string> expected{
         "TZ=UTC", "USER=bob", "TZ=CET", "USER=bob", "HOME=/home/bob", "LOGNAME=bob", "SHELL=/bin/sh"};
-    BOOST_CHECK(persona_environment(persona, server.data()) == expected);
+    ECF_CHECK(persona_environment(persona, server.data()) == expected);
 
     const std::array<const char*, 1> none{nullptr};
     const std::vector<std::string> only{"HOME=/home/bob", "USER=bob", "LOGNAME=bob", "SHELL=/bin/sh"};
-    BOOST_CHECK(persona_environment(persona, none.data()) == only);
+    ECF_CHECK(persona_environment(persona, none.data()) == only);
 }
 
 ///
 /// @brief A failure of the set-up is described with its step and its system error.
 ///
-BOOST_AUTO_TEST_CASE(test_setup_error_messages) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_EQUAL((SetupError{SetupStep::UserId, EPERM}.message()),
-                      std::string("could not set the user id: ") + std::strerror(EPERM));
-    BOOST_CHECK_EQUAL((SetupError{SetupStep::Verification, 0}.message()), "could not verify the change of identity");
+ECF_TEST_CASE(test_setup_error_messages) {
+    ECF_CHECK_EQUAL((SetupError{SetupStep::UserId, EPERM}.message()),
+                    std::string("could not set the user id: ") + std::strerror(EPERM));
+    ECF_CHECK_EQUAL((SetupError{SetupStep::Verification, 0}.message()), "could not verify the change of identity");
     for (int step = 1; step <= 8; ++step) {
-        BOOST_CHECK_MESSAGE(to_string(static_cast<SetupStep>(step)) != "set up the process", "step " << step);
+        ECF_CHECK_MESSAGE(to_string(static_cast<SetupStep>(step)) != "set up the process", "step " << step);
     }
 }
 
@@ -216,39 +209,33 @@ BOOST_AUTO_TEST_CASE(test_setup_error_messages) {
 /// @brief A command spawned without a Persona runs with the environment of the plan, as the account of the test, and
 ///        spawn() returns its process id without collecting it.
 ///
-BOOST_AUTO_TEST_CASE(test_command_runs_with_the_environment_of_the_plan) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_runs_with_the_environment_of_the_plan) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto output    = directory.path() / "output";
     const auto plan =
         plan_for("printf '%s %s %s' \"$ECF_TEST_SPAWN\" \"${HOME-unset}\" \"$(id -u)\" > '" + output.string() + "'");
     const auto spawned = spawn(plan);
-    BOOST_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
-    BOOST_REQUIRE_GT(spawned.pid, 0);
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
-    BOOST_CHECK_EQUAL(read_file(output), "spawned unset " + std::to_string(::getuid()));
+    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIRE_GT(spawned.pid, 0);
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
+    ECF_CHECK_EQUAL(read_file(output), "spawned unset " + std::to_string(::getuid()));
 }
 
 ///
 /// @brief A command that exits with an error is not a failure of the set-up: its outcome is its exit status.
 ///
-BOOST_AUTO_TEST_CASE(test_failing_command_is_not_a_setup_failure) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_failing_command_is_not_a_setup_failure) {
     const auto spawned = spawn(plan_for("exit 3"));
-    BOOST_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 3);
+    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 3);
 }
 
 ///
 /// @brief The command receives the standard streams on /dev/null, and no other descriptor of the caller, even one
 ///        without close-on-exec (R-EXE-0670).
 ///
-BOOST_AUTO_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto output    = directory.path() / "output";
@@ -272,8 +259,8 @@ BOOST_AUTO_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
         }
         int fd = -1;
     } inherited(output);
-    BOOST_REQUIRE_GE(inherited.fd, 10);
-    BOOST_REQUIRE_EQUAL(static_cast<unsigned>(::fcntl(inherited.fd, F_GETFD)) & static_cast<unsigned>(FD_CLOEXEC), 0U);
+    ECF_REQUIRE_GE(inherited.fd, 10);
+    ECF_REQUIRE_EQUAL(static_cast<unsigned>(::fcntl(inherited.fd, F_GETFD)) & static_cast<unsigned>(FD_CLOEXEC), 0U);
 
     const auto result  = directory.path() / "result";
     const auto fd      = std::to_string(inherited.fd);
@@ -281,15 +268,15 @@ BOOST_AUTO_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
                                         " ]; then r=open; else r=closed; fi; "
                                         "read line; printf '%s %s' \"$r\" \"$?\" > '" +
                                         result.string() + "'; echo out; echo err >&2"));
-    BOOST_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
+    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
     // The descriptor was closed, stdin is at its end (read fails), and nothing reaches the output of the test
-    BOOST_CHECK_EQUAL(read_file(result), "closed 1");
+    ECF_CHECK_EQUAL(read_file(result), "closed 1");
 
     // The control: the same check, in a command given the descriptor, finds it open
     const auto control = directory.path() / "control";
     const pid_t child  = ::fork();
-    BOOST_REQUIRE_GE(child, 0);
+    ECF_REQUIRE_GE(child, 0);
     if (child == 0) {
         ::execl(
             "/bin/sh",
@@ -299,8 +286,8 @@ BOOST_AUTO_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
             static_cast<char*>(nullptr));
         ::_exit(127);
     }
-    BOOST_CHECK_EQUAL(exit_status(collect(child)), 0);
-    BOOST_CHECK_EQUAL(read_file(control), "open\n");
+    ECF_CHECK_EQUAL(exit_status(collect(child)), 0);
+    ECF_CHECK_EQUAL(read_file(control), "open\n");
 }
 
 ///
@@ -308,9 +295,7 @@ BOOST_AUTO_TEST_CASE(test_descriptors_of_the_caller_are_closed) {
 ///        TestSystemDescriptors): lacking 0, the command holds 0 on /dev/null and 1 and 2 closed; lacking 1, 0 and 1 on
 ///        /dev/null and 2 closed; lacking 2, all three on /dev/null (R-EXE-0670).
 ///
-BOOST_AUTO_TEST_CASE(test_standard_streams_when_the_caller_lacks_one) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_standard_streams_when_the_caller_lacks_one) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto report    = directory.path() / "report";
@@ -339,16 +324,16 @@ BOOST_AUTO_TEST_CASE(test_standard_streams_when_the_caller_lacks_one) {
             if (lacking >= 0) {
                 closed.emplace(lacking);
                 if (closed->saved < 0) {
-                    BOOST_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
+                    ECF_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
                     continue;
                 }
             }
             spawned = spawn(plan);
         }
-        BOOST_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
-            BOOST_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
-            BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
-            BOOST_CHECK_EQUAL(read_file(report), expected);
+        ECF_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
+            ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+            ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
+            ECF_CHECK_EQUAL(read_file(report), expected);
         }
     }
 }
@@ -358,29 +343,27 @@ BOOST_AUTO_TEST_CASE(test_standard_streams_when_the_caller_lacks_one) {
 ///        command not run, the child left uncollected; an errno injected at another step is reported by the failure
 ///        before that step (R-EXE-0680, D31).
 ///
-BOOST_AUTO_TEST_CASE(test_failed_opening_of_the_streams_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_failed_opening_of_the_streams_is_reported) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto sentinel  = directory.path() / "sentinel";
     auto plan            = plan_for("echo ran > '" + sentinel.string() + "'");
     plan.fault           = InjectedFault{SetupStep::Descriptors, false, ENFILE};
     const auto spawned   = spawn(plan);
-    BOOST_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Descriptors, ENFILE), describe(spawned));
-    BOOST_REQUIRE_GT(spawned.pid, 0);
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-    BOOST_CHECK(!fs::exists(sentinel));
+    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Descriptors, ENFILE), describe(spawned));
+    ECF_REQUIRE_GT(spawned.pid, 0);
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
+    ECF_CHECK(!fs::exists(sentinel));
 
     // At any other step, the errno is reported by a failure before the step
     for (auto step : {SetupStep::GroupId, SetupStep::UserId, SetupStep::Execution}) {
         plan.fault             = InjectedFault{step, false, EPERM};
         const auto at_the_step = spawn(plan);
-        BOOST_CHECK_MESSAGE(step_and_error(at_the_step.error) == failure(step, EPERM),
-                            to_string(step) << ": " << (at_the_step.error ? describe(at_the_step) : "no failure"));
-        BOOST_REQUIRE_GT(at_the_step.pid, 0);
-        BOOST_CHECK_EQUAL(exit_status(collect(at_the_step.pid)), 127);
-        BOOST_CHECK(!fs::exists(sentinel));
+        ECF_CHECK_MESSAGE(step_and_error(at_the_step.error) == failure(step, EPERM),
+                          to_string(step) << ": " << (at_the_step.error ? describe(at_the_step) : "no failure"));
+        ECF_REQUIRE_GT(at_the_step.pid, 0);
+        ECF_CHECK_EQUAL(exit_status(collect(at_the_step.pid)), 127);
+        ECF_CHECK(!fs::exists(sentinel));
     }
 }
 
@@ -388,9 +371,7 @@ BOOST_AUTO_TEST_CASE(test_failed_opening_of_the_streams_is_reported) {
 /// @brief A genuine failure of the execution (an environment too large for execve: E2BIG) is reported with its step
 ///        and errno, the command not run, the child left uncollected (R-EXE-0680).
 ///
-BOOST_AUTO_TEST_CASE(test_failed_execution_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_failed_execution_is_reported) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto sentinel  = directory.path() / "sentinel";
@@ -398,10 +379,10 @@ BOOST_AUTO_TEST_CASE(test_failed_execution_is_reported) {
     // Beyond the limit of a single string on Linux (128 KiB), and of the whole arguments and environment on macOS
     plan.environment.push_back("ECF_TEST_HUGE=" + std::string(std::size_t{16} * 1024 * 1024, 'x'));
     const auto spawned = spawn(plan);
-    BOOST_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Execution, E2BIG), describe(spawned));
-    BOOST_REQUIRE_GT(spawned.pid, 0);
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-    BOOST_CHECK(!fs::exists(sentinel));
+    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Execution, E2BIG), describe(spawned));
+    ECF_REQUIRE_GT(spawned.pid, 0);
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
+    ECF_CHECK(!fs::exists(sentinel));
 }
 
 ///
@@ -409,23 +390,20 @@ BOOST_AUTO_TEST_CASE(test_failed_execution_is_reported) {
 ///        command writes nothing, and the process id of the failed child is returned, the child left uncollected
 ///        (R-EXE-0680, D26, D31).
 ///
-BOOST_AUTO_TEST_CASE(test_fault_at_each_step_is_reported) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_fault_at_each_step_is_reported) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto sentinel  = directory.path() / "sentinel";
     auto check           = [&](ChildPlan plan, SetupStep step) {
         plan.fault         = InjectedFault{step};
         const auto spawned = spawn(plan);
-        BOOST_REQUIRE_MESSAGE(spawned.error.has_value(), "step " << to_string(step) << ": no failure reported");
-        BOOST_CHECK_MESSAGE(spawned.error->step == step,
-                            "step " << to_string(step) << ": " << spawned.error->message());
-        BOOST_CHECK_EQUAL(spawned.error->error, 0);
-        BOOST_REQUIRE_GT(spawned.pid, 0);
+        ECF_REQUIRE_MESSAGE(spawned.error.has_value(), "step " << to_string(step) << ": no failure reported");
+        ECF_CHECK_MESSAGE(spawned.error->step == step, "step " << to_string(step) << ": " << spawned.error->message());
+        ECF_CHECK_EQUAL(spawned.error->error, 0);
+        ECF_REQUIRE_GT(spawned.pid, 0);
         // Not collected by spawn(): the caller collects it
-        BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-        BOOST_CHECK_MESSAGE(!fs::exists(sentinel), "step " << to_string(step) << ": the command ran");
+        ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
+        ECF_CHECK_MESSAGE(!fs::exists(sentinel), "step " << to_string(step) << ": the command ran");
     };
 
     const std::string command = "echo ran > '" + sentinel.string() + "'";
@@ -442,55 +420,51 @@ BOOST_AUTO_TEST_CASE(test_fault_at_each_step_is_reported) {
 /// @brief run_capture() returns the standard output of the command, as written, and its wait status; its standard
 ///        input and standard error are /dev/null (R-EXE-1210).
 ///
-BOOST_AUTO_TEST_CASE(test_run_capture_returns_the_output_and_the_status) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_capture_returns_the_output_and_the_status) {
     auto captured = run_capture(plan_for("printf 'first\\n\\nthird\\nlast'; echo hidden >&2; exit 3"));
-    BOOST_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+    ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
     // What the command writes to its standard error is not part of its output
-    BOOST_CHECK_EQUAL(captured.output, "first\n\nthird\nlast");
-    BOOST_CHECK_EQUAL(exit_status(captured.status), 3);
+    ECF_CHECK_EQUAL(captured.output, "first\n\nthird\nlast");
+    ECF_CHECK_EQUAL(exit_status(captured.status), 3);
 
     captured = run_capture(plan_for("echo \"$ECF_TEST_SPAWN\"; read line && echo \"read $line\""));
-    BOOST_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
-    BOOST_CHECK_EQUAL(captured.output, "spawned\n"); // nothing read from /dev/null
-    BOOST_CHECK_EQUAL(exit_status(captured.status), 1);
+    ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+    ECF_CHECK_EQUAL(captured.output, "spawned\n"); // nothing read from /dev/null
+    ECF_CHECK_EQUAL(exit_status(captured.status), 1);
 
     // A large output does not block the command
     captured         = run_capture(plan_for("i=0; while [ $i -lt 20000 ]; do echo line$i; i=$((i+1)); done"));
     const auto lines = lines_as_read_by_fgets(captured.output, LINE_MAX);
-    BOOST_CHECK_EQUAL(lines.size(), 20000U);
-    BOOST_CHECK_EQUAL(lines.back(), "line19999");
-    BOOST_CHECK_EQUAL(exit_status(captured.status), 0);
+    ECF_CHECK_EQUAL(lines.size(), 20000U);
+    ECF_CHECK_EQUAL(lines.back(), "line19999");
+    ECF_CHECK_EQUAL(exit_status(captured.status), 0);
 }
 
 ///
 /// @brief The lines of an output are those that popen() and fgets() give, a line longer than LINE_MAX - 1 split, at and
 ///        around the limit, with and without a final line break (R-EXE-1210).
 ///
-BOOST_AUTO_TEST_CASE(test_lines_are_split_as_by_fgets) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_lines_are_split_as_by_fgets) {
     const auto most = static_cast<int>(LINE_MAX) - 1;
     for (const int length : {0, 1, most - 1, most, most + 1, 3000, 3 * most + 7, 70000}) {
         for (const char* end : {"", "\\n", "\\n\\n", "\\nlast"}) {
-            BOOST_TEST_CONTEXT("length " << length << ", end '" << end << "'") {
+            ECF_TEST_CONTEXT("length " << length << ", end '" << end << "'") {
                 // A line of the length, then the end, written by a command
                 const std::string command = "awk 'BEGIN { for (i = 0; i < " + std::to_string(length) +
                                             "; i++) printf \"x\" }'; printf '" + end + "'";
                 const auto captured = run_capture(plan_for(command));
-                BOOST_REQUIRE(!captured.error);
-                BOOST_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
+                ECF_REQUIRE(!captured.error);
+                ECF_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
             }
         }
     }
     // NUL characters: a line ends at the first one, as the reader makes a string of each buffer of fgets()
     for (const char* output : {"a\\0b\\nnext\\n", "\\0\\n\\0", "x\\0\\0y", "a\\nb\\0c"}) {
-        BOOST_TEST_CONTEXT("output '" << output << "'") {
+        ECF_TEST_CONTEXT("output '" << output << "'") {
             const std::string command = std::string("printf '") + output + "'";
             const auto captured       = run_capture(plan_for(command));
-            BOOST_REQUIRE(!captured.error);
-            BOOST_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
+            ECF_REQUIRE(!captured.error);
+            ECF_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
         }
     }
     {
@@ -498,7 +472,7 @@ BOOST_AUTO_TEST_CASE(test_lines_are_split_as_by_fgets) {
         const std::string command = "awk 'BEGIN { for (i = 0; i < " + std::to_string(LINE_MAX + 10) +
                                     "; i++) printf \"x\" }'; printf '\\0tail\\n'";
         const auto captured = run_capture(plan_for(command));
-        BOOST_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
+        ECF_CHECK(lines_as_read_by_fgets(captured.output, LINE_MAX) == read_by_popen(command));
     }
     {
         // A long line without a line break is scanned once: splitting it takes about as long as splitting an output of
@@ -516,30 +490,28 @@ BOOST_AUTO_TEST_CASE(test_lines_are_split_as_by_fgets) {
         auto time = [](const std::string& output) {
             const auto start = std::chrono::steady_clock::now();
             const auto lines = lines_as_read_by_fgets(output, LINE_MAX);
-            BOOST_CHECK(!lines.empty());
+            ECF_CHECK(!lines.empty());
             return std::chrono::steady_clock::now() - start;
         };
         const auto baseline = time(chunked);
         const auto spent    = time(line);
-        BOOST_CHECK_EQUAL(lines_as_read_by_fgets(line, LINE_MAX).size(), (size + LINE_MAX - 2) / (LINE_MAX - 1));
-        BOOST_CHECK_MESSAGE(
+        ECF_CHECK_EQUAL(lines_as_read_by_fgets(line, LINE_MAX).size(), (size + LINE_MAX - 2) / (LINE_MAX - 1));
+        ECF_CHECK_MESSAGE(
             spent < 20 * baseline + std::chrono::milliseconds(50),
             "long line: " << std::chrono::duration_cast<std::chrono::microseconds>(spent).count() << " us, baseline: "
                           << std::chrono::duration_cast<std::chrono::microseconds>(baseline).count() << " us");
     }
-    BOOST_CHECK(lines_as_read_by_fgets("", LINE_MAX).empty());
-    BOOST_CHECK(lines_as_read_by_fgets("a\nbc", 3) == (std::vector<std::string>{"a", "bc"}));
-    BOOST_CHECK(lines_as_read_by_fgets("abc\n", 3) == (std::vector<std::string>{"ab", "c"}));
-    BOOST_CHECK(lines_as_read_by_fgets("ab\n", 3) == (std::vector<std::string>{"ab", ""}));
+    ECF_CHECK(lines_as_read_by_fgets("", LINE_MAX).empty());
+    ECF_CHECK(lines_as_read_by_fgets("a\nbc", 3) == (std::vector<std::string>{"a", "bc"}));
+    ECF_CHECK(lines_as_read_by_fgets("abc\n", 3) == (std::vector<std::string>{"ab", "c"}));
+    ECF_CHECK(lines_as_read_by_fgets("ab\n", 3) == (std::vector<std::string>{"ab", ""}));
 }
 
 ///
 /// @brief run_capture() gives the command /dev/null as its standard input and standard error, and its pipe as its
 ///        standard output, also when the caller lacks one of its standard descriptors (R-EXE-1210).
 ///
-BOOST_AUTO_TEST_CASE(test_run_capture_streams_when_the_caller_lacks_one) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_capture_streams_when_the_caller_lacks_one) {
     const std::string command = "for fd in 0 2; do if [ -e /dev/fd/$fd ]; then if [ /dev/fd/$fd -ef /dev/null ]; then "
                                 "echo \"$fd null\"; else echo \"$fd other\"; fi; else echo \"$fd closed\"; fi; done";
     for (const int lacking : {-1, 0, 1, 2}) {
@@ -549,16 +521,16 @@ BOOST_AUTO_TEST_CASE(test_run_capture_streams_when_the_caller_lacks_one) {
             if (lacking >= 0) {
                 closed.emplace(lacking);
                 if (closed->saved < 0) {
-                    BOOST_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
+                    ECF_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
                     continue;
                 }
             }
             captured = run_capture(plan_for(command));
         }
-        BOOST_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
-            BOOST_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
-            BOOST_CHECK_EQUAL(captured.output, "0 null\n2 null\n");
-            BOOST_CHECK_EQUAL(exit_status(captured.status), 0);
+        ECF_TEST_CONTEXT("The caller lacks descriptor " << lacking) {
+            ECF_REQUIRE_MESSAGE(!captured.error, (captured.error ? captured.error->message() : std::string()));
+            ECF_CHECK_EQUAL(captured.output, "0 null\n2 null\n");
+            ECF_CHECK_EQUAL(exit_status(captured.status), 0);
         }
     }
 }
@@ -567,59 +539,51 @@ BOOST_AUTO_TEST_CASE(test_run_capture_streams_when_the_caller_lacks_one) {
 /// @brief A failure to read the output, after some of it was read and while the command still writes, is reported with
 ///        its errno; the output is discarded, the pipe closed, and the child, ending on it, collected (R-EXE-1220).
 ///
-BOOST_AUTO_TEST_CASE(test_run_capture_reports_a_failed_read) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_capture_reports_a_failed_read) {
     // The read fails once some output was kept, which is then discarded
     auto plan           = plan_for("echo partial; while :; do echo more; done");
     plan.read_fault     = ChildPlan::ReadFault{4, EIO};
     const auto captured = run_capture(plan);
-    BOOST_CHECK(!captured.error);
-    BOOST_CHECK_EQUAL(captured.read_error, EIO); // the errno of the failed read
-    BOOST_CHECK_MESSAGE(captured.output.empty(), captured.output);
+    ECF_CHECK(!captured.error);
+    ECF_CHECK_EQUAL(captured.read_error, EIO); // the errno of the failed read
+    ECF_CHECK_MESSAGE(captured.output.empty(), captured.output);
     // Collected: ended by the closed pipe (SIGPIPE, or an exit on EPIPE)
-    BOOST_CHECK(WIFSIGNALED(captured.status) || WIFEXITED(captured.status));
+    ECF_CHECK(WIFSIGNALED(captured.status) || WIFEXITED(captured.status));
 }
 
 ///
 /// @brief An exception once the child of run_capture() exists leaves it collected: no child of the test process
 /// remains.
 ///
-BOOST_AUTO_TEST_CASE(test_run_capture_collects_its_child_on_an_exception) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_capture_collects_its_child_on_an_exception) {
     auto plan       = plan_for("echo partial; while :; do echo more; done");
     plan.read_fault = ChildPlan::ReadFault{4, 0, true};
-    BOOST_CHECK_THROW((void)run_capture(plan), std::runtime_error);
+    ECF_CHECK_THROW((void)run_capture(plan), std::runtime_error);
     int status = 0;
     errno      = 0;
-    BOOST_CHECK_EQUAL(::waitpid(-1, &status, WNOHANG), -1);
-    BOOST_CHECK_EQUAL(errno, ECHILD);
+    ECF_CHECK_EQUAL(::waitpid(-1, &status, WNOHANG), -1);
+    ECF_CHECK_EQUAL(errno, ECHILD);
 }
 
 ///
 /// @brief After a failed set-up, run_capture() reports it, returns no output, and has collected the child.
 ///
-BOOST_AUTO_TEST_CASE(test_run_capture_reports_a_failed_setup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_run_capture_reports_a_failed_setup) {
     auto plan           = plan_for("echo ran");
     plan.fault          = InjectedFault{SetupStep::Capabilities};
     const auto captured = run_capture(plan);
-    BOOST_REQUIRE(captured.error.has_value());
-    BOOST_CHECK(step_and_error(captured.error) == failure(SetupStep::Capabilities, 0));
-    BOOST_CHECK(captured.output.empty());
-    BOOST_CHECK_EQUAL(exit_status(captured.status), 127);
+    ECF_REQUIRE(captured.error.has_value());
+    ECF_CHECK(step_and_error(captured.error) == failure(SetupStep::Capabilities, 0));
+    ECF_CHECK(captured.output.empty());
+    ECF_CHECK_EQUAL(exit_status(captured.status), 127);
 }
 
 ///
 /// @brief The output descriptor of a plan becomes the standard output of the command given to spawn().
 ///
-BOOST_AUTO_TEST_CASE(test_output_descriptor_of_the_plan) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_output_descriptor_of_the_plan) {
     std::array<int, 2> ends{};
-    BOOST_REQUIRE_EQUAL(::pipe(ends.data()), 0);
+    ECF_REQUIRE_EQUAL(::pipe(ends.data()), 0);
     const int read_end  = ::fcntl(ends.at(0), F_DUPFD_CLOEXEC, 3);
     const int write_end = ::fcntl(ends.at(1), F_DUPFD_CLOEXEC, 3);
     ::close(ends.at(0));
@@ -628,42 +592,38 @@ BOOST_AUTO_TEST_CASE(test_output_descriptor_of_the_plan) {
     plan.output        = write_end;
     const auto spawned = spawn(plan);
     ::close(write_end);
-    BOOST_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
+    ECF_REQUIRE_MESSAGE(!spawned.error, describe(spawned));
     std::array<char, 64> buffer{};
     const ssize_t n = ::read(read_end, buffer.data(), buffer.size());
     ::close(read_end);
-    BOOST_CHECK_EQUAL(std::string(buffer.data(), n > 0 ? static_cast<std::size_t>(n) : 0), "through\n");
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
+    ECF_CHECK_EQUAL(std::string(buffer.data(), n > 0 ? static_cast<std::size_t>(n) : 0), "through\n");
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 0);
 }
 
 ///
 /// @brief A child dying before exec without writing a record is not reported as a failure of the set-up: its outcome
 ///        follows from its wait status, and its process id is returned (D26).
 ///
-BOOST_AUTO_TEST_CASE(test_silent_death_is_left_to_the_wait_status) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_silent_death_is_left_to_the_wait_status) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto sentinel  = directory.path() / "sentinel";
     auto plan            = plan_for("echo ran > '" + sentinel.string() + "'");
     plan.fault           = InjectedFault{SetupStep::UserId, true};
     const auto spawned   = spawn(plan);
-    BOOST_CHECK(!spawned.error);
-    BOOST_REQUIRE_GT(spawned.pid, 0);
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-    BOOST_CHECK(!fs::exists(sentinel));
+    ECF_CHECK(!spawned.error);
+    ECF_REQUIRE_GT(spawned.pid, 0);
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
+    ECF_CHECK(!fs::exists(sentinel));
 }
 
 ///
 /// @brief Without privileges, taking the identity of another account fails at the supplementary groups, with the
 ///        system error, and the command does not run.
 ///
-BOOST_AUTO_TEST_CASE(test_unprivileged_persona_fails_at_the_groups) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unprivileged_persona_fails_at_the_groups) {
     if (::geteuid() == 0) {
-        BOOST_TEST_MESSAGE("Skipped: the test runs as the superuser");
+        ECF_TEST_MESSAGE("Skipped: the test runs as the superuser");
         return;
     }
     const scaffold::MakeDirectory make;
@@ -672,23 +632,21 @@ BOOST_AUTO_TEST_CASE(test_unprivileged_persona_fails_at_the_groups) {
     auto plan            = plan_for("echo ran > '" + sentinel.string() + "'");
     plan.identity        = another_account();
     const auto spawned   = spawn(plan);
-    BOOST_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Groups, EPERM), describe(spawned));
-    BOOST_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
-    BOOST_CHECK(!fs::exists(sentinel));
+    ECF_CHECK_MESSAGE(step_and_error(spawned.error) == failure(SetupStep::Groups, EPERM), describe(spawned));
+    ECF_CHECK_EQUAL(exit_status(collect(spawned.pid)), 127);
+    ECF_CHECK(!fs::exists(sentinel));
 }
 
 ///
 /// @brief The error pipe: an end of file without a record reports no failure, a record reports its step and error, a
 ///        partial record reports a failure of the execution, and an unreadable pipe reports no failure but its errno.
 ///
-BOOST_AUTO_TEST_CASE(test_error_pipe_records) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_error_pipe_records) {
     auto pipe_with = [](const void* data, std::size_t size) {
         std::array<int, 2> ends{};
-        BOOST_REQUIRE_EQUAL(::pipe(ends.data()), 0);
+        ECF_REQUIRE_EQUAL(::pipe(ends.data()), 0);
         if (size > 0) {
-            BOOST_REQUIRE_EQUAL(::write(ends.at(1), data, size), static_cast<ssize_t>(size));
+            ECF_REQUIRE_EQUAL(::write(ends.at(1), data, size), static_cast<ssize_t>(size));
         }
         ::close(ends.at(1));
         return ends.at(0);
@@ -696,39 +654,39 @@ BOOST_AUTO_TEST_CASE(test_error_pipe_records) {
 
     int unreadable_error = -1;
     int fd               = pipe_with(nullptr, 0);
-    BOOST_CHECK(!detail::await_exec(fd, unreadable_error, std::chrono::seconds(5)));
-    BOOST_CHECK_EQUAL(unreadable_error, 0);
+    ECF_CHECK(!detail::await_exec(fd, unreadable_error, std::chrono::seconds(5)));
+    ECF_CHECK_EQUAL(unreadable_error, 0);
     ::close(fd);
 
     const std::array<int, 2> record{static_cast<int>(SetupStep::NoNewPrivileges), EINVAL};
     fd               = pipe_with(record.data(), sizeof(record));
     const auto whole = detail::await_exec(fd, unreadable_error, std::chrono::seconds(5));
     ::close(fd);
-    BOOST_CHECK(step_and_error(whole) == failure(SetupStep::NoNewPrivileges, EINVAL));
+    ECF_CHECK(step_and_error(whole) == failure(SetupStep::NoNewPrivileges, EINVAL));
 
     fd                 = pipe_with(record.data(), sizeof(int));
     const auto partial = detail::await_exec(fd, unreadable_error, std::chrono::seconds(5));
     ::close(fd);
-    BOOST_CHECK(step_and_error(partial) == failure(SetupStep::Execution, EIO));
+    ECF_CHECK(step_and_error(partial) == failure(SetupStep::Execution, EIO));
 
     // An unreadable pipe (a descriptor number that is closed): no failure of the set-up, the errno, the outcome unknown
     const int closed = ::open("/dev/null", O_RDONLY);
-    BOOST_REQUIRE_GE(closed, 0);
+    ECF_REQUIRE_GE(closed, 0);
     ::close(closed);
     const auto unreadable = detail::await_exec(closed, unreadable_error, std::chrono::seconds(5));
-    BOOST_CHECK(!unreadable);
-    BOOST_CHECK_EQUAL(unreadable_error, EBADF);
+    ECF_CHECK(!unreadable);
+    ECF_CHECK_EQUAL(unreadable_error, EBADF);
 
     // A pipe without record nor end of file within the bound: the outcome is unknown, ETIMEDOUT
     std::array<int, 2> open_ends{};
-    BOOST_REQUIRE_EQUAL(::pipe(open_ends.data()), 0);
+    ECF_REQUIRE_EQUAL(::pipe(open_ends.data()), 0);
     const auto start   = std::chrono::steady_clock::now();
     const auto waiting = detail::await_exec(open_ends.at(0), unreadable_error, std::chrono::milliseconds(100));
     ::close(open_ends.at(0));
     ::close(open_ends.at(1));
-    BOOST_CHECK(!waiting);
-    BOOST_CHECK_EQUAL(unreadable_error, ETIMEDOUT);
-    BOOST_CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+    ECF_CHECK(!waiting);
+    ECF_CHECK_EQUAL(unreadable_error, ETIMEDOUT);
+    ECF_CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
 }
 
 ///
@@ -736,9 +694,7 @@ BOOST_AUTO_TEST_CASE(test_error_pipe_records) {
 ///        unknown (ETIMEDOUT), no failure reported, the child never signalled; continued, it runs the command, its
 ///        outcome its wait status (D26, CP2 review).
 ///
-BOOST_AUTO_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     const auto sentinel  = directory.path() / "sentinel";
@@ -747,11 +703,11 @@ BOOST_AUTO_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
     plan.setup_timeout   = std::chrono::milliseconds(200);
     const auto start     = std::chrono::steady_clock::now();
     const auto spawned   = spawn(plan);
-    BOOST_CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
-    BOOST_CHECK_MESSAGE(!spawned.error, describe(spawned));
-    BOOST_CHECK_EQUAL(spawned.unreadable, ETIMEDOUT);
-    BOOST_REQUIRE_GT(spawned.pid, 0);
-    BOOST_CHECK(!fs::exists(sentinel));
+    ECF_CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+    ECF_CHECK_MESSAGE(!spawned.error, describe(spawned));
+    ECF_CHECK_EQUAL(spawned.unreadable, ETIMEDOUT);
+    ECF_REQUIRE_GT(spawned.pid, 0);
+    ECF_CHECK(!fs::exists(sentinel));
 
     // Waits, within a bound, for the child to stop or to terminate; never signals a child already collected
     enum class Seen { stopped, terminated, lost, nothing };
@@ -774,25 +730,25 @@ BOOST_AUTO_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
             int status = 0;
             while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
         }
-        BOOST_FAIL(why);
+        ECF_FAIL(why);
     };
 
     // Continued once seen stopped, and not before, else it would stop for good
     int status       = 0;
     const auto first = wait_until(WUNTRACED, status);
-    BOOST_REQUIRE_MESSAGE(first != Seen::terminated, "the child terminated instead of stopping");
-    BOOST_REQUIRE_MESSAGE(first != Seen::lost, "the child could not be waited for");
+    ECF_REQUIRE_MESSAGE(first != Seen::terminated, "the child terminated instead of stopping");
+    ECF_REQUIRE_MESSAGE(first != Seen::lost, "the child could not be waited for");
     if (first == Seen::nothing) {
         give_up("the child was not seen stopped");
     }
-    BOOST_REQUIRE_EQUAL(::kill(spawned.pid, SIGCONT), 0);
+    ECF_REQUIRE_EQUAL(::kill(spawned.pid, SIGCONT), 0);
     const auto last = wait_until(0, status);
     if (last == Seen::nothing) {
         give_up("the child did not terminate once continued");
     }
-    BOOST_REQUIRE_MESSAGE(last == Seen::terminated, "the child could not be waited for once continued");
-    BOOST_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
-    BOOST_CHECK(fs::exists(sentinel));
+    ECF_REQUIRE_MESSAGE(last == Seen::terminated, "the child could not be waited for once continued");
+    ECF_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    ECF_CHECK(fs::exists(sentinel));
 }
 
 ///
@@ -800,17 +756,15 @@ BOOST_AUTO_TEST_CASE(test_stalled_child_does_not_hold_the_caller) {
 ///        interleaved descending ranges, as a user namespace mapping its ids out of order may give; and the comparison
 ///        made by the child, as sets, of the groups read in any order with those planned (CP2 review).
 ///
-BOOST_AUTO_TEST_CASE(test_sort_of_groups) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_sort_of_groups) {
     auto sorted = [](std::vector<gid_t> groups) {
         detail::sort_groups(groups.data(), groups.size());
         return groups;
     };
-    BOOST_CHECK(sorted({}).empty());
-    BOOST_CHECK(sorted({7}) == std::vector<gid_t>{7});
-    BOOST_CHECK(sorted({1005, 100, 1003}) == (std::vector<gid_t>{100, 1003, 1005}));
-    BOOST_CHECK(sorted({3, 1, 3, 2, 1}) == (std::vector<gid_t>{1, 1, 2, 3, 3}));
+    ECF_CHECK(sorted({}).empty());
+    ECF_CHECK(sorted({7}) == std::vector<gid_t>{7});
+    ECF_CHECK(sorted({1005, 100, 1003}) == (std::vector<gid_t>{100, 1003, 1005}));
+    ECF_CHECK(sorted({3, 1, 3, 2, 1}) == (std::vector<gid_t>{1, 1, 2, 3, 3}));
 
     std::vector<gid_t> large;
     for (gid_t id = 65536; id > 0; --id) {
@@ -818,42 +772,40 @@ BOOST_AUTO_TEST_CASE(test_sort_of_groups) {
     }
     auto expected = large;
     std::sort(expected.begin(), expected.end());
-    BOOST_CHECK(sorted(large) == expected);
+    ECF_CHECK(sorted(large) == expected);
 
     // The comparison of the child: equal as sets, whatever the order read; any difference refused
     auto match = [](std::vector<gid_t> observed, const std::vector<gid_t>& planned) {
         return detail::groups_match(observed.data(), observed.size(), planned.data(), planned.size());
     };
-    BOOST_CHECK(match({1005, 100, 1003}, {100, 1003, 1005}));
-    BOOST_CHECK(match(large, expected));
-    BOOST_CHECK(match({}, {}));
-    BOOST_CHECK(!match({1005, 100}, {100, 1003, 1005}));
-    BOOST_CHECK(!match({100, 1003}, {100, 1003, 1005})); // a prefix of the planned groups, sorted
-    BOOST_CHECK(!match({1005, 100, 1004}, {100, 1003, 1005}));
-    BOOST_CHECK(!match({1005, 100, 1003, 7}, {100, 1003, 1005}));
+    ECF_CHECK(match({1005, 100, 1003}, {100, 1003, 1005}));
+    ECF_CHECK(match(large, expected));
+    ECF_CHECK(match({}, {}));
+    ECF_CHECK(!match({1005, 100}, {100, 1003, 1005}));
+    ECF_CHECK(!match({100, 1003}, {100, 1003, 1005})); // a prefix of the planned groups, sorted
+    ECF_CHECK(!match({1005, 100, 1004}, {100, 1003, 1005}));
+    ECF_CHECK(!match({1005, 100, 1003, 7}, {100, 1003, 1005}));
 }
 
 ///
 /// @brief The bound of the descriptors is above every open descriptor, and unknown (-1) when the listing cannot be
 ///        read.
 ///
-BOOST_AUTO_TEST_CASE(test_descriptor_bound) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_descriptor_bound) {
 #if defined(__linux__)
     const char* listing = "/proc/self/fd";
 #else
     const char* listing = "/dev/fd";
 #endif
     const int high = ::fcntl(0, F_DUPFD_CLOEXEC, 200);
-    BOOST_REQUIRE_GE(high, 200);
+    ECF_REQUIRE_GE(high, 200);
     const int bound = detail::descriptor_bound(listing);
     ::close(high);
-    BOOST_CHECK_GT(bound, high);
-    BOOST_CHECK_GE(static_cast<long>(bound), ::sysconf(_SC_OPEN_MAX) > 0 ? ::sysconf(_SC_OPEN_MAX) : 1024L);
-    BOOST_CHECK_EQUAL(detail::descriptor_bound("/nonexistent/ecflow/fd"), -1);
+    ECF_CHECK_GT(bound, high);
+    ECF_CHECK_GE(static_cast<long>(bound), ::sysconf(_SC_OPEN_MAX) > 0 ? ::sysconf(_SC_OPEN_MAX) : 1024L);
+    ECF_CHECK_EQUAL(detail::descriptor_bound("/nonexistent/ecflow/fd"), -1);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -3,14 +3,14 @@
 
 #include <sstream>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/stat.h>
 
 #include "ecflow/core/os/Privileges.hpp"
 #include "ecflow/test/scaffold/FakePrivileges.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf::os;
 using ecf::test::scaffold::FakePrivileges;
@@ -29,37 +29,33 @@ bool holds(const std::string& text, const std::string& fragment) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Privileges)
+ECF_TEST_SUITE(T_Privileges)
 
 ///
 /// @brief The privileges of an acceptable server pass every check: the identity capabilities are raised, then the
 ///        inherited sets cleared and found empty, then no_new_privs set, in this order (R-CFG-0420, R-CFG-0460,
 ///        R-CFG-0470, CP2).
 ///
-BOOST_AUTO_TEST_CASE(test_acceptable_server_passes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_acceptable_server_passes) {
     FakePrivileges privileges;
-    BOOST_CHECK_EQUAL(failure_of(privileges), "");
-    BOOST_CHECK(privileges.calls == (std::vector<std::string>{"raise", "clear", "forbid"}));
+    ECF_CHECK_EQUAL(failure_of(privileges), "");
+    ECF_CHECK(privileges.calls == (std::vector<std::string>{"raise", "clear", "forbid"}));
 
     // A private executable without file capabilities, owned by root, passes too
     FakePrivileges root_owned;
     root_owned.attributes.owner             = 0;
     root_owned.attributes.mode              = 0100755;
     root_owned.attributes.file_capabilities = false;
-    BOOST_CHECK_EQUAL(failure_of(root_owned), "");
+    ECF_CHECK_EQUAL(failure_of(root_owned), "");
 }
 
 ///
 /// @brief Each refusal names its check, stops the checks before any change of the privileges, and is reported on
 ///        the stream given (R-CFG-0390 to R-CFG-0450, R-CFG-0480).
 ///
-BOOST_AUTO_TEST_CASE(test_each_refusal_names_its_check) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_each_refusal_names_its_check) {
     struct Case
     {
         std::string name;
@@ -109,19 +105,19 @@ BOOST_AUTO_TEST_CASE(test_each_refusal_names_its_check) {
          "belongs to another account than root and the server account"},
     };
     for (const auto& c : cases) {
-        BOOST_TEST_CONTEXT(c.name) {
+        ECF_TEST_CONTEXT(c.name) {
             FakePrivileges privileges;
             c.set(privileges);
             const auto reason = failure_of(privileges);
-            BOOST_CHECK_MESSAGE(holds(reason, c.reason), reason);
-            BOOST_CHECK(privileges.calls.empty()); // nothing changed before a refusal
+            ECF_CHECK_MESSAGE(holds(reason, c.reason), reason);
+            ECF_CHECK(privileges.calls.empty()); // nothing changed before a refusal
 
             FakePrivileges reported;
             c.set(reported);
             std::ostringstream error;
-            BOOST_CHECK(!run_startup_checks(reported, error));
-            BOOST_CHECK_MESSAGE(holds(error.str(), c.reason), error.str());
-            BOOST_CHECK_MESSAGE(holds(error.str(), "Personas"), error.str());
+            ECF_CHECK(!run_startup_checks(reported, error));
+            ECF_CHECK_MESSAGE(holds(error.str(), c.reason), error.str());
+            ECF_CHECK_MESSAGE(holds(error.str(), "Personas"), error.str());
         }
     }
 }
@@ -131,50 +127,48 @@ BOOST_AUTO_TEST_CASE(test_each_refusal_names_its_check) {
 ///        and inherited sets that cannot be read are refusals, reported with their reason (R-CFG-0420, R-CFG-0470,
 ///        R-CFG-0480).
 ///
-BOOST_AUTO_TEST_CASE(test_failed_changes_are_refusals) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_failed_changes_are_refusals) {
     FakePrivileges raising;
     raising.raising_fails = true;
-    BOOST_CHECK_MESSAGE(holds(failure_of(raising), "the raising failed"), failure_of(raising));
+    ECF_CHECK_MESSAGE(holds(failure_of(raising), "the raising failed"), failure_of(raising));
 
     FakePrivileges clearing;
     clearing.clearing_fails    = true;
     const auto clearing_reason = failure_of(clearing);
-    BOOST_CHECK_MESSAGE(holds(clearing_reason, "the clearing failed"), clearing_reason);
+    ECF_CHECK_MESSAGE(holds(clearing_reason, "the clearing failed"), clearing_reason);
 
     FakePrivileges leaving;
     leaving.clearing_leaves_some = true;
     const auto leaving_reason    = failure_of(leaving);
-    BOOST_CHECK_MESSAGE(holds(leaving_reason, "ambient and inheritable capability sets are not empty"), leaving_reason);
-    BOOST_CHECK(leaving.calls == (std::vector<std::string>{"raise", "clear"}));
+    ECF_CHECK_MESSAGE(holds(leaving_reason, "ambient and inheritable capability sets are not empty"), leaving_reason);
+    ECF_CHECK(leaving.calls == (std::vector<std::string>{"raise", "clear"}));
 
     FakePrivileges forbidding;
     forbidding.forbidding_fails  = true;
     const auto forbidding_reason = failure_of(forbidding);
-    BOOST_CHECK_MESSAGE(holds(forbidding_reason, "setting no_new_privs failed"), forbidding_reason);
+    ECF_CHECK_MESSAGE(holds(forbidding_reason, "setting no_new_privs failed"), forbidding_reason);
 
     FakePrivileges ignoring;
     ignoring.forbidding_ignored = true;
     const auto ignoring_reason  = failure_of(ignoring);
-    BOOST_CHECK_MESSAGE(holds(ignoring_reason, "no_new_privs is not set"), ignoring_reason);
-    BOOST_CHECK(ignoring.calls == (std::vector<std::string>{"raise", "clear", "forbid"}));
+    ECF_CHECK_MESSAGE(holds(ignoring_reason, "no_new_privs is not set"), ignoring_reason);
+    ECF_CHECK(ignoring.calls == (std::vector<std::string>{"raise", "clear", "forbid"}));
 
     FakePrivileges unreadable;
     unreadable.sets_unreadable   = true;
     const auto unreadable_reason = failure_of(unreadable);
-    BOOST_CHECK_MESSAGE(holds(unreadable_reason, "cannot be read"), unreadable_reason);
+    ECF_CHECK_MESSAGE(holds(unreadable_reason, "cannot be read"), unreadable_reason);
 
     std::ostringstream error;
     FakePrivileges reported;
     reported.clearing_leaves_some = true;
-    BOOST_CHECK(!run_startup_checks(reported, error));
-    BOOST_CHECK_MESSAGE(holds(error.str(), "not empty"), error.str());
+    ECF_CHECK(!run_startup_checks(reported, error));
+    ECF_CHECK_MESSAGE(holds(error.str(), "not empty"), error.str());
 
     std::ostringstream none;
     FakePrivileges passing;
-    BOOST_CHECK(run_startup_checks(passing, none));
-    BOOST_CHECK_EQUAL(none.str(), "");
+    ECF_CHECK(run_startup_checks(passing, none));
+    ECF_CHECK_EQUAL(none.str(), "");
 }
 
 ///
@@ -182,52 +176,48 @@ BOOST_AUTO_TEST_CASE(test_failed_changes_are_refusals) {
 ///        accepted; group or other execution, an extended ACL, a set-ID bit and a foreign owner are refused, whatever
 ///        the other attributes (R-CFG-0430, R-CFG-0440, R-CFG-0450).
 ///
-BOOST_AUTO_TEST_CASE(test_executable_predicates) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_executable_predicates) {
     const uid_t server = 1000;
     auto with          = [](uid_t owner, mode_t mode, bool caps, bool acl) {
         return ExecutableAttributes{"/x/ecflow_server", owner, mode, caps, acl};
     };
-    BOOST_CHECK(!check_executable(with(server, 0100700, true, false), server));
-    BOOST_CHECK(!check_executable(with(0, 0100700, true, false), server));
-    BOOST_CHECK(!check_executable(with(server, 0100755, false, false), server)); // nothing to give
-    BOOST_CHECK(!check_executable(with(server, 0100755, false, true), server));  // an ACL without capabilities
-    BOOST_CHECK(check_executable(with(server, 0100750, true, false), server));   // group execution
-    BOOST_CHECK(check_executable(with(server, 0100701, true, false), server));   // other execution
-    BOOST_CHECK(check_executable(with(server, 0100700, true, true), server));    // extended ACL
-    BOOST_CHECK(check_executable(with(server, 0106700, false, false), server));  // set-ID bits
-    BOOST_CHECK(check_executable(with(0, 0104755, false, false), server));       // set-ID, even owned by root
-    BOOST_CHECK(check_executable(with(4321, 0100700, false, false), server));    // foreign owner, nothing else
+    ECF_CHECK(!check_executable(with(server, 0100700, true, false), server));
+    ECF_CHECK(!check_executable(with(0, 0100700, true, false), server));
+    ECF_CHECK(!check_executable(with(server, 0100755, false, false), server)); // nothing to give
+    ECF_CHECK(!check_executable(with(server, 0100755, false, true), server));  // an ACL without capabilities
+    ECF_CHECK(check_executable(with(server, 0100750, true, false), server));   // group execution
+    ECF_CHECK(check_executable(with(server, 0100701, true, false), server));   // other execution
+    ECF_CHECK(check_executable(with(server, 0100700, true, true), server));    // extended ACL
+    ECF_CHECK(check_executable(with(server, 0106700, false, false), server));  // set-ID bits
+    ECF_CHECK(check_executable(with(0, 0104755, false, false), server));       // set-ID, even owned by root
+    ECF_CHECK(check_executable(with(4321, 0100700, false, false), server));    // foreign owner, nothing else
     const auto reason = check_executable(with(4321, 0100700, false, false), server);
-    BOOST_CHECK_MESSAGE(reason && holds(*reason, "/x/ecflow_server"), reason.value_or(""));
+    ECF_CHECK_MESSAGE(reason && holds(*reason, "/x/ecflow_server"), reason.value_or(""));
 }
 
 ///
 /// @brief The privileges of the current process can be read on every platform, and the executable inspected.
 ///
-BOOST_AUTO_TEST_CASE(test_system_privileges_can_be_read) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_system_privileges_can_be_read) {
     SystemPrivileges privileges;
     const auto ids = privileges.user_ids();
-    BOOST_CHECK_EQUAL(ids.effective, ::geteuid());
-    BOOST_CHECK_EQUAL(ids.real, ::getuid());
+    ECF_CHECK_EQUAL(ids.effective, ::geteuid());
+    ECF_CHECK_EQUAL(ids.real, ::getuid());
 #if defined(__linux__)
-    BOOST_CHECK(privileges.is_linux());
+    ECF_CHECK(privileges.is_linux());
 #else
-    BOOST_CHECK(!privileges.is_linux());
-    BOOST_CHECK(!privileges.identity_capabilities_permitted());
-    BOOST_CHECK(holds(check_startup_privileges(privileges).value_or(""), "Linux"));
+    ECF_CHECK(!privileges.is_linux());
+    ECF_CHECK(!privileges.identity_capabilities_permitted());
+    ECF_CHECK(holds(check_startup_privileges(privileges).value_or(""), "Linux"));
 #endif
     // The supplementary groups, as getgroups() lists them
     const auto groups = privileges.supplementary_groups();
-    BOOST_CHECK_EQUAL(static_cast<int>(groups.size()), ::getgroups(0, nullptr));
+    ECF_CHECK_EQUAL(static_cast<int>(groups.size()), ::getgroups(0, nullptr));
     const auto executable = privileges.executable();
-    BOOST_CHECK(!executable.path.empty());
-    BOOST_CHECK(S_ISREG(executable.mode));
+    ECF_CHECK(!executable.path.empty());
+    ECF_CHECK(S_ISREG(executable.mode));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

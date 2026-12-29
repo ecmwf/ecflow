@@ -1,81 +1,67 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/NodePathAlgorithms.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_Path)
+ECF_TEST_SUITE(T_Path)
 
-BOOST_AUTO_TEST_CASE(test_cannot_create_path_from_empty_string) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cannot_create_path_from_empty_string) {
     auto result = ecf::Path::make("");
-    BOOST_CHECK_MESSAGE(!result.ok(), "expected !ok");
+    ECF_CHECK_MESSAGE(!result.ok(), "expected !ok");
 }
 
-BOOST_AUTO_TEST_CASE(test_can_create_path_from_root_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_can_create_path_from_root_only) {
     auto result = ecf::Path::make("/");
-    BOOST_CHECK(result.ok());
+    ECF_CHECK(result.ok());
     auto path = result.value();
-    BOOST_CHECK(path.empty());
-    BOOST_CHECK_EQUAL(path.size(), 0ul);
-    BOOST_CHECK_EQUAL(path.to_string(), "/");
+    ECF_CHECK(path.empty());
+    ECF_CHECK_EQUAL(path.size(), 0ul);
+    ECF_CHECK_EQUAL(path.to_string(), "/");
 }
 
-BOOST_AUTO_TEST_CASE(test_can_create_path_with_single_token) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_can_create_path_with_single_token) {
     auto result = ecf::Path::make("/suite");
-    BOOST_CHECK(result.ok());
+    ECF_CHECK(result.ok());
     auto path = result.value();
-    BOOST_CHECK(!path.empty());
-    BOOST_CHECK_EQUAL(path.size(), 1ul);
-    BOOST_CHECK_EQUAL(path[0], "suite");
-    BOOST_CHECK_EQUAL(path.to_string(), "/suite");
+    ECF_CHECK(!path.empty());
+    ECF_CHECK_EQUAL(path.size(), 1ul);
+    ECF_CHECK_EQUAL(path[0], "suite");
+    ECF_CHECK_EQUAL(path.to_string(), "/suite");
 }
 
-BOOST_AUTO_TEST_CASE(test_can_create_path_with_multiple_tokens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_can_create_path_with_multiple_tokens) {
     auto result = ecf::Path::make("/suite/family/task");
-    BOOST_CHECK(result.ok());
+    ECF_CHECK(result.ok());
     auto path = result.value();
-    BOOST_CHECK(!path.empty());
-    BOOST_CHECK_EQUAL(path.size(), 3ul);
-    BOOST_CHECK_EQUAL(path[0], "suite");
-    BOOST_CHECK_EQUAL(path[1], "family");
-    BOOST_CHECK_EQUAL(path[2], "task");
-    BOOST_CHECK_EQUAL(path.to_string(), "/suite/family/task");
+    ECF_CHECK(!path.empty());
+    ECF_CHECK_EQUAL(path.size(), 3ul);
+    ECF_CHECK_EQUAL(path[0], "suite");
+    ECF_CHECK_EQUAL(path[1], "family");
+    ECF_CHECK_EQUAL(path[2], "task");
+    ECF_CHECK_EQUAL(path.to_string(), "/suite/family/task");
 }
 
-BOOST_AUTO_TEST_CASE(test_can_create_path_with_empty_tokens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_can_create_path_with_empty_tokens) {
     auto result = ecf::Path::make("///suite///family///task");
-    BOOST_CHECK(result.ok());
+    ECF_CHECK(result.ok());
     auto path = result.value();
-    BOOST_CHECK(!path.empty());
-    BOOST_CHECK_EQUAL(path.size(), 3ul);
-    BOOST_CHECK_EQUAL(path[0], "suite");
-    BOOST_CHECK_EQUAL(path[1], "family");
-    BOOST_CHECK_EQUAL(path[2], "task");
-    BOOST_CHECK_EQUAL(path.to_string(), "/suite/family/task");
+    ECF_CHECK(!path.empty());
+    ECF_CHECK_EQUAL(path.size(), 3ul);
+    ECF_CHECK_EQUAL(path[0], "suite");
+    ECF_CHECK_EQUAL(path[1], "family");
+    ECF_CHECK_EQUAL(path[2], "task");
+    ECF_CHECK_EQUAL(path.to_string(), "/suite/family/task");
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Path
+ECF_TEST_SUITE_END() // T_Path
 
-BOOST_AUTO_TEST_SUITE(T_Algorithms)
+ECF_TEST_SUITE(T_Algorithms)
 
-BOOST_AUTO_TEST_CASE(test_can_visit_defs) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_can_visit_defs) {
     Defs defs;
     suite_ptr s  = defs.add_suite("suite");
     family_ptr f = s->add_family("family");
@@ -94,16 +80,14 @@ BOOST_AUTO_TEST_CASE(test_can_visit_defs) {
     Visitor visitor;
     ecf::visit(defs, path, visitor);
 
-    BOOST_CHECK_EQUAL(visitor.collected.size(), 4ul);
-    BOOST_CHECK_EQUAL(visitor.collected[0], "defs");
-    BOOST_CHECK_EQUAL(visitor.collected[1], "node: suite");
-    BOOST_CHECK_EQUAL(visitor.collected[2], "node: family");
-    BOOST_CHECK_EQUAL(visitor.collected[3], "node: task");
+    ECF_CHECK_EQUAL(visitor.collected.size(), 4ul);
+    ECF_CHECK_EQUAL(visitor.collected[0], "defs");
+    ECF_CHECK_EQUAL(visitor.collected[1], "node: suite");
+    ECF_CHECK_EQUAL(visitor.collected[2], "node: family");
+    ECF_CHECK_EQUAL(visitor.collected[3], "node: task");
 }
 
-BOOST_AUTO_TEST_CASE(test_visit_root_path_only_visits_defs) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_visit_root_path_only_visits_defs) {
     Defs defs;
     defs.add_suite("suite");
 
@@ -122,14 +106,12 @@ BOOST_AUTO_TEST_CASE(test_visit_root_path_only_visits_defs) {
     ecf::visit(defs, path, visitor);
 
     // An empty (root) path visits only the definitions, and no node
-    BOOST_CHECK_EQUAL(visitor.collected.size(), 1ul);
-    BOOST_CHECK_EQUAL(visitor.collected[0], "defs");
-    BOOST_CHECK(!visitor.not_found_called);
+    ECF_CHECK_EQUAL(visitor.collected.size(), 1ul);
+    ECF_CHECK_EQUAL(visitor.collected[0], "defs");
+    ECF_CHECK(!visitor.not_found_called);
 }
 
-BOOST_AUTO_TEST_CASE(test_visit_unresolved_token_calls_not_found) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_visit_unresolved_token_calls_not_found) {
     Defs defs;
     defs.add_suite("suite");
 
@@ -148,12 +130,12 @@ BOOST_AUTO_TEST_CASE(test_visit_unresolved_token_calls_not_found) {
     ecf::visit(defs, path, visitor);
 
     // Traversal stops at the first unresolved token, invoking not_found()
-    BOOST_CHECK(visitor.not_found_called);
-    BOOST_CHECK_EQUAL(visitor.collected.size(), 2ul);
-    BOOST_CHECK_EQUAL(visitor.collected[0], "defs");
-    BOOST_CHECK_EQUAL(visitor.collected[1], "node: suite");
+    ECF_CHECK(visitor.not_found_called);
+    ECF_CHECK_EQUAL(visitor.collected.size(), 2ul);
+    ECF_CHECK_EQUAL(visitor.collected[0], "defs");
+    ECF_CHECK_EQUAL(visitor.collected[1], "node: suite");
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Algorithms
+ECF_TEST_SUITE_END() // T_Algorithms
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

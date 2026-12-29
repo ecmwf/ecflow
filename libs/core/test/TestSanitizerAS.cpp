@@ -3,29 +3,31 @@
 
 #include <cstdlib>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Environment.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
+///
+/// @brief Returns whether the test cases of the address sanitizer have to run.
+///
+/// @return True when the environment variable ECF_TEST_SANITIZER_AS is defined
+///
 static bool is_sanitizer_available() {
 
     /*
      * This condition is used to skip the test if the sanitizer is not available.
      *
      * The implementation to skip a test is currently to short-circuit into early termination.
-     * A better approach would be to use the boost::unit_test::precondition() decorator to skip the test based on
+     * A better approach would be to use the ecf::test::precondition() decorator to skip the test based on
      * a runtime condition.
-     * Unfortunately this approach does not work when using Boost 1.66 @ Rocky 8.6.
      */
 
     bool is_available = ecf::environment::has("ECF_TEST_SANITIZER_AS");
     return is_available;
 }
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_SanitizerAS)
+ECF_TEST_SUITE(T_SanitizerAS)
 
 bool bool_returning_function() {
     return true;
@@ -40,9 +42,7 @@ int integer_returning_function() {
 #endif
 
 // *** This test does not seem work with address sanitiser ****
-BOOST_AUTO_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     if (!is_sanitizer_available()) {
         return;
     }
@@ -55,7 +55,7 @@ BOOST_AUTO_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     std::cout << "dodgy pointer:" << *pointer << "\n"; // Error: invalid access of stack memory out of declaration scope
     *pointer = 42;
     std::cout << "dodgy pointer:" << *pointer << "\n";
-    BOOST_CHECK_MESSAGE(true, "stop boost test from complaining");
+    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
 }
 
 #if defined(__GNUC__) and !defined(__clang__)
@@ -67,9 +67,7 @@ BOOST_AUTO_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     #pragma GCC diagnostic ignored "-Warray-bounds"
 #endif
 
-BOOST_AUTO_TEST_CASE(test_sanitizer_vector_overflow) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_sanitizer_vector_overflow) {
     if (!is_sanitizer_available()) {
         return;
     }
@@ -82,13 +80,13 @@ BOOST_AUTO_TEST_CASE(test_sanitizer_vector_overflow) {
     std::vector<int> vector{0, 1, 2};
     auto* pointer = &vector[0];
     std::cout << pointer[3]; // Error: out of bounds access for vector
-    BOOST_CHECK_MESSAGE(true, "stop boost test from complaining");
+    ECF_CHECK_MESSAGE(true, "the test case has at least one assertion");
 }
 
 #if defined(__GNUC__) and !defined(__clang__)
     #pragma GCC diagnostic pop
 #endif
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

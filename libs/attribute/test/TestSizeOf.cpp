@@ -4,11 +4,10 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/DayAttr.hpp"
 #include "ecflow/core/TimeSeries.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 #define STRINGIFY(x) #x
 
@@ -43,16 +42,14 @@ void inspect_size_of(T t = T{}) {
 #if PRINT_SIZEOF_RESULTS
     ECF_TEST_DBG("   * sizeof(" << typeName<T>() << ") = " << sizeof(T));
 #endif
-    BOOST_REQUIRE_EQUAL(sizeof(T), sizeof(T));
+    ECF_REQUIRE_EQUAL(sizeof(T), sizeof(T));
 }
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_SizeOf)
+ECF_TEST_SUITE(T_SizeOf)
 
-BOOST_AUTO_TEST_CASE(test_size_of) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_size_of) {
     inspect_size_of<std::ofstream>();
     inspect_size_of<std::string>();
     inspect_size_of<std::vector<int>>();
@@ -70,6 +67,6 @@ BOOST_AUTO_TEST_CASE(test_size_of) {
     inspect_size_of<DayAttr>();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

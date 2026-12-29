@@ -3,30 +3,26 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_VariableInheritance)
+ECF_TEST_SUITE(T_VariableInheritance)
 
 static void findParentVariableValue(task_ptr t, const std::string& name, const std::string& expected) {
     std::string value;
-    BOOST_CHECK_MESSAGE(t->findParentVariableValue(name, value),
-                        "Task " << t->debugNodePath() << " could not find variable of name " << name);
-    BOOST_CHECK_MESSAGE(value == expected,
-                        "From task " << t->debugNodePath() << " for variable " << name << " expected value " << expected
-                                     << " but found " << value);
+    ECF_CHECK_MESSAGE(t->findParentVariableValue(name, value),
+                      "Task " << t->debugNodePath() << " could not find variable of name " << name);
+    ECF_CHECK_MESSAGE(value == expected,
+                      "From task " << t->debugNodePath() << " for variable " << name << " expected value " << expected
+                                   << " but found " << value);
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_inheritance) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_variable_inheritance) {
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     task_ptr t;
     task_ptr t2;
@@ -67,9 +63,7 @@ BOOST_AUTO_TEST_CASE(test_variable_inheritance) {
     findParentVariableValue(z, "LOWER", "10");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_inheritance_from_server_state) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_variable_inheritance_from_server_state) {
     //
     // Test: when a variable is not found on the node or any of its parents, the lookup falls back to the
     // server variables. A server variable is found by presence, so that an empty value is still reported as
@@ -86,17 +80,17 @@ BOOST_AUTO_TEST_CASE(test_variable_inheritance_from_server_state) {
     findParentVariableValue(t, "EMPTY_SERVER_VAR", "");
 
     std::string value = "<not set>";
-    BOOST_CHECK_MESSAGE(t->findParentUserVariableValue("EMPTY_SERVER_VAR", value),
-                        "expected findParentUserVariableValue to find the empty server variable");
-    BOOST_CHECK_MESSAGE(value.empty(), "expected an empty value but found: " << value);
+    ECF_CHECK_MESSAGE(t->findParentUserVariableValue("EMPTY_SERVER_VAR", value),
+                      "expected findParentUserVariableValue to find the empty server variable");
+    ECF_CHECK_MESSAGE(value.empty(), "expected an empty value but found: " << value);
 
     value = "<not set>";
-    BOOST_CHECK_MESSAGE(!t->findParentVariableValue("UNDEFINED_VAR", value),
-                        "expected findParentVariableValue to not find an undefined variable");
-    BOOST_CHECK_MESSAGE(!t->findParentUserVariableValue("UNDEFINED_VAR", value),
-                        "expected findParentUserVariableValue to not find an undefined variable");
+    ECF_CHECK_MESSAGE(!t->findParentVariableValue("UNDEFINED_VAR", value),
+                      "expected findParentVariableValue to not find an undefined variable");
+    ECF_CHECK_MESSAGE(!t->findParentUserVariableValue("UNDEFINED_VAR", value),
+                      "expected findParentUserVariableValue to not find an undefined variable");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

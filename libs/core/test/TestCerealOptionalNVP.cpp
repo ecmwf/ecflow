@@ -1,11 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Serialization.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -42,13 +40,11 @@ std::ostream& operator<<(std::ostream& os, Base const& m) {
 
 // =================================================================================
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CerealOptionalNVP)
+ECF_TEST_SUITE(T_CerealOptionalNVP)
 
-BOOST_AUTO_TEST_CASE(test_cereal_optional) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cereal_optional) {
     Base original;
     Base original1(true);
     std::string path = "test_cereal_optional";
@@ -60,7 +56,7 @@ BOOST_AUTO_TEST_CASE(test_cereal_optional) {
     } // archive goes out of scope, ensuring all contents are flushed
 
     {
-        BOOST_CHECK_MESSAGE(fs::exists(path), " Expected file to exist");
+        ECF_CHECK_MESSAGE(fs::exists(path), " Expected file to exist");
 
         std::ifstream is(path);
         cereal::JSONInputArchive iarchive(is); // Create an input archive
@@ -68,12 +64,12 @@ BOOST_AUTO_TEST_CASE(test_cereal_optional) {
         Base restored;
         Base restored1;
         iarchive(restored, restored1); // Read the data from the archive
-        BOOST_CHECK_MESSAGE(restored == original, "restored(" << restored << ") != original(" << original << ")");
-        BOOST_CHECK_MESSAGE(restored1 == original1, "restored1(" << restored1 << ") != original1(" << original1 << ")");
+        ECF_CHECK_MESSAGE(restored == original, "restored(" << restored << ") != original(" << original << ")");
+        ECF_CHECK_MESSAGE(restored1 == original1, "restored1(" << restored1 << ") != original1(" << original1 << ")");
         fs::remove(path); // Remove the file. Comment out for debugging
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

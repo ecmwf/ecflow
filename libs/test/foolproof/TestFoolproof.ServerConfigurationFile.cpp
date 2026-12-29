@@ -7,15 +7,14 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -32,16 +31,14 @@ fs::path configuration_file(const fs::path& directory, std::uint32_t port) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerConfigurationFile)
+ECF_TEST_SUITE(T_ServerConfigurationFile)
 
 ///
 /// @brief Verifies that a server starts configured by `<host>.<port>.ecf.cfg` alone, without server_environment.cfg.
 ///
-BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_configuration_file_alone) {
     using namespace ecf::test::scaffold;
 
     auto startup = MakeDirectory{}.create();
@@ -70,22 +67,22 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server configured by its file did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server configured by its file did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
 
     const auto& server = client.defs()->server_state();
-    BOOST_CHECK_EQUAL(server.find_variable("ECF_HOME"), (startup.path() / "home").string());
-    BOOST_CHECK_EQUAL(server.find_variable("ECF_LOG"), (startup.path() / "home" / "server.log").string());
-    BOOST_CHECK_EQUAL(server.find_variable("ECF_URL"), "file/url");
-    BOOST_CHECK(fs::is_regular_file(startup.path() / "home" / "server.log"));
-    BOOST_REQUIRE_EQUAL(process.terminate(), 0);
+    ECF_CHECK_EQUAL(server.find_variable("ECF_HOME"), (startup.path() / "home").string());
+    ECF_CHECK_EQUAL(server.find_variable("ECF_LOG"), (startup.path() / "home" / "server.log").string());
+    ECF_CHECK_EQUAL(server.find_variable("ECF_URL"), "file/url");
+    ECF_CHECK(fs::is_regular_file(startup.path() / "home" / "server.log"));
+    ECF_REQUIRE_EQUAL(process.terminate(), 0);
 
     // The log names the file loaded, and the file as the source of its values
     const auto directory = fs::canonical(startup.path());
@@ -103,17 +100,15 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_alone) {
                                   "    ECF_URL = file/url @ ecf.cfg",
                                   "    Port = " + std::to_string(port.value()) + " @ commandline",
                                   "    --http = false @ defaults"}) {
-        BOOST_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                            "Missing expected log entry: " << expected_line);
+        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                          "Missing expected log entry: " << expected_line);
     }
 }
 
 ///
 /// @brief Verifies that a server refuses a configuration file of another port, before creating its log.
 ///
-BOOST_AUTO_TEST_CASE(test_server_configuration_file_of_another_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_configuration_file_of_another_port) {
     using namespace ecf::test::scaffold;
 
     auto startup = MakeDirectory{}.create();
@@ -128,20 +123,20 @@ BOOST_AUTO_TEST_CASE(test_server_configuration_file_of_another_port) {
 
     auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "Configuration file of another port did not stop start-up: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find(file.filename().string() +
-                                    ": /ecflow/server/variables/ECF_PORT: invalid value 1024: expected the port of "
-                                    "the file name, " +
-                                    std::to_string(port.value())) != std::string::npos,
-                        output);
-    BOOST_CHECK(!fs::exists(startup.path() / "server.log"));
+    ECF_REQUIRE_MESSAGE(exited, "Configuration file of another port did not stop start-up: " << output);
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECK_MESSAGE(output.find(file.filename().string() +
+                                  ": /ecflow/server/variables/ECF_PORT: invalid value 1024: expected the port of "
+                                  "the file name, " +
+                                  std::to_string(port.value())) != std::string::npos,
+                      output);
+    ECF_CHECK(!fs::exists(startup.path() / "server.log"));
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "Expected connection refusal after failed startup, found: " << error.message());
+    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                      "Expected connection refusal after failed startup, found: " << error.message());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

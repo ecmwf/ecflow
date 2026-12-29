@@ -1,23 +1,21 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_SpecificIssues)
+ECF_TEST_SUITE(T_SpecificIssues)
 
 static defs_ptr create_defs() {
     // suite s1
@@ -44,9 +42,7 @@ static defs_ptr create_defs() {
     return theDefs;
 }
 
-BOOST_AUTO_TEST_CASE(test_ECFLOW_189) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ECFLOW_189) {
     TestLog test_log("test_ECFLOW_189.log"); // will create log file, and destroy log and remove file at end of scope
 
     defs_ptr the_defs = create_defs();
@@ -72,6 +68,6 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_189) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

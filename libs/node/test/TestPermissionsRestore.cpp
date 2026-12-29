@@ -9,8 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Filesystem.hpp"
@@ -22,9 +20,9 @@
 #include "ecflow/node/PermissionsChange.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -91,17 +89,15 @@ void change(const defs_ptr& defs, const std::string& path, const std::string& va
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_FIXTURE_TEST_SUITE(T_PermissionsRestore, Fixture)
+ECF_TEST_SUITE_WITH(T_PermissionsRestore, Fixture)
 
 ///
 /// @brief Verifies that restoring archived nodes removes the entries of users no longer listed above, and the
 ///        attributes left empty, logging each removal; explicit and automatic restores alike.
 ///
-BOOST_AUTO_TEST_CASE(test_restore_removes_users_no_longer_listed) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_restore_removes_users_no_longer_listed) {
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r"));
     auto s = defs->add_suite("s");
     s->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
@@ -110,7 +106,7 @@ BOOST_AUTO_TEST_CASE(test_restore_removes_users_no_longer_listed) {
     f->add_task("u")->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
 
     for (const bool requested : {true, false}) {
-        BOOST_TEST_CONTEXT((requested ? "explicit" : "automatic") << " restore") {
+        ECF_TEST_CONTEXT((requested ? "explicit" : "automatic") << " restore") {
             if (requested) {
                 change(defs, "/s", "alice:rwxp,bob:r");
             }
@@ -121,23 +117,23 @@ BOOST_AUTO_TEST_CASE(test_restore_removes_users_no_longer_listed) {
                 change(defs, "/s", "alice:rwxp,bob:r");
             }
             f->archive();
-            BOOST_REQUIRE(f->children().empty());
+            ECF_REQUIRE(f->children().empty());
 
             // bob is removed from /s while f is archived: the cascade does not reach the archive
             change(defs, "/s", "alice:rwxp");
 
             f->restore(true,
                        requested ? NodeContainer::RestoreTrigger::Requested : NodeContainer::RestoreTrigger::Automatic);
-            BOOST_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
-            BOOST_CHECK_EQUAL(at(defs, "/s/f/u"), "alice:rwxp");
+            ECF_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
+            ECF_CHECK_EQUAL(at(defs, "/s/f/u"), "alice:rwxp");
             const auto text = log_text();
-            BOOST_CHECK_MESSAGE(
+            ECF_CHECK_MESSAGE(
                 text.find("permissions /s/f/t bob:r -> (none) (removal of users above) by restore of /s/f") !=
                     std::string::npos,
                 text);
-            BOOST_CHECK_MESSAGE(text.find("permissions /s/f/u alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
-                                          "by restore of /s/f") != std::string::npos,
-                                text);
+            ECF_CHECK_MESSAGE(text.find("permissions /s/f/u alice:rwxp,bob:r -> alice:rwxp (removal of users above) "
+                                        "by restore of /s/f") != std::string::npos,
+                              text);
 
             // For the next round
             defs->deleteChild(f->findTask("t").get());
@@ -150,9 +146,7 @@ BOOST_AUTO_TEST_CASE(test_restore_removes_users_no_longer_listed) {
 /// @brief Verifies that a restore leaving a node without any holder of p is accepted, with a warning naming the node:
 ///        the restore takes precedence over the rule that someone keeps p.
 ///
-BOOST_AUTO_TEST_CASE(test_restore_accepts_a_lockout_with_a_warning) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_restore_accepts_a_lockout_with_a_warning) {
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp,carol:rwxp"));
     auto s = defs->add_suite("s");
     s->add_permissions(Permissions::parse_cli("alice:rwxp,carol:rwxp"));
@@ -162,23 +156,20 @@ BOOST_AUTO_TEST_CASE(test_restore_accepts_a_lockout_with_a_warning) {
 
     // carol keeps r only at /s: below it, nobody holds p at /s/f/g once restored
     change(defs, "/s", "alice:rwxp,carol:r");
-    BOOST_CHECK_NO_THROW(f->restore());
-    BOOST_CHECK_EQUAL(at(defs, "/s/f/g"), "carol:rwxp");
+    ECF_CHECK_NO_THROW(f->restore());
+    ECF_CHECK_EQUAL(at(defs, "/s/f/g"), "carol:rwxp");
     const auto text = log_text();
-    BOOST_CHECK_MESSAGE(
-        text.find("WAR:") != std::string::npos &&
-            text.find("restore of /s/f: nobody is able to change the Permissions attribute of /s/f/g") !=
-                std::string::npos,
-        text);
+    ECF_CHECK_MESSAGE(text.find("WAR:") != std::string::npos &&
+                          text.find("restore of /s/f: nobody is able to change the Permissions attribute of /s/f/g") !=
+                              std::string::npos,
+                      text);
 }
 
 ///
 /// @brief Verifies the restore of archived nodes carrying attributes on a server without a server attribute:
 ///        an explicit restore fails, leaving the archive; an automatic one strips the attributes, with a warning.
 ///
-BOOST_AUTO_TEST_CASE(test_restore_on_an_unrestricted_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_restore_on_an_unrestricted_server) {
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp"));
     auto s = defs->add_suite("s");
     auto f = s->add_family("f");
@@ -188,18 +179,18 @@ BOOST_AUTO_TEST_CASE(test_restore_on_an_unrestricted_server) {
     const auto archive = f->archive_path();
     defs->server_state().clear_permissions();
 
-    BOOST_CHECK_THROW(f->restore(true, NodeContainer::RestoreTrigger::Requested), std::runtime_error);
-    BOOST_CHECK(f->get_flag().is_set(ecf::Flag::ARCHIVED));
-    BOOST_CHECK(f->children().empty());
-    BOOST_CHECK(fs::exists(archive));
+    ECF_CHECK_THROW(f->restore(true, NodeContainer::RestoreTrigger::Requested), std::runtime_error);
+    ECF_CHECK(f->get_flag().is_set(ecf::Flag::ARCHIVED));
+    ECF_CHECK(f->children().empty());
+    ECF_CHECK(fs::exists(archive));
 
-    BOOST_CHECK_NO_THROW(f->restore(true, NodeContainer::RestoreTrigger::Automatic));
-    BOOST_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
-    BOOST_CHECK_EQUAL(at(defs, "/s/f/u"), "-");
+    ECF_CHECK_NO_THROW(f->restore(true, NodeContainer::RestoreTrigger::Automatic));
+    ECF_CHECK_EQUAL(at(defs, "/s/f/t"), "-");
+    ECF_CHECK_EQUAL(at(defs, "/s/f/u"), "-");
     const auto text = log_text();
-    BOOST_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server having no server "
-                                  "Permissions attribute: /s/f/t") != std::string::npos,
-                        text);
+    ECF_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server having no server "
+                                "Permissions attribute: /s/f/t") != std::string::npos,
+                      text);
 }
 
 ///
@@ -207,9 +198,7 @@ BOOST_AUTO_TEST_CASE(test_restore_on_an_unrestricted_server) {
 ///        server without a server attribute, the attributes are stripped, with a warning; with one, the entries
 ///        of users no longer listed above are removed.
 ///
-BOOST_AUTO_TEST_CASE(test_automatic_restores) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_automatic_restores) {
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r"));
     auto s = defs->add_suite("s");
     s->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
@@ -223,7 +212,7 @@ BOOST_AUTO_TEST_CASE(test_automatic_restores) {
         defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r"));
         change(defs, "/s", "alice:rwxp,bob:r");
         f->archive();
-        BOOST_REQUIRE(f->children().empty());
+        ECF_REQUIRE(f->children().empty());
         if (unrestricted) {
             s->set_permissions(nullptr);
             defs->server_state().clear_permissions();
@@ -247,23 +236,22 @@ BOOST_AUTO_TEST_CASE(test_automatic_restores) {
     };
     for (const auto& [name, trigger] : triggers) {
         for (const bool unrestricted : {true, false}) {
-            BOOST_TEST_CONTEXT(name << (unrestricted ? ", without a server attribute" : ", with a server attribute")) {
+            ECF_TEST_CONTEXT(name << (unrestricted ? ", without a server attribute" : ", with a server attribute")) {
                 archive(unrestricted);
                 const auto logged = log_text().size();
                 trigger();
-                BOOST_REQUIRE_MESSAGE(!f->get_flag().is_set(ecf::Flag::ARCHIVED), log_text().substr(logged));
-                BOOST_CHECK_EQUAL(at(defs, "/s/f/t"), unrestricted ? "-" : "alice:rwxp");
+                ECF_REQUIRE_MESSAGE(!f->get_flag().is_set(ecf::Flag::ARCHIVED), log_text().substr(logged));
+                ECF_CHECK_EQUAL(at(defs, "/s/f/t"), unrestricted ? "-" : "alice:rwxp");
                 const auto text = log_text().substr(logged); // what this restore wrote
                 if (unrestricted) {
-                    BOOST_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server "
-                                                  "having no server Permissions attribute: /s/f/t") !=
-                                            std::string::npos,
-                                        text);
+                    ECF_CHECK_MESSAGE(text.find("restore of /s/f: Permissions attributes removed, the server "
+                                                "having no server Permissions attribute: /s/f/t") != std::string::npos,
+                                      text);
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(text.find("permissions /s/f/t alice:rwxp,bob:r -> alice:rwxp (removal of users "
-                                                  "above) by restore of /s/f") != std::string::npos,
-                                        text);
+                    ECF_CHECK_MESSAGE(text.find("permissions /s/f/t alice:rwxp,bob:r -> alice:rwxp (removal of users "
+                                                "above) by restore of /s/f") != std::string::npos,
+                                      text);
                 }
                 defs->deleteChild(f->findTask("t").get());
                 s->set_permissions(nullptr);
@@ -276,9 +264,7 @@ BOOST_AUTO_TEST_CASE(test_automatic_restores) {
 ///
 /// @brief Verifies that begin, requeue and reset leave the attributes unchanged.
 ///
-BOOST_AUTO_TEST_CASE(test_attributes_preserved_by_begin_requeue_and_reset) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_attributes_preserved_by_begin_requeue_and_reset) {
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r"));
     auto s = defs->add_suite("s");
     s->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
@@ -287,11 +273,11 @@ BOOST_AUTO_TEST_CASE(test_attributes_preserved_by_begin_requeue_and_reset) {
     f->add_task("t")->add_permissions(Permissions::parse_cli("alice:rp"));
 
     const auto check = [&](const std::string& step) {
-        BOOST_CHECK_MESSAGE(at(defs, "/s") == "alice:rwxp,bob:r", step);
-        BOOST_CHECK_MESSAGE(at(defs, "/s/f") == "alice:rwxp", step);
-        BOOST_CHECK_MESSAGE(at(defs, "/s/f/t") == "alice:rp", step);
-        BOOST_REQUIRE_MESSAGE(defs->server_state().permissions(), step);
-        BOOST_CHECK_MESSAGE(defs->server_state().permissions()->to_cli() == "admin:rwxlop,alice:rwxp,bob:r", step);
+        ECF_CHECK_MESSAGE(at(defs, "/s") == "alice:rwxp,bob:r", step);
+        ECF_CHECK_MESSAGE(at(defs, "/s/f") == "alice:rwxp", step);
+        ECF_CHECK_MESSAGE(at(defs, "/s/f/t") == "alice:rp", step);
+        ECF_REQUIRE_MESSAGE(defs->server_state().permissions(), step);
+        ECF_CHECK_MESSAGE(defs->server_state().permissions()->to_cli() == "admin:rwxlop,alice:rwxp,bob:r", step);
     };
     s->begin();
     check("begin");
@@ -306,9 +292,7 @@ BOOST_AUTO_TEST_CASE(test_attributes_preserved_by_begin_requeue_and_reset) {
 /// @brief Verifies the check of every attribute of definitions loaded from a checkpoint, under the
 ///        server attribute of the checkpoint or of the configuration file.
 ///
-BOOST_AUTO_TEST_CASE(test_check_definitions) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_definitions) {
     const auto configured = Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r");
     auto s                = defs->add_suite("s");
     s->add_permissions(Permissions::parse_cli("alice:rwxp,bob:r"));
@@ -316,29 +300,29 @@ BOOST_AUTO_TEST_CASE(test_check_definitions) {
     f->add_permissions(Permissions::parse_cli("alice:rwxp"));
 
     // Valid under the configured attribute; without any, node attributes are invalid
-    BOOST_CHECK_NO_THROW(ecf::PermissionsChange(*defs).check_definitions(&configured));
-    BOOST_CHECK_EXCEPTION(
+    ECF_CHECK_NO_THROW(ecf::PermissionsChange(*defs).check_definitions(&configured));
+    ECF_CHECK_EXCEPTION(
         ecf::PermissionsChange(*defs).check_definitions(nullptr), std::runtime_error, [](const std::runtime_error& e) {
             return std::string(e.what()).find("/s requires a server Permissions attribute") != std::string::npos;
         });
 
     // A user not listed above
     f->add_task("t")->add_permissions(Permissions::parse_cli("bob:r"));
-    BOOST_CHECK_EXCEPTION(ecf::PermissionsChange(*defs).check_definitions(&configured),
-                          std::runtime_error,
-                          [](const std::runtime_error& e) {
-                              return std::string(e.what()).find("/s/f/t names the user 'bob'") != std::string::npos;
-                          });
+    ECF_CHECK_EXCEPTION(ecf::PermissionsChange(*defs).check_definitions(&configured),
+                        std::runtime_error,
+                        [](const std::runtime_error& e) {
+                            return std::string(e.what()).find("/s/f/t names the user 'bob'") != std::string::npos;
+                        });
 
     // The server attribute of the checkpoint applies when present; the definitions are left unchanged
     defs->server_state().set_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp"));
     f->findTask("t")->set_permissions(nullptr);
-    BOOST_CHECK_EXCEPTION(ecf::PermissionsChange(*defs).check_definitions(&configured),
-                          std::runtime_error,
-                          [](const std::runtime_error& e) {
-                              return std::string(e.what()).find("/s names the user 'bob'") != std::string::npos;
-                          });
-    BOOST_CHECK_EQUAL(defs->server_state().permissions()->to_cli(), "admin:rwxlop,alice:rwxp");
+    ECF_CHECK_EXCEPTION(ecf::PermissionsChange(*defs).check_definitions(&configured),
+                        std::runtime_error,
+                        [](const std::runtime_error& e) {
+                            return std::string(e.what()).find("/s names the user 'bob'") != std::string::npos;
+                        });
+    ECF_CHECK_EQUAL(defs->server_state().permissions()->to_cli(), "admin:rwxlop,alice:rwxp");
 }
 
 ///
@@ -346,15 +330,13 @@ BOOST_AUTO_TEST_CASE(test_check_definitions) {
 ///        an attribute, in the order of a walk of the tree (aliases included), is named; definitions without
 ///        attributes are accepted.
 ///
-BOOST_AUTO_TEST_CASE(test_check_definitions_without_server_attribute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_definitions_without_server_attribute) {
     auto s = defs->add_suite("s");
     auto a = s->add_family("a");
     auto t = a->add_task("t");
     auto b = s->add_family("b");
     defs->add_suite("u");
-    BOOST_CHECK_NO_THROW(ecf::PermissionsChange(*defs).check_definitions(nullptr));
+    ECF_CHECK_NO_THROW(ecf::PermissionsChange(*defs).check_definitions(nullptr));
 
     const auto attribute = Permissions::parse_cli("alice:rwxp");
     b->add_permissions(attribute);
@@ -362,16 +344,16 @@ BOOST_AUTO_TEST_CASE(test_check_definitions_without_server_attribute) {
     defs->findSuite("u")->add_permissions(attribute);
     for (const auto& [expected, cleared] : std::vector<std::pair<std::string, Node*>>{
              {"/s/a/t/alias0", t->find_alias("alias0").get()}, {"/s/b", b.get()}, {"/u", nullptr}}) {
-        BOOST_TEST_CONTEXT(expected) {
+        ECF_TEST_CONTEXT(expected) {
             try {
                 ecf::PermissionsChange(*defs).check_definitions(nullptr);
-                BOOST_ERROR("not refused");
+                ECF_CHECK_MESSAGE(false, "not refused");
             }
             catch (const ecf::InvalidPermissions& e) {
-                BOOST_CHECK_EQUAL(e.path(), expected);
-                BOOST_CHECK_EQUAL(std::string(e.what()),
-                                  "The Permissions attribute of " + expected +
-                                      " requires a server Permissions attribute");
+                ECF_CHECK_EQUAL(e.path(), expected);
+                ECF_CHECK_EQUAL(std::string(e.what()),
+                                "The Permissions attribute of " + expected +
+                                    " requires a server Permissions attribute");
             }
             if (cleared) {
                 cleared->set_permissions(nullptr);
@@ -384,9 +366,7 @@ BOOST_AUTO_TEST_CASE(test_check_definitions_without_server_attribute) {
 /// @brief Verifies the line found for the attribute of a node, through families, tasks with and without endtask, and
 ///        aliases.
 ///
-BOOST_AUTO_TEST_CASE(test_line_of_permissions) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_line_of_permissions) {
     const std::string text = "suite s\n"                 // 1
                              "  permissions [1]\n"       // 2
                              "  task t\n"                // 3
@@ -409,7 +389,7 @@ BOOST_AUTO_TEST_CASE(test_line_of_permissions) {
         {"/s", 2}, {"/s/t", 4}, {"/s/f", 7}, {"/s/f/u", 9}, {"/s/f/u/a", 11}, {"/s/g", 16}, {"/s/f/v", 0}, {"/x", 0}};
     for (const auto& [path, line] : expected) {
         std::istringstream in(text);
-        BOOST_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
+        ECF_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
     }
 }
 
@@ -417,9 +397,7 @@ BOOST_AUTO_TEST_CASE(test_line_of_permissions) {
 /// @brief Verifies the line found for the attributes of successive aliases of a task, which a checkpoint writes as
 ///        siblings closed by a single endalias, and of the task following them.
 ///
-BOOST_AUTO_TEST_CASE(test_line_of_permissions_successive_aliases) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_line_of_permissions_successive_aliases) {
     const std::string text = "suite s\n"               // 1
                              "  task t\n"              // 2
                              "    alias alias0\n"      // 3
@@ -434,10 +412,10 @@ BOOST_AUTO_TEST_CASE(test_line_of_permissions_successive_aliases) {
         {"/s/t/alias0", 4}, {"/s/t/alias1", 6}, {"/s/u", 9}, {"/s/t/alias0/alias1", 0}};
     for (const auto& [path, line] : expected) {
         std::istringstream in(text);
-        BOOST_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
+        ECF_CHECK_MESSAGE(ecf::line_of_permissions(in, path) == line, path);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

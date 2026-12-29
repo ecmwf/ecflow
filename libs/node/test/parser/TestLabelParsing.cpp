@@ -3,20 +3,18 @@
 
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_LabelParsing)
+ECF_TEST_SUITE(T_LabelParsing)
 
 namespace {
 
@@ -35,26 +33,26 @@ void check_label_round_trip(const std::string& value, const std::string& new_val
 
     Defs restored;
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(restored.restore_from_string(text, errorMsg, warningMsg),
-                          "Failed to restore definition:\n"
-                              << text << "\n"
-                              << errorMsg);
+    ECF_REQUIRE_MESSAGE(restored.restore_from_string(text, errorMsg, warningMsg),
+                        "Failed to restore definition:\n"
+                            << text << "\n"
+                            << errorMsg);
 
     node_ptr node = restored.findAbsNode("/s/t");
-    BOOST_REQUIRE_MESSAGE(node, "Could not find task /s/t in restored definition");
+    ECF_REQUIRE_MESSAGE(node, "Could not find task /s/t in restored definition");
     const Label& label = node->find_label("L");
 
-    BOOST_CHECK_MESSAGE(label.value() == value,
-                        "Style " << PrintStyle::to_string(style) << ": expected default value '" << value
-                                 << "' but found '" << label.value() << "' when restoring:\n"
-                                 << text);
+    ECF_CHECK_MESSAGE(label.value() == value,
+                      "Style " << PrintStyle::to_string(style) << ": expected default value '" << value
+                               << "' but found '" << label.value() << "' when restoring:\n"
+                               << text);
 
     // A definition without state carries no current value
     const std::string& expected_new_value = (style == PrintStyle::DEFS) ? std::string() : new_value;
-    BOOST_CHECK_MESSAGE(label.new_value() == expected_new_value,
-                        "Style " << PrintStyle::to_string(style) << ": expected current value '" << expected_new_value
-                                 << "' but found '" << label.new_value() << "' when restoring:\n"
-                                 << text);
+    ECF_CHECK_MESSAGE(label.new_value() == expected_new_value,
+                      "Style " << PrintStyle::to_string(style) << ": expected current value '" << expected_new_value
+                               << "' but found '" << label.new_value() << "' when restoring:\n"
+                               << text);
 }
 
 struct ValuePair
@@ -65,9 +63,7 @@ struct ValuePair
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_label_values_survive_write_and_restore) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_label_values_survive_write_and_restore) {
     const ValuePair cases[] = {
         {"abc", "some value"},
         {"abc", "some#value"},
@@ -107,24 +103,22 @@ BOOST_AUTO_TEST_CASE(test_label_values_survive_write_and_restore) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs/label/hash.def", "parser");
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     node_ptr task = defs.findAbsNode("/label_hash/f/t");
-    BOOST_REQUIRE_MESSAGE(task, "Could not find task /label_hash/f/t");
+    ECF_REQUIRE_MESSAGE(task, "Could not find task /label_hash/f/t");
 
     auto check = [&](const std::string& name, const std::string& expected) {
         const Label& label = task->find_label(name);
-        BOOST_CHECK_MESSAGE(label.value() == expected,
-                            "Label " << name << ": expected '" << expected << "' but found '" << label.value() << "'");
-        BOOST_CHECK_MESSAGE(label.new_value().empty(),
-                            "Label " << name << ": expected no current value but found '" << label.new_value() << "'");
+        ECF_CHECK_MESSAGE(label.value() == expected,
+                          "Label " << name << ": expected '" << expected << "' but found '" << label.value() << "'");
+        ECF_CHECK_MESSAGE(label.new_value().empty(),
+                          "Label " << name << ": expected no current value but found '" << label.new_value() << "'");
     };
     check("version", "#40fd83");
     check("dirty", "#af412e-dirty");
@@ -145,26 +139,24 @@ BOOST_AUTO_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
     check("unquoted", "0");
 }
 
-BOOST_AUTO_TEST_CASE(test_label_state_file_with_hash_and_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_label_state_file_with_hash_and_quotes) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs_state/label/hash.def", "parser");
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     node_ptr task = defs.findAbsNode("/label_hash_state/f/t");
-    BOOST_REQUIRE_MESSAGE(task, "Could not find task /label_hash_state/f/t");
+    ECF_REQUIRE_MESSAGE(task, "Could not find task /label_hash_state/f/t");
 
     auto check = [&](const std::string& name, const std::string& expected, const std::string& expected_new) {
         const Label& label = task->find_label(name);
-        BOOST_CHECK_MESSAGE(label.value() == expected,
-                            "Label " << name << ": expected default '" << expected << "' but found '" << label.value()
-                                     << "'");
-        BOOST_CHECK_MESSAGE(label.new_value() == expected_new,
-                            "Label " << name << ": expected current '" << expected_new << "' but found '"
-                                     << label.new_value() << "'");
+        ECF_CHECK_MESSAGE(label.value() == expected,
+                          "Label " << name << ": expected default '" << expected << "' but found '" << label.value()
+                                   << "'");
+        ECF_CHECK_MESSAGE(label.new_value() == expected_new,
+                          "Label " << name << ": expected current '" << expected_new << "' but found '"
+                                   << label.new_value() << "'");
     };
     check("Traj", "", "#0 96/96");
     check("Min", "", "#1 28/50 or 0.043 ~> 0.050");
@@ -190,6 +182,6 @@ BOOST_AUTO_TEST_CASE(test_label_state_file_with_hash_and_quotes) {
     check("ends_newline", "steps", "9e5 steps\n");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -80,7 +80,6 @@ ecflow_add_test(
     test_scaffold
     test_harness.base
     test_harness.client
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   DEPENDS
     ecflow_all
@@ -187,7 +186,6 @@ ecflow_add_test(
     test_scaffold
     test_harness.base
     test_harness.client
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   DEPENDS
     ecflow_server # the server is launched to support tests
@@ -212,7 +210,6 @@ ecflow_add_test(
     test_harness.base
     test_harness.client
     test_harness.aviso
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   DEPENDS
     ecflow_server # the server is launched to support tests
@@ -246,7 +243,6 @@ if (ENABLE_ALL_TESTS AND ENABLE_SERVER)
       test_scaffold
       test_harness.base
       test_harness.client
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
       $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     DEPENDS
       ecflow_server # the server is launched to support tests
@@ -275,7 +271,6 @@ if (ENABLE_ALL_TESTS AND ENABLE_SERVER)
       test_scaffold
       test_harness.base
       test_harness.client
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
       $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     DEPENDS
       ecflow_server # the server is launched to support tests
@@ -304,7 +299,6 @@ if (ENABLE_ALL_TESTS AND ENABLE_SERVER)
       test_scaffold
       test_harness.base
       test_harness.client
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
       $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     DEPENDS
       ecflow_server # the server is launched to support tests

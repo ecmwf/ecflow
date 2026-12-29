@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -17,20 +15,18 @@
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Trigger)
+ECF_TEST_SUITE(T_Trigger)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
-BOOST_AUTO_TEST_CASE(test_triggers_and_meters) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_triggers_and_meters) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -79,9 +75,7 @@ BOOST_AUTO_TEST_CASE(test_triggers_and_meters) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_triggers_with_limits) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_triggers_with_limits) {
     // One family is in the limits, another is without. Bit of hack
     // But shows use of limits in triggers
     DurationTimer timer;
@@ -136,6 +130,6 @@ BOOST_AUTO_TEST_CASE(test_triggers_with_limits) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

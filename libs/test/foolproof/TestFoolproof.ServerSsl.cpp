@@ -7,14 +7,12 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 #ifdef ECF_OPENSSL
 
@@ -149,10 +147,10 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
     });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "SSL server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "SSL server did not start: " << error);
 
     for (const auto& [ecf_ssl, ssl_option, connects] : clients) {
-        BOOST_TEST_CONTEXT("Client ECF_SSL: " << ecf_ssl.value_or("(unset)") << ", --ssl: " << ssl_option) {
+        ECF_TEST_CONTEXT("Client ECF_SSL: " << ecf_ssl.value_or("(unset)") << ", --ssl: " << ssl_option) {
             std::optional<WithTestEnvironmentVariable> client_ssl;
             if (ecf_ssl) {
                 client_ssl.emplace("ECF_SSL", *ecf_ssl);
@@ -167,16 +165,16 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
             }
 
             if (connects) {
-                BOOST_CHECK_MESSAGE(client.invoke(args) == 0, client.errorMsg());
-                BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-                BOOST_REQUIRE(client.defs());
-                BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_SSL"), exported);
+                ECF_CHECK_MESSAGE(client.invoke(args) == 0, client.errorMsg());
+                ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+                ECF_REQUIRE(client.defs());
+                ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_SSL"), exported);
             }
             else {
-                BOOST_CHECK_NE(client.invoke(args), 0);
-                BOOST_CHECK_MESSAGE(client.errorMsg().find("TLS handshake failed while verifying the server "
-                                                           "certificate") != std::string::npos,
-                                    client.errorMsg());
+                ECF_CHECK_NE(client.invoke(args), 0);
+                ECF_CHECK_MESSAGE(client.errorMsg().find("TLS handshake failed while verifying the server "
+                                                         "certificate") != std::string::npos,
+                                  client.errorMsg());
             }
         }
     }
@@ -184,16 +182,14 @@ void check_ssl_connections(const std::optional<std::string>& server_ecf_ssl,
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerSsl)
+ECF_TEST_SUITE(T_ServerSsl)
 
 ///
 /// @brief Verifies that --ssl alone selects the server-specific certificate on both server and client.
 ///
-BOOST_AUTO_TEST_CASE(test_server_ssl_option_alone_uses_the_specific_certificate) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_ssl_option_alone_uses_the_specific_certificate) {
     check_ssl_connections(
         std::nullopt, false, {{std::nullopt, true, true}, {"X", false, true}, {"1", true, false}, {"1", false, false}});
 }
@@ -201,15 +197,13 @@ BOOST_AUTO_TEST_CASE(test_server_ssl_option_alone_uses_the_specific_certificate)
 ///
 /// @brief Verifies that ECF_SSL=1 with --ssl selects the shared certificate on both server and client.
 ///
-BOOST_AUTO_TEST_CASE(test_server_ssl_option_with_ecf_ssl_1_uses_the_shared_certificate) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_ssl_option_with_ecf_ssl_1_uses_the_shared_certificate) {
     check_ssl_connections(
         "1", true, {{"1", false, true}, {"1", true, true}, {std::nullopt, true, false}, {"X", false, false}});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
 #endif

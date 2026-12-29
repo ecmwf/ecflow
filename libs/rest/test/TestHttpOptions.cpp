@@ -1,17 +1,14 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#define BOOST_TEST_MODULE Test_HttpOptions
 #include <list>
 #include <string>
 #include <vector>
 
-#include <boost/test/included/unit_test.hpp>
-
 #include "ecflow/http/HttpServer.hpp"
 #include "ecflow/http/Options.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTestMain.hpp"
 
 //
 // These tests read the options of ecflow_http in the test process, without running the service, so that they select
@@ -71,32 +68,28 @@ int selected_port(std::vector<std::string> arguments) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Http)
+ECF_TEST_SUITE(U_Http)
 
-BOOST_AUTO_TEST_SUITE(T_Options)
+ECF_TEST_SUITE(T_Options)
 
 ///
 /// @brief Verifies that the service selects port 8080 when no origin provides a port.
 ///
-BOOST_AUTO_TEST_CASE(test_default_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_default_port) {
     IsolatedOptions isolated;
-    BOOST_CHECK_EQUAL(selected_port({}), 8080);
+    ECF_CHECK_EQUAL(selected_port({}), 8080);
 }
 
 ///
 /// @brief Verifies that the command line selects the port whatever ECF_RESTAPI_PORT holds, even an invalid value.
 ///
-BOOST_AUTO_TEST_CASE(test_port_of_the_command_line_takes_precedence) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_port_of_the_command_line_takes_precedence) {
     for (const std::string value : {"8081", "0", "http", ""}) {
         for (const auto& arguments : std::vector<std::vector<std::string>>{{"--port=8082"}, {"-p", "8082"}}) {
-            BOOST_TEST_CONTEXT("ECF_RESTAPI_PORT='" << value << "' with " << arguments.front()) {
+            ECF_TEST_CONTEXT("ECF_RESTAPI_PORT='" << value << "' with " << arguments.front()) {
                 IsolatedOptions isolated;
                 WithTestEnvironmentVariable port("ECF_RESTAPI_PORT", value);
-                BOOST_CHECK_EQUAL(selected_port(arguments), 8082);
+                ECF_CHECK_EQUAL(selected_port(arguments), 8082);
             }
         }
     }
@@ -105,18 +98,16 @@ BOOST_AUTO_TEST_CASE(test_port_of_the_command_line_takes_precedence) {
 ///
 /// @brief Verifies that each origin selects any of the allowed ports.
 ///
-BOOST_AUTO_TEST_CASE(test_allowed_ports) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_allowed_ports) {
     for (const int port : {80, 443, 1024, 8080, 49151}) {
-        BOOST_TEST_CONTEXT("Port " << port) {
+        ECF_TEST_CONTEXT("Port " << port) {
             IsolatedOptions isolated;
-            BOOST_CHECK_EQUAL(selected_port({"--port=" + std::to_string(port)}), port);
+            ECF_CHECK_EQUAL(selected_port({"--port=" + std::to_string(port)}), port);
         }
-        BOOST_TEST_CONTEXT("ECF_RESTAPI_PORT=" << port) {
+        ECF_TEST_CONTEXT("ECF_RESTAPI_PORT=" << port) {
             IsolatedOptions isolated;
             WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT", std::to_string(port));
-            BOOST_CHECK_EQUAL(selected_port({}), port);
+            ECF_CHECK_EQUAL(selected_port({}), port);
         }
     }
 }
@@ -124,9 +115,7 @@ BOOST_AUTO_TEST_CASE(test_allowed_ports) {
 ///
 /// @brief Verifies that each origin is refused any other value, with a diagnostic of one structure.
 ///
-BOOST_AUTO_TEST_CASE(test_refused_ports) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_refused_ports) {
     const auto refusal = [](const std::vector<std::string>& arguments) -> std::string {
         try {
             return "accepted port " + std::to_string(selected_port(arguments));
@@ -155,19 +144,19 @@ BOOST_AUTO_TEST_CASE(test_refused_ports) {
                                     "99999999999999999999"}) {
         const auto diagnostic = ": invalid value '" + value + "': expected 80, 443 or a value in [1024, 49151]";
         for (const std::string option : {"--port", "-p"}) {
-            BOOST_TEST_CONTEXT(option << " '" << value << "'") {
+            ECF_TEST_CONTEXT(option << " '" << value << "'") {
                 IsolatedOptions isolated;
-                BOOST_CHECK_EQUAL(refusal({option, value}), "--port" + diagnostic);
+                ECF_CHECK_EQUAL(refusal({option, value}), "--port" + diagnostic);
             }
         }
-        BOOST_TEST_CONTEXT("ECF_RESTAPI_PORT='" << value << "'") {
+        ECF_TEST_CONTEXT("ECF_RESTAPI_PORT='" << value << "'") {
             IsolatedOptions isolated;
             WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT", value);
-            BOOST_CHECK_EQUAL(refusal({}), "Environment variable ECF_RESTAPI_PORT" + diagnostic);
+            ECF_CHECK_EQUAL(refusal({}), "Environment variable ECF_RESTAPI_PORT" + diagnostic);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

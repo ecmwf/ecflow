@@ -39,7 +39,7 @@ public:
         }
     } // reclaim memory *AFTER* command has run
 
-    /// Used by boost test, to verify persistence
+    /// Used by the tests, to verify persistence
     bool operator==(const ClientToServerRequest& rhs) const;
 
 private:

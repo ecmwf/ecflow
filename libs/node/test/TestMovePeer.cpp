@@ -1,23 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_MovePeer)
+ECF_TEST_SUITE(T_MovePeer)
 
-BOOST_AUTO_TEST_CASE(test_move_peer) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_move_peer) {
     Defs defs;
     {
         std::vector<std::string> vec{"3", "2", "1"};
@@ -90,9 +86,9 @@ BOOST_AUTO_TEST_CASE(test_move_peer) {
     }
     //   std::cout << defs << "\n";
 
-    BOOST_CHECK_MESSAGE(defs == expectedDefs, "Defs are not the same");
+    ECF_CHECK_MESSAGE(defs == expectedDefs, "Defs are not the same");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

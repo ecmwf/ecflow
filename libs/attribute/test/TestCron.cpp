@@ -6,23 +6,19 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/CronAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/TimeSeries.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_Cron)
+ECF_TEST_SUITE(T_Cron)
 
-BOOST_AUTO_TEST_CASE(test_cron_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_parsing) {
     TimeSlot start(10, 10);
     TimeSlot finish(23, 10);
     TimeSlot incr(0, 1);
@@ -30,38 +26,38 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
     {
         CronAttr cron;
         CronAttr parsedCron;
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
     }
     {
         CronAttr cron;
         cron.add_time_series(10, 10, false);
         CronAttr cron1(10, 10, false);
         CronAttr parsedCron = CronAttr::create("cron 10:10");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
     {
         CronAttr cron;
         cron.add_time_series(10, 10, true);
         CronAttr cron1(10, 10, true);
         CronAttr parsedCron = CronAttr::create("cron +10:10");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
     {
         CronAttr cron;
         cron.addTimeSeries(start, finish, incr);
         CronAttr cron1(start, finish, incr);
         CronAttr parsedCron = CronAttr::create("cron 10:10 23:10 00:01");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
 
     {
@@ -75,12 +71,12 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         std::string cron_str = "cron -w 0,1,2,3,4,5,6 +10:10";
         CronAttr parsedCron  = CronAttr::create(cron_str);
-        BOOST_CHECK_MESSAGE(parsedCron.toString() == cron_str,
-                            "Expected " << cron_str << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.toString() == cron_str,
+                          "Expected " << cron_str << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
     {
         std::vector<int> week_days{0, 1, 2, 3, 4, 5, 6};
@@ -90,10 +86,10 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         std::string cron_str = "cron -w 0L,1L,2L,3L,4L,5L,6L +10:10";
         CronAttr parsedCron  = CronAttr::create(cron_str);
-        BOOST_CHECK_MESSAGE(parsedCron.toString() == cron_str,
-                            "Expected " << cron_str << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.toString() == cron_str,
+                          "Expected " << cron_str << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
     }
     {
         std::vector<int> week_days{0, 1, 2};
@@ -105,10 +101,10 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         std::string cron_str = "cron -w 0,1,2,3L,4L,5L,6L +10:10";
         CronAttr parsedCron  = CronAttr::create(cron_str);
-        BOOST_CHECK_MESSAGE(parsedCron.toString() == cron_str,
-                            "Expected " << cron_str << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.toString() == cron_str,
+                          "Expected " << cron_str << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
     }
     {
         std::vector<int> week_days{0, 1, 2};
@@ -120,8 +116,7 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         try {
             CronAttr parsedCron = CronAttr::create("cron -w 0,1,2,0L,1L,2L +10:10");
-            BOOST_CHECK_MESSAGE(false,
-                                "Expected exception for " << parsedCron.toString() << " cron " << cron.toString());
+            ECF_CHECK_MESSAGE(false, "Expected exception for " << parsedCron.toString() << " cron " << cron.toString());
         }
         catch (...) {
         }
@@ -140,12 +135,12 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         CronAttr parsedCron  = CronAttr::create("cron -d L,1,3,4,5,6,24,25 +10:10");
         CronAttr parsedCron2 = CronAttr::create("cron -d 1,3,4,5,6,24,25,L +10:10");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron2.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron2.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron2.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron2.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
 
     std::vector<int> months{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
@@ -158,10 +153,10 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
         cron1.addMonths(months);
 
         CronAttr parsedCron = CronAttr::create("cron -m 1,2,3,4,5,6,7,8,9,10,11,12 +10:10");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
 
     {
@@ -186,10 +181,10 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
 
         CronAttr parsedCron = CronAttr::create(
             "cron -w 0,1,2,3L,4L,5L,6L -d 1,3,4,5,6,24,L,25 -m 1,2,3,4,5,6,7,8,9,10,11,12 10:10 23:10 00:01");
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron),
-                            "Expected " << cron.toString() << " but found " << parsedCron.toString());
-        BOOST_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
-                            "Expected " << cron1.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron),
+                          "Expected " << cron.toString() << " but found " << parsedCron.toString());
+        ECF_CHECK_MESSAGE(parsedCron.structureEquals(cron1),
+                          "Expected " << cron1.toString() << " but found " << parsedCron.toString());
     }
 
     {
@@ -201,15 +196,13 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing) {
                 CronAttr parsedCron = CronAttr::create(cron);
             }
             catch (...) {
-                BOOST_CHECK_MESSAGE(false, "Could not parse " << cron);
+                ECF_CHECK_MESSAGE(false, "Could not parse " << cron);
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_state_parsing) {
     size_t index = 1; // to get over the cron
     {
         std::string line = "cron 04:30 # isValid:false";
@@ -223,9 +216,9 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         TimeSeries series(4, 30);
         series.set_isValid(false); // to match isValid:false
         expected.addTimeSeries(series);
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
 
     {
@@ -241,9 +234,9 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         series.set_isValid(false); // to match isValid:false
         expected.addTimeSeries(series);
         expected.setFree();
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
 
     {
@@ -261,9 +254,9 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         TimeSeries series(start, finish, incr);
         series.set_next_time_slot(TimeSlot(12, 1));
         expected.addTimeSeries(series);
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
 
     {
@@ -282,9 +275,9 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         series.set_next_time_slot(TimeSlot(12, 1));
         expected.addTimeSeries(series);
         expected.setFree();
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
     {
         std::string line = "cron 00:00 18:00 06:00 # isValid:false nextTimeSlot/24:00";
@@ -302,9 +295,9 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         series.set_next_time_slot(TimeSlot(24, 0));
         series.set_isValid(false); // to match isValid:false
         expected.addTimeSeries(series);
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
 
     {
@@ -325,15 +318,13 @@ BOOST_AUTO_TEST_CASE(test_cron_state_parsing) {
         series.set_next_time_slot(TimeSlot(523, 40));
         series.set_isValid(false); // to match isValid:false
         expected.addTimeSeries(series);
-        BOOST_CHECK_MESSAGE(parsed_cronAttr == expected,
-                            "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
-                                        << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
+        ECF_CHECK_MESSAGE(parsed_cronAttr == expected,
+                          "Expected " << expected.dump() << " : " << expected.time().dump() << " but found "
+                                      << parsed_cronAttr.dump() << " : " << parsed_cronAttr.time().dump());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_once_free_stays_free) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_once_free_stays_free) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
                   Calendar::REAL);
@@ -356,12 +347,12 @@ BOOST_AUTO_TEST_CASE(test_cron_once_free_stays_free) {
     std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
-    BOOST_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
-                        "Expected 11 free slots for " << timeSeries.toString() << " but found "
-                                                      << timeSeries_free_slots.size());
-    BOOST_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
-                        "Expected 5 free slots for " << timeSeries2.toString() << " but found "
-                                                     << timeSeries_free_slots.size());
+    ECF_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
+                      "Expected 11 free slots for " << timeSeries.toString() << " but found "
+                                                    << timeSeries_free_slots.size());
+    ECF_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
+                      "Expected 5 free slots for " << timeSeries2.toString() << " but found "
+                                                   << timeSeries_free_slots.size());
 
     bool day_changed = false; // after midnight make sure we keep day_changed
     for (int m = 1; m < 96; m++) {
@@ -377,14 +368,14 @@ BOOST_AUTO_TEST_CASE(test_cron_once_free_stays_free) {
         timeSeries4.calendarChanged(calendar);
 
         // cron should always reque regardless of time series
-        BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar),
-                            timeSeries.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar),
-                            timeSeries2.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries3.checkForRequeue(calendar),
-                            timeSeries3.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries4.checkForRequeue(calendar),
-                            timeSeries4.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar),
+                          timeSeries.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar),
+                          timeSeries2.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries3.checkForRequeue(calendar),
+                          timeSeries3.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries4.checkForRequeue(calendar),
+                          timeSeries4.toString() << " checkForRequeue should be true at time " << time);
 
         // **********************************************************************************
         // When a cron (regardless of whether its single slot or time series) is free, it stays free,
@@ -393,73 +384,70 @@ BOOST_AUTO_TEST_CASE(test_cron_once_free_stays_free) {
 
         if (time < timeSeries.time_series().start().duration()) {
             if (!day_changed) {
-                BOOST_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should NOT be free at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
+                                  timeSeries.toString() << " should NOT be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
+                                  timeSeries.toString() << " should be free at time " << time);
             }
         }
         else if (time >= timeSeries.time_series().start().duration()) {
-            BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                timeSeries.toString() << " should be free at time " << time);
+            ECF_CHECK_MESSAGE(timeSeries.isFree(calendar), timeSeries.toString() << " should be free at time " << time);
         }
 
         if (time < timeSeries2.time_series().start().duration()) {
             if (!day_changed) {
-                BOOST_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                    timeSeries2.toString() << " should NOT be free at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
+                                  timeSeries2.toString() << " should NOT be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
+                                  timeSeries.toString() << " should be free at time " << time);
             }
         }
         else if (time >= timeSeries2.time_series().start().duration()) {
-            BOOST_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                timeSeries2.toString() << " should be free at time " << time);
+            ECF_CHECK_MESSAGE(timeSeries2.isFree(calendar),
+                              timeSeries2.toString() << " should be free at time " << time);
         }
 
         if (!day_changed) {
             if (time == timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                                  timeSeries3.toString() << " should be free at time " << time);
             }
             else if (time > timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " isFree, once free should stay free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                                  timeSeries3.toString() << " isFree, once free should stay free at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                timeSeries3.toString() << " should be free at time after day change " << time);
+            ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                              timeSeries3.toString() << " should be free at time after day change " << time);
         }
 
         // single slot at midnight, Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time == timeSeries4.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                    timeSeries4.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
+                                  timeSeries4.toString() << " should be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
-                                    timeSeries4.toString()
-                                        << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
+                                  timeSeries4.toString()
+                                      << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                timeSeries4.toString()
-                                    << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
+            ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
+                              timeSeries4.toString()
+                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_time_series) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_time_series) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
     Calendar calendar;
@@ -484,12 +472,12 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
     std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
-    BOOST_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
-                        "Expected 11 free slots for " << timeSeries.toString() << " but found "
-                                                      << timeSeries_free_slots.size());
-    BOOST_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
-                        "Expected 5 free slots for " << timeSeries2.toString() << " but found "
-                                                     << timeSeries_free_slots.size());
+    ECF_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
+                      "Expected 11 free slots for " << timeSeries.toString() << " but found "
+                                                    << timeSeries_free_slots.size());
+    ECF_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
+                      "Expected 5 free slots for " << timeSeries2.toString() << " but found "
+                                                   << timeSeries_free_slots.size());
 
     bool day_changed = false; // after midnight make sure we keep day_changed
     for (int m = 1; m < 96; m++) {
@@ -505,14 +493,14 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
         timeSeries4.calendarChanged(calendar);
 
         // cron should always reque regardless of time series
-        BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar),
-                            timeSeries.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar),
-                            timeSeries2.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries3.checkForRequeue(calendar),
-                            timeSeries3.toString() << " checkForRequeue should be true at time " << time);
-        BOOST_CHECK_MESSAGE(timeSeries4.checkForRequeue(calendar),
-                            timeSeries4.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar),
+                          timeSeries.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar),
+                          timeSeries2.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries3.checkForRequeue(calendar),
+                          timeSeries3.toString() << " checkForRequeue should be true at time " << time);
+        ECF_CHECK_MESSAGE(timeSeries4.checkForRequeue(calendar),
+                          timeSeries4.toString() << " checkForRequeue should be true at time " << time);
 
         // **********************************************************************************
         // When a cron (regardless of whether its single slot or time series) is free, it stays free
@@ -520,8 +508,8 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
         // ***********************************************************************************
 
         if (time < timeSeries.time_series().start().duration()) {
-            BOOST_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                timeSeries.toString() << " should NOT be free at time " << time);
+            ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
+                              timeSeries.toString() << " should NOT be free at time " << time);
         }
         else if (time >= timeSeries.time_series().start().duration() &&
                  time <= timeSeries.time_series().finish().duration()) {
@@ -534,22 +522,22 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
                 }
             }
             if (matches_free_slot) {
-                BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries.isFree(calendar),
+                                  timeSeries.toString() << " should be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should be fail at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
+                                  timeSeries.toString() << " should be fail at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                timeSeries.toString() << " should be holding at time " << time);
+            ECF_CHECK_MESSAGE(!timeSeries.isFree(calendar),
+                              timeSeries.toString() << " should be holding at time " << time);
         }
 
         if (time < timeSeries2.time_series().start().duration()) {
-            BOOST_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                timeSeries2.toString() << " should NOT be free at time " << time);
+            ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
+                              timeSeries2.toString() << " should NOT be free at time " << time);
         }
         else if (time >= timeSeries2.time_series().start().duration() &&
                  time <= timeSeries2.time_series().finish().duration()) {
@@ -562,53 +550,53 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
                 }
             }
             if (matches_free_slot) {
-                BOOST_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                    timeSeries2.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries2.isFree(calendar),
+                                  timeSeries2.toString() << " should be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                    timeSeries2.toString() << " should be fail at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
+                                  timeSeries2.toString() << " should be fail at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                timeSeries2.toString() << " should be holding at time " << time);
+            ECF_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
+                              timeSeries2.toString() << " should be holding at time " << time);
         }
 
         // Single slot, Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time == timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                                  timeSeries3.toString() << " should be free at time " << time);
             }
             else if (time > timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " isFree, once free should stay free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                                  timeSeries3.toString() << " isFree, once free should stay free at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                timeSeries3.toString() << " should be free at time after day change " << time);
+            ECF_CHECK_MESSAGE(timeSeries3.isFree(calendar),
+                              timeSeries3.toString() << " should be free at time after day change " << time);
         }
 
         // single slot at midnight, Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent
         // repeat/cron)
         if (!day_changed) {
             if (time == timeSeries4.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                    timeSeries4.toString() << " should be free at time " << time);
+                ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
+                                  timeSeries4.toString() << " should be free at time " << time);
             }
             else {
-                BOOST_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
-                                    timeSeries4.toString()
-                                        << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
+                ECF_CHECK_MESSAGE(!timeSeries4.isFree(calendar),
+                                  timeSeries4.toString()
+                                      << " day_changed(" << day_changed << ")  isFree should fail at time " << time);
             }
         }
         else {
-            BOOST_CHECK_MESSAGE(timeSeries4.isFree(calendar),
-                                timeSeries4.toString()
-                                    << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
+            ECF_CHECK_MESSAGE(timeSeries4.isFree(calendar),
+                              timeSeries4.toString()
+                                  << " day_changed(" << day_changed << ")  isFree should pass at time " << time);
         }
 
         // Typically when a cron is free, it stays free, until it is re-queued
@@ -620,9 +608,7 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
     // Each group holds the reference, followed by the texts expected to be equivalent
     const std::vector<std::vector<std::string>> groups{
         {"cron -w 0,1,3L 10:00", "cron -w ,0,1,3L 10:00", "cron -w 0,1,3L, 10:00", "cron -w 0,,1,,,3L 10:00"},
@@ -635,26 +621,24 @@ BOOST_AUTO_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
         const CronAttr expected = CronAttr::create(group.front());
         for (const auto& equivalent : group) {
             const CronAttr actual = CronAttr::create(equivalent);
-            BOOST_CHECK_MESSAGE(actual.structureEquals(expected),
-                                "Expected " << expected.toString() << " but found " << actual.toString() << " for '"
-                                            << equivalent << "'");
+            ECF_CHECK_MESSAGE(actual.structureEquals(expected),
+                              "Expected " << expected.toString() << " but found " << actual.toString() << " for '"
+                                          << equivalent << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_parsing_refuses_invalid_list_entries) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron_parsing_refuses_invalid_list_entries) {
     for (const std::string invalid : {"cron -w 0,x 10:00",
                                       "cron -w 0;1 10:00",
                                       "cron -d 1,1L 10:00",
                                       "cron -d 1;2 10:00",
                                       "cron -m 1,L 10:00",
                                       "cron -m 1;2 10:00"}) {
-        BOOST_CHECK_THROW(CronAttr::create(invalid), std::runtime_error);
+        ECF_CHECK_THROW(CronAttr::create(invalid), std::runtime_error);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

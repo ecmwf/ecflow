@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Filesystem.hpp"
@@ -15,15 +13,16 @@
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 /// Simulate definition files that are created on then fly. This us to validate
 /// Defs file, to check for correctness
 
-BOOST_AUTO_TEST_SUITE(SimulatorTestSuite)
+ECF_TEST_SUITE(SimulatorTestSuite)
 
-BOOST_AUTO_TEST_CASE(test_meter) {
+ECF_TEST_CASE(test_meter) {
     std::cout << "Simulator:: ...test_meter\n";
 
     // suite suite
@@ -61,7 +60,7 @@ BOOST_AUTO_TEST_CASE(test_meter) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_meter.def"), errorMsg), errorMsg);
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_meter.def"), errorMsg), errorMsg);
 
     // The simulator will set all the meter values, so final value must be the max value.
     bool found_task = false;
@@ -70,13 +69,13 @@ BOOST_AUTO_TEST_CASE(test_meter) {
         if (task->name() == "fc") {
             found_task                       = true;
             const std::vector<Meter>& meters = task->meters();
-            BOOST_REQUIRE_MESSAGE(meters.size() == 1, "Expected one meter but found " << meters.size());
-            BOOST_CHECK_MESSAGE(meters[0].value() == meters[0].max(),
-                                "Expected meter to have value of " << meters[0].max() << " but found "
-                                                                   << meters[0].value());
+            ECF_REQUIRE_MESSAGE(meters.size() == 1, "Expected one meter but found " << meters.size());
+            ECF_CHECK_MESSAGE(meters[0].value() == meters[0].max(),
+                              "Expected meter to have value of " << meters[0].max() << " but found "
+                                                                 << meters[0].value());
         }
     }
-    BOOST_REQUIRE_MESSAGE(found_task, "Failed to find task fc ");
+    ECF_REQUIRE_MESSAGE(found_task, "Failed to find task fc ");
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_meter.def") + ".log";
@@ -86,4 +85,4 @@ BOOST_AUTO_TEST_CASE(test_meter) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

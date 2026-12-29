@@ -129,10 +129,6 @@ void TestFixture::init(const std::string& project_test_dir) {
     fs::remove(rtt_filename);
     Rtt::create(rtt_filename);
 
-    // ********************************************************
-    // Note: Global fixture Constructor cannot use BOOST macro
-    // ********************************************************
-
     // Let first see if we need do anything. If ECF_HOST is specified (ie the name
     // of the machine, which has the ecflow server), only then do we need to do anything.
     // The server must have access to the file system specified by ECF_HOME.
@@ -166,15 +162,15 @@ void TestFixture::init(const std::string& project_test_dir) {
 
         {
             auto success = File::createDirectories(scratch_dir_->home_dir());
-            BOOST_REQUIRE_MESSAGE(success, "Create the home directory inside the $SCRATCH");
+            ECF_REQUIRE_MESSAGE(success, "Create the home directory inside the $SCRATCH");
         }
         {
             auto success = fs::exists(scratch_dir_->home_dir());
-            BOOST_REQUIRE_MESSAGE(success, "The home directory inside the $SCRATCH exists");
+            ECF_REQUIRE_MESSAGE(success, "The home directory inside the $SCRATCH exists");
         }
         { // Ensure that local includes data exists, before attempting to copy it into $SCRATCH
             auto success = fs::exists(includes());
-            BOOST_REQUIRE_MESSAGE(success, "The includes directory exists");
+            ECF_REQUIRE_MESSAGE(success, "The includes directory exists");
         }
 
         std::cout << " Copying test data ...\n";
@@ -279,7 +275,7 @@ void TestFixture::init(const std::string& project_test_dir) {
 }
 
 TestFixture::~TestFixture() {
-    // Note: Global fixture Destructor cannot use BOOST macro
+    // Note: a failed ECF_REQUIRE throws, thus a destructor cannot use it
     std::cout << "TestFixture::~TestFixture() " << client().host() << ":" << client().port() << "\n";
 
     // Whether the local server had to be killed; asserted once the port is released, so only without NDEBUG

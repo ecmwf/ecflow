@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -16,7 +14,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -24,13 +22,11 @@ using namespace ecf;
 /// \note This is used to INVOKE a SINGLE test. Easier for debugging
 ///
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_FileCmd)
+ECF_TEST_SUITE(T_FileCmd)
 
-BOOST_AUTO_TEST_CASE(test_file_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_file_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -97,23 +93,23 @@ BOOST_AUTO_TEST_CASE(test_file_cmd) {
 
             /// Expect KILL and STAT file types to fail, i.e since we have not called those commands
             if (fileTypesVec[i] == CFileCmd::KILL || fileTypesVec[i] == CFileCmd::STAT) {
-                BOOST_CHECK_MESSAGE(theResult == 1,
-                                    args << " Expected " << CFileCmd::toString(fileTypesVec[i]) << " to fail");
+                ECF_CHECK_MESSAGE(theResult == 1,
+                                  args << " Expected " << CFileCmd::toString(fileTypesVec[i]) << " to fail");
                 continue;
             }
 
             if (node->isSubmittable() || fileTypesVec[i] == CFileCmd::MANUAL) {
                 // For suite and families only manual is valid
-                BOOST_CHECK_MESSAGE(theResult == 0,
-                                    args << " failed for Node should return 0.\n"
-                                         << TestFixture::client().errorMsg());
-                BOOST_CHECK_MESSAGE(!TestFixture::client().get_string().empty(), " file contents empty for  " << args);
+                ECF_CHECK_MESSAGE(theResult == 0,
+                                  args << " failed for Node should return 0.\n"
+                                       << TestFixture::client().errorMsg());
+                ECF_CHECK_MESSAGE(!TestFixture::client().get_string().empty(), " file contents empty for  " << args);
             }
             else {
                 // Should fail
-                BOOST_CHECK_MESSAGE(theResult != 0,
-                                    args << " Expected failure for node " << node->debugNodePath()
-                                         << " with file= " << CFileCmd::toString(fileTypesVec[i]));
+                ECF_CHECK_MESSAGE(theResult != 0,
+                                  args << " Expected failure for node " << node->debugNodePath()
+                                       << " with file= " << CFileCmd::toString(fileTypesVec[i]));
                 if (theResult == 0) {
                     std::cout << "Found file contents:''\n";
                     std::cout << TestFixture::client().get_string();
@@ -127,6 +123,6 @@ BOOST_AUTO_TEST_CASE(test_file_cmd) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

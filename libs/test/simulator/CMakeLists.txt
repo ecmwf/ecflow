@@ -78,6 +78,7 @@ if (ENABLE_ALL_TESTS)
       test/TestSingleSimulator_main.cpp # test entry point
       test/TestUtil.cpp
     LIBS
+      test_scaffold
       libsimulator
       Threads::Threads
     TEST_DEPENDS

@@ -5,8 +5,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/base/cts/user/AlterCmd.hpp"
@@ -17,8 +15,8 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -81,44 +79,43 @@ struct PersonaAlterLogFixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_PersonaAlter, PersonaAlterLogFixture)
+ECF_TEST_SUITE_WITH(T_PersonaAlter, PersonaAlterLogFixture)
 
 ///
 /// --alter does not change a Persona (R-MOD-0140). Characterisation tests: no alter type names a Persona, and the
 /// deletion of an attribute of every kind leaves the Persona in place.
 ///
-BOOST_AUTO_TEST_CASE(test_no_alter_type_names_a_persona) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_no_alter_type_names_a_persona) {
     for (const auto& cl :
          {CommandLine::make_command_line("ecflow_client", "--alter", "add", "persona", "alice", "/s"),
           CommandLine::make_command_line("ecflow_client", "--alter", "change", "persona", "alice", "/s"),
           CommandLine::make_command_line("ecflow_client", "--alter", "delete", "persona", "/s")}) {
         ClientOptions options;
         ClientEnvironment environment(false);
-        BOOST_CHECK_THROW(options.parse(cl, &environment), std::runtime_error);
+        ECF_CHECK_THROW(options.parse(cl, &environment), std::runtime_error);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_alter_deletions_leave_the_persona_in_place) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that no deletion requested through the alter command removes the Persona of a node.
+///
+ECF_TEST_CASE(test_alter_deletions_leave_the_persona_in_place) {
     Defs defs;
     std::string error, warning;
-    BOOST_REQUIRE_MESSAGE(defs.restore_from_string(defs_text, error, warning), error);
+    ECF_REQUIRE_MESSAGE(defs.restore_from_string(defs_text, error, warning), error);
     node_ptr t  = defs.findAbsNode("/s/f/t");
     node_ptr t2 = defs.findAbsNode("/s/f/t2");
-    BOOST_REQUIRE(t && t2);
-    BOOST_REQUIRE(t->find_limit("L"));
+    ECF_REQUIRE(t && t2);
+    ECF_REQUIRE(t->find_limit("L"));
     t->find_limit("L")->increment(1, "/s/f/t");
 
     // A deletion refused by the command (a limit that does not exist) is an error, and changes nothing
-    BOOST_CHECK_THROW(
+    ECF_CHECK_THROW(
         TestHelper::invokeRequest(&defs, Cmd_ptr(new AlterCmd("/s/f/t", AlterCmd::DEL_LIMIT, "nosuchlimit")), false),
         std::runtime_error);
-    BOOST_REQUIRE(t->get_persona());
+    ECF_REQUIRE(t->get_persona());
 
     const std::vector<Deletion> deletions = {
         {"/s/f/t", AlterCmd::DEL_VARIABLE, "VAR", "", "edit VAR"},
@@ -144,25 +141,26 @@ BOOST_AUTO_TEST_CASE(test_alter_deletions_leave_the_persona_in_place) {
         {"/s/f/t2", AlterCmd::DEL_AVISO, "av", "", "aviso --name av"}};
 
     for (const auto& deletion : deletions) {
-        BOOST_TEST_CHECKPOINT("deletion of '" << deletion.removed << "'");
-        BOOST_REQUIRE_MESSAGE(ecf::as_string(defs, PrintStyle::MIGRATE).find(deletion.removed) != std::string::npos,
-                              "Expected '" << deletion.removed << "' before its deletion:\n"
-                                           << ecf::as_string(defs, PrintStyle::MIGRATE));
+        ECF_TEST_CONTEXT("deletion of '" << deletion.removed << "'") {
+            ECF_REQUIRE_MESSAGE(ecf::as_string(defs, PrintStyle::MIGRATE).find(deletion.removed) != std::string::npos,
+                                "Expected '" << deletion.removed << "' before its deletion:\n"
+                                             << ecf::as_string(defs, PrintStyle::MIGRATE));
 
-        TestHelper::invokeRequest(
-            &defs, Cmd_ptr(new AlterCmd(deletion.path, deletion.kind, deletion.name, deletion.value)), false);
+            TestHelper::invokeRequest(
+                &defs, Cmd_ptr(new AlterCmd(deletion.path, deletion.kind, deletion.name, deletion.value)), false);
 
-        std::string text = ecf::as_string(defs, PrintStyle::MIGRATE);
-        BOOST_CHECK_MESSAGE(text.find(deletion.removed) == std::string::npos,
-                            "Expected '" << deletion.removed << "' to be deleted:\n"
-                                         << text);
-        BOOST_REQUIRE_MESSAGE(t->get_persona() && t2->get_persona(),
-                              "A Persona was removed by the deletion of '" << deletion.removed << "'");
-        BOOST_CHECK_EQUAL(t->get_persona()->user(), "alice");
-        BOOST_CHECK_EQUAL(t2->get_persona()->user(), "bob");
+            std::string text = ecf::as_string(defs, PrintStyle::MIGRATE);
+            ECF_CHECK_MESSAGE(text.find(deletion.removed) == std::string::npos,
+                              "Expected '" << deletion.removed << "' to be deleted:\n"
+                                           << text);
+            ECF_REQUIRE_MESSAGE(t->get_persona() && t2->get_persona(),
+                                "A Persona was removed by the deletion of '" << deletion.removed << "'");
+            ECF_CHECK_EQUAL(t->get_persona()->user(), "alice");
+            ECF_CHECK_EQUAL(t2->get_persona()->user(), "bob");
+        }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

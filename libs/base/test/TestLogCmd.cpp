@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/LogCmd.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -10,44 +8,42 @@
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_LogCmd)
+ECF_TEST_SUITE(T_LogCmd)
 
-BOOST_AUTO_TEST_CASE(test_log_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_log_cmd) {
     {
         LogCmd log_cmd;
-        BOOST_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::GET, " expected GET as the default");
-        BOOST_REQUIRE_MESSAGE(log_cmd.new_path() == "", "expected empty path but found " << log_cmd.new_path());
+        ECF_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::GET, " expected GET as the default");
+        ECF_REQUIRE_MESSAGE(log_cmd.new_path() == "", "expected empty path but found " << log_cmd.new_path());
     }
 
     {
         LogCmd log_cmd("/a/path");
-        BOOST_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::NEW, " expected NEW as the default api when path provided");
-        BOOST_REQUIRE_MESSAGE(log_cmd.new_path() == "/a/path", "expected 'a/path' but found " << log_cmd.new_path());
+        ECF_REQUIRE_MESSAGE(log_cmd.api() == LogCmd::NEW, " expected NEW as the default api when path provided");
+        ECF_REQUIRE_MESSAGE(log_cmd.new_path() == "/a/path", "expected 'a/path' but found " << log_cmd.new_path());
     }
 
     // ECFLOW-377
     {
         LogCmd log_cmd("/a/path ");
-        BOOST_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                            "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
+                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
     }
     {
         LogCmd log_cmd(" /a/path");
-        BOOST_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                            "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
+                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
     }
     {
         LogCmd log_cmd(" /a/path ");
-        BOOST_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
-                            "expected '/a/path' but found '" << log_cmd.new_path() << "'");
+        ECF_CHECK_MESSAGE(log_cmd.new_path() == "/a/path",
+                          "expected '/a/path' but found '" << log_cmd.new_path() << "'");
     }
 
     // Create a new log file, equivalent --log=new .../Base/test/new_logfile.txt
@@ -63,29 +59,29 @@ BOOST_AUTO_TEST_CASE(test_log_cmd) {
     // variable. hence visible in GUI
     Defs defs;
     TestHelper::invokeRequest(&defs, Cmd_ptr(new LogCmd(new_log_file)), false /* check_change_numbers */);
-    BOOST_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == expected_new_log_file,
-                        "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
-                                                                << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == expected_new_log_file,
+                      "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
+                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
     std::string value;
-    BOOST_CHECK_MESSAGE(defs.server_state().find_user_variable("ECF_LOG", value) && (value == expected_new_log_file),
-                        "expected to find ECF_LOG in the *USER* variables '" << expected_new_log_file << "' but found '"
-                                                                             << value << "'");
-    BOOST_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
-                        "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
-                                                                << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECK_MESSAGE(defs.server_state().find_user_variable("ECF_LOG", value) && (value == expected_new_log_file),
+                      "expected to find ECF_LOG in the *USER* variables '" << expected_new_log_file << "' but found '"
+                                                                           << value << "'");
+    ECF_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
+                      "expected to find ECF_LOG with value '" << expected_new_log_file << "' but found '"
+                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
 
     // Update ECF_LOG to have a *SPACE* at the end.  ECFLOW-377
     defs.server_state().add_or_update_user_variables(ecf::environment::ECF_LOG, new_log_file);
-    BOOST_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == new_log_file,
-                        "expected to find ECF_LOG with value '" << new_log_file << "' but found '"
-                                                                << defs.server_state().find_variable("ECF_LOG") << "'");
+    ECF_CHECK_MESSAGE(defs.server_state().find_variable("ECF_LOG") == new_log_file,
+                      "expected to find ECF_LOG with value '" << new_log_file << "' but found '"
+                                                              << defs.server_state().find_variable("ECF_LOG") << "'");
 
     // INVOKE log command where we update log file from ECF_LOG, equivalent --log=new
     TestHelper::invokeRequest(&defs, Cmd_ptr(new LogCmd(LogCmd::NEW)), false /* check_change_numbers */);
-    BOOST_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
-                        "expected to find Log::instance()->path() with value '"
-                            << expected_new_log_file << "' but found '" << defs.server_state().find_variable("ECF_LOG")
-                            << "'");
+    ECF_CHECK_MESSAGE(Log::instance()->path() == expected_new_log_file,
+                      "expected to find Log::instance()->path() with value '"
+                          << expected_new_log_file << "' but found '" << defs.server_state().find_variable("ECF_LOG")
+                          << "'");
 
     // tidy up
     Log::instance()->destroy();
@@ -93,6 +89,6 @@ BOOST_AUTO_TEST_CASE(test_log_cmd) {
     fs::remove(expected_new_log_file); // remove generated log file
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

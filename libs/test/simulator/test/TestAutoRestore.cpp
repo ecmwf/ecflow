@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -17,17 +15,18 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 /// Simulate definition files that are created on then fly. This allows us to validate
 /// Defs file, to check for correctness
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_AutoRestore)
+ECF_TEST_SUITE(T_AutoRestore)
 
-BOOST_AUTO_TEST_CASE(test_autorestore_suite) {
+ECF_TEST_CASE(test_autorestore_suite) {
     std::cout << "Simulator:: ...test_autorestore_suite\n";
     // ****: Since we have no time dependencies the simulator calendar increment
     // ****: is in hours. Hence autoarchive at hour resolution
@@ -59,27 +58,27 @@ BOOST_AUTO_TEST_CASE(test_autorestore_suite) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_suite.def"), errorMsg), errorMsg);
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_suite.def"), errorMsg), errorMsg);
 
     //   PrintStyle::setStyle(PrintStyle::MIGRATE);
     //   cout << theDefs;
 
     // suite test_autorestore_suite, should have been archived then restored
     suite_ptr s1 = theDefs.findSuite("test_autorestore_suite");
-    BOOST_REQUIRE_MESSAGE(s1, "Expected to find suite s1");
-    BOOST_CHECK_MESSAGE(s1->get_flag().is_set(ecf::Flag::RESTORED),
-                        "Expected suite " << s1->absNodePath() << " to be restored");
-    BOOST_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::ARCHIVED),
-                        "Expected suite " << s1->absNodePath() << " to be restored");
-    BOOST_CHECK_MESSAGE(!fs::exists(s1->archive_path()), "Expected file " << s1->archive_path() << " to be removed");
-    BOOST_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s1->absNodePath() << " to be restored");
+    ECF_REQUIRE_MESSAGE(s1, "Expected to find suite s1");
+    ECF_CHECK_MESSAGE(s1->get_flag().is_set(ecf::Flag::RESTORED),
+                      "Expected suite " << s1->absNodePath() << " to be restored");
+    ECF_CHECK_MESSAGE(!s1->get_flag().is_set(ecf::Flag::ARCHIVED),
+                      "Expected suite " << s1->absNodePath() << " to be restored");
+    ECF_CHECK_MESSAGE(!fs::exists(s1->archive_path()), "Expected file " << s1->archive_path() << " to be removed");
+    ECF_CHECK_MESSAGE(!s1->children().empty(), "Expected suite " << s1->absNodePath() << " to be restored");
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_autorestore_suite.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_autorestore_family) {
+ECF_TEST_CASE(test_autorestore_family) {
     std::cout << "Simulator:: ...test_autorestore_family\n";
 
     // *** Autoarchiving takes place in Defs::updatecalendar(..) which happens every 60/seconds
@@ -136,8 +135,7 @@ BOOST_AUTO_TEST_CASE(test_autorestore_family) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_family.def"), errorMsg),
-                        errorMsg);
+    ECF_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_autorestore_family.def"), errorMsg), errorMsg);
     // PrintStyle::setStyle(PrintStyle::MIGRATE);
     // cout << theDefs;
 
@@ -147,14 +145,14 @@ BOOST_AUTO_TEST_CASE(test_autorestore_family) {
         if (family->name() == "do_autorestore") {
             continue;
         }
-        BOOST_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::RESTORED),
-                            "Expected family " << family->absNodePath() << " to be restored");
-        BOOST_CHECK_MESSAGE(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
-                            "Expected family " << family->absNodePath() << " to be restored");
-        BOOST_CHECK_MESSAGE(!fs::exists(family->archive_path()),
-                            "Expected file " << family->absNodePath() << " to be removed");
-        BOOST_CHECK_MESSAGE(!family->children().empty(),
-                            "Expected family " << family->absNodePath() << " to be restored");
+        ECF_CHECK_MESSAGE(family->get_flag().is_set(ecf::Flag::RESTORED),
+                          "Expected family " << family->absNodePath() << " to be restored");
+        ECF_CHECK_MESSAGE(!family->get_flag().is_set(ecf::Flag::ARCHIVED),
+                          "Expected family " << family->absNodePath() << " to be restored");
+        ECF_CHECK_MESSAGE(!fs::exists(family->archive_path()),
+                          "Expected file " << family->absNodePath() << " to be removed");
+        ECF_CHECK_MESSAGE(!family->children().empty(),
+                          "Expected family " << family->absNodePath() << " to be restored");
     }
 
     // remove generated log file. Comment out to debug
@@ -162,6 +160,6 @@ BOOST_AUTO_TEST_CASE(test_autorestore_family) {
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

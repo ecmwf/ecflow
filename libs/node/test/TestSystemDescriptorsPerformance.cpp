@@ -7,9 +7,10 @@
 #include <string>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/resource.h>
 #include <sys/wait.h>
+
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 #if defined(__linux__)
     #include <sys/syscall.h>
@@ -17,7 +18,6 @@
 
 #include "ecflow/node/Signal.hpp"
 #include "ecflow/node/System.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 
 using namespace ecf;
 
@@ -82,9 +82,9 @@ milliseconds time_closing_in_child(bool allow_close_range) {
         close_descriptors_from(3, allow_close_range);
         ::_exit(0);
     }
-    BOOST_REQUIRE_MESSAGE(pid > 0, "fork() failed");
+    ECF_REQUIRE_MESSAGE(pid > 0, "fork() failed");
     int status = 0;
-    BOOST_REQUIRE(::waitpid(pid, &status, 0) == pid);
+    ECF_REQUIRE(::waitpid(pid, &status, 0) == pid);
     return std::chrono::steady_clock::now() - start;
 }
 
@@ -94,8 +94,8 @@ milliseconds time_closing_in_child(bool allow_close_range) {
 milliseconds time_spawn() {
     const auto start = std::chrono::steady_clock::now();
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, "true", "true", {}, "", errorMsg),
-                          "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, "true", "true", {}, "", errorMsg),
+                        "System::instance()->spawn() failed: " << errorMsg);
     while (System::instance()->process() != 0) {
         Signal unblock_on_destruction_then_reblock;
         System::instance()->processTerminatedChildren();
@@ -114,20 +114,18 @@ milliseconds best_of(int runs, Measure measure) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(P_Node)
+ECF_TEST_SUITE(P_Node)
 
-BOOST_AUTO_TEST_SUITE(T_SystemDescriptors)
+ECF_TEST_SUITE(T_SystemDescriptors)
 
 ///
 /// With a large limit on open files, closing the descriptors inherited by a job, and so spawning it, takes a small
 /// fraction of the time of closing every descriptor number in turn, wherever the kernel offers close_range.
 ///
-BOOST_AUTO_TEST_CASE(test_closing_time_does_not_grow_with_the_limit) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_closing_time_does_not_grow_with_the_limit) {
     if (!close_range_available()) {
-        BOOST_TEST_MESSAGE("Skipped: the kernel does not offer close_range, and every descriptor number is closed in "
-                           "turn, as before");
+        ECF_TEST_MESSAGE("Skipped: the kernel does not offer close_range, and every descriptor number is closed in "
+                         "turn, as before");
         return;
     }
 
@@ -138,8 +136,8 @@ BOOST_AUTO_TEST_CASE(test_closing_time_does_not_grow_with_the_limit) {
     RaisedLimit raised_limit(wanted);
     const long limit = ::sysconf(_SC_OPEN_MAX);
     if (limit < enough) {
-        BOOST_TEST_MESSAGE("Skipped: the limit on open files is " << limit << ", below " << enough
-                                                                  << ", too small for a meaningful comparison");
+        ECF_TEST_MESSAGE("Skipped: the limit on open files is " << limit << ", below " << enough
+                                                                << ", too small for a meaningful comparison");
         return;
     }
 
@@ -147,18 +145,17 @@ BOOST_AUTO_TEST_CASE(test_closing_time_does_not_grow_with_the_limit) {
     const milliseconds fast  = best_of(5, [] { return time_closing_in_child(true); });
     const milliseconds spawn = best_of(5, [] { return time_spawn(); });
 
-    BOOST_TEST_MESSAGE("With a limit of " << limit << " open files: the loop took " << loop.count()
-                                          << " ms, close_range " << fast.count() << " ms, a spawned command "
-                                          << spawn.count() << " ms");
+    ECF_TEST_MESSAGE("With a limit of " << limit << " open files: the loop took " << loop.count() << " ms, close_range "
+                                        << fast.count() << " ms, a spawned command " << spawn.count() << " ms");
 
-    BOOST_CHECK_MESSAGE(fast * 5 < loop,
-                        "close_range (" << fast.count() << " ms) is not markedly faster than the loop (" << loop.count()
-                                        << " ms)");
-    BOOST_CHECK_MESSAGE(spawn * 5 < loop,
-                        "A spawned command (" << spawn.count() << " ms) is not markedly faster than the loop ("
-                                              << loop.count() << " ms)");
+    ECF_CHECK_MESSAGE(fast * 5 < loop,
+                      "close_range (" << fast.count() << " ms) is not markedly faster than the loop (" << loop.count()
+                                      << " ms)");
+    ECF_CHECK_MESSAGE(spawn * 5 < loop,
+                      "A spawned command (" << spawn.count() << " ms) is not markedly faster than the loop ("
+                                            << loop.count() << " ms)");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

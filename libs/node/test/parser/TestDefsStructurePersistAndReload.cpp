@@ -4,19 +4,17 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MyDefsFixture.hpp"
 #include "PersistHelper.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_DefsStructurePersisteAndReload)
+ECF_TEST_SUITE(T_DefsStructurePersisteAndReload)
 
 //=============================================================================
 // This test case will save the defs file in old style format
@@ -24,12 +22,10 @@ BOOST_AUTO_TEST_SUITE(T_DefsStructurePersisteAndReload)
 // we can automatically check that what we save can be parsed back in.
 // Specifically written to test the parser.
 // Note: Aliases are *NOT* written in the defs file BUT are when in MIGRATE
-BOOST_AUTO_TEST_CASE(test_defs_structure_persistence_and_reload) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_defs_structure_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
-    BOOST_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
 
     // Note: Aliases are *NOT* written in PrintStyle::DEFS file
     // Hence in order for this test to pass, we must delete the alias first & reset task alias_no
@@ -38,16 +34,14 @@ BOOST_AUTO_TEST_CASE(test_defs_structure_persistence_and_reload) {
         alias->parent()->isTask()->reset_alias_number();
         alias->remove();
     }
-    BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(theDefsFixture.defsfile_, PrintStyle::DEFS), helper.errorMsg());
+    ECF_CHECK_MESSAGE(helper.test_persist_and_reload(theDefsFixture.defsfile_, PrintStyle::DEFS), helper.errorMsg());
 }
 
-BOOST_AUTO_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
-    BOOST_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
-    BOOST_CHECK_MESSAGE(helper.test_defs_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
+    ECF_CHECK_MESSAGE(helper.test_defs_checkpt_and_reload(theDefsFixture.defsfile_), helper.errorMsg());
 }
 
 // This test is used to find a task given a path of the form:
@@ -55,12 +49,12 @@ BOOST_AUTO_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
 //    suite/family/family/task
 //
 void test_find_task_using_path(NodeContainer* f, const Defs& defs) {
-    BOOST_CHECK_MESSAGE(f == defs.findAbsNode(f->absNodePath()).get(),
-                        "Could not find path " << f->absNodePath() << "\n");
+    ECF_CHECK_MESSAGE(f == defs.findAbsNode(f->absNodePath()).get(),
+                      "Could not find path " << f->absNodePath() << "\n");
 
     for (auto node : f->children()) {
-        BOOST_CHECK_MESSAGE(node.get() == defs.findAbsNode(node->absNodePath()).get(),
-                            "Could not find path " << node->absNodePath() << "\n");
+        ECF_CHECK_MESSAGE(node.get() == defs.findAbsNode(node->absNodePath()).get(),
+                          "Could not find path " << node->absNodePath() << "\n");
         Family* family = node->isFamily();
         if (family) {
             test_find_task_using_path(family, defs);
@@ -68,9 +62,7 @@ void test_find_task_using_path(NodeContainer* f, const Defs& defs) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_find_task_using_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_find_task_using_paths) {
     MyDefsFixture theDefsFixture;
 
     const auto& suites = theDefsFixture.defsfile_.suites();
@@ -79,6 +71,6 @@ BOOST_AUTO_TEST_CASE(test_find_task_using_paths) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

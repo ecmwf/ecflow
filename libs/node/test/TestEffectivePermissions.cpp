@@ -7,13 +7,11 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/EffectivePermissions.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 using ecf::Roles;
@@ -27,7 +25,7 @@ defs_ptr make(const std::string& server, const std::string& text) {
     auto defs = Defs::create();
     std::string error;
     std::string warning;
-    BOOST_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
+    ECF_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
     if (!server.empty()) {
         defs->server_state().set_permissions(Permissions::parse_cli(server));
     }
@@ -56,16 +54,14 @@ struct Case
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_EffectivePermissions)
+ECF_TEST_SUITE(T_EffectivePermissions)
 
 ///
 /// @brief Verifies the effective permissions of a user on the cases of the rules of effective permissions.
 ///
-BOOST_AUTO_TEST_CASE(test_effective_permissions_cases) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_effective_permissions_cases) {
     const std::vector<Case> cases{
         {"without a server attribute, Permissions do not apply",
          "",
@@ -132,11 +128,11 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_cases) {
     };
 
     for (const auto& c : cases) {
-        BOOST_TEST_CONTEXT(c.name) {
+        ECF_TEST_CONTEXT(c.name) {
             const auto defs = make(c.server, c.text);
             for (const auto& [path, expected] : c.expected) {
-                BOOST_TEST_CONTEXT("path " << path) {
-                    BOOST_CHECK_EQUAL(roles(defs, path, "alice"), expected);
+                ECF_TEST_CONTEXT("path " << path) {
+                    ECF_CHECK_EQUAL(roles(defs, path, "alice"), expected);
                 }
             }
         }
@@ -146,19 +142,15 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_cases) {
 ///
 /// @brief Verifies that a path without a node is refused.
 ///
-BOOST_AUTO_TEST_CASE(test_effective_permissions_unknown_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_effective_permissions_unknown_path) {
     const auto defs = make("alice:r", "suite s\nendsuite\n");
-    BOOST_CHECK_THROW((void)ecf::effective_permissions(*defs, "/s/missing", "alice"), std::invalid_argument);
+    ECF_CHECK_THROW((void)ecf::effective_permissions(*defs, "/s/missing", "alice"), std::invalid_argument);
 }
 
 ///
 /// @brief Verifies that the top-down walk gives, on every node, the same result as the walk along the path.
 ///
-BOOST_AUTO_TEST_CASE(test_effective_permissions_top_down_walk) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_effective_permissions_top_down_walk) {
     const auto defs =
         make("alice:rxs,bob:rwx,carol:r",
              "suite s\n" + attribute("alice:w,bob:rw,carol:r") + "  family f\n" + attribute("bob:rws,carol:r") +
@@ -166,15 +158,15 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_top_down_walk) {
                  attribute("bob:r") + "endsuite\n");
 
     for (const std::string user : {"alice", "bob", "carol", "dave"}) {
-        BOOST_TEST_CONTEXT("user " << user) {
+        ECF_TEST_CONTEXT("user " << user) {
             const ecf::EffectivePermissions walker(*defs, user);
-            BOOST_REQUIRE(walker.applies());
+            ECF_REQUIRE(walker.applies());
 
             // Carries the state from parent to child, as filtering a whole tree does
             std::function<void(const Node&, const ecf::EffectivePermissions::State&)> visit =
                 [&](const Node& node, const ecf::EffectivePermissions::State& parent) {
                     const auto state = walker.descend(parent, node);
-                    BOOST_CHECK_EQUAL(walker.roles(state).to_string(), roles(defs, node.absNodePath(), user));
+                    ECF_CHECK_EQUAL(walker.roles(state).to_string(), roles(defs, node.absNodePath(), user));
                     std::vector<node_ptr> children;
                     node.immediateChildren(children);
                     for (const auto& child : children) {
@@ -184,20 +176,18 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_top_down_walk) {
             for (const auto& suite : defs->suites()) {
                 visit(*suite, walker.at_server());
             }
-            BOOST_CHECK_EQUAL(walker.roles(walker.at_server()).to_string(), roles(defs, "/", user));
+            ECF_CHECK_EQUAL(walker.roles(walker.at_server()).to_string(), roles(defs, "/", user));
         }
     }
 
     const ecf::EffectivePermissions unrestricted(*make("", "suite s\nendsuite\n"), "alice");
-    BOOST_CHECK(!unrestricted.applies());
+    ECF_CHECK(!unrestricted.applies());
 }
 
 ///
 /// @brief Verifies the effective roles of every user at a path, as listed by ecFlowUI's Info panel.
 ///
-BOOST_AUTO_TEST_CASE(test_effective_permissions_of_every_user) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_effective_permissions_of_every_user) {
     // The layout of the manual ecFlowUI check, with a sticky entry and a user not admitted (no r at server level)
     const auto defs = make("admin:rwxlops,bob:r,mamb:rwxp,carol:w,dave:rs",
                            "suite s\n" + attribute("admin:rwxlop,bob:r,mamb:rwxp") + "  family f\n    task t\n" +
@@ -206,7 +196,7 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_of_every_user) {
 
     const auto listed = [&](const std::string& path) {
         const auto result = ecf::effective_permissions_of_every_user(*defs, path);
-        BOOST_REQUIRE(result.has_value());
+        ECF_REQUIRE(result.has_value());
         std::string text;
         for (const auto& [user, roles] : *result) {
             text += (text.empty() ? "" : ",") + user + ":" + roles.to_string();
@@ -216,27 +206,27 @@ BOOST_AUTO_TEST_CASE(test_effective_permissions_of_every_user) {
 
     // Users in the order of the server attribute (by name); carol (not admitted) never listed; dave listed through the
     // sticky entry, even where the attribute below does not name the user
-    BOOST_CHECK_EQUAL(listed("/"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
-    BOOST_CHECK_EQUAL(listed("/s"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
-    BOOST_CHECK_EQUAL(listed("/s/f"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
-    BOOST_CHECK_EQUAL(listed("/s/f/t"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
-    BOOST_CHECK_EQUAL(listed("/s/g"), "admin:rwxlop,dave:r,mamb:r");
-    BOOST_CHECK_EQUAL(listed("/s/g/t"), "admin:rwxlop,dave:r,mamb:r");
+    ECF_CHECK_EQUAL(listed("/"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
+    ECF_CHECK_EQUAL(listed("/s"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
+    ECF_CHECK_EQUAL(listed("/s/f"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
+    ECF_CHECK_EQUAL(listed("/s/f/t"), "admin:rwxlop,bob:r,dave:r,mamb:rwxp");
+    ECF_CHECK_EQUAL(listed("/s/g"), "admin:rwxlop,dave:r,mamb:r");
+    ECF_CHECK_EQUAL(listed("/s/g/t"), "admin:rwxlop,dave:r,mamb:r");
 
     // Each entry agrees with effective_permissions() for the same user
     for (const std::string path : {"/", "/s", "/s/f/t", "/s/g/t"}) {
         const auto users = ecf::effective_permissions_of_every_user(*defs, path);
-        BOOST_REQUIRE(users.has_value());
+        ECF_REQUIRE(users.has_value());
         for (const auto& [user, r] : *users) {
-            BOOST_CHECK_EQUAL(r.to_string(), roles(defs, path, user));
+            ECF_CHECK_EQUAL(r.to_string(), roles(defs, path, user));
         }
     }
 
     // Without a server attribute, Permissions do not apply; an unknown path is refused
-    BOOST_CHECK(!ecf::effective_permissions_of_every_user(*make("", "suite s\nendsuite\n"), "/s").has_value());
-    BOOST_CHECK_THROW((void)ecf::effective_permissions_of_every_user(*defs, "/s/missing"), std::invalid_argument);
+    ECF_CHECK(!ecf::effective_permissions_of_every_user(*make("", "suite s\nendsuite\n"), "/s").has_value());
+    ECF_CHECK_THROW((void)ecf::effective_permissions_of_every_user(*defs, "/s/missing"), std::invalid_argument);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

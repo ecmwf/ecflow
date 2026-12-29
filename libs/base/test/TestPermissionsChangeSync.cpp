@@ -5,8 +5,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -20,8 +18,8 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/PermissionsChange.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -67,7 +65,7 @@ bool synchronise(MockServer& server, const std::string& user, unsigned int handl
         copy ? std::make_shared<CSyncCmd>(CSyncCmd::SYNC, handle, copy->state_change_no(), copy->modify_change_no())
              : std::make_shared<CSyncCmd>(handle);
     const auto reply = request(server, command, user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
     ServerReply server_reply;
     if (copy) {
         server_reply.set_client_defs(copy);
@@ -95,7 +93,7 @@ bool news(MockServer& server, const std::string& user, unsigned int handle, cons
 
 unsigned int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
     return server.defs()->client_suite_mgr().clientSuites().back().handle();
 }
 
@@ -111,17 +109,15 @@ struct Client
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_PermissionsChangeSync, LogFixture)
+ECF_TEST_SUITE_WITH(T_PermissionsChangeSync, LogFixture)
 
 ///
 /// @brief Verifies that after a change of the server attribute, or of a node attribute, the clients concerned
 ///        synchronise fully once, receive the new attribute, and then have no news.
 ///
-BOOST_AUTO_TEST_CASE(test_clients_synchronise_after_a_change) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_clients_synchronise_after_a_change) {
     auto defs = Defs::create();
     defs->add_suite("s")->add_task("t");
     defs->findSuite("s")->add_permissions(Permissions::parse_cli("admin:rwxlop,alice:rwxp"));
@@ -133,9 +129,9 @@ BOOST_AUTO_TEST_CASE(test_clients_synchronise_after_a_change) {
                                 {"handle on u", register_handle(server, "alice", {"u"}), nullptr},
                                 {"empty handle", register_handle(server, "alice", {}), nullptr}};
     for (auto& client : clients) {
-        BOOST_TEST_CONTEXT(client.name) {
+        ECF_TEST_CONTEXT(client.name) {
             synchronise(server, "alice", client.handle, client.copy);
-            BOOST_CHECK(!news(server, "alice", client.handle, client.copy));
+            ECF_CHECK(!news(server, "alice", client.handle, client.copy));
         }
     }
 
@@ -146,14 +142,14 @@ BOOST_AUTO_TEST_CASE(test_clients_synchronise_after_a_change) {
         change.commit("admin@host");
     }
     for (auto& client : clients) {
-        BOOST_TEST_CONTEXT(client.name) {
-            BOOST_CHECK(news(server, "alice", client.handle, client.copy));
-            BOOST_CHECK(synchronise(server, "alice", client.handle, client.copy));
-            BOOST_REQUIRE(client.copy->server_state().permissions());
-            BOOST_CHECK_EQUAL(client.copy->server_state().permissions()->to_cli(),
-                              "admin:rwxlops,alice:rwxp,bob:r,carol:r");
-            BOOST_CHECK(!news(server, "alice", client.handle, client.copy));
-            BOOST_CHECK(!synchronise(server, "alice", client.handle, client.copy));
+        ECF_TEST_CONTEXT(client.name) {
+            ECF_CHECK(news(server, "alice", client.handle, client.copy));
+            ECF_CHECK(synchronise(server, "alice", client.handle, client.copy));
+            ECF_REQUIRE(client.copy->server_state().permissions());
+            ECF_CHECK_EQUAL(client.copy->server_state().permissions()->to_cli(),
+                            "admin:rwxlops,alice:rwxp,bob:r,carol:r");
+            ECF_CHECK(!news(server, "alice", client.handle, client.copy));
+            ECF_CHECK(!synchronise(server, "alice", client.handle, client.copy));
         }
     }
 
@@ -164,19 +160,19 @@ BOOST_AUTO_TEST_CASE(test_clients_synchronise_after_a_change) {
         change.commit("admin@host");
     }
     for (auto& client : clients) {
-        BOOST_TEST_CONTEXT(client.name) {
+        ECF_TEST_CONTEXT(client.name) {
             const bool receives_s = client.handle == 0;
-            BOOST_CHECK_EQUAL(news(server, "alice", client.handle, client.copy), receives_s);
-            BOOST_CHECK_EQUAL(synchronise(server, "alice", client.handle, client.copy), receives_s);
+            ECF_CHECK_EQUAL(news(server, "alice", client.handle, client.copy), receives_s);
+            ECF_CHECK_EQUAL(synchronise(server, "alice", client.handle, client.copy), receives_s);
             if (receives_s) {
-                BOOST_CHECK_EQUAL(client.copy->findAbsNode("/s")->permissions()->to_cli(),
-                                  "admin:rwxlop,alice:rwxp,bob:r");
+                ECF_CHECK_EQUAL(client.copy->findAbsNode("/s")->permissions()->to_cli(),
+                                "admin:rwxlop,alice:rwxp,bob:r");
             }
-            BOOST_CHECK(!news(server, "alice", client.handle, client.copy));
+            ECF_CHECK(!news(server, "alice", client.handle, client.copy));
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -3,8 +3,7 @@
 
 #include <iostream>
 #include <limits>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -20,7 +19,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -32,23 +31,23 @@ using namespace ecf;
 ///    Will indirectly test the Alias memento's
 ///
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
 auto to_name = [](const auto& node) { return node->name(); };
 
-BOOST_AUTO_TEST_SUITE(T_Alias)
+ECF_TEST_SUITE(T_Alias)
 
 void wait_for_alias_to_complete(const std::string& alias_path) {
     AssertTimer assertTimer(10, false); // Bomb out after 10 seconds, fall back if test fail
     while (true) {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
         defs_ptr defs  = TestFixture::client().defs();
         node_ptr alias = defs->findAbsNode(alias_path);
-        BOOST_REQUIRE_MESSAGE(alias.get(),
-                              "Could not locate created alias at path " << alias_path << "\n"
-                                                                        << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(alias.get(),
+                            "Could not locate created alias at path " << alias_path << "\n"
+                                                                      << TestFixture::client().errorMsg());
         if (alias->state() == NState::COMPLETE) {
             break;
         }
@@ -56,9 +55,7 @@ void wait_for_alias_to_complete(const std::string& alias_path) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_alias) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_alias) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -88,12 +85,12 @@ BOOST_AUTO_TEST_CASE(test_alias) {
     TestFixture::client().set_throw_on_error(false);
 
     // Get the ecf script from the current task and use it to create alias
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().file(
-                              task_a->absNodePath(), CFileCmd::toString(CFileCmd::ECF), "10000") == 0,
-                          "Expected to retreive script\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().file(task_a->absNodePath(), CFileCmd::toString(CFileCmd::ECF), "10000") ==
+                            0,
+                        "Expected to retreive script\n"
+                            << TestFixture::client().errorMsg());
     std::string script = TestFixture::client().get_string();
-    BOOST_CHECK_MESSAGE(!script.empty(), "script for task " << task_a->absNodePath() << " is empty");
+    ECF_CHECK_MESSAGE(!script.empty(), "script for task " << task_a->absNodePath() << " is empty");
 
     // TEST Alias CREATION and running =============================================================================
     // Split the file into line
@@ -103,16 +100,16 @@ BOOST_AUTO_TEST_CASE(test_alias) {
     NameValueVec used_variables;
     int result = TestFixture::client().edit_script_submit(
         task_a->absNodePath(), used_variables, script_lines, true /*create alias*/, true /*run alias*/);
-    BOOST_REQUIRE_MESSAGE(result == 0,
-                          "Expected alias creation and run to succeed\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(result == 0,
+                        "Expected alias creation and run to succeed\n"
+                            << TestFixture::client().errorMsg());
     std::string alias0_path = task_a->absNodePath() + "/alias0";
 
     // Wait for alias to complete.
     wait_for_alias_to_complete(alias0_path);
 
     // #ifdef DEBUG
-    //    BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0, "Could not get the defs from server\n" <<
+    //    ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0, "Could not get the defs from server\n" <<
     //    TestFixture::client().errorMsg()); defs_ptr defs = TestFixture::client().defs(); PrintStyle
     //    style(PrintStyle::STATE); std::cout << *defs;
     // #endif
@@ -121,113 +118,113 @@ BOOST_AUTO_TEST_CASE(test_alias) {
     // =============================================================================
     result = TestFixture::client().edit_script_submit(
         task_a->absNodePath(), used_variables, script_lines, true /*create alias*/, false /*run alias*/);
-    BOOST_REQUIRE_MESSAGE(result == 0, "Expected alias creation succeed\n" << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(result == 0, "Expected alias creation succeed\n" << TestFixture::client().errorMsg());
     {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
         defs_ptr defs = TestFixture::client().defs();
         auto aliases  = ecf::get_all_aliases(*defs);
-        BOOST_REQUIRE_MESSAGE(aliases.size() == 2, "Expected 2 aliases\n" << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(aliases.size() == 2, "Expected 2 aliases\n" << TestFixture::client().errorMsg());
     }
 
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::DOWN)) == 0,
-                          "Expected order NOrder::DOWN to succeed\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::DOWN)) == 0,
+                        "Expected order NOrder::DOWN to succeed\n"
+                            << TestFixture::client().errorMsg());
     {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
         defs_ptr defs = TestFixture::client().defs();
         Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
-        BOOST_REQUIRE_MESSAGE(task, "expected to find Task");
+        ECF_REQUIRE_MESSAGE(task, "expected to find Task");
 
         std::vector<std::string> expected = {"alias1", "alias0"};
 
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        BOOST_REQUIRE_MESSAGE(names == expected,
-                              "NOrder::DOWN expected " << ecf::algorithm::join(expected) << " but found "
-                                                       << ecf::algorithm::join(names));
-    }
-
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::UP)) == 0,
-                          "Expected order NOrder::UP to succeed\n"
-                              << TestFixture::client().errorMsg());
-    {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
-        defs_ptr defs = TestFixture::client().defs();
-        Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
-        BOOST_REQUIRE_MESSAGE(task, "expected to find Task");
-
-        std::vector<std::string> expected = {"alias0", "alias1"};
-
-        auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        BOOST_REQUIRE_MESSAGE(names == expected,
-                              "NOrder::UP expected " << ecf::algorithm::join(expected) << " but found "
+        ECF_REQUIRE_MESSAGE(names == expected,
+                            "NOrder::DOWN expected " << ecf::algorithm::join(expected) << " but found "
                                                      << ecf::algorithm::join(names));
     }
 
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::ORDER)) == 0,
-                          "Expected order NOrder::ORDER to succeed\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::UP)) == 0,
+                        "Expected order NOrder::UP to succeed\n"
+                            << TestFixture::client().errorMsg());
     {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
         defs_ptr defs = TestFixture::client().defs();
         Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
-        BOOST_REQUIRE_MESSAGE(task, "expected to find Task");
-
-        std::vector<std::string> expected = {"alias1", "alias0"};
-
-        auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        BOOST_REQUIRE_MESSAGE(names == expected,
-                              "NOrder::ORDER expected " << ecf::algorithm::join(expected) << " but found "
-                                                        << ecf::algorithm::join(names));
-    }
-
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::ALPHA)) == 0,
-                          "Expected order NOrder::ALPHA to succeed\n"
-                              << TestFixture::client().errorMsg());
-    {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "Could not get the defs from server\n"
-                                  << TestFixture::client().errorMsg());
-        defs_ptr defs = TestFixture::client().defs();
-        Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
-        BOOST_REQUIRE_MESSAGE(task, "expected to find Task");
+        ECF_REQUIRE_MESSAGE(task, "expected to find Task");
 
         std::vector<std::string> expected = {"alias0", "alias1"};
 
         auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
-        BOOST_REQUIRE_MESSAGE(names == expected,
-                              "NOrder::ALPHA expected " << ecf::algorithm::join(expected) << " but found "
-                                                        << ecf::algorithm::join(names));
+        ECF_REQUIRE_MESSAGE(names == expected,
+                            "NOrder::UP expected " << ecf::algorithm::join(expected) << " but found "
+                                                   << ecf::algorithm::join(names));
+    }
+
+    ECF_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::ORDER)) == 0,
+                        "Expected order NOrder::ORDER to succeed\n"
+                            << TestFixture::client().errorMsg());
+    {
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
+        defs_ptr defs = TestFixture::client().defs();
+        Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
+        ECF_REQUIRE_MESSAGE(task, "expected to find Task");
+
+        std::vector<std::string> expected = {"alias1", "alias0"};
+
+        auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
+        ECF_REQUIRE_MESSAGE(names == expected,
+                            "NOrder::ORDER expected " << ecf::algorithm::join(expected) << " but found "
+                                                      << ecf::algorithm::join(names));
+    }
+
+    ECF_REQUIRE_MESSAGE(TestFixture::client().order(alias0_path, NOrder::toString(NOrder::ALPHA)) == 0,
+                        "Expected order NOrder::ALPHA to succeed\n"
+                            << TestFixture::client().errorMsg());
+    {
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "Could not get the defs from server\n"
+                                << TestFixture::client().errorMsg());
+        defs_ptr defs = TestFixture::client().defs();
+        Task* task    = defs->findAbsNode(task_a->absNodePath())->isTask();
+        ECF_REQUIRE_MESSAGE(task, "expected to find Task");
+
+        std::vector<std::string> expected = {"alias0", "alias1"};
+
+        auto names = ecf::algorithm::transform_to_vector(task->aliases(), to_name);
+        ECF_REQUIRE_MESSAGE(names == expected,
+                            "NOrder::ALPHA expected " << ecf::algorithm::join(expected) << " but found "
+                                                      << ecf::algorithm::join(names));
     }
 
     // TEST Alias DELETION =============================================================================
     std::string alias1_path = task_a->absNodePath() + "/alias1";
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().delete_node(alias0_path) == 0,
-                          "delete alias0 failed\n"
-                              << TestFixture::client().errorMsg());
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().delete_node(alias1_path) == 0,
-                          "delete alias1 failed\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().delete_node(alias0_path) == 0,
+                        "delete alias0 failed\n"
+                            << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().delete_node(alias1_path) == 0,
+                        "delete alias1 failed\n"
+                            << TestFixture::client().errorMsg());
 
     // Get the defs from the server
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                          "Could not get the defs from server\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                        "Could not get the defs from server\n"
+                            << TestFixture::client().errorMsg());
     defs_ptr defs = TestFixture::client().defs();
     auto aliases  = ecf::get_all_aliases(*defs);
-    BOOST_REQUIRE_MESSAGE(aliases.empty(), "Alias deletion falied\n" << TestFixture::client().errorMsg());
+    ECF_REQUIRE_MESSAGE(aliases.empty(), "Alias deletion falied\n" << TestFixture::client().errorMsg());
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

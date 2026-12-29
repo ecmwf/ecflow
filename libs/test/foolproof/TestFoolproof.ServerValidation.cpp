@@ -8,12 +8,11 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -57,7 +56,7 @@ void check_rejected_initialisation(const std::string& content,
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-            BOOST_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
+            ECF_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
         }
     });
 
@@ -87,33 +86,31 @@ void check_rejected_initialisation(const std::string& content,
 
     Process process(ecflow_server_executable(), args, startup.path());
     const auto [exited, status, output] = wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "Invalid settings did not stop startup: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
+    ECF_REQUIRE_MESSAGE(exited, "Invalid settings did not stop startup: " << output);
+    ECF_CHECK_EQUAL(status, 1);
     for (const auto& fragment : fragments) {
-        BOOST_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+        ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
     }
-    BOOST_CHECK_EQUAL(fs::exists(log_path), !before_log);
+    ECF_CHECK_EQUAL(fs::exists(log_path), !before_log);
 
     // Only the command line points the server at the reserved port; otherwise no listener could appear there
     if (!args.empty()) {
         const auto error = probe_no_listener(port.value());
-        BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                            "Expected connection refusal after failed startup, found: " << error.message());
+        ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                          "Expected connection refusal after failed startup, found: " << error.message());
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerValidation)
+ECF_TEST_SUITE(T_ServerValidation)
 
 ///
 /// @brief Verifies clean rejection of explicitly empty required paths and command strings.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_empty_required_settings) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_empty_required_settings) {
     for (const std::string name : {"ECF_HOME",
                                    "ECF_LOG",
                                    "ECF_CHECK",
@@ -129,14 +126,14 @@ BOOST_AUTO_TEST_CASE(test_server_validation_empty_required_settings) {
                                    "ECF_URL_BASE",
                                    "ECF_URL",
                                    "ECF_MICRODEF"}) {
-        BOOST_TEST_CONTEXT("Empty config setting: " << name) {
+        ECF_TEST_CONTEXT("Empty config setting: " << name) {
             check_rejected_initialisation(name + " =\n", {}, {name, "invalid value ''", "expected a non-empty value"});
         }
     }
 
     for (const std::string name :
          {"ECF_HOME", "ECF_LOG", "ECF_CHECK", "ECF_CHECKOLD", "ECF_PASSWD", "ECF_CUSTOM_PASSWD", "ECF_LISTS"}) {
-        BOOST_TEST_CONTEXT("Empty environment setting: " << name) {
+        ECF_TEST_CONTEXT("Empty environment setting: " << name) {
             check_rejected_initialisation("", {{name, ""}}, {name, "invalid value ''", "expected a non-empty value"});
         }
     }
@@ -145,9 +142,7 @@ BOOST_AUTO_TEST_CASE(test_server_validation_empty_required_settings) {
 ///
 /// @brief Verifies executable rejection of invalid integer text and values outside the integer range.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_integer_inputs) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_integer_inputs) {
     const std::vector<std::string> values = {
         "not_an_integer",
         std::to_string(static_cast<long long>(std::numeric_limits<int>::max()) + 1),
@@ -155,7 +150,7 @@ BOOST_AUTO_TEST_CASE(test_server_validation_integer_inputs) {
     for (const std::string name :
          {"ECF_PORT", "ECF_CHECKINTERVAL", "ECF_INTERVAL", "ECF_PRUNE_NODE_LOG", "ECF_TASK_THRESHOLD"}) {
         for (const auto& value : values) {
-            BOOST_TEST_CONTEXT(name << " = " << value) {
+            ECF_TEST_CONTEXT(name << " = " << value) {
                 check_rejected_initialisation(name + " = " + value + "\n", {}, {"server_environment.cfg", name, value});
                 if (name != "ECF_INTERVAL") {
                     check_rejected_initialisation("", {{name, value}}, {name, value});
@@ -168,11 +163,9 @@ BOOST_AUTO_TEST_CASE(test_server_validation_integer_inputs) {
 ///
 /// @brief Verifies that values outside their ranges stop startup when read, before the log is created.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_numeric_ranges) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_numeric_ranges) {
     for (const int interval : {0, 61}) {
-        BOOST_TEST_CONTEXT("Scheduling interval: " << interval) {
+        ECF_TEST_CONTEXT("Scheduling interval: " << interval) {
             check_rejected_initialisation("ECF_INTERVAL = " + std::to_string(interval) + "\n",
                                           {},
                                           {"ECF_INTERVAL", std::to_string(interval), "expected a value in [1, 60]"});
@@ -184,7 +177,7 @@ BOOST_AUTO_TEST_CASE(test_server_validation_numeric_ranges) {
 
     for (const std::string name : {"ECF_TASK_THRESHOLD", "ECF_CHECKINTERVAL"}) {
         for (const int value : {-1, 0}) {
-            BOOST_TEST_CONTEXT(name << ": " << value) {
+            ECF_TEST_CONTEXT(name << ": " << value) {
                 const std::vector<std::string> fragments = {
                     name, "'" + std::to_string(value) + "'", "expected a value in [1, 2147483647]"};
                 check_rejected_initialisation(name + " = " + std::to_string(value) + "\n", {}, fragments);
@@ -197,11 +190,9 @@ BOOST_AUTO_TEST_CASE(test_server_validation_numeric_ranges) {
 ///
 /// @brief Verifies that an unsupported checkpoint mode stops startup, naming the file, the value and the modes.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_check_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_check_mode) {
     for (const std::string mode : {"unsupported", "check_on_time", ""}) {
-        BOOST_TEST_CONTEXT("Checkpoint mode: '" << mode << "'") {
+        ECF_TEST_CONTEXT("Checkpoint mode: '" << mode << "'") {
             check_rejected_initialisation("ECF_CHECKMODE = " + mode + "\n",
                                           {},
                                           {"server_environment.cfg",
@@ -215,9 +206,7 @@ BOOST_AUTO_TEST_CASE(test_server_validation_check_mode) {
 ///
 /// @brief Verifies that an existing unreadable config is not treated as an absent optional file.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_unreadable_config) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_unreadable_config) {
     // The invalid port is a safety net: a server that wrongly treated the file as absent still exits, instead of
     // listening on the default port
     check_rejected_initialisation("",
@@ -230,9 +219,7 @@ BOOST_AUTO_TEST_CASE(test_server_validation_unreadable_config) {
 ///
 /// @brief Verifies that a directory cannot stand in for the optional configuration file.
 ///
-BOOST_AUTO_TEST_CASE(test_server_validation_directory_config) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_validation_directory_config) {
     // The invalid port is a safety net: a server that wrongly treated the file as absent still exits, instead of
     // listening on the default port
     check_rejected_initialisation("",
@@ -242,6 +229,6 @@ BOOST_AUTO_TEST_CASE(test_server_validation_directory_config) {
                                   "directory");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

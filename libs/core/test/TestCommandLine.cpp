@@ -5,56 +5,46 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/CommandLine.hpp"
 #include "ecflow/core/Converter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CommandLine)
+ECF_TEST_SUITE(T_CommandLine)
 
 static void doCheck(const std::vector<std::string>& theArgs) {
     CommandLine cl(theArgs);
 
-    BOOST_CHECK_MESSAGE(cl.size() == theArgs.size(), " argc incorrect");
+    ECF_CHECK_MESSAGE(cl.size() == theArgs.size(), " argc incorrect");
 
     for (size_t i = 0; i < cl.size(); i++) {
         const auto& arg = cl.tokens()[i];
-        BOOST_CHECK_MESSAGE(std::string(arg) == theArgs[i],
-                            "Mismatch in args expected " << theArgs[i] << " but found " << arg);
+        ECF_CHECK_MESSAGE(std::string(arg) == theArgs[i],
+                          "Mismatch in args expected " << theArgs[i] << " but found " << arg);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_with_0_args) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_with_0_args) {
     std::vector<std::string> theArgs;
     doCheck(theArgs);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_with_1_arg) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_with_1_arg) {
     using namespace std::string_literals;
 
     std::vector theArgs = {"arg1"s};
     doCheck(theArgs);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_with_2_args) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_with_2_args) {
     using namespace std::string_literals;
 
     std::vector theArgs = {"arg1"s, "arg2"s};
     doCheck(theArgs);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_with_10_args) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_with_10_args) {
     using namespace std::string_literals;
 
     std::vector<std::string> theArgs(10);
@@ -64,91 +54,75 @@ BOOST_AUTO_TEST_CASE(test_command_line_with_10_args) {
     doCheck(theArgs);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_even_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_even_quotes) {
     CommandLine cl{R"(ecflow_client --alter=change variable VARIABLE "some long value string" /path/to/task)"};
 
-    BOOST_REQUIRE_EQUAL(cl.size(), 6ul);
-    BOOST_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[4], "some long value string");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[5], "/path/to/task");
+    ECF_REQUIRE_EQUAL(cl.size(), 6ul);
+    ECF_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
+    ECF_REQUIRE_EQUAL(cl.tokens()[4], "some long value string");
+    ECF_REQUIRE_EQUAL(cl.tokens()[5], "/path/to/task");
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_incorrect_quotes) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_REQUIRE_THROW(
+ECF_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_incorrect_quotes) {
+    ECF_REQUIRE_THROW(
         CommandLine{R"(ecflow_client --alter=change variable name "some incorrectly ' quoted value" "/some/path)"},
         std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_unmatched_quotes) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_REQUIRE_THROW(CommandLine{R"(ecflow_client --alter=change variable name "some unclosed value /some/path)"},
-                        std::runtime_error);
+ECF_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_unmatched_quotes) {
+    ECF_REQUIRE_THROW(CommandLine{R"(ecflow_client --alter=change variable name "some unclosed value /some/path)"},
+                      std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_matched_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_command_line_with_matched_quotes) {
     CommandLine cl{R"(ecflow_client --alter=change variable name "some correctly 'inner' quotes value" '/some/path')"};
 
-    BOOST_REQUIRE_EQUAL(cl.size(), 6ul);
-    BOOST_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[4], "some correctly 'inner' quotes value");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[5], "/some/path");
+    ECF_REQUIRE_EQUAL(cl.size(), 6ul);
+    ECF_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
+    ECF_REQUIRE_EQUAL(cl.tokens()[4], "some correctly 'inner' quotes value");
+    ECF_REQUIRE_EQUAL(cl.tokens()[5], "/some/path");
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_single_option) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_single_option) {
     CommandLine cl{R"(executable --option)"};
 
-    BOOST_CHECK_EQUAL(cl.tokens().size(), 2ul);
-    BOOST_CHECK_EQUAL(cl.tokens()[0], "executable");
-    BOOST_CHECK_EQUAL(cl.tokens()[1], "--option");
+    ECF_CHECK_EQUAL(cl.tokens().size(), 2ul);
+    ECF_CHECK_EQUAL(cl.tokens()[0], "executable");
+    ECF_CHECK_EQUAL(cl.tokens()[1], "--option");
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_empty_value_parameters) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_empty_value_parameters) {
     CommandLine cl{R"(   executable --option parameter  type name    ""   "   "   " value " "\"" /some/path  )"};
 
-    BOOST_REQUIRE_EQUAL(cl.tokens().size(), 10ul);
-    BOOST_REQUIRE_EQUAL(cl.tokens()[0], "executable");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[1], "--option");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[2], "parameter");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[3], "type");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[4], "name");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[5], "");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[6], "   ");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[7], " value ");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[8], "\"");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[9], "/some/path");
+    ECF_REQUIRE_EQUAL(cl.tokens().size(), 10ul);
+    ECF_REQUIRE_EQUAL(cl.tokens()[0], "executable");
+    ECF_REQUIRE_EQUAL(cl.tokens()[1], "--option");
+    ECF_REQUIRE_EQUAL(cl.tokens()[2], "parameter");
+    ECF_REQUIRE_EQUAL(cl.tokens()[3], "type");
+    ECF_REQUIRE_EQUAL(cl.tokens()[4], "name");
+    ECF_REQUIRE_EQUAL(cl.tokens()[5], "");
+    ECF_REQUIRE_EQUAL(cl.tokens()[6], "   ");
+    ECF_REQUIRE_EQUAL(cl.tokens()[7], " value ");
+    ECF_REQUIRE_EQUAL(cl.tokens()[8], "\"");
+    ECF_REQUIRE_EQUAL(cl.tokens()[9], "/some/path");
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_single_quotes_in_double_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_single_quotes_in_double_quotes) {
     CommandLine cl{R"(ecflow_client --alter change variable name "'value'" /some/path  )"};
 
-    BOOST_REQUIRE_EQUAL(cl.tokens().size(), 7ul);
-    BOOST_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[1], "--alter");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[2], "change");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[3], "variable");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[4], "name");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[5], "'value'");
-    BOOST_REQUIRE_EQUAL(cl.tokens()[6], "/some/path");
+    ECF_REQUIRE_EQUAL(cl.tokens().size(), 7ul);
+    ECF_REQUIRE_EQUAL(cl.tokens()[0], "ecflow_client");
+    ECF_REQUIRE_EQUAL(cl.tokens()[1], "--alter");
+    ECF_REQUIRE_EQUAL(cl.tokens()[2], "change");
+    ECF_REQUIRE_EQUAL(cl.tokens()[3], "variable");
+    ECF_REQUIRE_EQUAL(cl.tokens()[4], "name");
+    ECF_REQUIRE_EQUAL(cl.tokens()[5], "'value'");
+    ECF_REQUIRE_EQUAL(cl.tokens()[6], "/some/path");
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_ignores_surrounding_separators) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_ignores_surrounding_separators) {
     for (const std::string empty : {"", " ", "\t", " \t  "}) {
-        BOOST_CHECK_EQUAL(CommandLine{empty}.size(), 0ul);
+        ECF_CHECK_EQUAL(CommandLine{empty}.size(), 0ul);
     }
 
     const std::vector<std::string> expected{"executable", "--option", "value"};
@@ -157,26 +131,22 @@ BOOST_AUTO_TEST_CASE(test_command_line_ignores_surrounding_separators) {
                                    "executable --option value  ",
                                    "\texecutable \t --option\tvalue\t"}) {
         CommandLine cl{text};
-        BOOST_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
+        ECF_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_is_able_to_handle_escape_sequences) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_command_line_is_able_to_handle_escape_sequences) {
     CommandLine cl{R"(executable a\ b a\nb a\\b \"a\' "a \" b")"};
 
     const std::vector<std::string> expected{"executable", "a b", "a\nb", "a\\b", "\"a'", "a \" b"};
-    BOOST_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(cl.tokens().begin(), cl.tokens().end(), expected.begin(), expected.end());
 }
 
-BOOST_AUTO_TEST_CASE(test_command_line_refuses_invalid_escape_sequences) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_THROW(CommandLine{R"(executable a\xb)"}, std::runtime_error);
-    BOOST_CHECK_THROW(CommandLine{"executable a\\"}, std::runtime_error);
+ECF_TEST_CASE(test_command_line_refuses_invalid_escape_sequences) {
+    ECF_CHECK_THROW(CommandLine{R"(executable a\xb)"}, std::runtime_error);
+    ECF_CHECK_THROW(CommandLine{"executable a\\"}, std::runtime_error);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

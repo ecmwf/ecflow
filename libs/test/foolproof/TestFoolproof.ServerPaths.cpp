@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -15,9 +14,9 @@
 #include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -108,57 +107,57 @@ void check_server_runtime_paths(bool from_environment, const std::string& form) 
     WithTestFile configuration(NamedTestFile{(startup.path() / "server_environment.cfg").string()}, config);
 
     auto server = MakeServer{}.with(host).with(port).with(startup).launch();
-    BOOST_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
+    ECF_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
     client.set_user_name(allowed.username);
     client.set_password(PasswordEncryption::encrypt(allowed.password, allowed.username));
 
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
 
     for (const auto& [name, value] : expected) {
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(name), value);
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(name), value);
     }
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_HOME"), home.string());
-    BOOST_CHECK(fs::is_regular_file(destinations[0]));
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_HOME"), home.string());
+    ECF_CHECK(fs::is_regular_file(destinations[0]));
 
     // Explicit saves exercise both selected checkpoint destinations without waiting for a timer.
-    BOOST_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
-    BOOST_CHECK(fs::is_regular_file(destinations[1]));
-    BOOST_CHECK(fs::is_regular_file(destinations[2]));
+    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_CHECK(fs::is_regular_file(destinations[1]));
+    ECF_CHECK(fs::is_regular_file(destinations[2]));
 
     for (size_t i = 1; i < 3; ++i) {
         if (form != "absolute") {
-            BOOST_CHECK(!fs::exists(startup.path() / fs::relative(destinations[i], home)));
+            ECF_CHECK(!fs::exists(startup.path() / fs::relative(destinations[i], home)));
         }
     }
 
     if (form != "absolute") {
         std::vector<std::string> lines;
-        BOOST_REQUIRE(ecf::File::splitFileIntoLines(decoy_log.string(), lines));
-        BOOST_REQUIRE_EQUAL(lines.size(), 1);
-        BOOST_CHECK_EQUAL(lines.front(), "unchanged startup-side log");
+        ECF_REQUIRE(ecf::File::splitFileIntoLines(decoy_log.string(), lines));
+        ECF_REQUIRE_EQUAL(lines.size(), 1);
+        ECF_CHECK_EQUAL(lines.front(), "unchanged startup-side log");
     }
 
     client.set_password(PasswordEncryption::encrypt("incorrect_secret", allowed.username));
-    BOOST_CHECK_NE(client.getDefs(), 0);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECK_NE(client.getDefs(), 0);
+    ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
     client.set_user_name(excluded.username);
     client.set_password(PasswordEncryption::encrypt(excluded.password, excluded.username));
-    BOOST_CHECK_NE(client.getDefs(), 0);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+    ECF_CHECK_NE(client.getDefs(), 0);
+    ECF_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
 
     client.set_user_name("");
     client.set_password(PasswordEncryption::encrypt(regular.password, regular.username));
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
 
     client.set_password(PasswordEncryption::encrypt("incorrect_regular_secret", regular.username));
-    BOOST_CHECK_NE(client.getDefs(), 0);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECK_NE(client.getDefs(), 0);
+    ECF_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 }
 
 ///
@@ -178,7 +177,7 @@ void check_server_home_failure(const std::string& failure, bool from_environment
         if (fs::is_directory(home)) {
             std::error_code error;
             fs::permissions(home, fs::perms::owner_all, fs::perm_options::replace, error);
-            BOOST_CHECK_MESSAGE(!error, "Unable to restore home permissions: " << error.message());
+            ECF_CHECK_MESSAGE(!error, "Unable to restore home permissions: " << error.message());
         }
     });
 
@@ -217,21 +216,21 @@ void check_server_home_failure(const std::string& failure, bool from_environment
 
     auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, root.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "Invalid home did not cause bounded startup rejection: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find("ECF_HOME") != std::string::npos, output);
+    ECF_REQUIRE_MESSAGE(exited, "Invalid home did not cause bounded startup rejection: " << output);
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECK_MESSAGE(output.find("ECF_HOME") != std::string::npos, output);
     if (!selected.empty()) {
-        BOOST_CHECK_MESSAGE(output.find(selected) != std::string::npos, output);
+        ECF_CHECK_MESSAGE(output.find(selected) != std::string::npos, output);
     }
     // Other failures are identified by the setting and the path, not by the wording of the cause
     if (failure == "empty") {
-        BOOST_CHECK_MESSAGE(output.find("expected a non-empty value") != std::string::npos, output);
+        ECF_CHECK_MESSAGE(output.find("expected a non-empty value") != std::string::npos, output);
     }
-    BOOST_CHECK(!fs::exists(log));
+    ECF_CHECK(!fs::exists(log));
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "Expected connection refusal after failed startup, found: " << error.message());
+    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                      "Expected connection refusal after failed startup, found: " << error.message());
 }
 
 ///
@@ -265,44 +264,42 @@ void check_server_relative_home(const std::string& source, const std::string& ho
     auto port = ecf::test::foolproof::reserve_port();
 
     auto server = MakeServer{}.with(host).with(port).with(startup).launch();
-    BOOST_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
+    ECF_REQUIRE_MESSAGE(server.ok(), (server.ok() ? "" : server.reason()));
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
 
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_HOME"), expected_home.string());
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_HOME"), expected_home.string());
 
     const auto prefix = host.value() + "." + std::to_string(port.value()) + ".";
     for (const auto& [name, suffix] : std::vector<std::pair<std::string, std::string>>{
              {"ECF_LOG", "ecf.log"}, {"ECF_CHECK", "ecf.check"}, {"ECF_CHECKOLD", "ecf.check.b"}}) {
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(name),
-                          (expected_home / (prefix + suffix)).string());
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(name),
+                        (expected_home / (prefix + suffix)).string());
     }
 
-    BOOST_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.checkPtDefs() == 0, client.errorMsg());
 
     for (const auto& suffix : {"ecf.log", "ecf.check", "ecf.check.b"}) {
-        BOOST_CHECK(fs::is_regular_file(expected_home / (prefix + suffix)));
+        ECF_CHECK(fs::is_regular_file(expected_home / (prefix + suffix)));
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerPaths)
+ECF_TEST_SUITE(T_ServerPaths)
 
 ///
 /// @brief Verifies actual file access and exported definition paths for config-selected filenames.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_filenames_from_config) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_filenames_from_config) {
     for (const auto& form : {"relative", "absolute", "spaces"}) {
-        BOOST_TEST_CONTEXT("Path form: " << form) {
+        ECF_TEST_CONTEXT("Path form: " << form) {
             check_server_runtime_paths(false, form);
         }
     }
@@ -311,11 +308,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_filenames_from_config) {
 ///
 /// @brief Verifies actual file access and exported definition paths for environment-selected filenames.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_filenames_from_environment) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_filenames_from_environment) {
     for (const auto& form : {"relative", "absolute", "spaces"}) {
-        BOOST_TEST_CONTEXT("Path form: " << form) {
+        ECF_TEST_CONTEXT("Path form: " << form) {
             check_server_runtime_paths(true, form);
         }
     }
@@ -324,11 +319,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_filenames_from_environment) {
 ///
 /// @brief Verifies absent and explicit dot homes without introducing an extra directory level.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_default_and_dot) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_default_and_dot) {
     for (const auto& source : {"default", "config", "environment"}) {
-        BOOST_TEST_CONTEXT("Home source: " << source) {
+        ECF_TEST_CONTEXT("Home source: " << source) {
             check_server_relative_home(source);
         }
     }
@@ -338,11 +331,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_default_and_dot) {
 /// @brief Verifies that a relative home with dot segments and a trailing separator is used and exported in normal
 /// form, relative to the startup directory.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_relative) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_relative) {
     for (const auto& source : {"config", "environment"}) {
-        BOOST_TEST_CONTEXT("Home source: " << source) {
+        ECF_TEST_CONTEXT("Home source: " << source) {
             check_server_relative_home(source, "./server home/");
         }
     }
@@ -351,11 +342,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_relative) {
 ///
 /// @brief Verifies clean rejection of a nonexistent home from configuration and environment inputs.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_missing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_missing) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("missing", from_environment);
         }
     }
@@ -364,11 +353,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_missing) {
 ///
 /// @brief Verifies clean rejection of a regular file selected as server home.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_regular_file) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_regular_file) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("file", from_environment);
         }
     }
@@ -377,11 +364,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_regular_file) {
 ///
 /// @brief Verifies that an explicitly empty home fails without an assertion or signal.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_empty) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_empty) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("empty", from_environment);
         }
     }
@@ -390,11 +375,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_empty) {
 ///
 /// @brief Verifies startup rejection when server home lacks read permission.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_without_read_permission) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_without_read_permission) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("read", from_environment);
         }
     }
@@ -403,11 +386,9 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_without_read_permission) {
 ///
 /// @brief Verifies startup rejection when server home lacks write permission.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_without_write_permission) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_without_write_permission) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("write", from_environment);
         }
     }
@@ -416,16 +397,14 @@ BOOST_AUTO_TEST_CASE(test_server_paths_home_without_write_permission) {
 ///
 /// @brief Verifies startup rejection when server home lacks search permission.
 ///
-BOOST_AUTO_TEST_CASE(test_server_paths_home_without_search_permission) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_paths_home_without_search_permission) {
     for (const bool from_environment : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << from_environment) {
+        ECF_TEST_CONTEXT("Environment source: " << from_environment) {
             check_server_home_failure("search", from_environment);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

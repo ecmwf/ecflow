@@ -5,21 +5,17 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/http/JSON.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Http)
+ECF_TEST_SUITE(U_Http)
 
-BOOST_AUTO_TEST_SUITE(T_JSON)
+ECF_TEST_SUITE(T_JSON)
 
 ///
 /// @brief Verifies the text of each kind of JSON value, in particular the digits of the numbers.
 ///
-BOOST_AUTO_TEST_CASE(can_write_json_value_as_text) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_write_json_value_as_text) {
     const std::vector<std::pair<std::string, std::string>> expectations = {
         {"null", "null"},
         {"true", "true"},
@@ -50,10 +46,10 @@ BOOST_AUTO_TEST_CASE(can_write_json_value_as_text) {
         {"1.7976931348623157e308", "1.7976931348623157e+308"},
     };
     for (const auto& [json, expected] : expectations) {
-        BOOST_CHECK_EQUAL(ecf::http::json_type_to_string(ecf::http::ojson::parse(json)), expected);
+        ECF_CHECK_EQUAL(ecf::http::json_type_to_string(ecf::http::ojson::parse(json)), expected);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

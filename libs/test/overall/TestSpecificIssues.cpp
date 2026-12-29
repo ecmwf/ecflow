@@ -7,8 +7,6 @@
 #include <iostream>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -19,17 +17,15 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_SpecificIssues)
+ECF_TEST_SUITE(T_SpecificIssues)
 
-BOOST_AUTO_TEST_CASE(test_ECFLOW_1589) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ECFLOW_1589) {
     // Test ECF_JOB_CMD where task *completes* but the ECF_JOB_CMD still fails. i.e ECFLOW-1589
 
     DurationTimer timer;
@@ -81,12 +77,12 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_1589) {
     AssertTimer assertTimer(max_time_to_wait, false);
     node_ptr task;
     while (true) {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
+                            "sync_local failed should return 0\n"
+                                << TestFixture::client().errorMsg());
         defs_ptr defs = TestFixture::client().defs();
         task          = defs->findAbsNode("/test_ECFLOW_1589/t1");
-        BOOST_REQUIRE_MESSAGE(task, "Expected to find task\n");
+        ECF_REQUIRE_MESSAGE(task, "Expected to find task\n");
         if (task->get_flag().is_set(ecf::Flag::ZOMBIE) && task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED)) {
             break;
         }
@@ -95,19 +91,19 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_1589) {
         }
         sleep(1);
     }
-    BOOST_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::ZOMBIE),
-                        "expected zombie flag to be set after waiting "
-                            << max_time_to_wait << "s\n"
-                            << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
-    BOOST_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED),
-                        "expected JOBCMD_FAILED flag to be set after waiting "
-                            << max_time_to_wait << "s\n"
-                            << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
+    ECF_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::ZOMBIE),
+                      "expected zombie flag to be set after waiting "
+                          << max_time_to_wait << "s\n"
+                          << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
+    ECF_CHECK_MESSAGE(task->get_flag().is_set(ecf::Flag::JOBCMD_FAILED),
+                      "expected JOBCMD_FAILED flag to be set after waiting "
+                          << max_time_to_wait << "s\n"
+                          << ecf::as_string(*TestFixture::client().defs(), PrintStyle::STATE));
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

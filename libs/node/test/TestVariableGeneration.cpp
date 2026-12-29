@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -13,29 +11,27 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_VariableGeneration)
+ECF_TEST_SUITE(T_VariableGeneration)
 
 static void findParentVariableValue(task_ptr t, const std::string& name, const std::string& expected) {
     std::string value;
-    BOOST_CHECK_MESSAGE(t->findParentVariableValue(name, value),
-                        "Task " << t->debugNodePath() << " could not find variable of name " << name);
+    ECF_CHECK_MESSAGE(t->findParentVariableValue(name, value),
+                      "Task " << t->debugNodePath() << " could not find variable of name " << name);
     //   if (expected.empty()) std::cout << name  << " = " << value << "\n";
     if (!expected.empty()) {
-        BOOST_CHECK_MESSAGE(value == expected,
-                            "From task " << t->debugNodePath() << " for variable " << name << " expected value "
-                                         << expected << " but found " << value);
+        ECF_CHECK_MESSAGE(value == expected,
+                          "From task " << t->debugNodePath() << " for variable " << name << " expected value "
+                                       << expected << " but found " << value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_generated_variables) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_generated_variables) {
     task_ptr t;
 
     Defs defs;
@@ -100,6 +96,6 @@ BOOST_AUTO_TEST_CASE(test_generated_variables) {
     findParentVariableValue(t, "RepeatInteger", "10");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

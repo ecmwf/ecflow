@@ -5,35 +5,31 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/client/UrlCmd.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_UrlCmd)
+ECF_TEST_SUITE(T_UrlCmd)
 
 //=============================================================================
 // This will test the UrlCmd.
-BOOST_AUTO_TEST_CASE(test_url_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_url_cmd) {
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
 
     defs_ptr defs = Defs::create();
 
     std::string errorMsg, warningMsg;
     bool parse = defs->restore(path, errorMsg, warningMsg);
-    BOOST_CHECK_MESSAGE(parse, errorMsg);
+    ECF_CHECK_MESSAGE(parse, errorMsg);
 
     // Check error conditions
-    BOOST_REQUIRE_THROW(UrlCmd(defs, "a made up name"), std::runtime_error);
-    BOOST_REQUIRE_THROW(UrlCmd(defs_ptr(), "/suite1/family1/a"), std::runtime_error);
+    ECF_REQUIRE_THROW(UrlCmd(defs, "a made up name"), std::runtime_error);
+    ECF_REQUIRE_THROW(UrlCmd(defs_ptr(), "/suite1/family1/a"), std::runtime_error);
 
     // The Url command relies on variable substitution, hence we must ensure that
     // generated variables are created.
@@ -42,9 +38,9 @@ BOOST_AUTO_TEST_CASE(test_url_cmd) {
     UrlCmd urlCmd(defs, "/suite1/family1/a");
     std::string expected = "${BROWSER:=firefox} -new-tab https://confluence.ecmwf.int/display/ECFLOW/ecflow+home";
     std::string actual   = urlCmd.getUrl();
-    BOOST_CHECK_MESSAGE(expected == actual, "Expected '" << expected << "' but found " << actual);
+    ECF_CHECK_MESSAGE(expected == actual, "Expected '" << expected << "' but found " << actual);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

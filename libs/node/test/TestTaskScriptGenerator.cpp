@@ -4,8 +4,6 @@
 #include <iostream>
 #include <stdexcept>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MyDefsFixture.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -18,17 +16,15 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_TaskScriptGenerator)
+ECF_TEST_SUITE(T_TaskScriptGenerator)
 
-BOOST_AUTO_TEST_CASE(test_reset_after_job_generation_checking) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_reset_after_job_generation_checking) {
     {
         Defs defs   = Defs();
         suite_ptr s = defs.add_suite("s");
@@ -36,15 +32,15 @@ BOOST_AUTO_TEST_CASE(test_reset_after_job_generation_checking) {
         t->addTime(TimeAttr("+00:00 23:00 00:30"));
 
         Defs defs_copy = Defs(defs);
-        BOOST_REQUIRE_MESSAGE(defs_copy == defs, "Expected defs to be equal");
+        ECF_REQUIRE_MESSAGE(defs_copy == defs, "Expected defs to be equal");
 
         // After check_job_creation, the defs SHOULD be reset. see ECFLOW-1203
         job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
         defs.check_job_creation(jobCtrl);
-        BOOST_REQUIRE_MESSAGE(!jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+        ECF_REQUIRE_MESSAGE(!jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
 
         DebugEquality debug_equality; // only as affect in DEBUG build
-        BOOST_REQUIRE_MESSAGE(defs_copy == defs, "reset failed - Expected defs to be equal");
+        ECF_REQUIRE_MESSAGE(defs_copy == defs, "reset failed - Expected defs to be equal");
     }
 
     {
@@ -52,28 +48,26 @@ BOOST_AUTO_TEST_CASE(test_reset_after_job_generation_checking) {
         MyDefsFixture theDefsFixture;
         Defs copy = Defs(theDefsFixture.defsfile_);
 
-        BOOST_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "Expected defs to be equal");
+        ECF_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "Expected defs to be equal");
 
         // After check_job_creation, the defs SHOULD be reset. see ECFLOW-1203
         job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
         theDefsFixture.defsfile_.check_job_creation(jobCtrl);
 
         DebugEquality debug_equality; // only as affect in DEBUG build
-        BOOST_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "reset failed - Expected defs to be equal");
+        ECF_REQUIRE_MESSAGE(copy == theDefsFixture.defsfile_, "reset failed - Expected defs to be equal");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_task_script_generator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_task_script_generator) {
     // SET ECF_HOME
     std::string ecf_home = File::test_data("libs/node/test/data/TaskScriptGenerator", "libs/node");
 
     std::string head = ecf_home + "/head.h";
     std::string tail = ecf_home + "/tail.h";
     fs::remove_all(ecf_home);
-    BOOST_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
-    BOOST_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
+    ECF_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
+    ECF_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
 
     // Create a defs file corresponding to:
     // suite suite
@@ -112,14 +106,14 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator) {
     /// Since we have not set the node on it, we force job generation for all tasks
     job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
     theDefs.check_job_creation(jobCtrl);
-    BOOST_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
-    BOOST_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
+    ECF_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+    ECF_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
 
     /// Additional sanity tests #######################################################
 
     /// test that header and tail file were created
-    BOOST_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
-    BOOST_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
+    ECF_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
+    ECF_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
@@ -132,10 +126,10 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator) {
     for (auto task : tasks) {
         try {
             EcfFile ecf_file = task->locatedEcfFile();
-            BOOST_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
+            ECF_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
+            ECF_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
         }
     }
 
@@ -148,17 +142,15 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     // SET ECF_HOME
     std::string ecf_home = File::test_data("libs/node/test/data/TaskScriptGenerator", "libs/node");
 
     std::string head = ecf_home + "/head.h";
     std::string tail = ecf_home + "/tail.h";
     fs::remove_all(ecf_home);
-    BOOST_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
-    BOOST_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
+    ECF_REQUIRE_MESSAGE(!fs::exists(head), "Remove of head file failed");
+    ECF_REQUIRE_MESSAGE(!fs::exists(tail), "Remove of tail file failed");
 
     // Create a defs file corresponding to:
     // suite suite
@@ -199,14 +191,14 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     /// Since we have *NOT* set the node on it, we force job generation for all tasks
     job_creation_ctrl_ptr jobCtrl = std::make_shared<JobCreationCtrl>();
     theDefs.check_job_creation(jobCtrl);
-    BOOST_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
-    BOOST_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
+    ECF_REQUIRE_MESSAGE(jobCtrl->get_error_msg().empty(), jobCtrl->get_error_msg());
+    ECF_REQUIRE_MESSAGE(jobCtrl->fail_submittables().empty(), "Expected no failing tasks");
 
     /// Additional sanity tests #######################################################
 
     /// test that header and tail file were created
-    BOOST_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
-    BOOST_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
+    ECF_REQUIRE_MESSAGE(fs::exists(head), "Head file " << head << " not created");
+    ECF_REQUIRE_MESSAGE(fs::exists(tail), "Tail file " << tail << " not created");
 
     /// begin , will cause creation of generated variables. The generated variables
     /// are use in client scripts and used to locate the ecf files
@@ -216,16 +208,16 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     for (task_ptr t : tasks_with_scripts) {
         try {
             EcfFile ecf_file = t->locatedEcfFile();
-            BOOST_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
+            ECF_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
+            ECF_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
         }
     }
 
     // Test  that no scripts are generated when ECF_DUMMY_TASK is used
     for (task_ptr t : tasks_without_scripts) {
-        BOOST_REQUIRE_THROW(t->locatedEcfFile(), std::runtime_error);
+        ECF_REQUIRE_THROW(t->locatedEcfFile(), std::runtime_error);
     }
 
     // Remove the directories that were generated. This occasionally fails on ecgb and lxg ?
@@ -237,6 +229,6 @@ BOOST_AUTO_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

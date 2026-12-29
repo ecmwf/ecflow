@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Str.hpp"
@@ -16,17 +14,15 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_JobCreator)
+ECF_TEST_SUITE(T_JobCreator)
 
-BOOST_AUTO_TEST_CASE(test_job_creator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_job_creator) {
     // SET SMSHOME
     std::string ecf_home = File::test_data("libs/node/test/data/SMSHOME", "libs/node");
 
@@ -80,7 +76,7 @@ BOOST_AUTO_TEST_CASE(test_job_creator) {
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
-    BOOST_REQUIRE_MESSAGE(tasks.size() == 6, "Expected 6 tasks but found, " << tasks.size());
+    ECF_REQUIRE_MESSAGE(tasks.size() == 6, "Expected 6 tasks but found, " << tasks.size());
 
     // Override ECF_HOME.   ECF_HOME is need to locate to the .ecf files
     theDefs.server_state().add_or_update_user_variables(ecf::environment::ECF_HOME, ecf_home);
@@ -94,17 +90,17 @@ BOOST_AUTO_TEST_CASE(test_job_creator) {
     JobsParam jobsParam(true /*create jobs*/); // spawn_jobs = false
     Jobs jobs(&theDefs);
     jobs.generate(jobsParam);
-    BOOST_REQUIRE_MESSAGE(jobsParam.submitted().size() == 3,
-                          "expected 3 jobs but found " << jobsParam.submitted().size() << "\n"
-                                                       << jobsParam.errorMsg());
+    ECF_REQUIRE_MESSAGE(jobsParam.submitted().size() == 3,
+                        "expected 3 jobs but found " << jobsParam.submitted().size() << "\n"
+                                                     << jobsParam.errorMsg());
 
     // Expect error message complaining about sms file suite1_task1, suite1_task2,suite1_task3 being empty
-    BOOST_REQUIRE_MESSAGE(!jobsParam.errorMsg().empty(), "expected error message about empty ecf files");
+    ECF_REQUIRE_MESSAGE(!jobsParam.errorMsg().empty(), "expected error message about empty ecf files");
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

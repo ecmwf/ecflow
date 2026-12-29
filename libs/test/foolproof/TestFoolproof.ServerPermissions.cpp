@@ -8,8 +8,6 @@
 #include <unistd.h>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerStartup.hpp"
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -18,9 +16,9 @@
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -151,25 +149,23 @@ void act_as(ClientInvoker& client, const std::string& user) {
 /// @brief Returns the server attribute received by a client, in the command-line form; empty when there is none.
 ///
 std::string server_permissions_of(ClientInvoker& client) {
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
     const auto* permissions = client.defs()->server_state().permissions();
     return permissions ? permissions->to_cli() : std::string{};
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerPermissions)
+ECF_TEST_SUITE(T_ServerPermissions)
 
 ///
 /// @brief Verifies that, without a checkpoint, the server attribute comes from the configuration file, and is
 ///        summarised in the log.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_from_configuration_file) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto host = MakeHost{}.create();
@@ -178,14 +174,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "alice"); // a user the server attribute lists
-    BOOST_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops,bob:r");
+    ECF_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops,bob:r");
 
     const std::vector<std::string> expected{"Mode = permissions",
                                             "Source = configuration file",
@@ -193,15 +189,13 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_configuration_file) {
                                             "Sticky users = alice",
                                             "Nodes with permissions = 0"};
     const auto actual = startup.last_block("Permissions:");
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that the server attribute of the checkpoint overrides that of the configuration file.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_from_checkpoint) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto host = MakeHost{}.create();
@@ -211,14 +205,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "carol"); // a user the server attribute lists
-    BOOST_CHECK_EQUAL(server_permissions_of(client), "carol:rwxlops,dave:rs,erin:rws");
+    ECF_CHECK_EQUAL(server_permissions_of(client), "carol:rwxlops,dave:rs,erin:rws");
 
     const std::vector<std::string> expected{"Mode = permissions",
                                             "Source = checkpoint",
@@ -226,15 +220,13 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_from_checkpoint) {
                                             "Sticky users = carol, dave, erin",
                                             "Nodes with permissions = 1"};
     const auto actual = startup.last_block("Permissions:");
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that a checkpoint without a server attribute leaves that of the configuration file in force.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto host = MakeHost{}.create();
@@ -244,14 +236,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "alice"); // a user the server attribute lists
-    BOOST_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlop");
+    ECF_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlop");
 
     const std::vector<std::string> expected{"Mode = permissions",
                                             "Source = configuration file",
@@ -259,16 +251,14 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_attribute) {
                                             "Sticky users = none",
                                             "Nodes with permissions = 1"};
     const auto actual = startup.last_block("Permissions:");
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that the summary names at most ten sticky users, and is logged again after a reload of the
 ///        whitelist, but not after a failed one.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto host = MakeHost{}.create();
@@ -283,9 +273,9 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, startup.port());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     const std::vector<std::string> expected{
         "Mode = permissions",
@@ -294,27 +284,25 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_summary_bound_and_reload) {
         "Sticky users = u01, u02, u03, u04, u05, u06, u07, u08, u09, u10, ... (2 more)",
         "Nodes with permissions = 0"};
     const auto actual = startup.last_block("Permissions:");
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
-    BOOST_CHECK_EQUAL(startup.summaries(), 1U);
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL(startup.summaries(), 1U);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "u01"); // a user the server attribute lists
-    BOOST_REQUIRE_MESSAGE(client.reloadwsfile() == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(startup.summaries(), 2U);
+    ECF_REQUIRE_MESSAGE(client.reloadwsfile() == 0, client.errorMsg());
+    ECF_CHECK_EQUAL(startup.summaries(), 2U);
 
     startup.remove_whitelist();
-    BOOST_CHECK(client.reloadwsfile() != 0);
-    BOOST_CHECK_EQUAL(startup.summaries(), 2U);
+    ECF_CHECK(client.reloadwsfile() != 0);
+    ECF_CHECK_EQUAL(startup.summaries(), 2U);
 }
 
 ///
 /// @brief Verifies that a checkpoint carrying a server attribute stops the start-up of a server whose configuration
 ///        file has none.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_configuration) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_checkpoint_without_configuration) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     Startup startup("");
@@ -324,66 +312,64 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_checkpoint_without_configuration) {
         ecf::test::foolproof::launch_server({"--port=" + std::to_string(startup.port())}, startup.directory());
     const auto exit = ecf::test::foolproof::wait_for_exit(process);
 
-    BOOST_CHECK(exit.exited);
-    BOOST_CHECK_NE(exit.status, 0);
-    BOOST_CHECK_MESSAGE(exit.output.find("server Permissions attribute") != std::string::npos, exit.output);
-    BOOST_CHECK(ecf::test::foolproof::connect_once(startup.port())); // nothing listens
+    ECF_CHECK(exit.exited);
+    ECF_CHECK_NE(exit.status, 0);
+    ECF_CHECK_MESSAGE(exit.output.find("server Permissions attribute") != std::string::npos, exit.output);
+    ECF_CHECK(ecf::test::foolproof::connect_once(startup.port())); // nothing listens
 }
 
 ///
 /// @brief Verifies that --restore_from_checkpt applies the same order and checks as the start-up.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
     using namespace ecf::test::scaffold;
     ecf::test::foolproof::ClearedServerEnvironment cleared;
     auto host = MakeHost{}.create();
 
     for (const bool configured : {true, false}) {
-        BOOST_TEST_CONTEXT("server attribute in the configuration file: " << std::boolalpha << configured) {
+        ECF_TEST_CONTEXT("server attribute in the configuration file: " << std::boolalpha << configured) {
             Startup startup(configured ? R"([{"user": "alice", "permissions": "rwxlops"}])" : "");
 
             ecf::test::foolproof::StartupReport startup_report;
             auto process = ecf::test::foolproof::launch_server(
                 startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
-            const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+            const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
             const auto error = startup_report.wait_for(process, startup.port());
-            BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+            ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
             ClientInvoker client;
             ecf::test::foolproof::configure_client(client, host.value(), startup.port());
             act_as(client, "alice"); // a user the server attribute lists
-            BOOST_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
+            ECF_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
             startup.write_checkpoint("carol:rwxlops");
 
             if (configured) {
-                BOOST_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+                ECF_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
                 act_as(client, "carol"); // the server attribute of the checkpoint lists carol
-                BOOST_CHECK_EQUAL(server_permissions_of(client), "carol:rwxlops");
+                ECF_CHECK_EQUAL(server_permissions_of(client), "carol:rwxlops");
                 auto summary = startup.last_block("Permissions:");
-                BOOST_CHECK(std::find(summary.begin(), summary.end(), "Source = checkpoint") != summary.end());
+                ECF_CHECK(std::find(summary.begin(), summary.end(), "Source = checkpoint") != summary.end());
 
                 // A later checkpoint without a server attribute falls back to the configuration file
-                BOOST_REQUIRE_MESSAGE(client.delete_all(true) == 0, client.errorMsg());
+                ECF_REQUIRE_MESSAGE(client.delete_all(true) == 0, client.errorMsg());
                 startup.write_checkpoint("", "alice:rx"); // the configured attribute lists alice only
-                BOOST_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+                ECF_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
                 act_as(client, "alice"); // back to the server attribute of the configuration file
-                BOOST_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops");
-                BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+                ECF_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops");
+                ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
                 const auto suite = client.defs()->findAbsNode("/s");
-                BOOST_REQUIRE_MESSAGE(suite, "the checkpoint was not restored");
-                BOOST_REQUIRE(suite->permissions());
-                BOOST_CHECK_EQUAL(suite->permissions()->to_cli(), "alice:rx");
+                ECF_REQUIRE_MESSAGE(suite, "the checkpoint was not restored");
+                ECF_REQUIRE(suite->permissions());
+                ECF_CHECK_EQUAL(suite->permissions()->to_cli(), "alice:rx");
                 summary = startup.last_block("Permissions:");
-                BOOST_CHECK(std::find(summary.begin(), summary.end(), "Source = configuration file") != summary.end());
+                ECF_CHECK(std::find(summary.begin(), summary.end(), "Source = configuration file") != summary.end());
             }
             else {
-                BOOST_CHECK(client.restoreDefsFromCheckPt() != 0);
-                BOOST_CHECK_MESSAGE(client.errorMsg().find("server Permissions attribute") != std::string::npos,
-                                    client.errorMsg());
-                BOOST_CHECK_EQUAL(server_permissions_of(client), "");
-                BOOST_CHECK(client.defs()->suites().empty());
+                ECF_CHECK(client.restoreDefsFromCheckPt() != 0);
+                ECF_CHECK_MESSAGE(client.errorMsg().find("server Permissions attribute") != std::string::npos,
+                                  client.errorMsg());
+                ECF_CHECK_EQUAL(server_permissions_of(client), "");
+                ECF_CHECK(client.defs()->suites().empty());
             }
         }
     }
@@ -392,11 +378,9 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_from_checkpoint) {
 ///
 /// @brief Verifies that a restore failing with an error keeps the configured server attribute in force.
 ///
-BOOST_AUTO_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration) {
     if (::geteuid() == 0) {
-        BOOST_TEST_MESSAGE("skipped: the permissions of a directory do not restrict root");
+        ECF_TEST_MESSAGE("skipped: the permissions of a directory do not restrict root");
         return;
     }
 
@@ -412,24 +396,24 @@ BOOST_AUTO_TEST_CASE(test_server_permissions_restore_failure_keeps_configuration
         startup_report.with({"--port=" + std::to_string(startup.port())}), startup.directory());
     const ScopeExit process_guard([&] {
         fs::permissions(locked, fs::perms::owner_all);
-        BOOST_CHECK_EQUAL(process.terminate(), 0);
+        ECF_CHECK_EQUAL(process.terminate(), 0);
     });
     const auto error = startup_report.wait_for(process, startup.port());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), startup.port());
     act_as(client, "alice"); // a user the server attribute lists
-    BOOST_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
+    ECF_REQUIRE_MESSAGE(client.haltServer() == 0, client.errorMsg());
 
     // The checkpoint cannot even be inspected
     fs::permissions(locked, fs::perms::none);
-    BOOST_CHECK(client.restoreDefsFromCheckPt() != 0);
+    ECF_CHECK(client.restoreDefsFromCheckPt() != 0);
     fs::permissions(locked, fs::perms::owner_all);
 
-    BOOST_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops");
+    ECF_CHECK_EQUAL(server_permissions_of(client), "alice:rwxlops");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

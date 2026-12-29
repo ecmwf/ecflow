@@ -4,8 +4,6 @@
 #include <iostream>
 #include <limits>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/base/cts/ClientToServerCmd.hpp"
@@ -15,7 +13,7 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -24,9 +22,9 @@ using namespace ecf;
 /// Making it easier for Easier for debugging and development
 ///
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_OrderCmd)
+ECF_TEST_SUITE(T_OrderCmd)
 
 std::vector<std::string> to_string_vec(const std::vector<suite_ptr>& sv) {
     std::vector<std::string> r;
@@ -74,75 +72,68 @@ void test_ordering() {
         // TEST SUITE ORDERING
         TestFixture::client().order("/a", NOrder::toString(NOrder::ORDER));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_c_b_a,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_c_b_a, "Order not as expected");
 
         TestFixture::client().order("/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_a_b_c,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_a_b_c, "Order not as expected");
 
         TestFixture::client().order("/a", NOrder::toString(NOrder::BOTTOM));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_b_c_a,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_b_c_a, "Order not as expected");
 
         TestFixture::client().order("/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().order("/a", NOrder::toString(NOrder::DOWN));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_b_a_c,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_b_a_c, "Order not as expected");
 
         TestFixture::client().order("/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().order("/c", NOrder::toString(NOrder::UP));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_a_c_b,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()) == str_a_c_b, "Order not as expected");
     }
     {
         // TEST FAMILY ordering
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::ORDER));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_c_b_a,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_c_b_a,
+                          "Order not as expected");
 
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_a_b_c,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_a_b_c,
+                          "Order not as expected");
 
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::BOTTOM));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_b_c_a,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_b_c_a,
+                          "Order not as expected");
 
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::DOWN));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_b_a_c,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_b_a_c,
+                          "Order not as expected");
 
         TestFixture::client().order("/a/a", NOrder::toString(NOrder::ALPHA));
         TestFixture::client().order("/a/c", NOrder::toString(NOrder::UP));
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
-        BOOST_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_a_c_b,
-                            "Order not as expected");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental sync");
+        ECF_CHECK_MESSAGE(to_string_vec(TestFixture::client().defs()->suites()[0]->children()) == str_a_c_b,
+                          "Order not as expected");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_change_order) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_change_order) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -178,9 +169,7 @@ BOOST_AUTO_TEST_CASE(test_change_order) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_handle_change_order) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handle_change_order) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -227,10 +216,9 @@ BOOST_AUTO_TEST_CASE(test_handle_change_order) {
 
         // Check the sync_local() does a full sync for our handle
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
-        BOOST_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3, "Expected sync to return 3 suites.");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3, "Expected sync to return 3 suites.");
     }
 
     // Do same test, this time sync_local will only return suite a,b,c (i.e suite d,e not registered and hence left out)
@@ -241,6 +229,6 @@ BOOST_AUTO_TEST_CASE(test_handle_change_order) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

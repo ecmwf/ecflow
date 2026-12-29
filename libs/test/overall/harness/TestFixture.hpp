@@ -10,10 +10,6 @@
 /// We will use $SCRATCH as this is accessible by both client and server.
 /// This means copying over the test data
 ///
-/// When TestFixture is GLOBAL, then we cannot seem to call any of the
-/// BOOST_REQUIRE_MESSAGE() macro in constructor/destructor as this causes a crash
-/// i.e order of initialisation issues
-///
 
 #include <optional>
 #include <string>
@@ -25,18 +21,27 @@
 class Defs;
 
 //
-// Need to use static data, since with boost global fixture, its not possible to access
-// the global test fixture in each of the test cases
+// Static data is needed, since the test cases have no access to the instance of a global fixture
 //
 struct TestFixture
 {
 
-    // Constructor will invoke the server, destructor will kill the server
-    // Since this class is static, the constructor/destructor cannot call
-    // any of BOOST MACRO, since the unit test will not be there.
-    // When running across platforms will assume server is already running
-    explicit TestFixture(const std::string& project_test_dir /* Test or view */);
+    ///
+    /// @brief Launches a local server; with ECF_HOST defined, uses the server that already runs on that host.
+    ///
+    /// @param[in] project_test_dir Directory of the tests, relative to the root of the sources
+    /// @throws ecf::test::Abort, or another exception, if the server cannot be used; what was started is then released
+    ///
+    explicit TestFixture(const std::string& project_test_dir);
+
+    ///
+    /// @brief Does the same for the tests of libs/test/overall.
+    ///
     TestFixture();
+
+    ///
+    /// @brief Terminates the server, and removes the files of the tests.
+    ///
     ~TestFixture();
 
     static int job_submission_interval();
@@ -80,6 +85,11 @@ struct TestFixture
 private:
     static std::string local_ecf_home();
 
+    ///
+    /// @brief Prepares the directories, and launches the local server or finds the external one.
+    ///
+    /// @param[in] project_test_dir Directory of the tests, relative to the root of the sources
+    ///
     void init(const std::string& project_test_dir);
 
     ///

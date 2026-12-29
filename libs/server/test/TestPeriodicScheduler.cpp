@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <array>
+#include <chrono>
 #include <iomanip>
 #include <iostream>
 #include <thread>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/server/PeriodicScheduler.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 std::ostream& operator<<(std::ostream& os, const std::chrono::system_clock::time_point& tp) {
     // Create time stamp
@@ -28,7 +27,7 @@ std::ostream& operator<<(std::ostream& os, const std::chrono::system_clock::time
     return os;
 }
 
-BOOST_AUTO_TEST_SUITE(TestPeriodicScheduler)
+ECF_TEST_SUITE(TestPeriodicScheduler)
 
 struct Collector
 {
@@ -42,7 +41,7 @@ struct Collector
         // Activity must be called at minute boundary!
         if (is_boundary && !instants.empty()) {
             auto seconds = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch() % 86400) % 60;
-            BOOST_CHECK(seconds == std::chrono::seconds(0));
+            ECF_CHECK(seconds == std::chrono::seconds(0));
         }
         instants.push_back(now);
     }
@@ -68,9 +67,7 @@ struct LongLasting
     std::chrono::milliseconds how_long_;
 };
 
-BOOST_AUTO_TEST_CASE(test_periodic_scheduler_over_one_minute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_periodic_scheduler_over_one_minute) {
     // Setup time collector
     Collector collector;
     boost::asio::io_context io;
@@ -85,12 +82,10 @@ BOOST_AUTO_TEST_CASE(test_periodic_scheduler_over_one_minute) {
     // Run services
     io.run();
 
-    BOOST_CHECK_EQUAL(collector.instants.size(), static_cast<size_t>(62));
+    ECF_CHECK_EQUAL(collector.instants.size(), static_cast<size_t>(62));
 }
 
-BOOST_AUTO_TEST_CASE(test_periodic_scheduler_with_long_lasting_activity) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_periodic_scheduler_with_long_lasting_activity) {
     // Setup time collector
     LongLasting activity{std::chrono::milliseconds(2499)};
     boost::asio::io_context io;
@@ -106,4 +101,4 @@ BOOST_AUTO_TEST_CASE(test_periodic_scheduler_with_long_lasting_activity) {
     io.run();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

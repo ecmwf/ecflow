@@ -5,21 +5,18 @@
 #include <functional>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/StringSplitter.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Str)
+ECF_TEST_SUITE(T_Str)
 
-BOOST_AUTO_TEST_CASE(test_algorithm_join) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_join) {
     struct tc
     {
         std::vector<std::string> input;
@@ -38,7 +35,7 @@ BOOST_AUTO_TEST_CASE(test_algorithm_join) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::join(tc.input, tc.delimiter);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     }
 
     {
@@ -49,15 +46,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_join) {
 
         auto actual = ecf::algorithm::join(input, " | ");
 
-        BOOST_CHECK_MESSAGE(actual == "a | b | c", "Expected 'a | b | c', found '" << actual << "'");
-        BOOST_CHECK_MESSAGE(actual.size() == 9, "Expected 9 characters, found " << actual.size());
-        BOOST_CHECK_MESSAGE(actual.find('\0') == std::string::npos, "Expected no embedded null character");
+        ECF_CHECK_MESSAGE(actual == "a | b | c", "Expected 'a | b | c', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual.size() == 9, "Expected 9 characters, found " << actual.size());
+        ECF_CHECK_MESSAGE(actual.find('\0') == std::string::npos, "Expected no embedded null character");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_replace_first) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_replace_first) {
     struct tc
     {
         std::string input;
@@ -78,12 +73,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_replace_first) {
     for (const auto& tc : test_cases) {
         auto actual = tc.input;
         ecf::algorithm::replace_first(actual, tc.search, tc.replace);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_split_at) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_algorithm_split_at) {
     struct tc
     {
         std::string input;
@@ -126,19 +120,16 @@ BOOST_AUTO_TEST_CASE(test_algorithm_split_at) {
 
         auto& actual = ecf::algorithm::split_at(splits, tc.input);
 
-        BOOST_CHECK_MESSAGE(&actual == &splits,
-                            "Expected the returned value and the input vector to be the same object");
-        BOOST_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
-        BOOST_CHECK_MESSAGE(splits == tc.expected,
-                            "Expected:\n"
-                                << ecf::algorithm::as_string(tc.expected) << "\nbut found:\n"
-                                << ecf::algorithm::as_string(splits));
+        ECF_CHECK_MESSAGE(&actual == &splits, "Expected the returned value and the input vector to be the same object");
+        ECF_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
+        ECF_CHECK_MESSAGE(splits == tc.expected,
+                          "Expected:\n"
+                              << ecf::algorithm::as_string(tc.expected) << "\nbut found:\n"
+                              << ecf::algorithm::as_string(splits));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_split_at_with_separators) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_split_at_with_separators) {
     struct tc
     {
         std::string input;
@@ -161,16 +152,15 @@ BOOST_AUTO_TEST_CASE(test_algorithm_split_at_with_separators) {
 
         const auto& actual = ecf::algorithm::split_at(splits, tc.input, tc.separator);
 
-        BOOST_CHECK_MESSAGE(&actual == &splits,
-                            "Expected the returned value and the input vector to be the same object");
-        BOOST_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
-                                            << ", found " << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(&actual == &splits, "Expected the returned value and the input vector to be the same object");
+        ECF_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
+                                          << ", found " << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_split_by_with_separators) {
+ECF_TEST_CASE(test_algorithm_split_by_with_separators) {
 
     struct TestCase
     {
@@ -198,19 +188,16 @@ BOOST_AUTO_TEST_CASE(test_algorithm_split_by_with_separators) {
         std::vector<std::string> splits;
         auto& actual = ecf::algorithm::split_by(splits, testCase.input, testCase.pattern);
 
-        BOOST_CHECK_MESSAGE(&actual == &splits,
-                            "Expected the returned value and the input vector to be the same object");
-        BOOST_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
-        BOOST_CHECK_MESSAGE(splits == testCase.expected,
-                            "Failed for input: '" << testCase.input << "' pattern: '" << testCase.pattern
-                                                  << "'. Expected: " << ecf::algorithm::as_string(testCase.expected)
-                                                  << " but found: " << ecf::algorithm::as_string(splits));
+        ECF_CHECK_MESSAGE(&actual == &splits, "Expected the returned value and the input vector to be the same object");
+        ECF_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
+        ECF_CHECK_MESSAGE(splits == testCase.expected,
+                          "Failed for input: '" << testCase.input << "' pattern: '" << testCase.pattern
+                                                << "'. Expected: " << ecf::algorithm::as_string(testCase.expected)
+                                                << " but found: " << ecf::algorithm::as_string(splits));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_split_fields_at_with_separators) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_split_fields_at_with_separators) {
     struct tc
     {
         std::string input;
@@ -239,18 +226,15 @@ BOOST_AUTO_TEST_CASE(test_algorithm_split_fields_at_with_separators) {
 
         const auto& actual = ecf::algorithm::split_fields_at(splits, tc.input, tc.separator);
 
-        BOOST_CHECK_MESSAGE(&actual == &splits,
-                            "Expected the returned value and the input vector to be the same object");
-        BOOST_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
-                                            << ", found " << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(&actual == &splits, "Expected the returned value and the input vector to be the same object");
+        ECF_CHECK_MESSAGE(actual == splits, "Expected the returned value and the input vector to have same content");
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
+                                          << ", found " << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_split_within_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_split_within_quotes) {
     struct tc
     {
         std::string input;
@@ -272,15 +256,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_split_within_quotes) {
     for (const auto& tc : test_cases) {
         const auto& actual = ecf::algorithm::split_within_quotes(tc.input, tc.quotes);
 
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
-                                            << ", found " << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Splitting >>>" << tc.input << "<<<, Expected " << ecf::algorithm::as_string(tc.expected)
+                                          << ", found " << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_starts_with) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_starts_with) {
     struct tc
     {
         std::string input;
@@ -299,15 +281,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_starts_with) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::starts_with(tc.input, tc.prefix);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
-                                        << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
+                                      << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_ends_with) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_ends_with) {
     struct tc
     {
         std::string input;
@@ -326,15 +306,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_ends_with) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::ends_with(tc.input, tc.prefix);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
-                                        << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
+                                      << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_trim) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_trim) {
     struct tc
     {
         std::string input;
@@ -361,39 +339,37 @@ BOOST_AUTO_TEST_CASE(test_algorithm_trim) {
         auto actual = tc.input;
         ecf::algorithm::trim(actual);
         auto expected = tc.expected_trim_both;
-        BOOST_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
     }
 
     for (const auto& tc : test_cases) {
         auto actual = tc.input;
         ecf::algorithm::trim_leading(actual);
         auto expected = tc.expected_trim_leading;
-        BOOST_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
     }
 
     for (const auto& tc : test_cases) {
         auto actual   = ecf::algorithm::trim_leading_copy(tc.input);
         auto expected = tc.expected_trim_leading;
-        BOOST_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
     }
 
     for (const auto& tc : test_cases) {
         auto actual = tc.input;
         ecf::algorithm::trim_trailing(actual);
         auto expected = tc.expected_trim_trailing;
-        BOOST_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
     }
 
     for (const auto& tc : test_cases) {
         auto actual   = ecf::algorithm::trim_trailing_copy(tc.input);
         auto expected = tc.expected_trim_trailing;
-        BOOST_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == expected, "Expected '" << expected << "', found '" << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_contains) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_contains) {
     struct tc
     {
         std::string input;
@@ -412,15 +388,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_contains) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::contains(tc.input, tc.pattern);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
-                                        << ecf::algorithm::as_string(actual));
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Expected " << ecf::algorithm::as_string(tc.expected) << ", found "
+                                      << ecf::algorithm::as_string(actual));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_remove_all) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_remove_all) {
     struct tc
     {
         std::string input;
@@ -446,13 +420,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_remove_all) {
     for (const auto& tc : test_cases) {
         auto actual = tc.input;
         ecf::algorithm::remove_all(actual, tc.pattern);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected " << tc.expected << ", found " << actual);
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected " << tc.expected << ", found " << actual);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_transform_to_vector) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_transform_to_vector) {
     using namespace ecf::algorithm;
 
     {
@@ -460,9 +432,9 @@ BOOST_AUTO_TEST_CASE(test_algorithm_transform_to_vector) {
         std::vector<int> expected = {1, 4, 9, 16, 25, 36, 49, 64, 81, 0};
 
         auto actual = ecf::algorithm::transform_to_vector(input, [](int v) { return v * v; });
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
-                                         << ecf::algorithm::as_string(actual) << "'");
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
+                                       << ecf::algorithm::as_string(actual) << "'");
     }
 
     {
@@ -470,9 +442,9 @@ BOOST_AUTO_TEST_CASE(test_algorithm_transform_to_vector) {
         std::vector<std::string> expected = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
 
         auto actual = ecf::algorithm::transform_to_vector(input, [](int v) { return std::to_string(v); });
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
-                                         << ecf::algorithm::as_string(actual) << "'");
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
+                                       << ecf::algorithm::as_string(actual) << "'");
     }
 
     {
@@ -480,15 +452,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_transform_to_vector) {
         std::vector<int> expected      = {1, 2, 3, 4, 5, 6, 7, 8, 9, 0};
 
         auto actual = ecf::algorithm::transform_to_vector(input, [](const std::string& v) { return std::stoi(v); });
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
-                                         << ecf::algorithm::as_string(actual) << "'");
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "Expected '" << ecf::algorithm::as_string(expected) << "', found '"
+                                       << ecf::algorithm::as_string(actual) << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_tolower) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_tolower) {
     struct tc
     {
         std::string input;
@@ -513,13 +483,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_tolower) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::tolower(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_is_valid_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_is_valid_name) {
     struct tc
     {
         std::string input;
@@ -545,27 +513,25 @@ BOOST_AUTO_TEST_CASE(test_algorithm_is_valid_name) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::is_valid_name(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Validating '" << tc.input << "', Expected '" << tc.expected << "', found '" << actual
-                                           << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Validating '" << tc.input << "', Expected '" << tc.expected << "', found '" << actual
+                                         << "'");
     }
 
     for (const auto& tc : test_cases) {
         std::string error;
         auto actual = ecf::algorithm::is_valid_name(tc.input, error);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
         if (tc.expected) {
-            BOOST_CHECK_MESSAGE(error.empty(), "Expected empty error, found '" << error << "'");
+            ECF_CHECK_MESSAGE(error.empty(), "Expected empty error, found '" << error << "'");
         }
         else {
-            BOOST_CHECK_MESSAGE(!error.empty(), "Expected non-empty error, found '" << error << "'");
+            ECF_CHECK_MESSAGE(!error.empty(), "Expected non-empty error, found '" << error << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_remove_double_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_remove_double_quotes) {
     struct tc
     {
         std::string input;
@@ -591,18 +557,16 @@ BOOST_AUTO_TEST_CASE(test_algorithm_remove_double_quotes) {
         {
             std::string actual = tc.input;
             ecf::algorithm::remove_double_quotes(actual);
-            BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+            ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
         }
         {
             std::string actual = ecf::algorithm::remove_double_quotes_copy(tc.input);
-            BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+            ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_remove_single_quotes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_remove_single_quotes) {
     struct tc
     {
         std::string input;
@@ -628,18 +592,16 @@ BOOST_AUTO_TEST_CASE(test_algorithm_remove_single_quotes) {
         {
             std::string actual = tc.input;
             ecf::algorithm::remove_single_quotes(actual);
-            BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+            ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
         }
         {
             std::string actual = ecf::algorithm::remove_single_quotes_copy(tc.input);
-            BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+            ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_compare) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_case_insensitive_compare) {
     struct tc
     {
         std::string lhs;
@@ -662,13 +624,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_compare) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::case_insensitive_compare(tc.lhs, tc.rhs);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_less) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_case_insensitive_less) {
     struct tc
     {
         std::string lhs;
@@ -693,15 +653,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_less) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::case_insensitive_less(tc.lhs, tc.rhs);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Comparing '" << tc.lhs << "' < '" << tc.rhs << "' Expected '" << tc.expected
-                                          << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Comparing '" << tc.lhs << "' < '" << tc.rhs << "' Expected '" << tc.expected << "', found '"
+                                        << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_greater) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_case_insensitive_greater) {
     struct tc
     {
         std::string lhs;
@@ -726,15 +684,13 @@ BOOST_AUTO_TEST_CASE(test_algorithm_case_insensitive_greater) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::case_insensitive_greater(tc.lhs, tc.rhs);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Comparing '" << tc.lhs << "' > '" << tc.rhs << "' Expected '" << tc.expected
-                                          << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Comparing '" << tc.lhs << "' > '" << tc.rhs << "' Expected '" << tc.expected << "', found '"
+                                        << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_is_int) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_is_int) {
     struct test_case
     {
         std::string input;
@@ -755,14 +711,12 @@ BOOST_AUTO_TEST_CASE(test_algorithm_is_int) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::is_int(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Checking '" << tc.input << "', Expected " << tc.expected << ", found " << actual);
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Checking '" << tc.input << "', Expected " << tc.expected << ", found " << actual);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_to_int) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_to_int) {
     struct test_case
     {
         std::string input;
@@ -782,75 +736,71 @@ BOOST_AUTO_TEST_CASE(test_algorithm_to_int) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::to_int(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Converting '" << tc.input << "' to int, Expected " << tc.expected << ", found " << actual);
+        ECF_CHECK_MESSAGE(actual == tc.expected,
+                          "Converting '" << tc.input << "' to int, Expected " << tc.expected << ", found " << actual);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_tail) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_algorithm_tail) {
     std::string test;
-    BOOST_CHECK_MESSAGE(!ecf::algorithm::tail(test, 7), "Empty sring should return false");
+    ECF_CHECK_MESSAGE(!ecf::algorithm::tail(test, 7), "Empty sring should return false");
 
     test                 = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     std::string expected = "line";
-    BOOST_CHECK_MESSAGE(ecf::algorithm::tail(test, 1) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(ecf::algorithm::tail(test, 1) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 
     test     = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     expected = "a\nstring\nwith\nlots\nof\nnew\nline";
-    BOOST_CHECK_MESSAGE(ecf::algorithm::tail(test, 7) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(ecf::algorithm::tail(test, 7) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 
     test     = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     expected = test;
-    BOOST_CHECK_MESSAGE(!ecf::algorithm::tail(test, 9) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(!ecf::algorithm::tail(test, 9) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_head) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_algorithm_head) {
     std::string test;
-    BOOST_CHECK_MESSAGE(!ecf::algorithm::head(test, 7), "Empty string should return false");
+    ECF_CHECK_MESSAGE(!ecf::algorithm::head(test, 7), "Empty string should return false");
 
     test                 = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     std::string expected = "this\n";
-    BOOST_CHECK_MESSAGE(ecf::algorithm::head(test, 1) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(ecf::algorithm::head(test, 1) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 
     test     = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     expected = "this\nis\n";
-    BOOST_CHECK_MESSAGE(ecf::algorithm::head(test, 2) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(ecf::algorithm::head(test, 2) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 
     test     = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     expected = "this\nis\na\nstring\nwith\nlots\nof\n";
-    BOOST_CHECK_MESSAGE(ecf::algorithm::head(test, 7) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(ecf::algorithm::head(test, 7) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 
     test     = "this\nis\na\nstring\nwith\nlots\nof\nnew\nline";
     expected = test;
-    BOOST_CHECK_MESSAGE(!ecf::algorithm::head(test, 9) && test == expected,
-                        "Expected:\n"
-                            << expected << "\nbut found:\n"
-                            << test);
+    ECF_CHECK_MESSAGE(!ecf::algorithm::head(test, 9) && test == expected,
+                      "Expected:\n"
+                          << expected << "\nbut found:\n"
+                          << test);
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_bool) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_as_string_for_bool) {
     struct tc
     {
         bool input;
@@ -861,13 +811,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_bool) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::as_string(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     };
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_arithmetic) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_arithmetic) {
     struct tc
     {
         std::vector<int> input;
@@ -879,13 +827,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_arithmetic) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::as_string(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     };
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_strings) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_strings) {
     struct tc
     {
         std::vector<std::string> input;
@@ -897,13 +843,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_strings) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::as_string(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     };
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_string_views) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_string_views) {
     struct tc
     {
         std::vector<std::string_view> input;
@@ -915,13 +859,11 @@ BOOST_AUTO_TEST_CASE(test_algorithm_as_string_for_vector_of_string_views) {
 
     for (const auto& tc : test_cases) {
         auto actual = ecf::algorithm::as_string(tc.input);
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "', found '" << actual << "'");
     };
 }
 
-BOOST_AUTO_TEST_CASE(test_algortihm_replace) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algortihm_replace) {
     struct tc
     {
         std::string input;
@@ -943,16 +885,13 @@ BOOST_AUTO_TEST_CASE(test_algortihm_replace) {
 
         auto result = ecf::algorithm::replace(actual, tc.find, tc.replace);
 
-        BOOST_CHECK_MESSAGE(result == tc.result,
-                            "Replace failed for " << actual << " find(" << tc.find << ") replace(" << tc.replace
-                                                  << ")");
-        BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "' but found '" << actual << "'");
+        ECF_CHECK_MESSAGE(result == tc.result,
+                          "Replace failed for " << actual << " find(" << tc.find << ") replace(" << tc.replace << ")");
+        ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "' but found '" << actual << "'");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_replace_all) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_replace_all) {
     struct tc
     {
         std::string input;
@@ -979,10 +918,10 @@ BOOST_AUTO_TEST_CASE(test_algorithm_replace_all) {
         { // Check that replacement happens as expected
             bool result = ecf::algorithm::replace_all(actual, tc.find, tc.replace);
 
-            BOOST_CHECK_MESSAGE(result == tc.result,
-                                "Replace successful for " << actual << " find(" << tc.find << ") replace(" << tc.replace
-                                                          << ")");
-            BOOST_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "' but found '" << actual << "'");
+            ECF_CHECK_MESSAGE(result == tc.result,
+                              "Replace successful for " << actual << " find(" << tc.find << ") replace(" << tc.replace
+                                                        << ")");
+            ECF_CHECK_MESSAGE(actual == tc.expected, "Expected '" << tc.expected << "' but found '" << actual << "'");
         }
 
         auto copy = actual;
@@ -990,17 +929,15 @@ BOOST_AUTO_TEST_CASE(test_algorithm_replace_all) {
         { // Ensure that attempting replacement again returns false and does not change the input string
             bool result = ecf::algorithm::replace_all(copy, tc.find, tc.replace);
 
-            BOOST_CHECK_MESSAGE(!result,
-                                "Replace unsuccessful for " << copy << " find(" << tc.find << ") replace(" << tc.replace
-                                                            << "), since no occurrences were left");
-            BOOST_CHECK_MESSAGE(actual == copy, "Expected '" << actual << "' but found '" << copy << "'");
+            ECF_CHECK_MESSAGE(!result,
+                              "Replace unsuccessful for " << copy << " find(" << tc.find << ") replace(" << tc.replace
+                                                          << "), since no occurrences were left");
+            ECF_CHECK_MESSAGE(actual == copy, "Expected '" << actual << "' but found '" << copy << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_sort_using_case_insensitive_order) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_algorithm_sort_using_case_insensitive_order) {
     struct tc
     {
         std::vector<std::string> input;
@@ -1033,22 +970,22 @@ BOOST_AUTO_TEST_CASE(test_algorithm_sort_using_case_insensitive_order) {
         {
             auto actual = tc.input;
             std::sort(actual.begin(), actual.end(), ecf::algorithm::case_insensitive_less);
-            BOOST_REQUIRE_MESSAGE(actual == tc.expected_less,
-                                  "expected " << ecf::algorithm::as_string(tc.expected_less) << " but found "
-                                              << ecf::algorithm::as_string(actual));
+            ECF_REQUIRE_MESSAGE(actual == tc.expected_less,
+                                "expected " << ecf::algorithm::as_string(tc.expected_less) << " but found "
+                                            << ecf::algorithm::as_string(actual));
         }
 
         {
             auto actual = tc.input;
             std::sort(actual.begin(), actual.end(), ecf::algorithm::case_insensitive_greater);
-            BOOST_REQUIRE_MESSAGE(actual == tc.expected_greater,
-                                  "expected " << ecf::algorithm::as_string(tc.expected_greater) << " but found "
-                                              << ecf::algorithm::as_string(actual));
+            ECF_REQUIRE_MESSAGE(actual == tc.expected_greater,
+                                "expected " << ecf::algorithm::as_string(tc.expected_greater) << " but found "
+                                            << ecf::algorithm::as_string(actual));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_algorithm_get_token) {
+ECF_TEST_CASE(test_algorithm_get_token) {
 
     struct TestCase
     {
@@ -1095,24 +1032,22 @@ BOOST_AUTO_TEST_CASE(test_algorithm_get_token) {
         auto actual_outcome =
             ecf::algorithm::get_token(testCase.input, testCase.index, actual_token, testCase.delimiters);
 
-        BOOST_REQUIRE_MESSAGE(actual_outcome == testCase.expected_outcome,
-                              "Correct output getting token from '" << testCase.input << "' at index " << testCase.index
-                                                                    << " with delimiters '" << testCase.delimiters
-                                                                    << "'");
+        ECF_REQUIRE_MESSAGE(actual_outcome == testCase.expected_outcome,
+                            "Correct output getting token from '" << testCase.input << "' at index " << testCase.index
+                                                                  << " with delimiters '" << testCase.delimiters
+                                                                  << "'");
 
         if (testCase.expected_outcome) {
-            BOOST_CHECK_MESSAGE(actual_token == testCase.expected_token,
-                                "Found correct token with input: '"
-                                    << testCase.input << "' at index " << testCase.index << " with delimiters '"
-                                    << testCase.delimiters << "'. Expected '" << testCase.expected_token << "' found '"
-                                    << actual_token << "'");
+            ECF_CHECK_MESSAGE(actual_token == testCase.expected_token,
+                              "Found correct token with input: '"
+                                  << testCase.input << "' at index " << testCase.index << " with delimiters '"
+                                  << testCase.delimiters << "'. Expected '" << testCase.expected_token << "' found '"
+                                  << actual_token << "'");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_performance_loop, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_performance_loop, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest looping mechanism over an std::vector, by comparing:
     //  - raw for loop
@@ -1181,9 +1116,7 @@ BOOST_AUTO_TEST_CASE(test_performance_loop, *boost::unit_test::disabled()) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_performance_convert_string_to_int, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_performance_convert_string_to_int, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest mechanism to convert from string to int, by comparing:
     //  - methodX, using istringstream marshalling
@@ -1270,8 +1203,8 @@ BOOST_AUTO_TEST_CASE(test_performance_convert_string_to_int, *boost::unit_test::
             method1(numberTokens[i], stringRes, numberRes);
         }
         ECF_TEST_DBG("Time for method1  elapsed time = " << timer);
-        BOOST_CHECK_MESSAGE(numberRes == expectedNumberRes, " method 1 wrong");
-        BOOST_CHECK_MESSAGE(stringTokens == stringRes, "method 1 wrong");
+        ECF_CHECK_MESSAGE(numberRes == expectedNumberRes, " method 1 wrong");
+        ECF_CHECK_MESSAGE(stringTokens == stringRes, "method 1 wrong");
         numberRes.clear();
         stringRes.clear();
     }
@@ -1285,8 +1218,8 @@ BOOST_AUTO_TEST_CASE(test_performance_convert_string_to_int, *boost::unit_test::
             methodX(numberTokens[i], stringRes, numberRes);
         }
         ECF_TEST_DBG("Time for methodX  elapsed time = " << timer);
-        BOOST_CHECK_MESSAGE(numberRes == expectedNumberRes, " method X wrong");
-        BOOST_CHECK_MESSAGE(stringTokens == stringRes, "method X wrong");
+        ECF_CHECK_MESSAGE(numberRes == expectedNumberRes, " method X wrong");
+        ECF_CHECK_MESSAGE(stringTokens == stringRes, "method X wrong");
         numberRes.clear();
         stringRes.clear();
     }
@@ -1300,8 +1233,8 @@ BOOST_AUTO_TEST_CASE(test_performance_convert_string_to_int, *boost::unit_test::
             method2(numberTokens[i], stringRes, numberRes);
         }
         ECF_TEST_DBG("Time for method2  elapsed time = " << timer);
-        BOOST_CHECK_MESSAGE(numberRes == expectedNumberRes, "method 2 wrong");
-        BOOST_CHECK_MESSAGE(stringTokens == stringRes, "method 2 wrong");
+        ECF_CHECK_MESSAGE(numberRes == expectedNumberRes, "method 2 wrong");
+        ECF_CHECK_MESSAGE(stringTokens == stringRes, "method 2 wrong");
         numberRes.clear();
         stringRes.clear();
     }
@@ -1315,20 +1248,18 @@ BOOST_AUTO_TEST_CASE(test_performance_convert_string_to_int, *boost::unit_test::
             method3(numberTokens[i], stringRes, numberRes);
         }
         ECF_TEST_DBG("Time for method3  elapsed time = " << timer);
-        BOOST_CHECK_MESSAGE(numberRes == expectedNumberRes,
-                            " method3 wrong numberRes.size()=" << numberRes.size()
-                                                               << " expected size = " << expectedNumberRes.size());
-        BOOST_CHECK_MESSAGE(stringTokens == stringRes,
-                            " method3 wrong stringRes.size()=" << stringRes.size()
-                                                               << " expected size = " << stringTokens.size());
+        ECF_CHECK_MESSAGE(numberRes == expectedNumberRes,
+                          " method3 wrong numberRes.size()=" << numberRes.size()
+                                                             << " expected size = " << expectedNumberRes.size());
+        ECF_CHECK_MESSAGE(stringTokens == stringRes,
+                          " method3 wrong stringRes.size()=" << stringRes.size()
+                                                             << " expected size = " << stringTokens.size());
         numberRes.clear();
         stringRes.clear();
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_performance_convert_int_to_string, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_performance_convert_int_to_string, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest mechanism to convert from string to int, by comparing:
     //  - ostream = 0.97
@@ -1356,6 +1287,6 @@ BOOST_AUTO_TEST_CASE(test_performance_convert_int_to_string, *boost::unit_test::
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

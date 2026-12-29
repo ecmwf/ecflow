@@ -13,10 +13,8 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// These tests fix the behaviour of every conversion that ecFlow requests from ecf::convert_to, independently of the
@@ -172,10 +170,10 @@ void check_integer(const std::string& text) {
     for (const auto& actual : converted_in_all_forms<To>(text)) {
         // Only the first mismatch is reported, since there are too many conversions to log each of them
         if (actual != expected) {
-            BOOST_FAIL("Converting " << shown(text) << " to " << typeid(To).name() << ": expected "
-                                     << (expected ? digits_of(magnitude_of(*expected), *expected < To{0}) : "refusal")
-                                     << ", found "
-                                     << (actual ? digits_of(magnitude_of(*actual), *actual < To{0}) : "refusal"));
+            ECF_FAIL("Converting " << shown(text) << " to " << typeid(To).name() << ": expected "
+                                   << (expected ? digits_of(magnitude_of(*expected), *expected < To{0}) : "refusal")
+                                   << ", found "
+                                   << (actual ? digits_of(magnitude_of(*actual), *actual < To{0}) : "refusal"));
         }
     }
 }
@@ -191,12 +189,12 @@ void check_text_of(From value) {
     const auto expected = digits_of(magnitude_of(value), value < From{0});
     for (const auto& actual : converted_in_all_forms<std::string>(value)) {
         if (actual != expected) {
-            BOOST_FAIL("Converting " << expected << " of type " << typeid(From).name() << " to text: found "
-                                     << (actual ? shown(*actual) : "refusal"));
+            ECF_FAIL("Converting " << expected << " of type " << typeid(From).name() << " to text: found "
+                                   << (actual ? shown(*actual) : "refusal"));
         }
     }
     if (converted<From>(expected) != value) {
-        BOOST_FAIL("Converting " << expected << " to type " << typeid(From).name() << " and back changes the value");
+        ECF_FAIL("Converting " << expected << " to type " << typeid(From).name() << " and back changes the value");
     }
 }
 
@@ -313,43 +311,39 @@ void for_each_type_to_text(Function function) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_ConverterCasts)
+ECF_TEST_SUITE(T_ConverterCasts)
 
 ///
 /// @brief Verifies the functions that calculate the expected values, on which the other tests rely.
 ///
-BOOST_AUTO_TEST_CASE(expected_values_are_calculated_correctly) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(expected_values_are_calculated_correctly) {
     // A few values written by hand, to verify the functions on which the other tests rely
 
-    BOOST_CHECK_EQUAL(digits_of(0), "0");
-    BOOST_CHECK_EQUAL(digits_of(magnitude_of(std::numeric_limits<int>::min()), true), "-2147483648");
-    BOOST_CHECK_EQUAL(digits_of(std::numeric_limits<unsigned long long>::max()), "18446744073709551615");
+    ECF_CHECK_EQUAL(digits_of(0), "0");
+    ECF_CHECK_EQUAL(digits_of(magnitude_of(std::numeric_limits<int>::min()), true), "-2147483648");
+    ECF_CHECK_EQUAL(digits_of(std::numeric_limits<unsigned long long>::max()), "18446744073709551615");
 
-    BOOST_CHECK(expected_integer<int>("+5") == 5);
-    BOOST_CHECK(expected_integer<int>("2147483647") == 2147483647);
-    BOOST_CHECK(!expected_integer<int>("2147483648"));
-    BOOST_CHECK(expected_integer<int>("-2147483648") == std::numeric_limits<int>::min());
-    BOOST_CHECK(!expected_integer<int>("-2147483649"));
-    BOOST_CHECK(expected_integer<unsigned int>("-1") == 4294967295U);
-    BOOST_CHECK(expected_integer<unsigned short>("-65535") == 1);
-    BOOST_CHECK(!expected_integer<unsigned short>("-65536"));
-    BOOST_CHECK(!expected_integer<unsigned long long>("18446744073709551616"));
-    BOOST_CHECK(!expected_integer<int>(""));
-    BOOST_CHECK(!expected_integer<int>("-"));
-    BOOST_CHECK(!expected_integer<int>("5 "));
+    ECF_CHECK(expected_integer<int>("+5") == 5);
+    ECF_CHECK(expected_integer<int>("2147483647") == 2147483647);
+    ECF_CHECK(!expected_integer<int>("2147483648"));
+    ECF_CHECK(expected_integer<int>("-2147483648") == std::numeric_limits<int>::min());
+    ECF_CHECK(!expected_integer<int>("-2147483649"));
+    ECF_CHECK(expected_integer<unsigned int>("-1") == 4294967295U);
+    ECF_CHECK(expected_integer<unsigned short>("-65535") == 1);
+    ECF_CHECK(!expected_integer<unsigned short>("-65536"));
+    ECF_CHECK(!expected_integer<unsigned long long>("18446744073709551616"));
+    ECF_CHECK(!expected_integer<int>(""));
+    ECF_CHECK(!expected_integer<int>("-"));
+    ECF_CHECK(!expected_integer<int>("5 "));
 }
 
 ///
 /// @brief Verifies the conversion to each integral type of every text of up to 3 characters, taken from the digits, the
 ///        signs, and the characters most likely to be accepted by mistake.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_every_short_text_to_integer) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_every_short_text_to_integer) {
     for_each_type_from_text([](auto type) {
         using To = decltype(type);
 
@@ -371,7 +365,7 @@ BOOST_AUTO_TEST_CASE(can_convert_every_short_text_to_integer) {
             }
             first = last;
         }
-        BOOST_CHECK_EQUAL(texts.size(), 1U + 12U + 144U + 1728U);
+        ECF_CHECK_EQUAL(texts.size(), 1U + 12U + 144U + 1728U);
     });
 }
 
@@ -379,9 +373,7 @@ BOOST_AUTO_TEST_CASE(can_convert_every_short_text_to_integer) {
 /// @brief Verifies that no character other than a digit or a leading sign is accepted, whatever its position in the
 ///        text.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_text_with_any_character_to_integer) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_text_with_any_character_to_integer) {
     for_each_type_from_text([](auto type) {
         using To = decltype(type);
 
@@ -398,9 +390,7 @@ BOOST_AUTO_TEST_CASE(can_convert_text_with_any_character_to_integer) {
 /// @brief Verifies the conversion to each integral type around its limits, with signs, leading zeros and trailing
 ///        characters, and that a magnitude beyond 64 bits is refused.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_text_around_the_limits_to_integer) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_text_around_the_limits_to_integer) {
     for_each_type_from_text([](auto type) {
         using To = decltype(type);
 
@@ -417,10 +407,10 @@ BOOST_AUTO_TEST_CASE(can_convert_text_around_the_limits_to_integer) {
 
         // Beyond 64 bits
         for (const auto& text : {"18446744073709551616"s, "18446744073709551617"s, "99999999999999999999"s}) {
-            BOOST_CHECK(!converted<To>(text));
-            BOOST_CHECK(!converted<To>("-" + text));
+            ECF_CHECK(!converted<To>(text));
+            ECF_CHECK(!converted<To>("-" + text));
         }
-        BOOST_CHECK(!converted<To>(std::string(400, '9')));
+        ECF_CHECK(!converted<To>(std::string(400, '9')));
     });
 }
 
@@ -428,9 +418,7 @@ BOOST_AUTO_TEST_CASE(can_convert_text_around_the_limits_to_integer) {
 /// @brief Verifies every value of the 16-bit types, in both directions, and the refusal of the values beyond their
 ///        limits.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_every_16_bit_integer_to_and_from_text) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_every_16_bit_integer_to_and_from_text) {
     // Beyond both limits of the 16-bit types, so that every accepted value and the first refused ones are covered
     for (int value = -70000; value <= 70000; ++value) {
         const auto text = digits_of(magnitude_of(value), value < 0);
@@ -446,9 +434,7 @@ BOOST_AUTO_TEST_CASE(can_convert_every_16_bit_integer_to_and_from_text) {
 ///
 /// @brief Verifies that the text of an integer has the expected digits, and is converted back to the same integer.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_integer_to_text_and_back) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_integer_to_text_and_back) {
     for_each_type_to_text([](auto type) {
         using From = decltype(type);
 
@@ -475,15 +461,13 @@ BOOST_AUTO_TEST_CASE(can_convert_integer_to_text_and_back) {
 ///
 /// @brief Verifies that a global locale that groups the digits changes neither the text written nor the text accepted.
 ///
-BOOST_AUTO_TEST_CASE(conversion_does_not_depend_on_the_locale) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(conversion_does_not_depend_on_the_locale) {
     const WithGlobalLocale grouped{std::locale{std::locale::classic(), new GroupedDigits}};
 
     // Verifies that the locale is in use
     std::ostringstream stream;
     stream << 1234;
-    BOOST_REQUIRE_EQUAL(stream.str(), "1,234");
+    ECF_REQUIRE_EQUAL(stream.str(), "1,234");
 
     for_each_type_from_text([](auto type) {
         using To = decltype(type);
@@ -496,19 +480,17 @@ BOOST_AUTO_TEST_CASE(conversion_does_not_depend_on_the_locale) {
 ///
 /// @brief Verifies that a single character is converted as the digit it represents, and refused when it is not a digit.
 ///
-BOOST_AUTO_TEST_CASE(can_convert_every_character_to_int) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(can_convert_every_character_to_int) {
     // The character is read as a digit, and not as its numeric code
     for (int code = 0; code != 256; ++code) {
         const char c        = static_cast<char>(code);
         const auto expected = (c >= '0' && c <= '9') ? std::optional<int>{c - '0'} : std::nullopt;
         for (const auto& actual : converted_in_all_forms<int>(c)) {
-            BOOST_CHECK_MESSAGE(actual == expected, "Unexpected conversion of the character with code " << code);
+            ECF_CHECK_MESSAGE(actual == expected, "Unexpected conversion of the character with code " << code);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

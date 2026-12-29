@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Chrono.hpp"
@@ -15,17 +13,15 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_DayDate)
+ECF_TEST_SUITE(T_DayDate)
 
-BOOST_AUTO_TEST_CASE(test_day_at_midnight) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_at_midnight) {
     // See ECFLOW-337 versus ECFLOW-1550
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -81,9 +77,7 @@ BOOST_AUTO_TEST_CASE(test_day_at_midnight) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_date_at_midnight) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date_at_midnight) {
     // See ECFLOW-337 versus ECFLOW-1550
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -133,6 +127,6 @@ BOOST_AUTO_TEST_CASE(test_date_at_midnight) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

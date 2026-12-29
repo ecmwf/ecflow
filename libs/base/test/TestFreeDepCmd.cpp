@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/base/cts/user/FreeDepCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
@@ -14,19 +12,17 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_FreeDepCmd)
+ECF_TEST_SUITE(T_FreeDepCmd)
 
-BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_free_dep_cmd) {
     TestLog test_log("test_free_dep_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     // Create a test and add the date and time dependencies
@@ -75,30 +71,30 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
         //  	cout << theDefs << "\n";
     }
     auto vec = ecf::get_all_tasks(theDefs);
-    BOOST_REQUIRE_MESSAGE(vec.size() == 2, "Error in number of tasks");
+    ECF_REQUIRE_MESSAGE(vec.size() == 2, "Error in number of tasks");
 
     // This will initialise the calendar from the Clock attribute
     theDefs.beginAll();
 
     // First all trigger should fail to evaluate AND all dependencies should NOT be free
-    BOOST_REQUIRE_MESSAGE(task->triggerAst(), "Expected trigger abstract syntax tree for task " << task->absNodePath());
-    BOOST_REQUIRE_MESSAGE(!task->triggerAst()->evaluate(), "Trigger should not evaluate");
+    ECF_REQUIRE_MESSAGE(task->triggerAst(), "Expected trigger abstract syntax tree for task " << task->absNodePath());
+    ECF_REQUIRE_MESSAGE(!task->triggerAst()->evaluate(), "Trigger should not evaluate");
 
     const Calendar& cal = suite->calendar();
     for (const ecf::TimeAttr& attr : task->timeVec()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
     }
     for (const ecf::TodayAttr& attr : task->todayVec()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Today should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Today should not be free");
     }
     for (const ecf::CronAttr& attr : task->crons()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Cron should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Cron should not be free");
     }
     for (const DateAttr& attr : task->dates()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Date should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Date should not be free");
     }
     for (const DayAttr& attr : task->days()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), "Day should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), "Day should not be free");
     }
 
     // Invoke the FreeDepCmd
@@ -107,10 +103,10 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
     FreeDepCmd cmd(task->absNodePath(), true /*trigger*/, true /* all */);
     cmd.setup_user_authentification();
     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-    BOOST_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
+    ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
 
     // Dependencies should now all be free now.
-    BOOST_REQUIRE_MESSAGE(task->get_trigger()->isFree(), "Trigger should evaluate");
+    ECF_REQUIRE_MESSAGE(task->get_trigger()->isFree(), "Trigger should evaluate");
     bool at_least_one_free = false;
     for (const ecf::TimeAttr& attr : task->timeVec()) {
         if (attr.isFree(cal)) {
@@ -118,7 +114,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
 
     at_least_one_free = false;
     for (const ecf::TodayAttr& attr : task->todayVec()) {
@@ -127,7 +123,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Today should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Today should be free");
 
     at_least_one_free = false;
     for (const ecf::CronAttr& attr : task->crons()) {
@@ -136,7 +132,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Cron should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Cron should be free");
 
     at_least_one_free = false;
     for (const DateAttr& attr : task->dates()) {
@@ -145,7 +141,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Date should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Date should be free");
 
     at_least_one_free = false;
     for (const DayAttr& attr : task->days()) {
@@ -154,12 +150,10 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Day should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Day should be free");
 }
 
-BOOST_AUTO_TEST_CASE(test_free_dep_cmd_single_time_slot) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_free_dep_cmd_single_time_slot) {
     TestLog test_log("test_free_dep_cmd_single_time_slot.log"); // will create log file, and destroy log and remove file
                                                                 // at end of scope
 
@@ -187,7 +181,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_single_time_slot) {
     // expect task to be holding at 9:30
     const Calendar& cal = suite->calendar();
     for (const ecf::TimeAttr& attr : task->timeVec()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
     }
 
     // Invoke the FreeDepCmd
@@ -195,7 +189,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_single_time_slot) {
     FreeDepCmd cmd(task->absNodePath(), true /*trigger*/, true /* all */);
     cmd.setup_user_authentification();
     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-    BOOST_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
+    ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
 
     // expect task to be free
     bool at_least_one_free = false;
@@ -205,21 +199,19 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_single_time_slot) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
 
     // The crux of the test. Should not requeue.
-    BOOST_CHECK_MESSAGE(task->state() == NState::ACTIVE,
-                        "Free dependency should have done an immediate job submission. Expected active state");
+    ECF_CHECK_MESSAGE(task->state() == NState::ACTIVE,
+                      "Free dependency should have done an immediate job submission. Expected active state");
     task->complete();
-    BOOST_CHECK_MESSAGE(task->state() == NState::COMPLETE,
-                        "Expected Complete but found "
-                            << NState::toString(task->state())
-                            << ", free dependency should avoid re-queue for a future single time dependency.");
+    ECF_CHECK_MESSAGE(task->state() == NState::COMPLETE,
+                      "Expected Complete but found "
+                          << NState::toString(task->state())
+                          << ", free dependency should avoid re-queue for a future single time dependency.");
 }
 
-BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_free_dep_cmd_with_time_series) {
     TestLog test_log("test_free_dep_cmd_with_time_series.log"); // will create log file, and destroy log and remove file
                                                                 // at end of scope
 
@@ -247,7 +239,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series) {
     // expect task to be holding, at 9:29
     const Calendar& cal = suite->calendar();
     for (const ecf::TimeAttr& attr : task->timeVec()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
     }
 
     // Invoke the FreeDepCmd
@@ -255,7 +247,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series) {
     FreeDepCmd cmd(task->absNodePath(), true /*trigger*/, true /* all */);
     cmd.setup_user_authentification();
     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-    BOOST_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
+    ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
 
     // expect task to be free
     bool at_least_one_free = false;
@@ -265,22 +257,20 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
 
     // The crux of the test. Should not requeue, as we should have advanced the time slot beyond the END point
     // i.e FreeDepCmd will advance the time slot, beyond end time
-    BOOST_CHECK_MESSAGE(task->state() == NState::ACTIVE,
-                        "Free dependency should have done an immediate job submission. Expected active state");
+    ECF_CHECK_MESSAGE(task->state() == NState::ACTIVE,
+                      "Free dependency should have done an immediate job submission. Expected active state");
     task->complete();
-    BOOST_CHECK_MESSAGE(task->state() == NState::COMPLETE,
-                        "Expected Complete but found "
-                            << NState::toString(task->state())
-                            << ", free dependency should avoid re-queue for a future single time dependency.");
+    ECF_CHECK_MESSAGE(task->state() == NState::COMPLETE,
+                      "Expected Complete but found "
+                          << NState::toString(task->state())
+                          << ", free dependency should avoid re-queue for a future single time dependency.");
 }
 
-BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
     TestLog test_log("test_free_dep_cmd_with_time_series_2.log"); // will create log file, and destroy log and remove
                                                                   // file at end of scope
 
@@ -308,7 +298,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
     // expect task to be holding, at 9:29
     const Calendar& cal = suite->calendar();
     for (const ecf::TimeAttr& attr : task->timeVec()) {
-        BOOST_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
+        ECF_CHECK_MESSAGE(!attr.isFree(cal), " Time should not be free");
     }
 
     // Invoke the FreeDepCmd. This will update next nextTimeSlot to 09:32
@@ -316,7 +306,7 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
     FreeDepCmd cmd(task->absNodePath(), true /*trigger*/, true /* all */);
     cmd.setup_user_authentification();
     STC_Cmd_ptr returnCmd = cmd.handleRequest(&mockServer);
-    BOOST_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
+    ECF_REQUIRE_MESSAGE(returnCmd->ok(), "Failed to for FreeDepCmd");
 
     // expect task to be free
     bool at_least_one_free = false;
@@ -326,18 +316,18 @@ BOOST_AUTO_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
             break;
         }
     }
-    BOOST_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
+    ECF_CHECK_MESSAGE(at_least_one_free, "At least one Time should be free");
 
     // The crux of the test. Even if we advance the time slot we should *STILL* be in range
-    BOOST_CHECK_MESSAGE(task->state() == NState::ACTIVE,
-                        "Free dependency should have done an immediate job submission. Expected active state");
+    ECF_CHECK_MESSAGE(task->state() == NState::ACTIVE,
+                      "Free dependency should have done an immediate job submission. Expected active state");
     task->complete();
-    BOOST_CHECK_MESSAGE(task->state() == NState::QUEUED,
-                        "Expected QUEUED but found "
-                            << NState::toString(task->state())
-                            << ", free dependency should avoid re-queue for a future single time dependency.");
+    ECF_CHECK_MESSAGE(task->state() == NState::QUEUED,
+                      "Expected QUEUED but found "
+                          << NState::toString(task->state())
+                          << ", free dependency should avoid re-queue for a future single time dependency.");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

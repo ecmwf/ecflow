@@ -7,23 +7,19 @@
 #include <map>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
 #include "ecflow/node/ExprParser.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_ExprAST)
+ECF_TEST_SUITE(T_ExprAST)
 
-BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_expression_ast_rendering) {
     using namespace ecf;
     using namespace std::string_literals;
 
@@ -47,12 +43,12 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
       # NODE_STATE complete(1)
 )"s;
 
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "AST rendering of expression match expected output.\nExpected:\n<"
-                                << expected << ">\nActual:\n<" << actual << ">");
-        BOOST_CHECK_MESSAGE(actual.size() == expected.size(),
-                            "AST rendering of expression match expected size.\nExpected size: "
-                                << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "AST rendering of expression match expected output.\nExpected:\n<"
+                              << expected << ">\nActual:\n<" << actual << ">");
+        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
+                          "AST rendering of expression match expected size.\nExpected size: "
+                              << expected.size() << "\nActual size: " << actual.size());
     }
 
     auto t3 = f.add_task("t3");
@@ -70,13 +66,13 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
       # INTEGER 51
 )"s;
 
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "AST rendering of expression match expected output.\nExpected:\n"
-                                << expected << "<END>\nActual:\n"
-                                << actual << "<END>");
-        BOOST_CHECK_MESSAGE(actual.size() == expected.size(),
-                            "AST rendering of expression match expected size.\nExpected size: "
-                                << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "AST rendering of expression match expected output.\nExpected:\n"
+                              << expected << "<END>\nActual:\n"
+                              << actual << "<END>");
+        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
+                          "AST rendering of expression match expected size.\nExpected size: "
+                              << expected.size() << "\nActual size: " << actual.size());
     }
 
     auto t4 = f.add_task("t4");
@@ -106,13 +102,13 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
           # NODE_STATE complete(1)
 )"s;
 
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "AST rendering of expression did not match expected output.\nExpected:\n"
-                                << expected << "<END>\nActual:\n"
-                                << actual << "<END>");
-        BOOST_CHECK_MESSAGE(actual.size() == expected.size(),
-                            "AST rendering of expression did not match expected size.\nExpected size: "
-                                << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "AST rendering of expression did not match expected output.\nExpected:\n"
+                              << expected << "<END>\nActual:\n"
+                              << actual << "<END>");
+        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
+                          "AST rendering of expression did not match expected size.\nExpected size: "
+                              << expected.size() << "\nActual size: " << actual.size());
     }
 
     auto t5 = f.add_task("t5");
@@ -135,13 +131,13 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
         # t1:YMD node(?not-found?) t1 value(0) # check suite filter
 )"s;
 
-        BOOST_CHECK_MESSAGE(actual == expected,
-                            "AST rendering of expression did not match expected output.\nExpected:\n"
-                                << expected << "<END>\nActual:\n"
-                                << actual << "<END>");
-        BOOST_CHECK_MESSAGE(actual.size() == expected.size(),
-                            "AST rendering of expression did not match expected size.\nExpected size: "
-                                << expected.size() << "\nActual size: " << actual.size());
+        ECF_CHECK_MESSAGE(actual == expected,
+                          "AST rendering of expression did not match expected output.\nExpected:\n"
+                              << expected << "<END>\nActual:\n"
+                              << actual << "<END>");
+        ECF_CHECK_MESSAGE(actual.size() == expected.size(),
+                          "AST rendering of expression did not match expected size.\nExpected size: "
+                              << expected.size() << "\nActual size: " << actual.size());
     }
 }
 
@@ -149,9 +145,7 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
 /// @brief Verifies that the explanation of a trigger shows a flag that is not set as 0, as plain text and as HTML, and
 ///        that a flag that is set satisfies the trigger.
 ///
-BOOST_AUTO_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
     using namespace ecf;
 
     Defs defs;
@@ -161,23 +155,21 @@ BOOST_AUTO_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
     t2->add_trigger("/s/t1<flag>late");
 
     std::string error, warning;
-    BOOST_REQUIRE_MESSAGE(defs.check(error, warning), error);
+    ECF_REQUIRE_MESSAGE(defs.check(error, warning), error);
 
     const auto* trigger = t2->triggerAst();
-    BOOST_REQUIRE(trigger);
-    BOOST_CHECK_EQUAL(trigger->why_expression(false), "trigger /s/t1<flag>late(0)");
-    BOOST_CHECK_EQUAL(trigger->why_expression(true),
-                      "trigger " + Node::path_href_attribute("[flag:late]/s/t1", "[flag:late]/s/t1") + "(0)");
+    ECF_REQUIRE(trigger);
+    ECF_CHECK_EQUAL(trigger->why_expression(false), "trigger /s/t1<flag>late(0)");
+    ECF_CHECK_EQUAL(trigger->why_expression(true),
+                    "trigger " + Node::path_href_attribute("[flag:late]/s/t1", "[flag:late]/s/t1") + "(0)");
 
     // A flag that is set satisfies the trigger, and is shown as such
     t1->get_flag().set(Flag::LATE);
-    BOOST_CHECK_EQUAL(trigger->why_expression(false), "trigger true");
-    BOOST_CHECK_EQUAL(trigger->why_expression(true), "trigger true");
+    ECF_CHECK_EQUAL(trigger->why_expression(false), "trigger true");
+    ECF_CHECK_EQUAL(trigger->why_expression(true), "trigger true");
 }
 
-BOOST_AUTO_TEST_CASE(test_format_indentation_does_not_overflow) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_format_indentation_does_not_overflow) {
     using namespace ecf;
 
     // The indentation counter must grow monotonically, and remain bounded, well beyond 128 levels.
@@ -194,17 +186,15 @@ BOOST_AUTO_TEST_CASE(test_format_indentation_does_not_overflow) {
     std::deque<Indent> indents;
     for (int level = 1; level <= levels; ++level) {
         indents.emplace_back(ctx);
-        BOOST_REQUIRE_EQUAL(ctx.format.indentation_spaces(), static_cast<uint32_t>(2 * level));
+        ECF_REQUIRE_EQUAL(ctx.format.indentation_spaces(), static_cast<uint32_t>(2 * level));
     }
 
     // Unwinding the indentation restores the initial level.
     indents.clear();
-    BOOST_CHECK_EQUAL(ctx.format.indentation_spaces(), static_cast<uint32_t>(0));
+    ECF_CHECK_EQUAL(ctx.format.indentation_spaces(), static_cast<uint32_t>(0));
 }
 
-BOOST_AUTO_TEST_CASE(test_expression_ast_rendering_with_deep_tree) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_expression_ast_rendering_with_deep_tree) {
     using namespace ecf;
 
     // A chain of 'and' terms parses into a chain of AstAnd nodes, one nesting level per term.
@@ -229,16 +219,16 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering_with_deep_tree) {
     t->add_trigger(expression);
 
     auto ast = t->triggerAst();
-    BOOST_REQUIRE(ast != nullptr);
+    ECF_REQUIRE(ast != nullptr);
 
     auto ctx = ecf::FormatContext::make_for(PrintStyle::DEFS);
 
     std::string actual;
-    BOOST_REQUIRE_NO_THROW(ecf::write_t(actual, *ast, ctx));
+    ECF_REQUIRE_NO_THROW(ecf::write_t(actual, *ast, ctx));
 
     // The tree is rendered in full: a header line, one line per operator, and one line per operand.
     // A chain of N terms contributes N-1 'and' operators, N comparison operators, and 2N operands.
-    BOOST_CHECK_EQUAL(std::count(std::begin(actual), std::end(actual), '\n'), static_cast<long>(4 * terms));
+    ECF_CHECK_EQUAL(std::count(std::begin(actual), std::end(actual), '\n'), static_cast<long>(4 * terms));
 
     // No line is indented beyond the depth of the tree. The deepest operands sit two levels below
     // the innermost 'and', which itself sits one level below the header.
@@ -249,9 +239,9 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering_with_deep_tree) {
         deepest     = std::max(deepest, indent);
         begin       = (end == std::string::npos) ? actual.size() : end + 1;
     }
-    BOOST_CHECK_LE(deepest, 2 * (terms + 3));
+    ECF_CHECK_LE(deepest, 2 * (terms + 3));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

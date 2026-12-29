@@ -9,7 +9,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/base/Client.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
@@ -17,7 +16,7 @@
 #include "ecflow/base/ServerProtocolProbe.hpp"
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/core/Converter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// \brief Tests that each client transport diagnoses a failure from what the peer actually did
@@ -272,226 +271,192 @@ ConnectionDiagnosis run_http_request(const std::string& host, const std::string&
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_ConnectionDiagnosisAgainstPeers)
+ECF_TEST_SUITE(T_ConnectionDiagnosisAgainstPeers)
 
 // The plain TCP/IP transport
 
-BOOST_AUTO_TEST_CASE(test_plain_client_reports_nothing_listening_as_a_refused_connection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plain_client_reports_nothing_listening_as_a_refused_connection) {
     auto diagnosis = run_plain_request(FakePeer::host(), unused_port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionRefused);
-    BOOST_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Plain);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionRefused);
+    ECF_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Plain);
     // Nothing accepted the connection, so nothing suggests a protocol mismatch. Reporting one here
     // would send a user chasing a configuration problem instead of starting the server.
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_plain_client_reports_a_peer_that_accepts_and_closes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plain_client_reports_a_peer_that_accepts_and_closes) {
     // This is what an SSL server, and what an HTTP server, both look like to a plain client: the
     // connection is accepted, and then dropped without a reply.
     FakePeer peer(FakePeer::Behaviour::CloseImmediately);
 
     auto diagnosis = run_plain_request(FakePeer::host(), peer.port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ClosedWithoutReply);
-    BOOST_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Plain);
-    BOOST_CHECK_EQUAL(diagnosis.host, FakePeer::host());
-    BOOST_CHECK_EQUAL(diagnosis.port, peer.port());
-    BOOST_CHECK(diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ClosedWithoutReply);
+    ECF_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Plain);
+    ECF_CHECK_EQUAL(diagnosis.host, FakePeer::host());
+    ECF_CHECK_EQUAL(diagnosis.port, peer.port());
+    ECF_CHECK(diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_plain_client_reports_an_undecodable_reply) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plain_client_reports_an_undecodable_reply) {
     FakePeer peer(FakePeer::Behaviour::SendGarbage);
 
     auto diagnosis = run_plain_request(FakePeer::host(), peer.port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
-    BOOST_CHECK(diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
+    ECF_CHECK(diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_plain_client_reports_an_unanswered_connection_attempt) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plain_client_reports_an_unanswered_connection_attempt) {
     SaturatedListener listener;
-    BOOST_REQUIRE_MESSAGE(listener.saturated(), "unable to fill the queue of pending connections");
+    ECF_REQUIRE_MESSAGE(listener.saturated(), "unable to fill the queue of pending connections");
 
     auto diagnosis = run_plain_request(FakePeer::host(), listener.port());
 
     // The client deadline expires while connecting: nothing accepted the connection, so the
     // diagnosis must not claim that it was accepted, nor suggest a protocol mismatch
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionUnanswered);
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionUnanswered);
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_plain_client_reports_a_silent_peer_as_a_timeout) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plain_client_reports_a_silent_peer_as_a_timeout) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
     auto diagnosis = run_plain_request(FakePeer::host(), peer.port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
     // A peer that holds the connection open may simply be slow, so a timeout is not, on its own,
     // evidence of a mismatch.
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
 // The HTTP transport
 
-BOOST_AUTO_TEST_CASE(test_http_client_reports_nothing_listening_as_a_refused_connection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_http_client_reports_nothing_listening_as_a_refused_connection) {
     auto diagnosis = run_http_request(FakePeer::host(), unused_port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionRefused);
-    BOOST_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ConnectionRefused);
+    ECF_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_http_client_uses_the_timeout_of_the_command_unless_given_one) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_http_client_uses_the_timeout_of_the_command_unless_given_one) {
     // Constructing the client does not connect, so no peer is needed
     const auto ping = std::make_shared<CtsCmd>(CtsCmd::PING);
 
-    BOOST_CHECK(HttpClient(ping, "http", FakePeer::host(), unused_port()).timeout() == ping->timeout());
-    BOOST_CHECK(HttpClient(ping, "http", FakePeer::host(), unused_port(), std::chrono::seconds{2}).timeout() ==
-                std::chrono::seconds{2});
+    ECF_CHECK(HttpClient(ping, "http", FakePeer::host(), unused_port()).timeout() == ping->timeout());
+    ECF_CHECK(HttpClient(ping, "http", FakePeer::host(), unused_port(), std::chrono::seconds{2}).timeout() ==
+              std::chrono::seconds{2});
 }
 
-BOOST_AUTO_TEST_CASE(test_http_client_reports_a_silent_peer_as_a_timeout) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_http_client_reports_a_silent_peer_as_a_timeout) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
     auto diagnosis = run_http_request(FakePeer::host(), peer.port());
 
     // The read timed out on a connection that stayed open: the peer neither closed it, nor
     // answered with something other than HTTP, so nothing suggests a protocol mismatch
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
-    BOOST_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
+    ECF_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
-BOOST_AUTO_TEST_CASE(test_http_client_reports_a_peer_that_does_not_answer_http) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_http_client_reports_a_peer_that_does_not_answer_http) {
     // This is what a plain, or an SSL, ecFlow server looks like to an HTTP client. Before the
     // diagnosis existed, this was indistinguishable from nothing listening at all.
     FakePeer peer(FakePeer::Behaviour::CloseImmediately);
 
     auto diagnosis = run_http_request(FakePeer::host(), peer.port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ClosedWithoutReply);
-    BOOST_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
-    BOOST_CHECK(diagnosis.is_protocol_mismatch());
-    BOOST_CHECK(!diagnosis.peer_protocol.has_value());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::ClosedWithoutReply);
+    ECF_CHECK_EQUAL(diagnosis.client_protocol, Protocol::Http);
+    ECF_CHECK(diagnosis.is_protocol_mismatch());
+    ECF_CHECK(!diagnosis.peer_protocol.has_value());
 }
 
-BOOST_AUTO_TEST_CASE(test_http_client_reports_an_http_error_status_as_a_refused_request) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_http_client_reports_an_http_error_status_as_a_refused_request) {
     FakePeer peer(FakePeer::Behaviour::AnswerHttp);
 
     auto diagnosis = run_http_request(FakePeer::host(), peer.port());
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::RejectedRequest);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::RejectedRequest);
     // The peer answered with a well-formed HTTP response, which settles what it speaks
-    BOOST_REQUIRE(diagnosis.peer_protocol.has_value());
-    BOOST_CHECK_EQUAL(diagnosis.peer_protocol.value(), Protocol::Http);
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_REQUIRE(diagnosis.peer_protocol.has_value());
+    ECF_CHECK_EQUAL(diagnosis.peer_protocol.value(), Protocol::Http);
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
 // The protocol probe
 
-BOOST_AUTO_TEST_CASE(test_the_probe_identifies_a_peer_that_speaks_http) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_the_probe_identifies_a_peer_that_speaks_http) {
     FakePeer peer(FakePeer::Behaviour::AnswerHttp);
 
-    BOOST_CHECK(ecf::probes_as_http("http", FakePeer::host(), peer.port(), SHORT_TIMEOUT));
-    BOOST_CHECK(!ecf::probes_as_plain(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
+    ECF_CHECK(ecf::probes_as_http("http", FakePeer::host(), peer.port(), SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_plain(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
 
     auto found = ecf::probe_server_protocol(FakePeer::host(), peer.port(), SHORT_TIMEOUT);
-    BOOST_REQUIRE(found.has_value());
-    BOOST_CHECK_EQUAL(found.value(), Protocol::Http);
+    ECF_REQUIRE(found.has_value());
+    ECF_CHECK_EQUAL(found.value(), Protocol::Http);
 }
 
-BOOST_AUTO_TEST_CASE(test_the_probe_reports_nothing_for_a_peer_it_cannot_identify) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_the_probe_reports_nothing_for_a_peer_it_cannot_identify) {
     // A peer that accepts and closes speaks none of the four protocols. Answering "unknown" is the
     // required behaviour: naming a protocol here would be a guess, and a wrong diagnosis is worse
     // than an incomplete one.
     FakePeer peer(FakePeer::Behaviour::CloseImmediately);
 
-    BOOST_CHECK(!ecf::probes_as_plain(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
-    BOOST_CHECK(!ecf::probes_as_http("http", FakePeer::host(), peer.port(), SHORT_TIMEOUT));
-    BOOST_CHECK(!ecf::probes_as_tls(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_plain(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_http("http", FakePeer::host(), peer.port(), SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_tls(FakePeer::host(), peer.port(), SHORT_TIMEOUT));
 
-    BOOST_CHECK(!ecf::probe_server_protocol(FakePeer::host(), peer.port(), SHORT_TIMEOUT).has_value());
+    ECF_CHECK(!ecf::probe_server_protocol(FakePeer::host(), peer.port(), SHORT_TIMEOUT).has_value());
 }
 
-BOOST_AUTO_TEST_CASE(test_the_probe_reports_nothing_when_nothing_is_listening) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_the_probe_reports_nothing_when_nothing_is_listening) {
     const auto port = unused_port();
 
-    BOOST_CHECK(!ecf::probes_as_plain(FakePeer::host(), port, SHORT_TIMEOUT));
-    BOOST_CHECK(!ecf::probes_as_http("http", FakePeer::host(), port, SHORT_TIMEOUT));
-    BOOST_CHECK(!ecf::probes_as_tls(FakePeer::host(), port, SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_plain(FakePeer::host(), port, SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_http("http", FakePeer::host(), port, SHORT_TIMEOUT));
+    ECF_CHECK(!ecf::probes_as_tls(FakePeer::host(), port, SHORT_TIMEOUT));
 
-    BOOST_CHECK(!ecf::probe_server_protocol(FakePeer::host(), port, SHORT_TIMEOUT).has_value());
+    ECF_CHECK(!ecf::probe_server_protocol(FakePeer::host(), port, SHORT_TIMEOUT).has_value());
 }
 
 // The explanation, built from what actually happened
 
-BOOST_AUTO_TEST_CASE(test_the_explanation_of_a_real_failure_names_the_endpoint_and_the_protocol) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_the_explanation_of_a_real_failure_names_the_endpoint_and_the_protocol) {
     FakePeer peer(FakePeer::Behaviour::CloseImmediately);
 
     auto diagnosis         = run_plain_request(FakePeer::host(), peer.port());
     const auto explanation = ecf::explain(diagnosis);
 
-    BOOST_CHECK_MESSAGE(explanation.find("Protocol mismatch") != std::string::npos, explanation);
-    BOOST_CHECK_MESSAGE(explanation.find("TCP/IP") != std::string::npos, explanation);
-    BOOST_CHECK_MESSAGE(explanation.find(peer.port()) != std::string::npos, explanation);
+    ECF_CHECK_MESSAGE(explanation.find("Protocol mismatch") != std::string::npos, explanation);
+    ECF_CHECK_MESSAGE(explanation.find("TCP/IP") != std::string::npos, explanation);
+    ECF_CHECK_MESSAGE(explanation.find(peer.port()) != std::string::npos, explanation);
 }
 
 // The connect probe
 
-BOOST_AUTO_TEST_CASE(test_connect_probe_reports_nothing_listening_as_a_refused_connection) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_EQUAL(ecf::probe_connect(FakePeer::host(), unused_port(), std::chrono::seconds{3}),
-                      ConnectionFailure::ConnectionRefused);
+ECF_TEST_CASE(test_connect_probe_reports_nothing_listening_as_a_refused_connection) {
+    ECF_CHECK_EQUAL(ecf::probe_connect(FakePeer::host(), unused_port(), std::chrono::seconds{3}),
+                    ConnectionFailure::ConnectionRefused);
 }
 
-BOOST_AUTO_TEST_CASE(test_connect_probe_reports_an_accepted_connection_as_no_failure) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_connect_probe_reports_an_accepted_connection_as_no_failure) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
-    BOOST_CHECK_EQUAL(ecf::probe_connect(FakePeer::host(), peer.port(), std::chrono::seconds{3}),
-                      ConnectionFailure::None);
+    ECF_CHECK_EQUAL(ecf::probe_connect(FakePeer::host(), peer.port(), std::chrono::seconds{3}),
+                    ConnectionFailure::None);
 }
 
-BOOST_AUTO_TEST_CASE(test_connect_probe_reports_an_unresolvable_host) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_EQUAL(ecf::probe_connect("host.invalid", "3141", std::chrono::seconds{3}),
-                      ConnectionFailure::HostResolution);
+ECF_TEST_CASE(test_connect_probe_reports_an_unresolvable_host) {
+    ECF_CHECK_EQUAL(ecf::probe_connect("host.invalid", "3141", std::chrono::seconds{3}),
+                    ConnectionFailure::HostResolution);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

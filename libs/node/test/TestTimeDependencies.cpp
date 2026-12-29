@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -12,20 +10,18 @@
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_TimeDependencies)
+ECF_TEST_SUITE(T_TimeDependencies)
 
 // See ECFLOW-337
 // See ECFLOW-833. Also See Note: libs/core/doc/TimeDependencies.ddoc
 
-BOOST_AUTO_TEST_CASE(test_day_time_combination) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_time_combination) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015  # sunday
@@ -58,9 +54,9 @@ BOOST_AUTO_TEST_CASE(test_day_time_combination) {
         if (jobsParam.submitted().size()) {
             submitted++;
             // cout << "submitted at " << suite->calendar().suiteTime() << "\n";
-            BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                "\nExpected to submit at " << expected_time << " only, but also found "
-                                                           << suite->calendar().suiteTime());
+            ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
+                              "\nExpected to submit at " << expected_time << " only, but also found "
+                                                         << suite->calendar().suiteTime());
         }
 
         defs.updateCalendar(calUpdateParams);
@@ -71,12 +67,10 @@ BOOST_AUTO_TEST_CASE(test_day_time_combination) {
         // cout << "Suite time " << suite->calendar().suiteTime() << " dayChanged: " <<   suite->calendar().dayChanged()
         // << "\n";
     }
-    BOOST_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_date_time_combination) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date_time_combination) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015  # sunday
@@ -108,9 +102,9 @@ BOOST_AUTO_TEST_CASE(test_date_time_combination) {
         if (jobsParam.submitted().size()) {
             submitted++;
             // cout << "submitted at " << suite->calendar().suiteTime() << "\n";
-            BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                "\nExpected to submit at " << expected_time << " only, but also found "
-                                                           << suite->calendar().suiteTime());
+            ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
+                              "\nExpected to submit at " << expected_time << " only, but also found "
+                                                         << suite->calendar().suiteTime());
         }
 
         defs.updateCalendar(calUpdateParams);
@@ -121,12 +115,10 @@ BOOST_AUTO_TEST_CASE(test_date_time_combination) {
         // cout << "Suite time " << suite->calendar().suiteTime() << " dayChanged: " <<   suite->calendar().dayChanged()
         // << "\n";
     }
-    BOOST_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_day_time_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015 # sunday
@@ -169,9 +161,9 @@ BOOST_AUTO_TEST_CASE(test_day_time_combination_in_hierarchy) {
 
             // 1st Run: Monday at 10:00 am
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                    "\nExpected to submit at " << expected_time << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
+                                  "\nExpected to submit at " << expected_time << " only, but also found "
+                                                             << suite->calendar().suiteTime());
             }
 
             Node::Requeue_args args;
@@ -182,12 +174,10 @@ BOOST_AUTO_TEST_CASE(test_day_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_day_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015 # sunday
@@ -229,9 +219,9 @@ BOOST_AUTO_TEST_CASE(test_time_day_combination_in_hierarchy) {
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                    "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
+                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
+                                                             << suite->calendar().suiteTime());
             }
 
             Node::Requeue_args args;
@@ -242,12 +232,10 @@ BOOST_AUTO_TEST_CASE(test_time_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_date_time_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015 # sunday
@@ -291,9 +279,9 @@ BOOST_AUTO_TEST_CASE(test_date_time_combination_in_hierarchy) {
             // New to ecflow 5.0, parent date will guard the time. i.e will not let time be free until date is
             // satisfied.
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
-                                    "\nExpected to submit at " << expected_time << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time,
+                                  "\nExpected to submit at " << expected_time << " only, but also found "
+                                                             << suite->calendar().suiteTime());
             }
 
             Node::Requeue_args args;
@@ -304,12 +292,10 @@ BOOST_AUTO_TEST_CASE(test_date_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 1, "Expected one submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_date_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 7.6.2015 # sunday
@@ -355,16 +341,16 @@ BOOST_AUTO_TEST_CASE(test_time_date_combination_in_hierarchy) {
 
             // 1st Run: MONDAY Morning 00:00 time was free from sunday
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                    "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
+                                  "\nExpected to submit at " << expected_time1 << " only, but also found "
+                                                             << suite->calendar().suiteTime());
             }
 
             // 2nd Run: Monday at 10:00
             if (submitted == 2) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time2,
-                                    "\nExpected to submit at " << expected_time2 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time2,
+                                  "\nExpected to submit at " << expected_time2 << " only, but also found "
+                                                             << suite->calendar().suiteTime());
             }
 
             Node::Requeue_args args;
@@ -375,12 +361,10 @@ BOOST_AUTO_TEST_CASE(test_time_date_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_impossible_day_combination) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_impossible_day_combination) {
     // Create the suite, starting on a sunday
     // suite s1
     //  clock real 4.8.2019 # sunday
@@ -429,12 +413,10 @@ BOOST_AUTO_TEST_CASE(test_impossible_day_combination) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_CASE(test_impossible_date_combination) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_impossible_date_combination) {
     // Create the suite, starting on a sunday
     // suite s1
     //  family f1
@@ -481,9 +463,9 @@ BOOST_AUTO_TEST_CASE(test_impossible_date_combination) {
         }
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
+    ECF_CHECK_MESSAGE(submitted == 0, "Expected zero submission but found " << submitted);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

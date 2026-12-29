@@ -24,6 +24,8 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/ScopeExit.hpp
     test/scaffold/ecflow/test/scaffold/Serialisation.hpp
     test/scaffold/ecflow/test/scaffold/TestLog.hpp
+    test/scaffold/ecflow/test/scaffold/UnitTest.hpp
+    test/scaffold/ecflow/test/scaffold/UnitTestMain.hpp
     test/scaffold/ecflow/test/scaffold/BoundPorts.cpp
     test/scaffold/ecflow/test/scaffold/Process.cpp
   PUBLIC_INCLUDES
@@ -110,9 +112,22 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   DEFINITIONS
     ECF_TEST_EXPECTED_AVISO=\"${found_aviso_ffi_version}\"
+  FORMAT
+)
+
+# The test framework itself, checked by a program that does not rely on it
+ecflow_add_test(
+  TARGET
+    u_core_unit_test
+  LABELS
+    unit nightly fast
+  SOURCES
+    test/TestUnitTest_main.cpp
+  LIBS
+    ecflow_all
+    test_scaffold
   FORMAT
 )
 

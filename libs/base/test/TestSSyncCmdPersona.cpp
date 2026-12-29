@@ -8,8 +8,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/base/ServerReply.hpp"
@@ -25,14 +23,14 @@
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/test/scaffold/CerealReference.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_SSyncCmdPersona)
+ECF_TEST_SUITE(T_SSyncCmdPersona)
 
 namespace {
 
@@ -106,7 +104,7 @@ std::vector<ecf::Aspect::Type>
 sync_change(bool with_persona, const std::function<void(Family&)>& change, defs_ptr& server, defs_ptr& client) {
     server = make_defs(with_persona);
     client = make_defs(with_persona);
-    BOOST_REQUIRE(*server == *client);
+    ECF_REQUIRE(*server == *client);
 
     AspectRecorder on_f;
     client->findAbsNode("/s/f")->attach(&on_f);
@@ -123,17 +121,17 @@ sync_change(bool with_persona, const std::function<void(Family&)>& change, defs_
         SuiteChanged1 changed(f.suite());
         change(f);
     }
-    BOOST_REQUIRE(!(*server == *client));
+    ECF_REQUIRE(!(*server == *client));
 
     MockServer mock_server(server);
     SSyncCmd cmd(0, state_change_no, modify_change_no, &mock_server);
-    BOOST_CHECK(cmd.do_sync(reply));
-    BOOST_CHECK(reply.in_sync());
-    BOOST_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECK(cmd.do_sync(reply));
+    ECF_CHECK(reply.in_sync());
+    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
 
     client->findAbsNode("/s/f")->detach(&on_f);
-    BOOST_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
-    BOOST_CHECK(on_f.start_aspects == on_f.aspects);
+    ECF_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
+    ECF_CHECK(on_f.start_aspects == on_f.aspects);
     return on_f.aspects;
 }
 
@@ -150,11 +148,11 @@ std::vector<ecf::Aspect::Type> sync_client(const defs_ptr& server,
     reply.set_client_defs(client);
     MockServer mock_server(server);
     SSyncCmd cmd(0, state_change_no, modify_change_no, &mock_server);
-    BOOST_CHECK(cmd.do_sync(reply));
-    BOOST_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECK(cmd.do_sync(reply));
+    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
 
     client->findAbsNode("/s/f")->detach(&on_f);
-    BOOST_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
+    ECF_CHECK_MESSAGE(*server == *client, "Server and client should be the same after the synchronisation");
     return on_f.aspects;
 }
 
@@ -174,22 +172,20 @@ bool has(const std::vector<ecf::Aspect::Type>& aspects, ecf::Aspect::Type a) {
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_persona_added_reaches_client) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_persona_added_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_added_reaches_client.log");
 
     defs_ptr server, client;
     auto aspects = sync_change(false, [](Family& f) { f.addPersona(PersonaAttr::create("bob")); }, server, client);
 
     auto persona = client->findAbsNode("/s/f")->get_persona();
-    BOOST_REQUIRE(persona != nullptr);
-    BOOST_CHECK_EQUAL(persona->user(), "bob");
-    BOOST_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(has(aspects, ecf::Aspect::PERSONA));
+    ECF_REQUIRE(persona != nullptr);
+    ECF_CHECK_EQUAL(persona->user(), "bob");
+    ECF_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_changed_reaches_client) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_persona_changed_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_changed_reaches_client.log");
 
     defs_ptr server, client;
@@ -197,27 +193,25 @@ BOOST_AUTO_TEST_CASE(test_persona_changed_reaches_client) {
         sync_change(true, [](Family& f) { f.changePersona(PersonaAttr::create("charlie")); }, server, client);
 
     auto persona = client->findAbsNode("/s/f")->get_persona();
-    BOOST_REQUIRE(persona != nullptr);
-    BOOST_CHECK_EQUAL(persona->user(), "charlie");
-    BOOST_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(has(aspects, ecf::Aspect::PERSONA));
+    ECF_REQUIRE(persona != nullptr);
+    ECF_CHECK_EQUAL(persona->user(), "charlie");
+    ECF_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_deleted_reaches_client) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_persona_deleted_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_deleted_reaches_client.log");
 
     defs_ptr server, client;
     // The only Persona of the definitions is removed: the client is told although no node holds a Persona any more
     auto aspects = sync_change(true, [](Family& f) { f.deletePersona(); }, server, client);
 
-    BOOST_CHECK(client->findAbsNode("/s/f")->get_persona() == nullptr);
-    BOOST_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(has(aspects, ecf::Aspect::PERSONA));
+    ECF_CHECK(client->findAbsNode("/s/f")->get_persona() == nullptr);
+    ECF_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_survives_resend_of_other_attributes) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_persona_survives_resend_of_other_attributes) {
     ecf::test::scaffold::TestLog test_log("test_persona_survives_resend_of_other_attributes.log");
 
     // Adding another attribute resends all attributes of the node, the Persona included
@@ -225,27 +219,25 @@ BOOST_AUTO_TEST_CASE(test_persona_survives_resend_of_other_attributes) {
     auto aspects = sync_change(true, [](Family& f) { f.addEvent(Event("e")); }, server, client);
 
     auto persona = client->findAbsNode("/s/f")->get_persona();
-    BOOST_REQUIRE(persona != nullptr);
-    BOOST_CHECK_EQUAL(persona->user(), "alice");
-    BOOST_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(has(aspects, ecf::Aspect::PERSONA));
+    ECF_REQUIRE(persona != nullptr);
+    ECF_CHECK_EQUAL(persona->user(), "alice");
+    ECF_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
-BOOST_AUTO_TEST_CASE(test_no_persona_memento_without_persona) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_no_persona_memento_without_persona) {
     ecf::test::scaffold::TestLog test_log("test_no_persona_memento_without_persona.log");
 
     // Adding another attribute resends all attributes of the node: none is a Persona
     defs_ptr server, client;
     auto aspects = sync_change(false, [](Family& f) { f.addEvent(Event("e")); }, server, client);
 
-    BOOST_CHECK(client->findAbsNode("/s/f")->get_persona() == nullptr);
-    BOOST_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(!has(aspects, ecf::Aspect::PERSONA));
+    ECF_CHECK(client->findAbsNode("/s/f")->get_persona() == nullptr);
+    ECF_CHECK(has(aspects, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(!has(aspects, ecf::Aspect::PERSONA));
 }
 
-BOOST_AUTO_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
     ecf::test::scaffold::TestLog test_log("test_assignment_leaves_no_persona_removal_to_send.log");
 
     // A task whose Persona was added and removed, then assigned from a task that never had one: the removal belongs to
@@ -268,17 +260,16 @@ BOOST_AUTO_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
     reply.set_client_defs(client);
     MockServer mock_server(server);
     SSyncCmd cmd(0, before_state, before_modify, &mock_server);
-    BOOST_CHECK(cmd.do_sync(reply));
+    ECF_CHECK(cmd.do_sync(reply));
     client->findAbsNode("/s/f/t")->detach(&on_t);
 
-    BOOST_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
-    BOOST_CHECK(client->findAbsNode("/s/f/t")->get_persona() == nullptr);
-    BOOST_CHECK(!client->findAbsNode("/s/f/t")->findEvent(Event("e")).empty());
-    BOOST_CHECK_MESSAGE(!on_t.has(ecf::Aspect::PERSONA), "A Persona removal was sent after the assignment");
+    ECF_CHECK_MESSAGE(!reply.full_sync(), "Expected an incremental synchronisation");
+    ECF_CHECK(client->findAbsNode("/s/f/t")->get_persona() == nullptr);
+    ECF_CHECK(!client->findAbsNode("/s/f/t")->findEvent(Event("e")).empty());
+    ECF_CHECK_MESSAGE(!on_t.has(ecf::Aspect::PERSONA), "A Persona removal was sent after the assignment");
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_removal_reaches_each_client_once) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_persona_removal_reaches_each_client_once) {
     ecf::test::scaffold::TestLog test_log("test_persona_removal_reaches_each_client_once.log");
 
     // Two clients synchronised before the removal; the first synchronises after it, the second only later
@@ -290,8 +281,8 @@ BOOST_AUTO_TEST_CASE(test_persona_removal_reaches_each_client_once) {
 
     change_on_server(server, [](Family& f) { f.deletePersona(); });
     auto aspects_a = sync_client(server, client_a, before_state, before_modify);
-    BOOST_CHECK(client_a->findAbsNode("/s/f")->get_persona() == nullptr);
-    BOOST_CHECK(has(aspects_a, ecf::Aspect::PERSONA));
+    ECF_CHECK(client_a->findAbsNode("/s/f")->get_persona() == nullptr);
+    ECF_CHECK(has(aspects_a, ecf::Aspect::PERSONA));
     unsigned int after_state  = Ecf::state_change_no();
     unsigned int after_modify = Ecf::modify_change_no();
 
@@ -300,15 +291,15 @@ BOOST_AUTO_TEST_CASE(test_persona_removal_reaches_each_client_once) {
 
     // The first client was told of the removal already: it is not told again
     aspects_a = sync_client(server, client_a, after_state, after_modify);
-    BOOST_CHECK(has(aspects_a, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK_MESSAGE(!has(aspects_a, ecf::Aspect::PERSONA), "The removal was sent again to an up-to-date client");
+    ECF_CHECK(has(aspects_a, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK_MESSAGE(!has(aspects_a, ecf::Aspect::PERSONA), "The removal was sent again to an up-to-date client");
 
     // The second client is still told of the removal, with the other change
     auto aspects_b = sync_client(server, client_b, before_state, before_modify);
-    BOOST_CHECK(client_b->findAbsNode("/s/f")->get_persona() == nullptr);
-    BOOST_CHECK(!client_b->findAbsNode("/s/f")->findEvent(Event("e")).empty());
-    BOOST_CHECK(has(aspects_b, ecf::Aspect::ADD_REMOVE_ATTR));
-    BOOST_CHECK(has(aspects_b, ecf::Aspect::PERSONA));
+    ECF_CHECK(client_b->findAbsNode("/s/f")->get_persona() == nullptr);
+    ECF_CHECK(!client_b->findAbsNode("/s/f")->findEvent(Event("e")).empty());
+    ECF_CHECK(has(aspects_b, ecf::Aspect::ADD_REMOVE_ATTR));
+    ECF_CHECK(has(aspects_b, ecf::Aspect::PERSONA));
 }
 
 ///
@@ -319,8 +310,7 @@ BOOST_AUTO_TEST_CASE(test_persona_removal_reaches_each_client_once) {
 /// leaves out what depends on the build and pins the times of the calendars (see
 /// ecf::test::scaffold::canonical_cereal).
 ///
-BOOST_AUTO_TEST_CASE(test_sync_without_persona_is_unchanged) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_sync_without_persona_is_unchanged) {
     ecf::test::scaffold::TestLog test_log("test_sync_without_persona_is_unchanged.log");
 
     ChangeNumbers change_numbers(1000, 2000);
@@ -343,15 +333,15 @@ BOOST_AUTO_TEST_CASE(test_sync_without_persona_is_unchanged) {
 
     std::string path = File::test_data("libs/base/test/data/persona/sync_without_persona.cereal.json", "libs/base");
     std::ifstream in(path);
-    BOOST_REQUIRE_MESSAGE(in, "Missing reference " << path);
+    ECF_REQUIRE_MESSAGE(in, "Missing reference " << path);
     std::stringstream expected;
     expected << in.rdbuf();
-    BOOST_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
-                            ecf::test::scaffold::canonical_cereal(expected.str()),
-                        "The synchronisation differs from " << path << ":\n"
-                                                            << json);
+    ECF_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
+                          ecf::test::scaffold::canonical_cereal(expected.str()),
+                      "The synchronisation differs from " << path << ":\n"
+                                                          << json);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -17,11 +17,11 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// Helpers shared by the s_foolproof.server_startup suites, which launch ecflow_server directly to check its start-up.
@@ -247,9 +247,9 @@ inline void configure_client(ClientInvoker& client, const std::string& host, std
 ///
 inline std::string read_file_bytes(const fs::path& path) {
     std::ifstream input(path, std::ios::binary);
-    BOOST_REQUIRE_MESSAGE(input.is_open(), "Unable to read test file: " << path);
+    ECF_REQUIRE_MESSAGE(input.is_open(), "Unable to read test file: " << path);
     std::string result{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-    BOOST_REQUIRE_MESSAGE(!input.bad(), "Unable to finish reading test file: " << path);
+    ECF_REQUIRE_MESSAGE(!input.bad(), "Unable to finish reading test file: " << path);
     return result;
 }
 

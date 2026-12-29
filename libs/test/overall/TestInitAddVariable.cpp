@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -17,20 +15,18 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_InitAddVariable)
+ECF_TEST_SUITE(T_InitAddVariable)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
-BOOST_AUTO_TEST_CASE(test_init_add_variable) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_init_add_variable) {
     // Added since in 5.2.0 (only 5.2.0 server supports this behaviour)
     if (ecf::environment::has("ECF_DISABLE_TEST_FOR_OLD_SERVERS")) {
         std::cout << "\n    Disable test_init_add_variable for old server , re-enable when 5.2.0 is minimum version\n";
@@ -76,27 +72,27 @@ BOOST_AUTO_TEST_CASE(test_init_add_variable) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_init_add_variable.def"));
 
     TestFixture::client().sync_local();
-    BOOST_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
 
     {
         node_ptr t1 = TestFixture::client().defs()->findAbsNode("/test_init_add_variable/family/t1");
-        BOOST_CHECK_MESSAGE(t1, "Expected task to be found");
+        ECF_CHECK_MESSAGE(t1, "Expected task to be found");
         const Variable& v1 = t1->findVariable("NAME1");
         const Variable& v2 = t1->findVariable("NAME2");
-        BOOST_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
+        ECF_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
     }
     {
         node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_init_add_variable/family/t2");
-        BOOST_CHECK_MESSAGE(t2, "Expected task to be found");
+        ECF_CHECK_MESSAGE(t2, "Expected task to be found");
         const Variable& v1 = t2->findVariable("NAME1");
         const Variable& v2 = t2->findVariable("NAME2");
-        BOOST_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
+        ECF_CHECK_MESSAGE(v1.empty() && v2.empty(), "Expected not to find variables NAME1 and NAME2");
     }
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

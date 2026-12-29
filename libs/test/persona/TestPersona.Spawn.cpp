@@ -15,14 +15,13 @@
     #include <string>
     #include <vector>
 
-    #include <boost/test/unit_test.hpp>
     #include <sys/wait.h>
 
     #include "ecflow/core/os/AccountDatabase.hpp"
     #include "ecflow/core/os/PersonaEligibility.hpp"
     #include "ecflow/core/os/Spawn.hpp"
     #include "ecflow/node/System.hpp"
-    #include "ecflow/test/scaffold/Naming.hpp"
+    #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf::test::persona;
 
@@ -114,9 +113,9 @@ const std::vector<std::string> runs{alice, bob, ""};
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Persona)
+ECF_TEST_SUITE(S_Persona)
 
-BOOST_AUTO_TEST_SUITE(T_Spawn)
+ECF_TEST_SUITE(T_Spawn)
 
 ///
 /// @brief A command spawned as each test account, and without a Persona, by a process holding CAP_SETUID and CAP_SETGID
@@ -125,9 +124,7 @@ BOOST_AUTO_TEST_SUITE(T_Spawn)
 ///        streams, signal mask and signal dispositions of a command spawned as today (R-EXE-0570, R-EXE-0620,
 ///        R-EXE-0630, R-EXE-0640, R-EXE-0650, R-EXE-0660, R-EXE-0670, R-EXE-0680, R-EXE-0750, R-EXE-0760, R-EXE-0770).
 ///
-BOOST_AUTO_TEST_CASE(test_commands_take_the_identity_of_their_account) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_commands_take_the_identity_of_their_account) {
     // Written by the commands of every account
     AccountDirectory shared(server_account, 01777);
     InProcess harness;
@@ -177,25 +174,25 @@ BOOST_AUTO_TEST_CASE(test_commands_take_the_identity_of_their_account) {
         std::ofstream(shared.path() / "outcomes") << outcomes.str();
         return wait_for_file(shared.path() / "today.done") ? 0 : 3;
     });
-    BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
-    BOOST_CHECK_EQUAL(read_file(shared.path() / "outcomes"), "alice exit 0\nbob exit 0\nnone exit 0\n");
+    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+    ECF_CHECK_EQUAL(read_file(shared.path() / "outcomes"), "alice exit 0\nbob exit 0\nnone exit 0\n");
 
     const auto today = observed(shared.path() / "today");
-    BOOST_REQUIRE_MESSAGE(!today.status.empty(), "no observation of the command spawned as today");
+    ECF_REQUIRE_MESSAGE(!today.status.empty(), "no observation of the command spawned as today");
     const auto [server_uid, server_gid] = ids_of(server_account);
 
     for (const auto& account : runs) {
         const std::string tag = account.empty() ? "none" : account;
-        BOOST_TEST_CONTEXT(tag) {
-            BOOST_REQUIRE(fs::exists(shared.path() / (tag + ".done")));
+        ECF_TEST_CONTEXT(tag) {
+            ECF_REQUIRE(fs::exists(shared.path() / (tag + ".done")));
             const auto now     = observed(shared.path() / tag);
             const auto process = ProcessStatus::parse(now.status);
 
             // Ids and groups: exactly those of the account, in all of real, effective, saved and file system ids
             const auto [uid, gid] = account.empty() ? std::pair{server_uid, server_gid} : ids_of(account);
             for (int i = 0; i < 4; ++i) {
-                BOOST_CHECK_EQUAL(process.uids.at(i), uid);
-                BOOST_CHECK_EQUAL(process.gids.at(i), gid);
+                ECF_CHECK_EQUAL(process.uids.at(i), uid);
+                ECF_CHECK_EQUAL(process.gids.at(i), gid);
             }
             std::vector<unsigned long> groups = process.groups;
             std::sort(groups.begin(), groups.end());
@@ -212,39 +209,39 @@ BOOST_AUTO_TEST_CASE(test_commands_take_the_identity_of_their_account) {
                 }
             }
             std::sort(expected_groups.begin(), expected_groups.end());
-            BOOST_CHECK(groups == expected_groups);
+            ECF_CHECK(groups == expected_groups);
 
             // No capability left, no_new_privs set
-            BOOST_CHECK_EQUAL(process.effective, 0U);
-            BOOST_CHECK_EQUAL(process.permitted, 0U);
-            BOOST_CHECK_EQUAL(process.inheritable, 0U);
-            BOOST_CHECK_EQUAL(process.ambient, 0U);
-            BOOST_CHECK_EQUAL(process.no_new_privs, 1);
+            ECF_CHECK_EQUAL(process.effective, 0U);
+            ECF_CHECK_EQUAL(process.permitted, 0U);
+            ECF_CHECK_EQUAL(process.inheritable, 0U);
+            ECF_CHECK_EQUAL(process.ambient, 0U);
+            ECF_CHECK_EQUAL(process.no_new_privs, 1);
 
             // As today: working directory, descriptors, standard streams, signal mask and dispositions
-            BOOST_CHECK_EQUAL(now.cwd, today.cwd);
-            BOOST_CHECK_EQUAL(now.fd, today.fd);
-            BOOST_CHECK_EQUAL(now.std, "0:null 1:null 2:null ");
-            BOOST_CHECK_EQUAL(now.std, today.std);
+            ECF_CHECK_EQUAL(now.cwd, today.cwd);
+            ECF_CHECK_EQUAL(now.fd, today.fd);
+            ECF_CHECK_EQUAL(now.std, "0:null 1:null 2:null ");
+            ECF_CHECK_EQUAL(now.std, today.std);
             for (const auto* field : {"SigBlk", "SigIgn", "SigCgt"}) {
-                BOOST_CHECK_EQUAL(status_line(now.status, field), status_line(today.status, field));
+                ECF_CHECK_EQUAL(status_line(now.status, field), status_line(today.status, field));
             }
 
             // The environment: that of today, with HOME, USER, LOGNAME and SHELL of the account
             const std::vector<std::string> replaced{"HOME", "USER", "LOGNAME", "SHELL"};
-            BOOST_CHECK(variables_without(now.env, replaced) == variables_without(today.env, replaced));
+            ECF_CHECK(variables_without(now.env, replaced) == variables_without(today.env, replaced));
             if (account.empty()) {
                 for (const auto& name : replaced) {
-                    BOOST_CHECK_EQUAL(variable(now.env, name), variable(today.env, name));
+                    ECF_CHECK_EQUAL(variable(now.env, name), variable(today.env, name));
                 }
             }
             else {
                 const passwd* entry = ::getpwnam(account.c_str());
-                BOOST_REQUIRE(entry);
-                BOOST_CHECK_EQUAL(variable(now.env, "HOME"), std::string(entry->pw_dir));
-                BOOST_CHECK_EQUAL(variable(now.env, "USER"), account);
-                BOOST_CHECK_EQUAL(variable(now.env, "LOGNAME"), account);
-                BOOST_CHECK_EQUAL(variable(now.env, "SHELL"), std::string(entry->pw_shell));
+                ECF_REQUIRE(entry);
+                ECF_CHECK_EQUAL(variable(now.env, "HOME"), std::string(entry->pw_dir));
+                ECF_CHECK_EQUAL(variable(now.env, "USER"), account);
+                ECF_CHECK_EQUAL(variable(now.env, "LOGNAME"), account);
+                ECF_CHECK_EQUAL(variable(now.env, "SHELL"), std::string(entry->pw_shell));
             }
         }
     }
@@ -255,11 +252,9 @@ BOOST_AUTO_TEST_CASE(test_commands_take_the_identity_of_their_account) {
 ///        Persona, receive the same standard streams and descriptors as the same command spawned by System::spawn as
 ///        today (R-EXE-0670).
 ///
-BOOST_AUTO_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
     for (int lacking = 0; lacking <= 2; ++lacking) {
-        BOOST_TEST_CONTEXT("The server lacks descriptor " << lacking) {
+        ECF_TEST_CONTEXT("The server lacks descriptor " << lacking) {
             AccountDirectory shared(server_account, 01777);
             InProcess harness;
             const int status = harness.run([&](const fs::path&) {
@@ -298,25 +293,19 @@ BOOST_AUTO_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
                 }
                 return wait_for_file(shared.path() / "today.done") ? 0 : 3;
             });
-            BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+            ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
 
             const auto today = observed(shared.path() / "today");
-            BOOST_REQUIRE(!today.std.empty());
+            ECF_REQUIRE(!today.std.empty());
             // The pinned behaviour of today (TestSystemDescriptors): lacking 0, 1 and 2 are closed; lacking 1, 2 is
             // closed; lacking 2, none is
             const std::vector<std::string> pinned{
                 "0:null 1:closed 2:closed ", "0:null 1:null 2:closed ", "0:null 1:null 2:null "};
-            BOOST_CHECK_EQUAL(today.std, pinned.at(lacking));
+            ECF_CHECK_EQUAL(today.std, pinned.at(lacking));
             for (const auto* tag : {"alice", "none"}) {
                 const auto now = observed(shared.path() / tag);
-                BOOST_CHECK_MESSAGE(now.std == today.std,
-                                    tag << ": streams\n"
-                                        << now.std << "instead of\n"
-                                        << today.std);
-                BOOST_CHECK_MESSAGE(now.fd == today.fd,
-                                    tag << ": descriptors\n"
-                                        << now.fd << "instead of\n"
-                                        << today.fd);
+                ECF_CHECK_MESSAGE(now.std == today.std, tag << ": streams\n" << now.std << "instead of\n" << today.std);
+                ECF_CHECK_MESSAGE(now.fd == today.fd, tag << ": descriptors\n" << now.fd << "instead of\n" << today.fd);
             }
         }
     }
@@ -328,9 +317,7 @@ BOOST_AUTO_TEST_CASE(test_standard_streams_as_today_when_the_server_lacks_one) {
 ///        the account without no_new_privs does take the identity, so that the check can fail (R-EXE-0620,
 ///        R-EXE-0640).
 ///
-BOOST_AUTO_TEST_CASE(test_server_identity_cannot_be_taken_back) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_identity_cannot_be_taken_back) {
     const auto [server_uid, server_gid] = ids_of(server_account);
     const std::string setid_args = "--reuid=" + std::to_string(server_uid) + " --regid=" + std::to_string(server_gid) +
                                    " --clear-groups /usr/bin/id -u";
@@ -347,8 +334,8 @@ BOOST_AUTO_TEST_CASE(test_server_identity_cannot_be_taken_back) {
                                                           "--clear-groups",
                                                           "/usr/bin/id",
                                                           "-u"});
-    BOOST_REQUIRE_MESSAGE(control_status == 0 && control_output == std::to_string(server_uid) + "\n",
-                          "the control failed (" << control_status << "): " << control_output);
+    ECF_REQUIRE_MESSAGE(control_status == 0 && control_output == std::to_string(server_uid) + "\n",
+                        "the control failed (" << control_status << "): " << control_output);
 
     AccountDirectory shared(server_account, 01777);
     InProcess harness;
@@ -377,21 +364,21 @@ BOOST_AUTO_TEST_CASE(test_server_identity_cannot_be_taken_back) {
         }
         return WIFEXITED(child_status) ? WEXITSTATUS(child_status) : 2;
     });
-    BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
+    ECF_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness.observation("harness.error"));
 
     for (const auto* attempt : {"direct", "granting"}) {
         const auto output = read_file(shared.path() / attempt);
-        BOOST_TEST_CONTEXT(attempt << ": " << output) {
-            BOOST_REQUIRE(!output.empty());
+        ECF_TEST_CONTEXT(attempt << ": " << output) {
+            ECF_REQUIRE(!output.empty());
             // A failure (the last line is a non-zero status), and the server uid never printed
-            BOOST_CHECK(output.substr(output.rfind('\n', output.size() - 2) + 1) != "0\n");
-            BOOST_CHECK(output.find(std::to_string(server_uid) + "\n") == std::string::npos);
+            ECF_CHECK(output.substr(output.rfind('\n', output.size() - 2) + 1) != "0\n");
+            ECF_CHECK(output.find(std::to_string(server_uid) + "\n") == std::string::npos);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
 #endif // defined(__linux__)

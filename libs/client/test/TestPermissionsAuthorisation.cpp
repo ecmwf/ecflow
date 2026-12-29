@@ -9,8 +9,6 @@
 #include <tuple>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "PermissionsServer.hpp"
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/base/PermissionDenied.hpp"
@@ -24,7 +22,7 @@
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -58,46 +56,44 @@ void load_suites(const PermissionsServer& server, const std::string& on_b = {}) 
         }
     }
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
 }
 
 bool is_suspended(const PermissionsServer& server, const std::string& path) {
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
     return client->defs()->findAbsNode(path)->isSuspended();
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsAuthorisation)
+ECF_TEST_SUITE(T_PermissionsAuthorisation)
 
 ///
 /// @brief Verifies the mode selected by a running server: the server attribute, else the white list unless ignored.
 ///
-BOOST_AUTO_TEST_CASE(test_mode_selection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_mode_selection) {
     const std::string whitelist = "4.5.0\nadmin\nalice\n"; // alice may read and write
 
     { // White list, no server attribute: the white list applies
         PermissionsServer server(admin, {alice}, "");
-        BOOST_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\n-alice\n"), 0);
+        ECF_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\n-alice\n"), 0);
         load_suites(server);
-        BOOST_CHECK(server.client(alice)->suspend("/a") != 0);
-        BOOST_REQUIRE_EQUAL(reload_whitelist(server, whitelist), 0);
-        BOOST_CHECK_EQUAL(server.client(alice)->suspend("/a"), 0);
+        ECF_CHECK(server.client(alice)->suspend("/a") != 0);
+        ECF_REQUIRE_EQUAL(reload_whitelist(server, whitelist), 0);
+        ECF_CHECK_EQUAL(server.client(alice)->suspend("/a"), 0);
     }
     { // Server attribute: the white list is not used, alice has r only
         PermissionsServer server(
             admin, {alice}, R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "alice", "permissions": "r"}])");
-        BOOST_REQUIRE_EQUAL(reload_whitelist(server, whitelist), 0);
+        ECF_REQUIRE_EQUAL(reload_whitelist(server, whitelist), 0);
         load_suites(server);
         auto client = server.client(alice);
-        BOOST_CHECK(client->suspend("/a") != 0);
-        BOOST_CHECK(client->server_reply().permission_denied());
-        BOOST_CHECK_EQUAL(client->getDefs(), 0);
+        ECF_CHECK(client->suspend("/a") != 0);
+        ECF_CHECK(client->server_reply().permission_denied());
+        ECF_CHECK_EQUAL(client->getDefs(), 0);
     }
     { // White list ignored by the configuration: no restriction
         PermissionsServer server(admin,
@@ -108,32 +104,28 @@ BOOST_AUTO_TEST_CASE(test_mode_selection) {
                                  std::nullopt,
                                  false,
                                  R"("whitelist": {"ignore": true})");
-        BOOST_CHECK(reload_whitelist(server, "4.5.0\nadmin\n-alice\n") != 0);
+        ECF_CHECK(reload_whitelist(server, "4.5.0\nadmin\n-alice\n") != 0);
         load_suites(server);
-        BOOST_CHECK_EQUAL(server.client(alice)->suspend("/a"), 0);
+        ECF_CHECK_EQUAL(server.client(alice)->suspend("/a"), 0);
     }
 }
 
 ///
 /// @brief Verifies that, in Permissions mode, --ping is allowed to every user, and nothing else to an unlisted user.
 ///
-BOOST_AUTO_TEST_CASE(test_ping_and_unlisted_user) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ping_and_unlisted_user) {
     PermissionsServer server(admin, {alice, carol}, R"([{"user": "admin", "permissions": "rwxlops"}])");
     load_suites(server);
     auto client = server.client(carol);
-    BOOST_CHECK_EQUAL(client->pingServer(), 0);
-    BOOST_CHECK(client->getDefs() != 0);
-    BOOST_CHECK(client->server_reply().permission_denied());
+    ECF_CHECK_EQUAL(client->pingServer(), 0);
+    ECF_CHECK(client->getDefs() != 0);
+    ECF_CHECK(client->server_reply().permission_denied());
 }
 
 ///
 /// @brief Verifies that, in Permissions mode, each sub-command of a group is authorised just before it runs.
 ///
-BOOST_AUTO_TEST_CASE(test_group_per_sub_command) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_group_per_sub_command) {
     PermissionsServer server(
         admin, {alice}, R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "alice", "permissions": "rwx"}])");
     load_suites(server, "admin:rw,alice:r");
@@ -143,39 +135,37 @@ BOOST_AUTO_TEST_CASE(test_group_per_sub_command) {
     // The denial of /b is reported as the failed entry of the group, with the code PERMISSION_DENIED
     try {
         (void)client->group("suspend /a; suspend /b; suspend /c");
-        BOOST_FAIL("Expected the group to fail");
+        ECF_FAIL("Expected the group to fail");
     }
     catch (const ecf::GroupError& e) {
-        BOOST_REQUIRE_EQUAL(e.entries().size(), 1U);
-        BOOST_CHECK_EQUAL(e.entries().front().first, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
+        ECF_REQUIRE_EQUAL(e.entries().size(), 1U);
+        ECF_CHECK_EQUAL(e.entries().front().first, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED));
     }
-    BOOST_CHECK(client->server_reply().permission_denied());
+    ECF_CHECK(client->server_reply().permission_denied());
 
-    BOOST_CHECK(is_suspended(server, "/a"));
-    BOOST_CHECK(!is_suspended(server, "/b"));
-    BOOST_CHECK(is_suspended(server, "/c"));
+    ECF_CHECK(is_suspended(server, "/a"));
+    ECF_CHECK(!is_suspended(server, "/b"));
+    ECF_CHECK(is_suspended(server, "/c"));
 }
 
 ///
 /// @brief Verifies that, in white-list mode, a group of a user limited to several paths is allowed when all its
 ///        commands are, as on develop, whether the entry separates the paths by commas or by spaces.
 ///
-BOOST_AUTO_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
     PermissionsServer server(admin, {alice, carol}, "");
-    BOOST_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\nalice /a,/b\n-carol /a /b\n"), 0);
+    ECF_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\nalice /a,/b\n-carol /a /b\n"), 0);
     load_suites(server);
 
     auto writer = server.client(alice);
-    BOOST_CHECK_MESSAGE(writer->suspend("/a") == 0, writer->errorMsg());
-    BOOST_CHECK_MESSAGE(writer->group("suspend=/b") == 0, writer->errorMsg());
-    BOOST_CHECK_MESSAGE(writer->group("resume=/a; resume=/b") == 0, writer->errorMsg());
-    BOOST_CHECK_MESSAGE(writer->group("suspend=/c") != 0, "a group outside the paths of alice is allowed");
+    ECF_CHECK_MESSAGE(writer->suspend("/a") == 0, writer->errorMsg());
+    ECF_CHECK_MESSAGE(writer->group("suspend=/b") == 0, writer->errorMsg());
+    ECF_CHECK_MESSAGE(writer->group("resume=/a; resume=/b") == 0, writer->errorMsg());
+    ECF_CHECK_MESSAGE(writer->group("suspend=/c") != 0, "a group outside the paths of alice is allowed");
 
     auto reader = server.client(carol);
-    BOOST_CHECK_MESSAGE(reader->group("get=/a") == 0, reader->errorMsg());
-    BOOST_CHECK_MESSAGE(reader->group("suspend=/a") != 0, "a change by a read-only user is allowed");
+    ECF_CHECK_MESSAGE(reader->group("get=/a") == 0, reader->errorMsg());
+    ECF_CHECK_MESSAGE(reader->group("suspend=/a") != 0, "a change by a read-only user is allowed");
 
     // The same requests as given on the command line
     for (const auto& [client, option, allowed] :
@@ -184,10 +174,10 @@ BOOST_AUTO_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
                                                                     {writer.get(), "--group=suspend=/c", false},
                                                                     {reader.get(), "--group=get=/a", true},
                                                                     {reader.get(), "--group=suspend=/a", false}}) {
-        BOOST_TEST_CONTEXT(option) {
+        ECF_TEST_CONTEXT(option) {
             client->set_throw_on_error(false);
             const int status = client->invoke(std::vector<std::string>{"ClientInvoker", option});
-            BOOST_CHECK_MESSAGE((status == 0) == allowed, client->errorMsg());
+            ECF_CHECK_MESSAGE((status == 0) == allowed, client->errorMsg());
         }
     }
 }
@@ -196,31 +186,29 @@ BOOST_AUTO_TEST_CASE(test_group_of_users_limited_to_paths_in_whitelist_mode) {
 /// @brief Verifies that a denied --terminate, alone or in a group, leaves the server running, over TCP and HTTP, in
 ///        Permissions and white-list modes.
 ///
-BOOST_AUTO_TEST_CASE(test_denied_terminate_keeps_the_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denied_terminate_keeps_the_server) {
     const std::string attribute =
         R"([{"user": "admin", "permissions": "rwxlops"}, {"user": "alice", "permissions": "r"}])";
     for (const auto* settings : {"", R"("http": true)"}) {
-        BOOST_TEST_CONTEXT("settings: " << settings) {
+        ECF_TEST_CONTEXT("settings: " << settings) {
             PermissionsServer server(
                 admin, {alice}, attribute, std::chrono::seconds(30), std::nullopt, std::nullopt, false, settings);
             auto client = server.client(alice);
-            BOOST_CHECK(client->terminateServer() != 0);
-            BOOST_CHECK(client->server_reply().permission_denied());
-            BOOST_CHECK_EQUAL(server.administrator()->pingServer(), 0);
-            BOOST_CHECK(client->group("ping; terminate=yes") != 0);
-            BOOST_CHECK_EQUAL(server.administrator()->pingServer(), 0);
-            BOOST_CHECK(server.running());
+            ECF_CHECK(client->terminateServer() != 0);
+            ECF_CHECK(client->server_reply().permission_denied());
+            ECF_CHECK_EQUAL(server.administrator()->pingServer(), 0);
+            ECF_CHECK(client->group("ping; terminate=yes") != 0);
+            ECF_CHECK_EQUAL(server.administrator()->pingServer(), 0);
+            ECF_CHECK(server.running());
         }
     }
 
     { // White-list mode
         PermissionsServer server(admin, {alice}, "");
-        BOOST_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\n-alice\n"), 0);
-        BOOST_CHECK(server.client(alice)->terminateServer() != 0);
-        BOOST_CHECK_EQUAL(server.administrator()->pingServer(), 0);
-        BOOST_CHECK(server.running());
+        ECF_REQUIRE_EQUAL(reload_whitelist(server, "4.5.0\nadmin\n-alice\n"), 0);
+        ECF_CHECK(server.client(alice)->terminateServer() != 0);
+        ECF_CHECK_EQUAL(server.administrator()->pingServer(), 0);
+        ECF_CHECK(server.running());
     }
 }
 
@@ -231,7 +219,7 @@ namespace {
 ///
 std::string snapshot(const PermissionsServer& server) {
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
     const auto defs = client->defs();
     std::string text;
     for (const auto* path : {"/hidden/h", "/s/t1", "/s/t2"}) {
@@ -251,11 +239,11 @@ void wait_for_submitted(const PermissionsServer& server, const std::string& path
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(90);
     for (;;) {
         auto client = server.administrator();
-        BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+        ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
         if (client->defs()->findAbsNode(path)->state() == NState::SUBMITTED) {
             return;
         }
-        BOOST_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < deadline, path << " is never submitted");
+        ECF_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < deadline, path << " is never submitted");
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
 }
@@ -274,7 +262,7 @@ void run_job(const PermissionsServer& server, const std::string& path) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     }
-    BOOST_REQUIRE_MESSAGE(!password.empty(), "no password in the job of " << path);
+    ECF_REQUIRE_MESSAGE(!password.empty(), "no password in the job of " << path);
 
     // The task requests carry the identity of the job, which no Permissions attribute lists
     ClientInvoker job(std::string(ecf::string_constants::localhost), server.port());
@@ -322,17 +310,17 @@ std::vector<std::string> run_scheduling_scenario(bool attributes) {
     }
 
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
-    BOOST_REQUIRE_MESSAGE(client->restartServer() == 0, client->errorMsg()); // the server starts halted
-    BOOST_REQUIRE_MESSAGE(client->begin_all_suites() == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->restartServer() == 0, client->errorMsg()); // the server starts halted
+    ECF_REQUIRE_MESSAGE(client->begin_all_suites() == 0, client->errorMsg());
 
     std::vector<std::string> snapshots{snapshot(server)};
-    BOOST_REQUIRE_MESSAGE(client->force("/hidden/h", "complete") == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->force("/hidden/h", "complete") == 0, client->errorMsg());
     wait_for_submitted(server, "/s/t1");
     snapshots.push_back(snapshot(server)); // the trigger holds: one task submitted, within the limit
     run_job(server, "/s/t1");
     // Task requests do not generate jobs: the next scheduling cycle does, which --job_gen runs at once
-    BOOST_REQUIRE_MESSAGE(client->job_gen("") == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->job_gen("") == 0, client->errorMsg());
     wait_for_submitted(server, "/s/t2");
     snapshots.push_back(snapshot(server)); // the limit released: the other task submitted
     run_job(server, "/s/t2");
@@ -346,9 +334,7 @@ std::vector<std::string> run_scheduling_scenario(bool attributes) {
 /// @brief Verifies that Permissions affect neither task requests, nor limits, nor dependencies, nor job generation and
 ///        submission.
 ///
-BOOST_AUTO_TEST_CASE(test_scheduling_unaffected) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_scheduling_unaffected) {
     const auto without = run_scheduling_scenario(false);
     const std::vector<std::string> expected{
         "/hidden/h=submitted /s/t1=queued /s/t2=queued L=0",
@@ -356,12 +342,12 @@ BOOST_AUTO_TEST_CASE(test_scheduling_unaffected) {
         "/hidden/h=complete /s/t1=complete /s/t2=submitted L=1",
         "/hidden/h=complete /s/t1=complete /s/t2=complete L=0",
     };
-    BOOST_CHECK_EQUAL_COLLECTIONS(without.begin(), without.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(without.begin(), without.end(), expected.begin(), expected.end());
 
     const auto with = run_scheduling_scenario(true);
-    BOOST_CHECK_EQUAL_COLLECTIONS(with.begin(), with.end(), without.begin(), without.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(with.begin(), with.end(), without.begin(), without.end());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

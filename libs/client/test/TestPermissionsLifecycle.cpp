@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -10,8 +11,6 @@
 #include <string>
 #include <tuple>
 #include <vector>
-
-#include <boost/test/unit_test.hpp>
 
 #include "PermissionsServer.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -25,7 +24,7 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -113,7 +112,7 @@ void reset(const PermissionsServer& server) {
     }
     auto defs = make_defs({{"s", ""}, {"guarded", everyone}, {"secret", "admin:rwxlop"}});
     defs->add_suite("landing");
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -145,13 +144,13 @@ void check(const std::string& what, const std::vector<std::string>& allowed, Sen
     for (const bool http : {false, true}) {
         auto server = start(http);
         for (const auto& roles : role_sets) {
-            BOOST_TEST_CONTEXT(what << " by " << user(roles).user << (http ? " over HTTP" : " over TCP")) {
+            ECF_TEST_CONTEXT(what << " by " << user(roles).user << (http ? " over HTTP" : " over TCP")) {
                 reset(*server);
                 auto client         = server->client(user(roles));
                 const int status    = send(*client);
                 const bool expected = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
-                BOOST_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                BOOST_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
+                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
             }
         }
     }
@@ -159,17 +158,15 @@ void check(const std::string& what, const std::vector<std::string>& allowed, Sen
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsLifecycle)
+ECF_TEST_SUITE(T_PermissionsLifecycle)
 
 ///
 /// @brief Verifies the roles of --load: o at server level, p for attributes carried or overwritten, w for server
 ///        variables.
 ///
-BOOST_AUTO_TEST_CASE(test_load) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_load) {
     check("load a new suite", {"ro", "rop", "rwo", "rwop"}, [](ClientInvoker& c) {
         return c.load(make_defs({{"new", ""}}));
     });
@@ -192,9 +189,7 @@ BOOST_AUTO_TEST_CASE(test_load) {
 ///
 /// @brief Verifies the roles of --replace: w at the node, o for a suite, p for attributes.
 ///
-BOOST_AUTO_TEST_CASE(test_replace) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_replace) {
     check("replace a family", {"rw", "rwp", "rwo", "rwop", "rwxp"}, [](ClientInvoker& c) {
         return c.replace_1("/s/f", make_defs({{"s", ""}}));
     });
@@ -238,9 +233,7 @@ BOOST_AUTO_TEST_CASE(test_replace) {
 ///
 /// @brief Verifies the roles of --delete and --begin: w for a node, o for a suite, every path checked.
 ///
-BOOST_AUTO_TEST_CASE(test_delete_and_begin) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_delete_and_begin) {
     check("delete a family", {"rw", "rwp", "rwo", "rwop", "rwxp"}, [](ClientInvoker& c) {
         return c.delete_node("/s/f", true);
     });
@@ -262,9 +255,7 @@ BOOST_AUTO_TEST_CASE(test_delete_and_begin) {
 ///
 /// @brief Verifies the roles of a local --plug: w and p at the source and the destination.
 ///
-BOOST_AUTO_TEST_CASE(test_local_plug) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_local_plug) {
     check("plug a family into a suite", {"rwp", "rwop", "rwxp"}, [](ClientInvoker& c) {
         return c.plug("/s/f", "/landing");
     });
@@ -279,21 +270,19 @@ BOOST_AUTO_TEST_CASE(test_local_plug) {
 ///
 /// @brief Verifies that a plug to this server, named by host and port, is authorised as a local plug, at both ends.
 ///
-BOOST_AUTO_TEST_CASE(test_plug_to_this_server_by_host_and_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_plug_to_this_server_by_host_and_port) {
     for (const auto& [destination, allowed] : std::vector<std::pair<std::string, std::vector<std::string>>>{
              {"/landing", {"rwp", "rwop", "rwxp"}}, {"/secret", {}}}) {
         auto server       = start();
         const auto target = "localhost:" + server->port() + destination;
         for (const auto& roles : role_sets) {
-            BOOST_TEST_CONTEXT("plug to " << target << " by " << user(roles).user) {
+            ECF_TEST_CONTEXT("plug to " << target << " by " << user(roles).user) {
                 reset(*server);
                 auto client         = server->client(user(roles));
                 const int status    = client->plug("/s/f", target);
                 const bool expected = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
-                BOOST_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                BOOST_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
+                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
             }
         }
     }
@@ -303,9 +292,7 @@ BOOST_AUTO_TEST_CASE(test_plug_to_this_server_by_host_and_port) {
 /// @brief Verifies that a move sent directly by a client is authorised as the receiving side of a plug: w and p at
 ///        the destination, o (and p for attributes) for a whole suite.
 ///
-BOOST_AUTO_TEST_CASE(test_direct_move) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_direct_move) {
     auto payload      = make_defs({{"carried", ""}, {"guarded_suite", "admin:rwxlop"}});
     const auto origin = std::make_pair(std::string("elsewhere"), std::string("3141"));
 
@@ -338,12 +325,12 @@ BOOST_AUTO_TEST_CASE(test_direct_move) {
          }) {
         auto server = start();
         for (const auto& roles : role_sets) {
-            BOOST_TEST_CONTEXT(what << " by " << user(roles).user) {
+            ECF_TEST_CONTEXT(what << " by " << user(roles).user) {
                 reset(*server);
                 const auto [denied, failed, error] = send(*server, user(roles), node, destination);
                 const bool expected                = std::find(allowed.begin(), allowed.end(), roles) == allowed.end();
-                BOOST_CHECK_EQUAL(denied, expected);
-                BOOST_CHECK_MESSAGE(failed == expected, error);
+                ECF_CHECK_EQUAL(denied, expected);
+                ECF_CHECK_MESSAGE(failed == expected, error);
             }
         }
     }
@@ -353,9 +340,7 @@ BOOST_AUTO_TEST_CASE(test_direct_move) {
 /// @brief Verifies that a plug to another server is authorised there, under the identity of the user, and that a
 ///        denial reaches the user as a denial.
 ///
-BOOST_AUTO_TEST_CASE(test_remote_plug) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_remote_plug) {
     const auto mover = user("rwxp");
     struct Case
     {
@@ -383,7 +368,7 @@ BOOST_AUTO_TEST_CASE(test_remote_plug) {
         {"a family from an HTTP server, the user holding rwp there", "rwp", "/s/f", "/s", false, "", true},
     };
     for (const auto& c : cases) {
-        BOOST_TEST_CONTEXT(c.what) {
+        ECF_TEST_CONTEXT(c.what) {
             auto sender = start(c.http);
             // The archive, and what a denied plug must leave unchanged: the archive file and the edit history of the
             // server, where any edit would add an entry
@@ -391,10 +376,10 @@ BOOST_AUTO_TEST_CASE(test_remote_plug) {
             std::string archive_before, history_before;
             if (!c.archive.empty()) {
                 auto archiver = sender->administrator();
-                BOOST_REQUIRE_MESSAGE(archiver->archive(c.archive) == 0, archiver->errorMsg());
-                BOOST_REQUIRE_MESSAGE(fs::exists(archive_file), archive_file);
+                ECF_REQUIRE_MESSAGE(archiver->archive(c.archive) == 0, archiver->errorMsg());
+                ECF_REQUIRE_MESSAGE(fs::exists(archive_file), archive_file);
                 archive_before = read_file(archive_file);
-                BOOST_REQUIRE_MESSAGE(archiver->edit_history("/") == 0, archiver->errorMsg());
+                ECF_REQUIRE_MESSAGE(archiver->edit_history("/") == 0, archiver->errorMsg());
                 history_before = to_text(archiver->server_reply().get_string_vec());
             }
             // The receiving server lists every user named by the attribute of guarded, with r only, except the
@@ -409,62 +394,62 @@ BOOST_AUTO_TEST_CASE(test_remote_plug) {
             auto setup = receiver.administrator();
             auto empty = Defs::create();
             empty->add_suite("s2"); // receives the family f
-            BOOST_REQUIRE_MESSAGE(setup->load(empty) == 0, setup->errorMsg());
+            ECF_REQUIRE_MESSAGE(setup->load(empty) == 0, setup->errorMsg());
             const auto destination = "localhost:" + receiver.port() + (c.destination.empty() ? "" : "/s2");
 
             auto client      = sender->client(mover);
             const int status = client->plug(c.source, destination);
-            BOOST_CHECK_EQUAL(client->server_reply().permission_denied(), c.denied);
-            BOOST_CHECK_MESSAGE((status != 0) == c.denied, client->errorMsg());
+            ECF_CHECK_EQUAL(client->server_reply().permission_denied(), c.denied);
+            ECF_CHECK_MESSAGE((status != 0) == c.denied, client->errorMsg());
 
             // A denial by the receiving server names it, the request and the requester, in the reply and, once, in
             // the log of the sending server
             if (c.denied) {
                 const auto receiver_named = "the receiving server localhost:" + receiver.port() + " denied the move";
-                BOOST_CHECK_MESSAGE(client->errorMsg().find(receiver_named) != std::string::npos, client->errorMsg());
-                BOOST_CHECK_MESSAGE(client->errorMsg().find("[--plug") != std::string::npos, client->errorMsg());
-                BOOST_CHECK_MESSAGE(client->errorMsg().find(":" + mover.user + "@") != std::string::npos,
-                                    client->errorMsg());
+                ECF_CHECK_MESSAGE(client->errorMsg().find(receiver_named) != std::string::npos, client->errorMsg());
+                ECF_CHECK_MESSAGE(client->errorMsg().find("[--plug") != std::string::npos, client->errorMsg());
+                ECF_CHECK_MESSAGE(client->errorMsg().find(":" + mover.user + "@") != std::string::npos,
+                                  client->errorMsg());
                 std::ifstream log(sender->home() / "server.log");
                 std::size_t records = 0;
                 for (std::string line; std::getline(log, line);) {
                     records += line.find(receiver_named) != std::string::npos ? 1 : 0;
                 }
-                BOOST_CHECK_EQUAL(records, 1U);
+                ECF_CHECK_EQUAL(records, 1U);
             }
 
             // On a denial, the source stays on the sending server
             auto check = sender->administrator();
-            BOOST_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
-            BOOST_CHECK_EQUAL(check->defs()->findAbsNode(c.source) != nullptr, c.denied);
+            ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+            ECF_CHECK_EQUAL(check->defs()->findAbsNode(c.source) != nullptr, c.denied);
             if (c.archive.empty()) {
                 continue;
             }
             if (c.denied) {
                 // The archive file and the edit history of the server are unchanged
-                BOOST_CHECK(fs::exists(archive_file) && read_file(archive_file) == archive_before);
-                BOOST_REQUIRE_MESSAGE(check->edit_history("/") == 0, check->errorMsg());
-                BOOST_CHECK_EQUAL(to_text(check->server_reply().get_string_vec()), history_before);
+                ECF_CHECK(fs::exists(archive_file) && read_file(archive_file) == archive_before);
+                ECF_REQUIRE_MESSAGE(check->edit_history("/") == 0, check->errorMsg());
+                ECF_CHECK_EQUAL(to_text(check->server_reply().get_string_vec()), history_before);
 
                 // The archived container is still archived, without children, and its archive restores it
-                BOOST_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+                ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
                 const auto archived = check->defs()->findAbsNode(c.archive);
-                BOOST_REQUIRE(archived);
-                BOOST_CHECK(archived->get_flag().is_set(ecf::Flag::ARCHIVED));
+                ECF_REQUIRE(archived);
+                ECF_CHECK(archived->get_flag().is_set(ecf::Flag::ARCHIVED));
                 std::vector<node_ptr> children;
                 archived->immediateChildren(children);
-                BOOST_CHECK(children.empty());
-                BOOST_REQUIRE_MESSAGE(check->restore(c.archive) == 0, check->errorMsg());
-                BOOST_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
-                BOOST_CHECK(check->defs()->findAbsNode(c.archive + "/t") != nullptr);
+                ECF_CHECK(children.empty());
+                ECF_REQUIRE_MESSAGE(check->restore(c.archive) == 0, check->errorMsg());
+                ECF_REQUIRE_MESSAGE(check->getDefs() == 0, check->errorMsg());
+                ECF_CHECK(check->defs()->findAbsNode(c.archive + "/t") != nullptr);
             }
             else {
                 // The receiving server holds the archived container restored, with its own ECF_HOME (none was added),
                 // and the sending server no longer holds the archive
-                BOOST_REQUIRE_MESSAGE(setup->getDefs() == 0, setup->errorMsg());
-                BOOST_CHECK(setup->defs()->findAbsNode(c.archive + "/t") != nullptr);
-                BOOST_CHECK(setup->defs()->findAbsNode(c.source)->findVariable("ECF_HOME").empty());
-                BOOST_CHECK(!fs::exists(archive_file));
+                ECF_REQUIRE_MESSAGE(setup->getDefs() == 0, setup->errorMsg());
+                ECF_CHECK(setup->defs()->findAbsNode(c.archive + "/t") != nullptr);
+                ECF_CHECK(setup->defs()->findAbsNode(c.source)->findVariable("ECF_HOME").empty());
+                ECF_CHECK(!fs::exists(archive_file));
             }
         }
     }
@@ -474,16 +459,14 @@ BOOST_AUTO_TEST_CASE(test_remote_plug) {
 /// @brief Verifies the targets of the lifecycle commands in white-list mode: the server for o, the nodes for w
 ///        and p, the destination of a plug included; a denied request changes nothing.
 ///
-BOOST_AUTO_TEST_CASE(test_lifecycle_in_whitelist_mode) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_lifecycle_in_whitelist_mode) {
     const Credentials writer{"writer", "writer-secret"}; // write access everywhere
     const Credentials reader{"reader", "reader-secret"}; // read access everywhere
     const Credentials scoped{"scoped", "scoped-secret"}; // write access to the suite s only
     PermissionsServer server(admin, {writer, reader, scoped}, "");
     std::ofstream(server.home() / ecf::Host{}.prefix_host_and_port(server.port(), "ecf.lists"))
         << "4.5.0\nadmin\nwriter\n-reader\nscoped /s\n";
-    BOOST_REQUIRE_EQUAL(server.administrator()->reloadwsfile(), 0);
+    ECF_REQUIRE_EQUAL(server.administrator()->reloadwsfile(), 0);
 
     const auto reset_suites = [&] {
         auto client = server.administrator();
@@ -491,11 +474,11 @@ BOOST_AUTO_TEST_CASE(test_lifecycle_in_whitelist_mode) {
         auto defs = make_defs({{"s", ""}});
         defs->add_suite("other")->add_family("g")->add_task("t");
         defs->add_suite("landing");
-        BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+        ECF_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
     };
     const auto exists = [&](const std::string& path) {
         auto client = server.administrator();
-        BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+        ECF_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
         return client->defs()->findAbsNode(path) != nullptr;
     };
 
@@ -526,21 +509,21 @@ BOOST_AUTO_TEST_CASE(test_lifecycle_in_whitelist_mode) {
     };
     for (const auto& c : cases) {
         for (const auto& user : {writer, reader, scoped}) {
-            BOOST_TEST_CONTEXT(c.what << " by " << user.user) {
+            ECF_TEST_CONTEXT(c.what << " by " << user.user) {
                 reset_suites();
                 auto client         = server.client(user);
                 const int status    = c.send(*client);
                 const bool expected = std::find(c.allowed.begin(), c.allowed.end(), user.user) == c.allowed.end();
-                BOOST_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
-                BOOST_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
+                ECF_CHECK_EQUAL(client->server_reply().permission_denied(), expected);
+                ECF_CHECK_MESSAGE((status != 0) == expected, client->errorMsg());
                 if (expected && !c.unchanged.empty()) {
-                    BOOST_CHECK(exists(c.unchanged));
+                    ECF_CHECK(exists(c.unchanged));
                 }
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

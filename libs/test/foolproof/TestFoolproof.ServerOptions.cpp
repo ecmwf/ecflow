@@ -11,16 +11,15 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/BoundPorts.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -123,7 +122,7 @@ void check_server_cli_exit(std::vector<std::string> options,
             std::error_code error;
             fs::permissions(
                 config_path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-            BOOST_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
+            ECF_CHECK_MESSAGE(!error, "Unable to restore config permissions: " << error.message());
         }
     });
 
@@ -143,28 +142,28 @@ void check_server_cli_exit(std::vector<std::string> options,
 
     auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "CLI request did not finish: " << output);
-    BOOST_CHECK_EQUAL(status, expected_status);
+    ECF_REQUIRE_MESSAGE(exited, "CLI request did not finish: " << output);
+    ECF_CHECK_EQUAL(status, expected_status);
     for (const auto& fragment : fragments) {
-        BOOST_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+        ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
     }
     for (const auto& basename : {"server.log", "primary.check", "backup.check"}) {
-        BOOST_CHECK(!fs::exists(startup.path() / basename));
+        ECF_CHECK(!fs::exists(startup.path() / basename));
     }
     for (const auto& entry : fs::directory_iterator(startup.path())) {
         const auto name = entry.path().filename().string();
-        BOOST_CHECK_MESSAGE(name == "server_environment.cfg" || name == "regular.passwd" || name == "custom.passwd" ||
-                                name == "users.lists",
-                            "CLI request created an unexpected runtime file: " << entry.path());
+        ECF_CHECK_MESSAGE(name == "server_environment.cfg" || name == "regular.passwd" || name == "custom.passwd" ||
+                              name == "users.lists",
+                          "CLI request created an unexpected runtime file: " << entry.path());
     }
 
     // Start-up announcements (authentication and ServerOptions) prove that the request went past the CLI
-    BOOST_CHECK(output.find("Authentication:") == std::string::npos);
-    BOOST_CHECK(output.find("SSL enabled:") == std::string::npos);
+    ECF_CHECK(output.find("Authentication:") == std::string::npos);
+    ECF_CHECK(output.find("SSL enabled:") == std::string::npos);
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "Expected no listener after CLI completion, found: " << error.message());
+    ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                      "Expected no listener after CLI completion, found: " << error.message());
 }
 
 ///
@@ -208,15 +207,15 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
     const ScopeExit process_guard([&] { process.terminate(); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start with the selected argument forms: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start with the selected argument forms: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
 
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PORT"), std::to_string(port.value()));
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_INTERVAL"), "17");
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PORT"), std::to_string(port.value()));
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_INTERVAL"), "17");
 
     const auto prefix = host.value() + "." + std::to_string(port.value()) + ".";
     for (const auto& [name, suffix] :
@@ -228,25 +227,23 @@ void check_server_argument_forms(bool equals_port, bool equals_interval) {
                                                           {"ECF_LISTS", "ecf.lists"}}) {
         const bool anchored = name == "ECF_LOG" || name == "ECF_CHECK" || name == "ECF_CHECKOLD";
         const auto expected = anchored ? (startup.path() / (prefix + suffix)).string() : prefix + suffix;
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(name), expected);
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(name), expected);
     }
-    BOOST_CHECK(fs::is_regular_file(startup.path() / (prefix + "ecf.log")));
+    ECF_CHECK(fs::is_regular_file(startup.path() / (prefix + "ecf.log")));
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerOptions)
+ECF_TEST_SUITE(T_ServerOptions)
 
 ///
 /// @brief Verifies that unknown CLI options are rejected with the offending option name.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_unknown) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_unknown) {
     for (const auto& option : {"--unknown-server-option", "--version-extra"}) {
-        BOOST_TEST_CONTEXT("Unknown option: " << option) {
+        ECF_TEST_CONTEXT("Unknown option: " << option) {
             check_server_cli_exit({option}, 1, {"Invalid server command line", option});
         }
     }
@@ -255,11 +252,9 @@ BOOST_AUTO_TEST_CASE(test_server_options_unknown) {
 ///
 /// @brief Verifies that numeric options without arguments fail before runtime setup.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_missing_arguments) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_missing_arguments) {
     for (const auto& option : {"--port", "--ecfinterval"}) {
-        BOOST_TEST_CONTEXT("Missing argument: " << option) {
+        ECF_TEST_CONTEXT("Missing argument: " << option) {
             check_server_cli_exit({option}, 1, {"Invalid server command line", option});
         }
     }
@@ -268,9 +263,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_missing_arguments) {
 ///
 /// @brief Verifies rejection of nonnumeric, empty, overflowing and underflowing numeric arguments.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_invalid_numbers) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_invalid_numbers) {
     const std::vector<std::string> values = {
         "not_a_number",
         "",
@@ -279,7 +272,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_invalid_numbers) {
         std::to_string(static_cast<long long>(std::numeric_limits<int>::min()) - 1)};
     for (const std::string option : {"--port", "--ecfinterval"}) {
         for (const auto& value : values) {
-            BOOST_TEST_CONTEXT(option << " = '" << value << "'") {
+            ECF_TEST_CONTEXT(option << " = '" << value << "'") {
                 std::vector<std::string> fragments = {"Invalid server command line", option};
                 if (!value.empty()) {
                     fragments.push_back(value);
@@ -293,9 +286,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_invalid_numbers) {
 ///
 /// @brief Verifies rejection of repeated numeric options in equals and separate-argument forms.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_duplicate_numbers) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_duplicate_numbers) {
     check_server_cli_exit({"--port=PORT", "--port=OTHER_PORT"}, 1, {"--port", "Invalid server command line"});
     check_server_cli_exit({"--port", "PORT", "--port", "OTHER_PORT"}, 1, {"--port", "Invalid server command line"});
     check_server_cli_exit(
@@ -307,12 +298,10 @@ BOOST_AUTO_TEST_CASE(test_server_options_duplicate_numbers) {
 ///
 /// @brief Verifies identical effective port, scheduling and path settings for all supported argument forms.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_argument_forms) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_argument_forms) {
     for (const bool equals_port : {false, true}) {
         for (const bool equals_interval : {false, true}) {
-            BOOST_TEST_CONTEXT("Equals port: " << equals_port << ", equals interval: " << equals_interval) {
+            ECF_TEST_CONTEXT("Equals port: " << equals_port << ", equals interval: " << equals_interval) {
                 check_server_argument_forms(equals_port, equals_interval);
             }
         }
@@ -322,11 +311,9 @@ BOOST_AUTO_TEST_CASE(test_server_options_argument_forms) {
 ///
 /// @brief Verifies long and short informational options without log, security-file or listener side effects.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_information) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_information) {
     for (const std::string option : {"--help", "-h", "--version", "-v"}) {
-        BOOST_TEST_CONTEXT("Information option: " << option) {
+        ECF_TEST_CONTEXT("Information option: " << option) {
             check_server_cli_exit({option}, 0, {option == "--help" || option == "-h" ? "Server options" : "Ecflow"});
         }
     }
@@ -340,9 +327,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_information) {
 ///
 /// @brief Verifies that informational requests bypass invalid configuration, environment and filesystem settings.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_information_bypasses_settings) {
     const auto version = "version(" + ecf::Version::full() + ")";
     for (const std::string option : {"--help", "--version"}) {
         for (const std::string scenario : {"malformed_config",
@@ -363,7 +348,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
                                            "nonpositive_checkpoint_env",
                                            "nonpositive_threshold_env",
                                            "invalid_ssl_env"}) {
-            BOOST_TEST_CONTEXT(option << " with " << scenario) {
+            ECF_TEST_CONTEXT(option << " with " << scenario) {
                 check_server_cli_exit({option}, 0, {option == "--help" ? "Server options" : version}, scenario);
             }
         }
@@ -373,13 +358,11 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_bypasses_settings) {
 ///
 /// @brief Verifies that informational requests complete whatever port number the command line gives.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_information_ignores_the_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_information_ignores_the_port) {
     const auto version = "version(" + ecf::Version::full() + ")";
     for (const std::string option : {"--help", "--version"}) {
         for (const std::string port : {"0", "65536", "99999999999999999999"}) {
-            BOOST_TEST_CONTEXT(option << " with --port " << port) {
+            ECF_TEST_CONTEXT(option << " with --port " << port) {
                 check_server_cli_exit({option, "--port", port}, 0, {option == "--help" ? "Server options" : version});
             }
         }
@@ -389,15 +372,13 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_ignores_the_port) {
 ///
 /// @brief Verifies that the server refuses port 0, with a diagnostic on the standard error.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_refuses_port_0) {
     using namespace ecf::test::scaffold;
 
     const std::string expected = ": invalid value '0': expected 80, 443 or a value in [1024, 49151]";
     for (const bool from_environment : {false, true}) {
         const std::string origin = from_environment ? "Environment variable ECF_PORT" : "--port";
-        BOOST_TEST_CONTEXT("Port 0 from " << origin) {
+        ECF_TEST_CONTEXT("Port 0 from " << origin) {
             auto startup = MakeDirectory{}.create();
             ecf::test::foolproof::ClearedServerEnvironment cleared;
             std::list<WithTestEnvironmentVariable> environment;
@@ -418,10 +399,10 @@ BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
             if (!exited) {
                 process.terminate();
             }
-            BOOST_REQUIRE_MESSAGE(exited, "The server did not exit: " << process.read_stdout());
-            BOOST_CHECK_EQUAL(process.wait(), 1);
+            ECF_REQUIRE_MESSAGE(exited, "The server did not exit: " << process.read_stdout());
+            ECF_CHECK_EQUAL(process.wait(), 1);
             const auto diagnostic = process.read_stderr();
-            BOOST_CHECK_MESSAGE(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
+            ECF_CHECK_MESSAGE(diagnostic.find(origin + expected) != std::string::npos, diagnostic);
         }
     }
 }
@@ -429,13 +410,11 @@ BOOST_AUTO_TEST_CASE(test_server_options_refuses_port_0) {
 ///
 /// @brief Verifies that the server listens on the port that each origin selects, and on no other port.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
     using namespace ecf::test::scaffold;
 
     for (const std::string origin : {"server_environment.cfg", "ECF_PORT", "--port"}) {
-        BOOST_TEST_CONTEXT("Port selected by " << origin) {
+        ECF_TEST_CONTEXT("Port selected by " << origin) {
             auto startup = MakeDirectory{}.create();
             ecf::test::foolproof::ClearedServerEnvironment cleared;
 
@@ -464,9 +443,9 @@ BOOST_AUTO_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
             const ScopeExit process_guard([&] { process.terminate(); });
 
             const auto error = startup_report.wait_for(process, selected);
-            BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start on port " << selected << ": " << error);
-            BOOST_CHECK(!ecf::test::foolproof::connect_once(selected));
-            BOOST_CHECK(listening_tcp_ports(process.pid()) == std::set<int>{static_cast<int>(selected)});
+            ECF_REQUIRE_MESSAGE(error.empty(), "Server did not start on port " << selected << ": " << error);
+            ECF_CHECK(!ecf::test::foolproof::connect_once(selected));
+            ECF_CHECK(listening_tcp_ports(process.pid()) == std::set<int>{static_cast<int>(selected)});
         }
     }
 }
@@ -474,9 +453,7 @@ BOOST_AUTO_TEST_CASE(test_server_options_listens_on_the_port_of_each_origin) {
 ///
 /// @brief Verifies that informational options do not conceal malformed command-line syntax.
 ///
-BOOST_AUTO_TEST_CASE(test_server_options_information_rejects_invalid_cli) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_options_information_rejects_invalid_cli) {
     check_server_cli_exit(
         {"--help", "--unknown-server-option"}, 1, {"Invalid server command line", "--unknown-server-option"});
     check_server_cli_exit({"--help", "--port"}, 1, {"Invalid server command line", "--port"});
@@ -484,6 +461,6 @@ BOOST_AUTO_TEST_CASE(test_server_options_information_rejects_invalid_cli) {
         {"--version", "--port=not_a_number"}, 1, {"Invalid server command line", "--port", "not_a_number"});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -4,28 +4,24 @@
 #include <iostream>
 #include <stdexcept>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/DateAttr.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_DateAttr)
+ECF_TEST_SUITE(T_DateAttr)
 
-BOOST_AUTO_TEST_CASE(test_date) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date) {
     {
         DateAttr empty;
         DateAttr empty2;
-        BOOST_CHECK_MESSAGE(empty == empty2, "Equality failed");
-        BOOST_CHECK_MESSAGE(empty.day() == 0 && empty.month() == 0 && empty.year() == 0, "");
+        ECF_CHECK_MESSAGE(empty == empty2, "Equality failed");
+        ECF_CHECK_MESSAGE(empty.day() == 0 && empty.month() == 0 && empty.year() == 0, "");
     }
     {
         for (int day = 0; day < 28; day++) {
@@ -58,8 +54,8 @@ BOOST_AUTO_TEST_CASE(test_date) {
 
                 DateAttr date1(day, month, year);
                 DateAttr date2(ss.str());
-                BOOST_CHECK_MESSAGE(date1 == date2, "Equality failed");
-                BOOST_CHECK_MESSAGE(date1.name() == date2.name(), "name failed");
+                ECF_CHECK_MESSAGE(date1 == date2, "Equality failed");
+                ECF_CHECK_MESSAGE(date1.name() == date2.name(), "name failed");
             }
         }
     }
@@ -77,47 +73,43 @@ static DateAttr print_and_parse_attr(DateAttr& date) {
     return DateAttr::create(tokens, true /*read state*/);
 }
 
-BOOST_AUTO_TEST_CASE(test_date_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date_parsing) {
     {
         DateAttr date("12.12.2019");
         date.setFree();
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        BOOST_CHECK_MESSAGE(date == parsed_date,
-                            "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECK_MESSAGE(date == parsed_date,
+                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
     }
     {
         DateAttr date("12.12.2019");
         date.setFree();
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        BOOST_CHECK_MESSAGE(date == parsed_date,
-                            "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECK_MESSAGE(date == parsed_date,
+                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
     }
     {
         DateAttr date("12.12.2019");
         DateAttr parsed_date = print_and_parse_attr(date);
 
-        BOOST_CHECK_MESSAGE(date == parsed_date,
-                            "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
+        ECF_CHECK_MESSAGE(date == parsed_date,
+                          "Parse failed expected " << date.dump() << " but found " << parsed_date.dump());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_date_errors) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date_errors) {
     {
-        BOOST_REQUIRE_THROW(DateAttr("-1.2.*"), std::runtime_error);
-        BOOST_REQUIRE_THROW(DateAttr("32.2.*"), std::runtime_error);
-        BOOST_REQUIRE_THROW(DateAttr("1.-1.*"), std::runtime_error);
-        BOOST_REQUIRE_THROW(DateAttr("1.13.*"), std::runtime_error);
-        BOOST_REQUIRE_THROW(DateAttr("1.13.-1"), std::runtime_error);
-        BOOST_REQUIRE_THROW(DateAttr("1.13.99999999"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("-1.2.*"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("32.2.*"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("1.-1.*"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("1.13.*"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("1.13.-1"), std::runtime_error);
+        ECF_REQUIRE_THROW(DateAttr("1.13.99999999"), std::runtime_error);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -4,24 +4,20 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/DayAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_DayAttr)
+ECF_TEST_SUITE(T_DayAttr)
 
-BOOST_AUTO_TEST_CASE(test_day_attr) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_attr) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
     Calendar calendar;
@@ -29,7 +25,7 @@ BOOST_AUTO_TEST_CASE(test_day_attr) {
                   Calendar::REAL); // tuesday
 
     // Represent a day within a week (range 0==Sun to 6==Sat)
-    BOOST_CHECK_MESSAGE(calendar.day_of_week() == 2, " Expected tuesday(2) but found " << calendar.day_of_week());
+    ECF_CHECK_MESSAGE(calendar.day_of_week() == 2, " Expected tuesday(2) but found " << calendar.day_of_week());
 
     DayAttr day(DayAttr::WEDNESDAY);
     day.reset(calendar);
@@ -46,48 +42,46 @@ BOOST_AUTO_TEST_CASE(test_day_attr) {
         day.calendarChanged(calendar);
 
         if (day.date() < calendar.date()) {
-            BOOST_CHECK_MESSAGE(!day.isFree(calendar),
-                                day.toString() << " is free should fail at day " << calendar.day_of_week());
-            BOOST_CHECK_MESSAGE(!day.checkForRequeue(calendar),
-                                day.toString() << " checkForRequeue should return false for a single day "
-                                               << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(!day.isFree(calendar),
+                              day.toString() << " is free should fail at day " << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(!day.checkForRequeue(calendar),
+                              day.toString() << " checkForRequeue should return false for a single day "
+                                             << calendar.day_of_week());
         }
         else if (day.date() == calendar.date()) {
-            BOOST_CHECK_MESSAGE(day.isFree(calendar),
-                                day.toString() << " is free should pass at day " << calendar.day_of_week());
-            BOOST_CHECK_MESSAGE(!day.checkForRequeue(calendar),
-                                day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(day.isFree(calendar),
+                              day.toString() << " is free should pass at day " << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(!day.checkForRequeue(calendar),
+                              day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
         }
         else {
-            BOOST_CHECK_MESSAGE(day.date() > calendar.date(), "");
-            BOOST_CHECK_MESSAGE(!day.isFree(calendar),
-                                day.toString() << " is free should pass at day " << calendar.day_of_week());
-            BOOST_CHECK_MESSAGE(day.checkForRequeue(calendar),
-                                day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(day.date() > calendar.date(), "");
+            ECF_CHECK_MESSAGE(!day.isFree(calendar),
+                              day.toString() << " is free should pass at day " << calendar.day_of_week());
+            ECF_CHECK_MESSAGE(day.checkForRequeue(calendar),
+                              day.toString() << " checkForRequeue should fail at " << calendar.day_of_week());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_day_attr_constructor) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_attr_constructor) {
     {
         DayAttr day;
-        BOOST_CHECK_MESSAGE(day.day() == DayAttr::SUNDAY, "");
-        BOOST_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        BOOST_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECK_MESSAGE(day.day() == DayAttr::SUNDAY, "");
+        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
+        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
-        BOOST_CHECK_MESSAGE(day.day() == DayAttr::WEDNESDAY, "");
-        BOOST_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        BOOST_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECK_MESSAGE(day.day() == DayAttr::WEDNESDAY, "");
+        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
+        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
     }
     {
         DayAttr day("monday");
-        BOOST_CHECK_MESSAGE(day.day() == DayAttr::MONDAY, "");
-        BOOST_CHECK_MESSAGE(day.state_change_no() == 0, "");
-        BOOST_CHECK_MESSAGE(day.isSetFree() == false, "");
+        ECF_CHECK_MESSAGE(day.day() == DayAttr::MONDAY, "");
+        ECF_CHECK_MESSAGE(day.state_change_no() == 0, "");
+        ECF_CHECK_MESSAGE(day.isSetFree() == false, "");
     }
 }
 
@@ -103,31 +97,29 @@ static DayAttr print_and_parse_attr(DayAttr& day) {
     return DayAttr::create(tokens, true /*read state*/);
 }
 
-BOOST_AUTO_TEST_CASE(test_day_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day_parsing) {
     {
         DayAttr day(DayAttr::WEDNESDAY);
         day.setFree();
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        BOOST_CHECK_MESSAGE(day == parsed_day,
-                            "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECK_MESSAGE(day == parsed_day,
+                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
         day.setFree();
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        BOOST_CHECK_MESSAGE(day == parsed_day,
-                            "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECK_MESSAGE(day == parsed_day,
+                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
     }
     {
         DayAttr day(DayAttr::WEDNESDAY);
         DayAttr parsed_day = print_and_parse_attr(day);
 
-        BOOST_CHECK_MESSAGE(day == parsed_day,
-                            "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECK_MESSAGE(day == parsed_day,
+                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
     }
     {
         Calendar calendar;
@@ -137,8 +129,8 @@ BOOST_AUTO_TEST_CASE(test_day_parsing) {
         DayAttr day(calendar.date());
 
         DayAttr parsed_day = print_and_parse_attr(day);
-        BOOST_CHECK_MESSAGE(day == parsed_day,
-                            "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+        ECF_CHECK_MESSAGE(day == parsed_day,
+                          "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
     }
     {
         Calendar c;
@@ -153,12 +145,12 @@ BOOST_AUTO_TEST_CASE(test_day_parsing) {
 
             DayAttr day(next_day);
             DayAttr parsed_day = print_and_parse_attr(day);
-            BOOST_CHECK_MESSAGE(day == parsed_day,
-                                "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
+            ECF_CHECK_MESSAGE(day == parsed_day,
+                              "Parse failed expected " << day.dump() << " but found " << parsed_day.dump());
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -15,13 +13,13 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_AbortCmd)
+ECF_TEST_SUITE(T_AbortCmd)
 
 // Test the abort command.
 //
@@ -31,9 +29,7 @@ BOOST_AUTO_TEST_SUITE(T_AbortCmd)
 // when ECF_TRIES value is less than the task's try number,
 // triggers an immediate job submission.
 //
-BOOST_AUTO_TEST_CASE(test_abort_cmd) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_abort_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -89,6 +85,6 @@ BOOST_AUTO_TEST_CASE(test_abort_cmd) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

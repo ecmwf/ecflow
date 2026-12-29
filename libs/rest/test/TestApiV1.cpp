@@ -16,7 +16,6 @@
 #include <unistd.h>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "Certificate.hpp"
 #include "InheritedSignals.hpp"
@@ -40,10 +39,11 @@
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Http)
+ECF_TEST_SUITE(S_Http)
 
-BOOST_AUTO_TEST_SUITE(T_ApiV1)
+ECF_TEST_SUITE(T_ApiV1)
 
 using ecf::http::HttpServer;
 using ecf::http::HttpStatusCode;
@@ -197,7 +197,7 @@ std::unique_ptr<Certificate> create_certificate() {
 
     auto cert = std::make_unique<Certificate>(path_to_cert);
 
-    BOOST_TEST_MESSAGE("Certificates at " << path_to_cert);
+    ECF_TEST_MESSAGE("Certificates at " << path_to_cert);
 
     return cert;
 }
@@ -215,7 +215,7 @@ std::unique_ptr<TokenFile> create_token_file() {
     };
 
     auto tokenfile = std::make_unique<TokenFile>(tokens_file, entries);
-    BOOST_TEST_MESSAGE("Token file " << tokens_file);
+    ECF_TEST_MESSAGE("Token file " << tokens_file);
     return tokenfile;
 }
 
@@ -290,12 +290,12 @@ void start_api_server() {
     }
 
     if (api_server_status == ApiServerStatus::failed) {
-        BOOST_FAIL("REST API server failed to start on port " + api_port_str() + ": " + api_server_error);
+        ECF_FAIL("REST API server failed to start on port " + api_port_str() + ": " + api_server_error);
         return;
     }
 
     if (api_server_status != ApiServerStatus::ready) {
-        BOOST_FAIL("REST API server did not acquire port " + api_port_str() + " within 10 seconds");
+        ECF_FAIL("REST API server did not acquire port " + api_port_str() + " within 10 seconds");
         return;
     }
 }
@@ -313,8 +313,8 @@ std::unique_ptr<InvokeServer> start_ecflow_server() {
     auto srv = std::make_unique<InvokeServer>(use_http_backend);
 
     auto port = ecf::environment::get("ECF_PORT");
-    BOOST_REQUIRE_MESSAGE(srv->server_started, "Server failed to start on port " << port);
-    BOOST_TEST_MESSAGE("ecflow server at localhost:" << port);
+    ECF_REQUIRE_MESSAGE(srv->server_started, "Server failed to start on port " << port);
+    ECF_TEST_MESSAGE("ecflow server at localhost:" << port);
 
     return srv;
 }
@@ -334,8 +334,8 @@ httplib::Result request(const std::string& method,
     c.set_read_timeout(5);
     c.set_write_timeout(5);
 
-    BOOST_TEST_MESSAGE("Request URL: " << method << " " << API_HOST << resource);
-    BOOST_TEST_MESSAGE("Request body: " << payload);
+    ECF_TEST_MESSAGE("Request URL: " << method << " " << API_HOST << resource);
+    ECF_TEST_MESSAGE("Request body: " << payload);
 
     httplib::Headers h = {{"Content-type", "application/json"}};
 
@@ -362,7 +362,7 @@ httplib::Result request(const std::string& method,
         return c.Delete(resource, payload, "application/json");
     }
 
-    BOOST_FAIL("Unknown HTTP method");
+    ECF_FAIL("Unknown HTTP method");
 
     return httplib::Result(nullptr, httplib::Error::Unknown); // to silence compiler warnings
 }
@@ -405,10 +405,10 @@ struct SetupTest
                 printf("Shutting down REST API\n");
                 auto s = request("get", "/v1/shutdown");
                 if (s && s->status != 200) {
-                    BOOST_TEST_MESSAGE("WARNING: REST API shutdown request returned status " << s->status);
+                    ECF_TEST_MESSAGE("WARNING: REST API shutdown request returned status " << s->status);
                 }
                 else if (!s) {
-                    BOOST_TEST_MESSAGE("WARNING: REST API shutdown request received no response");
+                    ECF_TEST_MESSAGE("WARNING: REST API shutdown request received no response");
                 }
             }
             printf("Waiting for REST API thread to finish\n");
@@ -432,17 +432,17 @@ struct SetupTest
     std::unique_ptr<InvokeServer> srv{nullptr};
 };
 
-BOOST_TEST_GLOBAL_FIXTURE(SetupTest);
+ECF_TEST_GLOBAL_FIXTURE(SetupTest);
 
 httplib::Response handle_response(const httplib::Result& r,
                                   HttpStatusCode expected_code = HttpStatusCode::success_ok,
                                   bool throw_on_error          = false) {
     if (r) {
-        BOOST_TEST_MESSAGE("Return code: " << r->status);
-        BOOST_TEST_MESSAGE("Return value: " << r->body);
+        ECF_TEST_MESSAGE("Return code: " << r->status);
+        ECF_TEST_MESSAGE("Return value: " << r->body);
     }
     else {
-        BOOST_TEST_MESSAGE("Null reply from server");
+        ECF_TEST_MESSAGE("Null reply from server");
     }
 
     if (throw_on_error) {
@@ -456,10 +456,10 @@ httplib::Response handle_response(const httplib::Result& r,
         }
     }
     else {
-        BOOST_REQUIRE_MESSAGE(r, "ERROR: no response");
-        BOOST_REQUIRE_MESSAGE(r->status == expected_code,
-                              "ERROR: status code is not " +
-                                  ecf::convert_to<std::string>(static_cast<int>(expected_code)));
+        ECF_REQUIRE_MESSAGE(r, "ERROR: no response");
+        ECF_REQUIRE_MESSAGE(r->status == expected_code,
+                            "ERROR: status code is not " +
+                                ecf::convert_to<std::string>(static_cast<int>(expected_code)));
     }
 
     return httplib::Response(*r);
@@ -472,7 +472,7 @@ bool wait_until(F f, int wait_time = 1, int wait_count = 10) {
     while (f() == false) {
         c++;
         if (c > wait_count) {
-            BOOST_FAIL("Test failed");
+            ECF_FAIL("Test failed");
         }
         sleep(wait_time);
     }
@@ -528,7 +528,7 @@ bool check_for_element(const std::string& path,
         }
     }
     catch (const std::exception& e) {
-        BOOST_TEST_MESSAGE(e.what());
+        ECF_TEST_MESSAGE(e.what());
     }
     return false;
 }
@@ -539,24 +539,19 @@ bool check_for_element(const std::string& path,
 ///
 /// Skipped when the program itself started with SIGINT ignored.
 ///
-BOOST_AUTO_TEST_CASE(test_child_ends_on_sigint,
-                     *boost::unit_test::precondition(ecf::test::rest::sigint_reaches_children)) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_child_ends_on_sigint, *ecf::test::precondition(ecf::test::rest::sigint_reaches_children)) {
     // A child that survives exits with status 0; the status of a child ended by a signal is the number of the signal
     ecf::test::scaffold::Process child("/bin/sh", {"-c", "kill -INT $$; exit 0"});
-    BOOST_CHECK_EQUAL(child.wait(), SIGINT);
+    ECF_CHECK_EQUAL(child.wait(), SIGINT);
     // An error of the shell, which could also exit with status 2, writes a message
-    BOOST_CHECK_EQUAL(child.read_stderr(), "");
+    ECF_CHECK_EQUAL(child.read_stderr(), "");
 }
 
 ///
 /// @brief Verifies that the ecFlow server of the REST tests is reported as not started, as soon as it exits, when its
 ///        port is held by another listener, and that nothing is sent to that listener.
 ///
-BOOST_AUTO_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener) {
     using namespace ecf::test::scaffold;
     auto port = reserve_available_port(ECF_TEST_ECFLOW_PORT_MIN, ECF_TEST_ECFLOW_PORT_MAX);
     auto home = MakeDirectory{}.create();
@@ -577,24 +572,22 @@ BOOST_AUTO_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener)
     const auto started = std::chrono::steady_clock::now();
     {
         InvokeServer server(use_http_backend);
-        BOOST_CHECK_MESSAGE(!server.server_started, "a server was taken as started on port " << port->value());
+        ECF_CHECK_MESSAGE(!server.server_started, "a server was taken as started on port " << port->value());
     }
     const auto elapsed = std::chrono::steady_clock::now() - started;
-    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
-                        "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
+    ECF_CHECK_MESSAGE(elapsed < std::chrono::seconds(10),
+                      "failed after " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() << " s");
 
     // Nothing was sent to the listener: neither a request for an answer, nor a request to terminate
     foreign.non_blocking(true);
     boost::asio::ip::tcp::socket connection(io);
     boost::system::error_code error;
     foreign.accept(connection, error);
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::would_block,
-                        "the listener received a connection: " << (error ? error.message() : "accepted"));
+    ECF_CHECK_MESSAGE(error == boost::asio::error::would_block,
+                      "the listener received a connection: " << (error ? error.message() : "accepted"));
 }
 
-BOOST_AUTO_TEST_CASE(test_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     handle_response(request("get", "/v1/server/ping"));
@@ -614,16 +607,14 @@ BOOST_AUTO_TEST_CASE(test_server) {
         [] { return false == check_for_element("/v1/server/attributes?filter=variables", "value", "foo", "baz"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     // A request holds the copy it was given while the service refreshes the tree: the refresh publishes a new copy,
     // and never changes the one in use
     const auto before = ecf::http::get_defs();
     std::string value;
-    BOOST_REQUIRE(!before->server_state().find_user_variable("refresh_probe", value));
+    ECF_REQUIRE(!before->server_state().find_user_variable("refresh_probe", value));
 
     handle_response(
         request(
@@ -632,19 +623,17 @@ BOOST_AUTO_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
     wait_until(
         [] { return check_for_element("/v1/server/attributes?filter=variables", "value", "refresh_probe", "set"); });
 
-    BOOST_CHECK_MESSAGE(!before->server_state().find_user_variable("refresh_probe", value),
-                        "the copy in use was changed by the refresh");
-    BOOST_CHECK(ecf::http::get_defs()->server_state().find_user_variable("refresh_probe", value));
-    BOOST_CHECK_EQUAL(value, "set");
+    ECF_CHECK_MESSAGE(!before->server_state().find_user_variable("refresh_probe", value),
+                      "the copy in use was changed by the refresh");
+    ECF_CHECK(ecf::http::get_defs()->server_state().find_user_variable("refresh_probe", value));
+    ECF_CHECK_EQUAL(value, "set");
 
     handle_response(
         request("delete", "/v1/server/attributes", R"({"type":"variable","name":"refresh_probe"})", API_KEY),
         HttpStatusCode::success_no_content);
 }
 
-BOOST_AUTO_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     request("delete", "/v1/suites/lifetime/definition", "", API_KEY);
@@ -677,8 +666,8 @@ BOOST_AUTO_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
         return ecf::http::get_defs()->server_state().find_user_variable("lifetime_probe", value);
     });
 
-    BOOST_REQUIRE_MESSAGE(!copy.expired(), "the copy of the tree of a node in use was destroyed by a refresh");
-    BOOST_CHECK_EQUAL(node->absNodePath(), "/lifetime/f/t");
+    ECF_REQUIRE_MESSAGE(!copy.expired(), "the copy of the tree of a node in use was destroyed by a refresh");
+    ECF_CHECK_EQUAL(node->absNodePath(), "/lifetime/f/t");
 
     handle_response(
         request("delete", "/v1/server/attributes", R"({"type":"variable","name":"lifetime_probe"})", API_KEY),
@@ -688,8 +677,7 @@ BOOST_AUTO_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
 }
 
 ///
-/// @brief Gets a resource of the REST API without logging through Boost.Test, whose logger is not safe for use by
-///        several threads.
+/// @brief Gets a resource of the REST API without writing to the output, for use by several threads.
 ///
 /// @param[in] resource The path of the resource.
 /// @return The body of the response, or a marker of the failure.
@@ -710,9 +698,7 @@ std::string quiet_get(const std::string& resource) {
     return response->body;
 }
 
-BOOST_AUTO_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     request("delete", "/v1/suites/concurrent/definition", "", API_KEY);
@@ -767,11 +753,11 @@ BOOST_AUTO_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
     for (const auto& resource : resources) {
         expected.push_back(handle_response(request("get", resource)).body);
     }
-    BOOST_CHECK_MESSAGE(expected[1].find("a(complete) == aborted") != std::string::npos,
-                        "the status explains the trigger: " << expected[1]);
+    ECF_CHECK_MESSAGE(expected[1].find("a(complete) == aborted") != std::string::npos,
+                      "the status explains the trigger: " << expected[1]);
     for (const auto& bodies : all_bodies) {
         for (std::size_t i = 0; i < bodies.size(); ++i) {
-            BOOST_CHECK_EQUAL(bodies[i], expected[i % resources.size()]);
+            ECF_CHECK_EQUAL(bodies[i], expected[i % resources.size()]);
         }
     }
 
@@ -779,9 +765,7 @@ BOOST_AUTO_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
                     HttpStatusCode::success_no_content);
 }
 
-BOOST_AUTO_TEST_CASE(test_suite) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_suite) {
     // remove test-suite if it exists; disregard any problems with the call
     request("delete", "/v1/suites/test/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/test/definition"); });
@@ -804,7 +788,7 @@ BOOST_AUTO_TEST_CASE(test_suite) {
             break;
         }
     }
-    BOOST_REQUIRE(found);
+    ECF_REQUIRE(found);
 
     result  = handle_response(request("get", "/v1/suites/tree"));
     content = ojson::parse(result.body);
@@ -817,7 +801,7 @@ BOOST_AUTO_TEST_CASE(test_suite) {
         }
     }
 
-    BOOST_REQUIRE(found);
+    ECF_REQUIRE(found);
 
     result  = handle_response(request("get", "/v1/suites/test/a/tree"));
     content = ojson::parse(result.body);
@@ -830,7 +814,7 @@ BOOST_AUTO_TEST_CASE(test_suite) {
         }
     }
 
-    BOOST_REQUIRE(found);
+    ECF_REQUIRE(found);
 
     handle_response(request("put", "/v1/suites/test/status", R"({"action":"begin"})", API_KEY));
 
@@ -838,15 +822,13 @@ BOOST_AUTO_TEST_CASE(test_suite) {
 
     const std::string& correct = "suite test\n  family a\n    task a\n  endfamily\nendsuite\n";
 
-    BOOST_REQUIRE(response.at("definition").get<std::string>() == correct);
+    ECF_REQUIRE(response.at("definition").get<std::string>() == correct);
 
     handle_response(request("put", "/v1/suites/test/status", R"({"action":"suspend"})", API_KEY));
     wait_until([] { return check_for_element("/v1/suites/test/status?filter=status", "", "", "suspended"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_node_basic_tree) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_basic_tree) {
     // Clean up -- in case there is any left-over from passed/failed tests
     request("delete", "/v1/suites/basic_suite/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/basic_suite/definition"); });
@@ -863,9 +845,9 @@ BOOST_AUTO_TEST_CASE(test_node_basic_tree) {
         auto result  = handle_response(request("get", "/v1/suites/tree"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("basic_suite"));
-        BOOST_REQUIRE(content["basic_suite"].contains("f"));
-        BOOST_REQUIRE(content["basic_suite"]["f"].contains("t"));
+        ECF_REQUIRE(content.contains("basic_suite"));
+        ECF_REQUIRE(content["basic_suite"].contains("f"));
+        ECF_REQUIRE(content["basic_suite"]["f"].contains("t"));
     }
 
     // Retrieve 'basic_suite' suite tree, explicitly specifying basic content
@@ -873,9 +855,9 @@ BOOST_AUTO_TEST_CASE(test_node_basic_tree) {
         auto result  = handle_response(request("get", "/v1/suites/tree?content=basic"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("basic_suite"));
-        BOOST_REQUIRE(content["basic_suite"].contains("f"));
-        BOOST_REQUIRE(content["basic_suite"]["f"].contains("t"));
+        ECF_REQUIRE(content.contains("basic_suite"));
+        ECF_REQUIRE(content["basic_suite"].contains("f"));
+        ECF_REQUIRE(content["basic_suite"]["f"].contains("t"));
     }
 
     // Retrieve specific node tree
@@ -883,8 +865,8 @@ BOOST_AUTO_TEST_CASE(test_node_basic_tree) {
         auto result  = handle_response(request("get", "/v1/suites/basic_suite/f/tree?content=basic"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("f"));
-        BOOST_REQUIRE(content["f"].contains("t"));
+        ECF_REQUIRE(content.contains("f"));
+        ECF_REQUIRE(content["f"].contains("t"));
     }
 
     // Clean up
@@ -892,9 +874,7 @@ BOOST_AUTO_TEST_CASE(test_node_basic_tree) {
     wait_until([] { return false == check_for_path("/v1/suites/basic_suite/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_node_full_tree) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_full_tree) {
     // Clean up -- in case there is any left-over from passed/failed tests
     request("delete", "/v1/suites/full_suite/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/full_suite/definition"); });
@@ -911,32 +891,32 @@ BOOST_AUTO_TEST_CASE(test_node_full_tree) {
         auto result  = handle_response(request("get", "/v1/suites/tree?content=full"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("full_suite"));
-        BOOST_REQUIRE(content["full_suite"].contains("type"));
-        BOOST_REQUIRE(content["full_suite"]["type"] == "suite");
-        BOOST_REQUIRE(content["full_suite"].contains("state"));
-        BOOST_REQUIRE(content["full_suite"]["state"].contains("node"));
-        BOOST_REQUIRE(content["full_suite"]["state"].contains("default"));
-        BOOST_REQUIRE(content["full_suite"].contains("children"));
+        ECF_REQUIRE(content.contains("full_suite"));
+        ECF_REQUIRE(content["full_suite"].contains("type"));
+        ECF_REQUIRE(content["full_suite"]["type"] == "suite");
+        ECF_REQUIRE(content["full_suite"].contains("state"));
+        ECF_REQUIRE(content["full_suite"]["state"].contains("node"));
+        ECF_REQUIRE(content["full_suite"]["state"].contains("default"));
+        ECF_REQUIRE(content["full_suite"].contains("children"));
 
-        BOOST_REQUIRE(content["full_suite"]["children"].contains("f"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"].contains("type"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["type"] == "family");
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"].contains("state"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["state"].contains("node"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["state"].contains("default"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"].contains("children"));
+        ECF_REQUIRE(content["full_suite"]["children"].contains("f"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"].contains("type"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["type"] == "family");
+        ECF_REQUIRE(content["full_suite"]["children"]["f"].contains("state"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["state"].contains("node"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["state"].contains("default"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"].contains("children"));
 
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"].contains("t"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("type"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["type"] == "task");
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("state"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["state"].contains("node"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["state"].contains("default"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("attributes"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["attributes"].size() == 3);
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("aliases"));
-        BOOST_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["aliases"].size() == 0);
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"].contains("t"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("type"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["type"] == "task");
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("state"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["state"].contains("node"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["state"].contains("default"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("attributes"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["attributes"].size() == 3);
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"].contains("aliases"));
+        ECF_REQUIRE(content["full_suite"]["children"]["f"]["children"]["t"]["aliases"].size() == 0);
     }
 
     // Retrieve 'full_suite' suite tree, explicitly specifying full content
@@ -944,20 +924,20 @@ BOOST_AUTO_TEST_CASE(test_node_full_tree) {
         auto result  = handle_response(request("get", "/v1/suites/full_suite/f/tree?content=full"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("f"));
-        BOOST_REQUIRE(content["f"].contains("state"));
-        BOOST_REQUIRE(content["f"]["state"].contains("node"));
-        BOOST_REQUIRE(content["f"]["state"].contains("default"));
-        BOOST_REQUIRE(content["f"].contains("children"));
+        ECF_REQUIRE(content.contains("f"));
+        ECF_REQUIRE(content["f"].contains("state"));
+        ECF_REQUIRE(content["f"]["state"].contains("node"));
+        ECF_REQUIRE(content["f"]["state"].contains("default"));
+        ECF_REQUIRE(content["f"].contains("children"));
 
-        BOOST_REQUIRE(content["f"]["children"].contains("t"));
-        BOOST_REQUIRE(content["f"]["children"]["t"].contains("state"));
-        BOOST_REQUIRE(content["f"]["children"]["t"]["state"].contains("node"));
-        BOOST_REQUIRE(content["f"]["children"]["t"]["state"].contains("default"));
-        BOOST_REQUIRE(content["f"]["children"]["t"].contains("attributes"));
-        BOOST_REQUIRE(content["f"]["children"]["t"]["attributes"].size() == 3);
-        BOOST_REQUIRE(content["f"]["children"]["t"].contains("aliases"));
-        BOOST_REQUIRE(content["f"]["children"]["t"]["aliases"].size() == 0);
+        ECF_REQUIRE(content["f"]["children"].contains("t"));
+        ECF_REQUIRE(content["f"]["children"]["t"].contains("state"));
+        ECF_REQUIRE(content["f"]["children"]["t"]["state"].contains("node"));
+        ECF_REQUIRE(content["f"]["children"]["t"]["state"].contains("default"));
+        ECF_REQUIRE(content["f"]["children"]["t"].contains("attributes"));
+        ECF_REQUIRE(content["f"]["children"]["t"]["attributes"].size() == 3);
+        ECF_REQUIRE(content["f"]["children"]["t"].contains("aliases"));
+        ECF_REQUIRE(content["f"]["children"]["t"]["aliases"].size() == 0);
     }
 
     // Clean up
@@ -965,8 +945,8 @@ BOOST_AUTO_TEST_CASE(test_node_full_tree) {
     wait_until([] { return false == check_for_path("/v1/suites/full_suite/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_node_full_tree_with_generated_variables) {
-    std::cout << "======== " << boost::unit_test::framework::current_test_case().p_name << " =========" << std::endl;
+ECF_TEST_CASE(test_node_full_tree_with_generated_variables) {
+    std::cout << "======== " << ecf::test::current_test()->name << " =========" << std::endl;
 
     // Clean up -- in case there is any left-over from passed/failed tests
     request("delete", "/v1/suites/full_suite/definition", "", API_KEY);
@@ -984,44 +964,44 @@ BOOST_AUTO_TEST_CASE(test_node_full_tree_with_generated_variables) {
         auto result  = handle_response(request("get", "/v1/suites/full_suite/f/tree?content=full&gen_vars=true"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.contains("f"));
+        ECF_REQUIRE(content.contains("f"));
         // Check family attributes
-        BOOST_REQUIRE(content["f"].contains("attributes"));
-        BOOST_REQUIRE(content["f"]["attributes"].size() == 4);
+        ECF_REQUIRE(content["f"].contains("attributes"));
+        ECF_REQUIRE(content["f"]["attributes"].size() == 4);
         {
             size_t count = 0;
             for (const auto& attr : content["f"]["attributes"]) {
-                BOOST_REQUIRE(attr.contains("type"));
+                ECF_REQUIRE(attr.contains("type"));
                 if (attr["type"] == "variable") {
-                    BOOST_REQUIRE(attr.contains("name"));
-                    BOOST_REQUIRE(attr.contains("value"));
+                    ECF_REQUIRE(attr.contains("name"));
+                    ECF_REQUIRE(attr.contains("value"));
                     if (attr.contains("generated")) {
-                        BOOST_REQUIRE(attr["generated"] == true);
+                        ECF_REQUIRE(attr["generated"] == true);
                         ++count;
                     }
                 }
             }
-            BOOST_REQUIRE(count >= 2);
+            ECF_REQUIRE(count >= 2);
         }
-        BOOST_REQUIRE(content["f"].contains("children"));
-        BOOST_REQUIRE(content["f"]["children"].contains("t"));
+        ECF_REQUIRE(content["f"].contains("children"));
+        ECF_REQUIRE(content["f"]["children"].contains("t"));
         // Check task attributes
-        BOOST_REQUIRE(content["f"]["children"]["t"].contains("attributes"));
-        BOOST_REQUIRE(content["f"]["children"]["t"]["attributes"].size() == 13);
+        ECF_REQUIRE(content["f"]["children"]["t"].contains("attributes"));
+        ECF_REQUIRE(content["f"]["children"]["t"]["attributes"].size() == 13);
         {
             size_t count = 0;
             for (const auto& attr : content["f"]["children"]["t"]["attributes"]) {
-                BOOST_REQUIRE(attr.contains("type"));
+                ECF_REQUIRE(attr.contains("type"));
                 if (attr["type"] == "variable") {
-                    BOOST_REQUIRE(attr.contains("name"));
-                    BOOST_REQUIRE(attr.contains("value"));
+                    ECF_REQUIRE(attr.contains("name"));
+                    ECF_REQUIRE(attr.contains("value"));
                     if (attr.contains("generated")) {
-                        BOOST_REQUIRE(attr["generated"] == true);
+                        ECF_REQUIRE(attr["generated"] == true);
                         ++count;
                     }
                 }
             }
-            BOOST_REQUIRE(count >= 2);
+            ECF_REQUIRE(count >= 2);
         }
     }
 
@@ -1030,9 +1010,7 @@ BOOST_AUTO_TEST_CASE(test_node_full_tree_with_generated_variables) {
     wait_until([] { return false == check_for_path("/v1/suites/full_suite/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_node_info) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_info) {
     // Clean up
     request("delete", "/v1/suites/suiteX/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/suiteX/definition"); });
@@ -1054,15 +1032,15 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
         const auto& entry = content[0];
-        BOOST_REQUIRE(entry.contains("path"));
-        BOOST_REQUIRE(entry["path"] == "/suiteX");
-        BOOST_REQUIRE(entry.contains("state"));
-        BOOST_REQUIRE(entry["state"] == "unknown");
-        BOOST_REQUIRE(entry.contains("state_change_time"));
-        BOOST_REQUIRE(entry["state_change_time"].is_null());
+        ECF_REQUIRE(entry.contains("path"));
+        ECF_REQUIRE(entry["path"] == "/suiteX");
+        ECF_REQUIRE(entry.contains("state"));
+        ECF_REQUIRE(entry["state"] == "unknown");
+        ECF_REQUIRE(entry.contains("state_change_time"));
+        ECF_REQUIRE(entry["state_change_time"].is_null());
     }
 
     // Check single-element array with correct full path
@@ -1070,10 +1048,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/f/t/info"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
-        BOOST_REQUIRE(content[0]["state"] == "unknown");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content[0]["state"] == "unknown");
     }
 
     // Check recursive=1, must include all nodes in the tree (suite + family + task = 3)
@@ -1081,12 +1059,12 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3); // suiteX, f, t
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3); // suiteX, f, t
 
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
-        BOOST_REQUIRE(content[2]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content[2]["path"] == "/suiteX/f/t");
     }
 
     // Check recursive=1 + type=task, must return only the task
@@ -1094,9 +1072,9 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=task"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
     }
 
     // Check recursive=1 + type=family,task, must return family and task (2 nodes)
@@ -1104,10 +1082,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=family,task"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 2);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 2);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f/t");
     }
 
     // Check type=task without recursive on a suite node, must return empty array since suite is not a task
@@ -1115,8 +1093,8 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?type=task"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.empty());
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.empty());
     }
 
     // Check type=task directly on the task node, must return the task itself
@@ -1124,9 +1102,9 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/f/t/info?type=task"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
     }
 
     // Check type=suite on the suite node, must return the suite itself
@@ -1134,9 +1112,9 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?type=suite"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
     }
 
     // Check that can handle invalid type value (invalid) → 400
@@ -1153,33 +1131,33 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
     }
 
     // Check recursive=1&state=unknown, must return all 3 nodes
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
     }
 
     // Check recursive=1&state=complete, must return empty array as all nodes are in unknown state before begin
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&state=complete"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.empty());
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.empty());
     }
 
     // Check state=queued,unknown, must consider both valid states (OR)
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?state=queued,unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1); // suite is unknown, matches first term
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1); // suite is unknown, matches first term
     }
 
     // Check that can handle invalid state value (uppercase state name) → 400
@@ -1197,9 +1175,9 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?type=suite&state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
     }
 
     // Check combined type+state: type=task AND state=unknown AND recursive=1
@@ -1207,9 +1185,9 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=task&state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
     }
 
     // Check combined type+state: type=task AND state=complete AND recursive=1
@@ -1217,8 +1195,8 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=task&state=complete"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.empty());
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.empty());
     }
 
     // Check combined type+state: type=suite,family AND state=unknown AND recursive=1
@@ -1227,10 +1205,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
         auto result =
             handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=suite,family&state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 2);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 2);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
     }
 
     // Check combined type+state: type=task AND state=queued AND recursive=1
@@ -1238,8 +1216,8 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&type=task&state=queued"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.empty());
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.empty());
     }
 
     // Begin the suite
@@ -1262,50 +1240,50 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     auto missing_node =
         handle_response(request("get", "/v1/suites/suiteX/nonexistent/info"), HttpStatusCode::client_error_not_found);
     auto missing_node_body = ojson::parse(missing_node.body);
-    BOOST_CHECK(!missing_node_body.contains("error_code")); // REST-local node lookup
+    ECF_CHECK(!missing_node_body.contains("error_code")); // REST-local node lookup
 
     // Check that filter=[0] returns the first element as an object
     //      n.b. the filter query parameter is a generic functionality, applied to all endpoints
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?filter=[0]"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_object());
-        BOOST_REQUIRE(content.contains("path"));
-        BOOST_REQUIRE(content.contains("state"));
-        BOOST_REQUIRE(content.contains("state_change_time"));
+        ECF_REQUIRE(content.is_object());
+        ECF_REQUIRE(content.contains("path"));
+        ECF_REQUIRE(content.contains("state"));
+        ECF_REQUIRE(content.contains("state_change_time"));
     }
 
     // Check sortby=+path, must return output in ascending lexicographic order of the path
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=%2Bpath"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
-        BOOST_REQUIRE(content[2]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content[2]["path"] == "/suiteX/f/t");
     }
 
     // Check sortby=-path, must return output in descending lexicographic order of the path
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=-path"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
-        BOOST_REQUIRE(content[2]["path"] == "/suiteX");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content[2]["path"] == "/suiteX");
     }
 
     // Check sortby=path, must return output (by default) in ascending lexicographic order of the path
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=path"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
-        BOOST_REQUIRE(content[2]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content[2]["path"] == "/suiteX/f/t");
     }
 
     // Check sortby=state, must return output (by default) in ascending alphabetical order of the state
@@ -1315,10 +1293,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=state"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
         for (size_t i = 1; i < content.size(); ++i) {
-            BOOST_REQUIRE(content[i - 1]["state"].get<std::string>() <= content[i]["state"].get<std::string>());
+            ECF_REQUIRE(content[i - 1]["state"].get<std::string>() <= content[i]["state"].get<std::string>());
         }
     }
 
@@ -1329,10 +1307,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=-state"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
         for (size_t i = 1; i < content.size(); ++i) {
-            BOOST_REQUIRE(content[i - 1]["state"].get<std::string>() >= content[i]["state"].get<std::string>());
+            ECF_REQUIRE(content[i - 1]["state"].get<std::string>() >= content[i]["state"].get<std::string>());
         }
     }
 
@@ -1341,17 +1319,17 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=state_change_time"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
         for (size_t i = 1; i < content.size(); ++i) {
             const bool a_null = content[i - 1]["state_change_time"].is_null();
             const bool b_null = content[i]["state_change_time"].is_null();
             if (!a_null && !b_null) {
-                BOOST_REQUIRE(content[i - 1]["state_change_time"].get<std::string>() <=
-                              content[i]["state_change_time"].get<std::string>());
+                ECF_REQUIRE(content[i - 1]["state_change_time"].get<std::string>() <=
+                            content[i]["state_change_time"].get<std::string>());
             }
             else {
-                BOOST_REQUIRE(!b_null || a_null); // null must not follow a non-null (null comes first)
+                ECF_REQUIRE(!b_null || a_null); // null must not follow a non-null (null comes first)
             }
         }
     }
@@ -1364,24 +1342,24 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&count=2"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 2);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 2);
     }
 
     // Check count=0, must return empty array
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&count=0"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.empty());
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.empty());
     }
 
     // Check count=10, must return all 3 items, since N is larger than the result set
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&count=10"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
     }
 
     // Check that can handle invalid count values (negative values) → 400
@@ -1394,10 +1372,10 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/suiteX/info?recursive=1&sortby=-path&count=2"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 2);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteX/f/t");
-        BOOST_REQUIRE(content[1]["path"] == "/suiteX/f");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 2);
+        ECF_REQUIRE(content[0]["path"] == "/suiteX/f/t");
+        ECF_REQUIRE(content[1]["path"] == "/suiteX/f");
     }
 
     // Check HEAD requests: must return 200 with an empty body on both /info endpoints
@@ -1413,15 +1391,15 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
 
         // HEAD /v1/suites/suiteX/info
         auto r1 = c.Head("/v1/suites/suiteX/info");
-        BOOST_REQUIRE(r1);
-        BOOST_REQUIRE_EQUAL(r1->status, HttpStatusCode::success_ok);
-        BOOST_REQUIRE(r1->body.empty());
+        ECF_REQUIRE(r1);
+        ECF_REQUIRE_EQUAL(r1->status, HttpStatusCode::success_ok);
+        ECF_REQUIRE(r1->body.empty());
 
         // HEAD /v1/suites/info
         auto r2 = c.Head("/v1/suites/info");
-        BOOST_REQUIRE(r2);
-        BOOST_REQUIRE_EQUAL(r2->status, HttpStatusCode::success_ok);
-        BOOST_REQUIRE(r2->body.empty());
+        ECF_REQUIRE(r2);
+        ECF_REQUIRE_EQUAL(r2->status, HttpStatusCode::success_ok);
+        ECF_REQUIRE(r2->body.empty());
     }
 
     // Clean up
@@ -1429,9 +1407,7 @@ BOOST_AUTO_TEST_CASE(test_node_info) {
     wait_until([] { return false == check_for_path("/v1/suites/suiteX/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_suites_info) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_suites_info) {
     // Clean up
     //       |-- suite1
     //       | `-- fa
@@ -1464,8 +1440,8 @@ BOOST_AUTO_TEST_CASE(test_suites_info) {
     {
         auto result  = handle_response(request("get", "/v1/suites/info"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() >= 2);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() >= 2);
         bool has_a = false, has_b = false;
         for (const auto& entry : content) {
             if (entry["path"] == "/suite1") {
@@ -1475,15 +1451,15 @@ BOOST_AUTO_TEST_CASE(test_suites_info) {
                 has_b = true;
             }
         }
-        BOOST_REQUIRE(has_a);
-        BOOST_REQUIRE(has_b);
+        ECF_REQUIRE(has_a);
+        ECF_REQUIRE(has_b);
     }
 
     // Check with recursive=1: must return suite1 and suite2 (each with 3 nodes)
     {
         auto result  = handle_response(request("get", "/v1/suites/info?recursive=1"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         size_t count_a = 0, count_b = 0;
         for (const auto& entry : content) {
             const auto path = entry["path"].get<std::string>();
@@ -1494,55 +1470,55 @@ BOOST_AUTO_TEST_CASE(test_suites_info) {
                 ++count_b;
             }
         }
-        BOOST_REQUIRE(count_a == 3); // suite + family + task
-        BOOST_REQUIRE(count_b == 3); // suite + family + task
+        ECF_REQUIRE(count_a == 3); // suite + family + task
+        ECF_REQUIRE(count_b == 3); // suite + family + task
     }
 
     // Check recursive=1 + type=task, must return 2 tasks, one from each suite
     {
         auto result  = handle_response(request("get", "/v1/suites/info?recursive=1&type=task"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         bool has_ta = false, has_tb = false;
         for (const auto& entry : content) {
             const auto path = entry["path"].get<std::string>();
             if (path == "/suite1/fa/ta") {
                 has_ta = true;
-                BOOST_REQUIRE(entry["state"] == "unknown");
+                ECF_REQUIRE(entry["state"] == "unknown");
             }
             if (path == "/suite2/fb/tb") {
                 has_tb = true;
-                BOOST_REQUIRE(entry["state"] == "unknown");
+                ECF_REQUIRE(entry["state"] == "unknown");
             }
         }
-        BOOST_REQUIRE(has_ta);
-        BOOST_REQUIRE(has_tb);
+        ECF_REQUIRE(has_ta);
+        ECF_REQUIRE(has_tb);
     }
 
     // Check sortby=-path with recursive=1, must return entries in descending path order
     {
         auto result  = handle_response(request("get", "/v1/suites/info?recursive=1&sortby=-path"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() >= 2);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() >= 2);
         std::string first = content[0]["path"].get<std::string>();
         std::string last  = content[content.size() - 1]["path"].get<std::string>();
-        BOOST_REQUIRE(first > last);
+        ECF_REQUIRE(first > last);
     }
 
     // Check count=3, must truncate the result to exactly 3 entries
     {
         auto result  = handle_response(request("get", "/v1/suites/info?recursive=1&count=3"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 3);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 3);
     }
 
     // Check state=unknown without recursive, must return both suite1 and suite2
     {
         auto result  = handle_response(request("get", "/v1/suites/info?state=unknown"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         bool has_a = false, has_b = false;
         for (const auto& entry : content) {
             if (entry["path"] == "/suite1") {
@@ -1552,19 +1528,19 @@ BOOST_AUTO_TEST_CASE(test_suites_info) {
                 has_b = true;
             }
         }
-        BOOST_REQUIRE(has_a);
-        BOOST_REQUIRE(has_b);
+        ECF_REQUIRE(has_a);
+        ECF_REQUIRE(has_b);
     }
 
     // Check state=active without recursive, must return an empty array since neither suite is active
     {
         auto result  = handle_response(request("get", "/v1/suites/info?state=active"));
         auto content = ojson::parse(result.body);
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         for (const auto& entry : content) {
             // Neither of our test suites should appear as active
-            BOOST_REQUIRE(entry["path"] != "/suite1");
-            BOOST_REQUIRE(entry["path"] != "/suite2");
+            ECF_REQUIRE(entry["path"] != "/suite1");
+            ECF_REQUIRE(entry["path"] != "/suite2");
         }
     }
 
@@ -1576,9 +1552,7 @@ BOOST_AUTO_TEST_CASE(test_suites_info) {
     });
 }
 
-BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_node_info_aliases) {
     // Aliases are 'special' children of a Task.
     //
     // This test ensures that the traversal of the .../info endpoint reaches aliases, when using 'type=alias' filter
@@ -1607,7 +1581,7 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         client.enable_http();
 #endif
         std::vector<std::string> user_file_contents = {"%comment", "%end", "echo \"alias body\""};
-        BOOST_REQUIRE_NO_THROW(client.edit_script_submit(
+        ECF_REQUIRE_NO_THROW(client.edit_script_submit(
             "/suiteY/f/t", NameValueVec{}, user_file_contents, true /* create_alias */, false /* run */));
     }
 
@@ -1629,14 +1603,14 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         auto result  = handle_response(request("get", "/v1/suites/suiteY/info?recursive=1"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         bool has_alias = false;
         for (const auto& entry : content) {
             if (entry["path"] == "/suiteY/f/t/alias0") {
                 has_alias = true;
             }
         }
-        BOOST_REQUIRE(has_alias);
+        ECF_REQUIRE(has_alias);
     }
 
     // Check recursive=1 + type=alias, must return exactly only the alias
@@ -1644,9 +1618,9 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         auto result  = handle_response(request("get", "/v1/suites/suiteY/info?recursive=1&type=alias"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteY/f/t/alias0");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteY/f/t/alias0");
     }
 
     // Check recursive=1 + type=task,alias, must return both the task and its alias
@@ -1654,8 +1628,8 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         auto result  = handle_response(request("get", "/v1/suites/suiteY/info?recursive=1&type=task,alias"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 2);
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 2);
         bool has_task = false, has_alias = false;
         for (const auto& entry : content) {
             if (entry["path"] == "/suiteY/f/t") {
@@ -1665,8 +1639,8 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
                 has_alias = true;
             }
         }
-        BOOST_REQUIRE(has_task);
-        BOOST_REQUIRE(has_alias);
+        ECF_REQUIRE(has_task);
+        ECF_REQUIRE(has_alias);
     }
 
     // Check that querying the alias node directly (without recursive) returns the alias itself
@@ -1674,9 +1648,9 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         auto result  = handle_response(request("get", "/v1/suites/suiteY/f/t/alias0/info"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
-        BOOST_REQUIRE(content.size() == 1);
-        BOOST_REQUIRE(content[0]["path"] == "/suiteY/f/t/alias0");
+        ECF_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.size() == 1);
+        ECF_REQUIRE(content[0]["path"] == "/suiteY/f/t/alias0");
     }
 
     // Check that aliases are accessible through /v1/suites/info endpoint
@@ -1684,14 +1658,14 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
         auto result  = handle_response(request("get", "/v1/suites/info?recursive=1&type=alias"));
         auto content = ojson::parse(result.body);
 
-        BOOST_REQUIRE(content.is_array());
+        ECF_REQUIRE(content.is_array());
         bool has_alias = false;
         for (const auto& entry : content) {
             if (entry["path"] == "/suiteY/f/t/alias0") {
                 has_alias = true;
             }
         }
-        BOOST_REQUIRE(has_alias);
+        ECF_REQUIRE(has_alias);
     }
 
     // Clean up
@@ -1699,9 +1673,7 @@ BOOST_AUTO_TEST_CASE(test_node_info_aliases) {
     wait_until([] { return false == check_for_path("/v1/suites/suiteY/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_token_authentication) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_token_authentication) {
     handle_response(
         request("post", "/v1/server/attributes", R"({"type":"variable","name":"xfoo","value":"xbar"})", API_KEY),
         HttpStatusCode::success_created);
@@ -1736,9 +1708,7 @@ BOOST_AUTO_TEST_CASE(test_token_authentication) {
         HttpStatusCode::client_error_unauthorized);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_add, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_suite")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_family_add, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite")) {
     handle_response(
         request("put", "/v1/suites/test/definition", R"({"definition": "family dynamic\nendfamily"})", API_KEY));
     wait_until([] { return check_for_path("/v1/suites/test/dynamic/definition"); });
@@ -1746,9 +1716,7 @@ BOOST_AUTO_TEST_CASE(test_family_add, *boost::unit_test::depends_on("S_Http/T_Ap
 
 // REPEAT
 
-BOOST_AUTO_TEST_CASE(test_repeat, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_suite")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite")) {
     handle_response(request("put",
                             "/v1/suites/test/definition",
                             R"({"definition": "family repeating\n  repeat integer N 0 10\nendfamily"})",
@@ -1772,26 +1740,24 @@ BOOST_AUTO_TEST_CASE(test_repeat, *boost::unit_test::depends_on("S_Http/T_ApiV1/
                             "/v1/suites/test/repeating/attributes",
                             R"({"type":"repeat","value":"--end 20 --step 2 --current 4"})",
                             API_KEY));
-    BOOST_CHECK(wait_until([&] { return repeat_is(20, 2, 4); }));
+    ECF_CHECK(wait_until([&] { return repeat_is(20, 2, 4); }));
 
     // ... or a plain value
     handle_response(
         request("put", "/v1/suites/test/repeating/attributes", R"({"type":"repeat","value":"6"})", API_KEY));
-    BOOST_CHECK(wait_until([&] { return repeat_is(20, 2, 6); }));
+    ECF_CHECK(wait_until([&] { return repeat_is(20, 2, 6); }));
 
     // A refused change leaves the Repeat unchanged
     auto refused =
         request("put", "/v1/suites/test/repeating/attributes", R"({"type":"repeat","value":"--step 0"})", API_KEY);
-    BOOST_REQUIRE(refused);
-    BOOST_CHECK_GE(refused->status, 400);
-    BOOST_CHECK(repeat_is(20, 2, 6));
+    ECF_REQUIRE(refused);
+    ECF_CHECK_GE(refused->status, 400);
+    ECF_CHECK(repeat_is(20, 2, 6));
 }
 
 // STATUS
 
-BOOST_AUTO_TEST_CASE(test_status, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_status, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     const std::map<std::string, std::string> statuses{
         {"abort", "aborted"}, {"complete", "complete"}, {"requeue", "queued"}, {"suspend", "suspended"}};
 
@@ -1817,9 +1783,7 @@ BOOST_AUTO_TEST_CASE(test_status, *boost::unit_test::depends_on("S_Http/T_ApiV1/
 
 // VARIABLE
 
-BOOST_AUTO_TEST_CASE(test_variable, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_variable, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
             "post", "/v1/suites/test/dynamic/attributes", R"({"type":"variable","name":"foo","value":"bar"})", API_KEY),
@@ -1842,9 +1806,7 @@ BOOST_AUTO_TEST_CASE(test_variable, *boost::unit_test::depends_on("S_Http/T_ApiV
 
 // METER
 
-BOOST_AUTO_TEST_CASE(test_meter, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_meter, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
                             R"({"type":"meter","name":"foo","value":"10","min":"0","max":"20"})",
@@ -1868,9 +1830,7 @@ BOOST_AUTO_TEST_CASE(test_meter, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // LIMIT
 
-BOOST_AUTO_TEST_CASE(test_limit, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_limit, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"limit","name":"foo","value":"0"})", API_KEY),
         HttpStatusCode::success_created);
@@ -1892,9 +1852,7 @@ BOOST_AUTO_TEST_CASE(test_limit, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // EVENT
 
-BOOST_AUTO_TEST_CASE(test_event, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_event, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
             "post", "/v1/suites/test/dynamic/attributes", R"({"type":"event","name":"foo","value":"set"})", API_KEY),
@@ -1917,9 +1875,7 @@ BOOST_AUTO_TEST_CASE(test_event, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // LABEL
 
-BOOST_AUTO_TEST_CASE(test_label, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_label, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
             "post", "/v1/suites/test/dynamic/attributes", R"({"type":"label","name":"foo","value":"bar"})", API_KEY),
@@ -1942,9 +1898,7 @@ BOOST_AUTO_TEST_CASE(test_label, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // TIME
 
-BOOST_AUTO_TEST_CASE(test_time, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_time, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"time","value":"+00:20"})", API_KEY),
         HttpStatusCode::success_created);
@@ -1968,9 +1922,7 @@ BOOST_AUTO_TEST_CASE(test_time, *boost::unit_test::depends_on("S_Http/T_ApiV1/te
 
 // DAY
 
-BOOST_AUTO_TEST_CASE(test_day, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_day, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"day","value":"monday"})", API_KEY),
         HttpStatusCode::success_created);
@@ -1994,9 +1946,7 @@ BOOST_AUTO_TEST_CASE(test_day, *boost::unit_test::depends_on("S_Http/T_ApiV1/tes
 
 // DATE
 
-BOOST_AUTO_TEST_CASE(test_date, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_date, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"date","value":"1.*.*"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2020,9 +1970,7 @@ BOOST_AUTO_TEST_CASE(test_date, *boost::unit_test::depends_on("S_Http/T_ApiV1/te
 
 // TODAY
 
-BOOST_AUTO_TEST_CASE(test_today, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_today, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"today","value":"03:00"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2049,9 +1997,7 @@ BOOST_AUTO_TEST_CASE(test_today, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // CRON
 
-BOOST_AUTO_TEST_CASE(test_cron, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cron, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"cron","value":"-w 0,1 10:00"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2076,9 +2022,7 @@ BOOST_AUTO_TEST_CASE(test_cron, *boost::unit_test::depends_on("S_Http/T_ApiV1/te
 
 // LATE
 
-BOOST_AUTO_TEST_CASE(test_late, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
                             R"({"type":"late","value":"-s +00:01 -a 14:30 -c +00:01"})",
@@ -2106,9 +2050,7 @@ BOOST_AUTO_TEST_CASE(test_late, *boost::unit_test::depends_on("S_Http/T_ApiV1/te
 
 // COMPLETE
 
-BOOST_AUTO_TEST_CASE(test_complete, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_complete, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
                             R"({"type":"complete","value":"/test/a eq complete"})",
@@ -2138,9 +2080,7 @@ BOOST_AUTO_TEST_CASE(test_complete, *boost::unit_test::depends_on("S_Http/T_ApiV
 
 // AUTOCANCEL
 
-BOOST_AUTO_TEST_CASE(test_autocancel, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_autocancel, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autocancel","value":"+01:00"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2171,9 +2111,7 @@ BOOST_AUTO_TEST_CASE(test_autocancel, *boost::unit_test::depends_on("S_Http/T_Ap
 
 // AUTOARCHIVE
 
-BOOST_AUTO_TEST_CASE(test_autoarchive, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_autoarchive, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autoarchive","value":"+01:00"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2195,9 +2133,7 @@ BOOST_AUTO_TEST_CASE(test_autoarchive, *boost::unit_test::depends_on("S_Http/T_A
 
 // AUTORESTORE
 
-BOOST_AUTO_TEST_CASE(test_autorestore, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_autorestore, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autorestore","value":"/test/a"})", API_KEY),
         HttpStatusCode::success_created);
@@ -2221,9 +2157,7 @@ BOOST_AUTO_TEST_CASE(test_autorestore, *boost::unit_test::depends_on("S_Http/T_A
 
 // AVISO
 
-BOOST_AUTO_TEST_CASE(test_aviso, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_aviso, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     // An Aviso attribute is only allowed on a task
     handle_response(request(
         "put", "/v1/suites/test/definition", R"({"definition": "family aviso\n  task t\nendfamily"})", API_KEY));
@@ -2248,7 +2182,7 @@ BOOST_AUTO_TEST_CASE(test_aviso, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
         return check_for_element(
             "/v1/suites/test/aviso/t/attributes?filter=avisos", "listener", "A", R"('{ "event": "dissemination" }')");
     });
-    BOOST_CHECK(check_for_element("/v1/suites/test/aviso/t/attributes?filter=avisos", "repeat", "A", "false"));
+    ECF_CHECK(check_for_element("/v1/suites/test/aviso/t/attributes?filter=avisos", "repeat", "A", "false"));
 
     handle_response(
         request("put",
@@ -2266,21 +2200,16 @@ BOOST_AUTO_TEST_CASE(test_aviso, *boost::unit_test::depends_on("S_Http/T_ApiV1/t
 
 // OUTPUT
 
-BOOST_AUTO_TEST_CASE(test_output, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_output, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto response =
         handle_response(request("get", "/v1/suites/test/a/a/output"), HttpStatusCode::client_error_not_found);
     auto body = ojson::parse(response.body);
-    BOOST_REQUIRE(body.contains("error_code"));
-    BOOST_CHECK_EQUAL(body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE));
-    BOOST_CHECK_EQUAL(body["code"].get<int>(), 404);
+    ECF_REQUIRE(body.contains("error_code"));
+    ECF_CHECK_EQUAL(body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE));
+    ECF_CHECK_EQUAL(body["code"].get<int>(), 404);
 }
 
-BOOST_AUTO_TEST_CASE(test_output_keeps_optional_kill_and_status,
-                     *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_output_keeps_optional_kill_and_status, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto jobout = fs::path(ecf::environment::get("ECF_HOME")) / "rest_optional.jobout";
     std::ofstream(jobout) << "job output\n";
     ojson variable = {{"type", "variable"}, {"name", "ECF_JOBOUT"}, {"value", jobout.string()}};
@@ -2289,10 +2218,10 @@ BOOST_AUTO_TEST_CASE(test_output_keeps_optional_kill_and_status,
 
     auto response = handle_response(request("get", "/v1/suites/test/a/a/output"));
     auto body     = ojson::parse(response.body);
-    BOOST_CHECK(body["job_output"].get<std::string>().find("job output") != std::string::npos);
-    BOOST_CHECK_EQUAL(body["kill_output"].get<std::string>(), "");
-    BOOST_CHECK_EQUAL(body["status_output"].get<std::string>(), "");
-    BOOST_CHECK(!body.contains("error_code"));
+    ECF_CHECK(body["job_output"].get<std::string>().find("job output") != std::string::npos);
+    ECF_CHECK_EQUAL(body["kill_output"].get<std::string>(), "");
+    ECF_CHECK_EQUAL(body["status_output"].get<std::string>(), "");
+    ECF_CHECK(!body.contains("error_code"));
 
     handle_response(
         request("delete", "/v1/suites/test/a/a/attributes", R"({"type":"variable","name":"ECF_JOBOUT"})", API_KEY),
@@ -2302,32 +2231,28 @@ BOOST_AUTO_TEST_CASE(test_output_keeps_optional_kill_and_status,
 
 // SCRIPT
 
-BOOST_AUTO_TEST_CASE(test_script, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_family_add")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_script, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto response =
         handle_response(request("get", "/v1/suites/test/a/a/script"), HttpStatusCode::client_error_not_found);
     auto body = ojson::parse(response.body);
-    BOOST_REQUIRE(body.contains("error_code"));
-    BOOST_CHECK_EQUAL(body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE));
+    ECF_REQUIRE(body.contains("error_code"));
+    ECF_CHECK_EQUAL(body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::FILE_UNAVAILABLE));
 
     auto unknown =
         handle_response(request("get", "/v1/suites/test/no-such-task/script"), HttpStatusCode::client_error_not_found);
     auto unknown_body = ojson::parse(unknown.body);
-    BOOST_CHECK(!unknown_body.contains("error_code")); // rejected by the REST router, not the ecFlow server
+    ECF_CHECK(!unknown_body.contains("error_code")); // rejected by the REST router, not the ecFlow server
 
     auto missing_node =
         handle_response(request("get", "/v1/suites/test/nosuchtask/script"), HttpStatusCode::client_error_not_found);
     auto missing_node_body = ojson::parse(missing_node.body);
-    BOOST_REQUIRE(missing_node_body.contains("error_code"));
-    BOOST_CHECK_EQUAL(missing_node_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
+    ECF_REQUIRE(missing_node_body.contains("error_code"));
+    ECF_CHECK_EQUAL(missing_node_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
 }
 
 // DELETE FAMILY
 
-BOOST_AUTO_TEST_CASE(test_suite_family_delete, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_autorestore")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_suite_family_delete, *ecf::test::depends_on("S_Http/T_ApiV1/test_autorestore")) {
     handle_response(request("delete", "/v1/suites/test/dynamic/definition", "", API_KEY),
                     HttpStatusCode::success_no_content);
     wait_until([] { return false == check_for_path("/v1/suites/test/dynamic/definition"); });
@@ -2338,25 +2263,23 @@ BOOST_AUTO_TEST_CASE(test_suite_family_delete, *boost::unit_test::depends_on("S_
     auto missing      = handle_response(request("delete", "/v1/suites/test/definition", "", API_KEY),
                                    HttpStatusCode::client_error_not_found);
     auto missing_body = ojson::parse(missing.body);
-    BOOST_REQUIRE(missing_body.contains("error_code"));
-    BOOST_CHECK_EQUAL(missing_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
+    ECF_REQUIRE(missing_body.contains("error_code"));
+    ECF_CHECK_EQUAL(missing_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_from_reply) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona_from_reply) {
     // <n/a> is an absent value
     auto j = ecf::persona_from_reply("/s/f/t", "persona=<n/a>\neffective=alice\norigin=/s");
-    BOOST_CHECK_EQUAL(j.at("path").get<std::string>(), "/s/f/t");
-    BOOST_CHECK(j.at("persona").is_null());
-    BOOST_CHECK_EQUAL(j.at("effective_persona").get<std::string>(), "alice");
-    BOOST_CHECK_EQUAL(j.at("effective_persona_origin").get<std::string>(), "/s");
+    ECF_CHECK_EQUAL(j.at("path").get<std::string>(), "/s/f/t");
+    ECF_CHECK(j.at("persona").is_null());
+    ECF_CHECK_EQUAL(j.at("effective_persona").get<std::string>(), "alice");
+    ECF_CHECK_EQUAL(j.at("effective_persona_origin").get<std::string>(), "/s");
 
     j = ecf::persona_from_reply("/s", "persona=bob\neffective=bob\norigin=/s\n");
-    BOOST_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
+    ECF_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
     j = ecf::persona_from_reply("/s", "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
-    BOOST_CHECK(j.at("persona").is_null() && j.at("effective_persona").is_null() &&
-                j.at("effective_persona_origin").is_null());
+    ECF_CHECK(j.at("persona").is_null() && j.at("effective_persona").is_null() &&
+              j.at("effective_persona_origin").is_null());
 
     // Anything else is not a reply to a read: refused, rather than reported as absent values
     for (const auto* reply : {"",
@@ -2369,18 +2292,16 @@ BOOST_AUTO_TEST_CASE(test_persona_from_reply) {
                               "persona=<n/a>\neffective=alice\norigin=/s\nno separator",
                               "owner=<n/a>\neffective=alice\norigin=/s"}) {
         // A failure of the server behind the API, not of the request: 502
-        BOOST_CHECK_EXCEPTION(ecf::persona_from_reply("/s", reply),
-                              ecf::http::HttpServerException,
-                              [](const ecf::http::HttpServerException& e) {
-                                  return e.code() == HttpStatusCode::server_error_bad_gateway &&
-                                         std::string(e.what()).find("Unexpected reply") != std::string::npos;
-                              });
+        ECF_CHECK_EXCEPTION(ecf::persona_from_reply("/s", reply),
+                            ecf::http::HttpServerException,
+                            [](const ecf::http::HttpServerException& e) {
+                                return e.code() == HttpStatusCode::server_error_bad_gateway &&
+                                       std::string(e.what()).find("Unexpected reply") != std::string::npos;
+                            });
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_after_change) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona_after_change) {
     std::vector<std::string> calls;
     auto change = [&] { calls.emplace_back("change"); };
     auto read   = [&] {
@@ -2390,21 +2311,21 @@ BOOST_AUTO_TEST_CASE(test_persona_after_change) {
 
     // The change, then the read: its reply answers
     auto j = ecf::persona_after_change("/s", "update", change, read);
-    BOOST_CHECK(calls == (std::vector<std::string>{"change", "read"}));
-    BOOST_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
+    ECF_CHECK(calls == (std::vector<std::string>{"change", "read"}));
+    ECF_CHECK_EQUAL(j.at("persona").get<std::string>(), "bob");
 
     // A refused change is reported as it is, without a read
     calls.clear();
-    BOOST_CHECK_EXCEPTION(
+    ECF_CHECK_EXCEPTION(
         ecf::persona_after_change(
             "/s", "create", [] { throw std::runtime_error("the node already has a Persona"); }, read),
         std::runtime_error,
         [](const std::runtime_error& e) { return std::string(e.what()) == "the node already has a Persona"; });
-    BOOST_CHECK(calls.empty());
+    ECF_CHECK(calls.empty());
 
     // An applied change whose read back fails: 502, saying that the change was applied, with the reason
     calls.clear();
-    BOOST_CHECK_EXCEPTION(
+    ECF_CHECK_EXCEPTION(
         ecf::persona_after_change(
             "/s", "remove", change, []() -> std::string { throw std::runtime_error("connection lost"); }),
         ecf::http::HttpServerException,
@@ -2414,22 +2335,20 @@ BOOST_AUTO_TEST_CASE(test_persona_after_change) {
                    what.find("'/s' was changed (remove)") != std::string::npos &&
                    what.find("connection lost") != std::string::npos;
         });
-    BOOST_CHECK(calls == (std::vector<std::string>{"change"}));
+    ECF_CHECK(calls == (std::vector<std::string>{"change"}));
 
     // An applied change whose read back replies unexpectedly: likewise
-    BOOST_CHECK_EXCEPTION(ecf::persona_after_change("/s", "create", change, [] { return std::string("surprise"); }),
-                          ecf::http::HttpServerException,
-                          [](const ecf::http::HttpServerException& e) {
-                              const std::string what = e.what();
-                              return e.code() == HttpStatusCode::server_error_bad_gateway &&
-                                     what.find("'/s' was changed (create)") != std::string::npos &&
-                                     what.find("Unexpected reply") != std::string::npos;
-                          });
+    ECF_CHECK_EXCEPTION(ecf::persona_after_change("/s", "create", change, [] { return std::string("surprise"); }),
+                        ecf::http::HttpServerException,
+                        [](const ecf::http::HttpServerException& e) {
+                            const std::string what = e.what();
+                            return e.code() == HttpStatusCode::server_error_bad_gateway &&
+                                   what.find("'/s' was changed (create)") != std::string::npos &&
+                                   what.find("Unexpected reply") != std::string::npos;
+                        });
 }
 
-BOOST_AUTO_TEST_CASE(test_persona) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona) {
     request("delete", "/v1/suites/personas/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/personas/definition"); });
     handle_response(request("post",
@@ -2456,25 +2375,25 @@ BOOST_AUTO_TEST_CASE(test_persona) {
 
     // Read, without authentication, and with a token
     for (const auto& headers : {httplib::Headers{}, httplib::Headers{{"X-API-Key", API_KEY}}}) {
-        BOOST_CHECK_EQUAL(read("/personas/f/t", headers), persona("/personas/f/t", nullptr, nullptr, nullptr));
+        ECF_CHECK_EQUAL(read("/personas/f/t", headers), persona("/personas/f/t", nullptr, nullptr, nullptr));
     }
 
     // Create, update and remove, each answered with the Persona as the server reads it after the change
     auto created = handle_response(request("post", "/v1/suites/personas/persona", R"({"persona":"alice"})", API_KEY),
                                    HttpStatusCode::success_created);
-    BOOST_CHECK_EQUAL(ojson::parse(created.body), persona("/personas", "alice", "alice", "/personas"));
-    BOOST_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/personas/persona");
+    ECF_CHECK_EQUAL(ojson::parse(created.body), persona("/personas", "alice", "alice", "/personas"));
+    ECF_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/personas/persona");
     eventually("/personas/f/t", persona("/personas/f/t", nullptr, "alice", "/personas"));
 
     handle_response(request("post", "/v1/suites/personas/f/t/persona", R"({"persona":"bob"})", API_KEY),
                     HttpStatusCode::success_created);
     auto updated =
         handle_response(request("put", "/v1/suites/personas/f/t/persona", R"({"persona":"carol"})", API_KEY));
-    BOOST_CHECK_EQUAL(ojson::parse(updated.body), persona("/personas/f/t", "carol", "carol", "/personas/f/t"));
+    ECF_CHECK_EQUAL(ojson::parse(updated.body), persona("/personas/f/t", "carol", "carol", "/personas/f/t"));
     eventually("/personas/f/t", persona("/personas/f/t", "carol", "carol", "/personas/f/t"));
 
     auto removed = handle_response(request("delete", "/v1/suites/personas/f/t/persona", "", API_KEY));
-    BOOST_CHECK_EQUAL(ojson::parse(removed.body), persona("/personas/f/t", nullptr, "alice", "/personas"));
+    ECF_CHECK_EQUAL(ojson::parse(removed.body), persona("/personas/f/t", nullptr, "alice", "/personas"));
     eventually("/personas/f/t", persona("/personas/f/t", nullptr, "alice", "/personas"));
 
     // Refusals, each with its reason, which change nothing on the server
@@ -2483,11 +2402,11 @@ BOOST_AUTO_TEST_CASE(test_persona) {
                       const std::string& payload,
                       HttpStatusCode code,
                       const std::string& reason) {
-        BOOST_REQUIRE(!reason.empty());
+        ECF_REQUIRE(!reason.empty());
         auto response      = handle_response(request(method, "/v1/suites" + path + "/persona", payload, API_KEY), code);
         const auto message = ojson::parse(response.body).at("message").get<std::string>();
-        BOOST_CHECK_MESSAGE(message.find(reason) != std::string::npos,
-                            method << " " << path << ": expected '" << reason << "' in '" << message << "'");
+        ECF_CHECK_MESSAGE(message.find(reason) != std::string::npos,
+                          method << " " << path << ": expected '" << reason << "' in '" << message << "'");
     };
     // The Persona as the server itself reads it, not as the definitions held by the API show it
     auto on_server = [](const std::string& path) {
@@ -2544,23 +2463,23 @@ BOOST_AUTO_TEST_CASE(test_persona) {
         client.enable_http();
 #endif
         std::vector<std::string> body = {"%comment", "%end", "echo alias"};
-        BOOST_REQUIRE_NO_THROW(client.edit_script_submit("/personas/f/t", NameValueVec{}, body, true, false));
+        ECF_REQUIRE_NO_THROW(client.edit_script_submit("/personas/f/t", NameValueVec{}, body, true, false));
     }
     wait_until([] { return check_for_path("/v1/suites/personas/f/t/alias0/attributes"); });
     refused("get", "/personas/f/t/alias0", "", HttpStatusCode::client_error_bad_request, "names an alias");
     auto alias = ojson::parse(handle_response(request("get", "/v1/suites/personas/f/t/alias0/attributes")).body);
-    BOOST_CHECK_EQUAL(alias.at("effective_persona"), "alice");
-    BOOST_CHECK_EQUAL(alias.at("effective_persona_origin"), "/personas");
-    BOOST_CHECK_EQUAL(on_server("/personas/f"), persona("/personas/f", nullptr, "alice", "/personas"));
-    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
-    BOOST_CHECK_EQUAL(on_server("/personas/f/t"), persona("/personas/f/t", nullptr, "alice", "/personas"));
+    ECF_CHECK_EQUAL(alias.at("effective_persona"), "alice");
+    ECF_CHECK_EQUAL(alias.at("effective_persona_origin"), "/personas");
+    ECF_CHECK_EQUAL(on_server("/personas/f"), persona("/personas/f", nullptr, "alice", "/personas"));
+    ECF_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+    ECF_CHECK_EQUAL(on_server("/personas/f/t"), persona("/personas/f/t", nullptr, "alice", "/personas"));
 
     // Changes require authentication
     for (const auto* method : {"post", "put", "delete"}) {
         handle_response(request(method, "/v1/suites/personas/persona", R"({"persona":"bob"})"),
                         HttpStatusCode::client_error_unauthorized);
     }
-    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+    ECF_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
 
     // The generic attribute routes refuse the Persona, pointing to its own route, given a payload otherwise complete
     for (const auto* method : {"post", "put", "delete"}) {
@@ -2570,17 +2489,17 @@ BOOST_AUTO_TEST_CASE(test_persona) {
                                                 API_KEY),
                                         HttpStatusCode::client_error_bad_request);
         const auto message = ojson::parse(response.body).at("message").get<std::string>();
-        BOOST_CHECK_MESSAGE(message.find("not an attribute of this route: use /v1/suites/<path>/persona") !=
-                                std::string::npos,
-                            method << ": " << message);
+        ECF_CHECK_MESSAGE(message.find("not an attribute of this route: use /v1/suites/<path>/persona") !=
+                              std::string::npos,
+                          method << ": " << message);
     }
-    BOOST_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
+    ECF_CHECK_EQUAL(on_server("/personas"), persona("/personas", "alice", "alice", "/personas"));
 
     // The Persona in the attributes and in the tree, as the route reads it
     auto attributes = ojson::parse(handle_response(request("get", "/v1/suites/personas/f/t/attributes")).body);
     for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
-        BOOST_REQUIRE_MESSAGE(attributes.contains(key), "the attributes have no " << key << ": " << attributes.dump());
-        BOOST_CHECK_EQUAL(attributes.at(key), read("/personas/f/t").at(key));
+        ECF_REQUIRE_MESSAGE(attributes.contains(key), "the attributes have no " << key << ": " << attributes.dump());
+        ECF_CHECK_EQUAL(attributes.at(key), read("/personas/f/t").at(key));
     }
     auto tree   = ojson::parse(handle_response(request("get", "/v1/suites/personas/tree?content=full")).body);
     auto suite  = tree.at("personas");
@@ -2590,29 +2509,27 @@ BOOST_AUTO_TEST_CASE(test_persona) {
              {"/personas", &suite}, {"/personas/f", &family}, {"/personas/f/t", &task}}) {
         auto expected = read(path);
         for (const auto* key : {"persona", "effective_persona", "effective_persona_origin"}) {
-            BOOST_REQUIRE_MESSAGE(node->contains(key), path << " has no " << key << ": " << node->dump());
-            BOOST_CHECK_MESSAGE(node->at(key) == expected.at(key), path << " " << key << ": " << node->at(key).dump());
+            ECF_REQUIRE_MESSAGE(node->contains(key), path << " has no " << key << ": " << node->dump());
+            ECF_CHECK_MESSAGE(node->at(key) == expected.at(key), path << " " << key << ": " << node->at(key).dump());
         }
     }
-    BOOST_CHECK_EQUAL(suite.at("persona").get<std::string>(), "alice");
+    ECF_CHECK_EQUAL(suite.at("persona").get<std::string>(), "alice");
     // The compact tree, of the names of the nodes only, is unchanged: no Persona
     auto compact = handle_response(request("get", "/v1/suites/personas/tree")).body;
-    BOOST_CHECK_MESSAGE(compact.find("persona\"") == std::string::npos, compact);
-    BOOST_CHECK_MESSAGE(ojson::parse(compact).at("personas").contains("f"), compact);
+    ECF_CHECK_MESSAGE(compact.find("persona\"") == std::string::npos, compact);
+    ECF_CHECK_MESSAGE(ojson::parse(compact).at("personas").contains("f"), compact);
 
     request("delete", "/v1/suites/personas/definition", "", API_KEY);
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_service_account) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_service_account) {
     // The account the REST service uses for a request made with a token: ECF_USER, with ECF_PASS, else its own
     const auto user     = ecf::environment::fetch(ecf::environment::ECF_USER);
     const auto password = ecf::environment::fetch(ecf::environment::ECF_PASS);
     std::string service = user && password ? user.value() : std::string{};
     if (service.empty()) {
         const auto* account = ::getpwuid(::geteuid());
-        BOOST_REQUIRE(account != nullptr);
+        ECF_REQUIRE(account != nullptr);
         service = account->pw_name;
     }
 
@@ -2633,14 +2550,14 @@ BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_t
     auto refused =
         handle_response(request("post", "/v1/suites/requester/t/persona", R"({"persona":"alice"})", "", basic),
                         HttpStatusCode::client_error_unauthorized);
-    BOOST_CHECK_MESSAGE(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
-    BOOST_CHECK_MESSAGE(refused.body.find("Authentication (user) failed") != std::string::npos, refused.body);
+    ECF_CHECK_MESSAGE(refused.body.find("/requester/t alice :ecflow-test-bob@") != std::string::npos, refused.body);
+    ECF_CHECK_MESSAGE(refused.body.find("Authentication (user) failed") != std::string::npos, refused.body);
 
     ClientInvoker client("localhost", ecf::environment::get("ECF_PORT"));
 #if defined(ECF_TEST_HTTP_BACKEND)
     client.enable_http();
 #endif
-    BOOST_REQUIRE_NO_THROW(client.getLog(200));
+    ECF_REQUIRE_NO_THROW(client.getLog(200));
     const std::string log = client.server_reply().get_string();
     auto requester_of     = [&log](const std::string& path) {
         std::istringstream lines(log);
@@ -2654,27 +2571,25 @@ BOOST_AUTO_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_t
         }
         return found;
     };
-    BOOST_CHECK_EQUAL(requester_of("/requester"), service);
-    BOOST_CHECK_EQUAL(requester_of("/requester/t"), "ecflow-test-bob"); // the server logs refused requests too
+    ECF_CHECK_EQUAL(requester_of("/requester"), service);
+    ECF_CHECK_EQUAL(requester_of("/requester/t"), "ecflow-test-bob"); // the server logs refused requests too
 
     request("delete", "/v1/suites/requester/definition", "", API_KEY);
 }
 
-BOOST_AUTO_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
     using ecf::http::BasicAuth;
     auto encoded = [](const std::string& text) { return httplib::detail::base64_encode(text); };
 
     const auto credentials = BasicAuth::get_credentials(encoded("user:pa:ss"));
-    BOOST_REQUIRE(credentials);
-    BOOST_CHECK_EQUAL(credentials->first, "user");
-    BOOST_CHECK_EQUAL(credentials->second, PasswordEncryption::encrypt("pa:ss", "user"));
+    ECF_REQUIRE(credentials);
+    ECF_CHECK_EQUAL(credentials->first, "user");
+    ECF_CHECK_EQUAL(credentials->second, PasswordEncryption::encrypt("pa:ss", "user"));
 
     const auto empty_password = BasicAuth::get_credentials(encoded("user:"));
-    BOOST_REQUIRE(empty_password);
-    BOOST_CHECK_EQUAL(empty_password->first, "user");
-    BOOST_CHECK_EQUAL(empty_password->second, PasswordEncryption::encrypt("", "user"));
+    ECF_REQUIRE(empty_password);
+    ECF_CHECK_EQUAL(empty_password->first, "user");
+    ECF_CHECK_EQUAL(empty_password->second, PasswordEncryption::encrypt("", "user"));
 
     // Without a colon or a user, with a control character, or not valid base64 (misplaced padding, which decodes to
     // "us:er" when not refused): no credentials
@@ -2685,14 +2600,12 @@ BOOST_AUTO_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
                               encoded("us\ter:pass"),
                               std::string("not base64!"),
                               std::string("dXM=OmVy")}) {
-        BOOST_TEST_INFO("token: '" << token << "'");
-        BOOST_CHECK(!BasicAuth::get_credentials(token));
+        ECF_TEST_INFO("token: '" << token << "'");
+        ECF_CHECK(!BasicAuth::get_credentials(token));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_malformed_authorization_is_unauthorized) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     const std::string body = R"({"type":"variable","name":"unauthorized_probe","value":"set"})";
@@ -2705,10 +2618,10 @@ BOOST_AUTO_TEST_CASE(test_malformed_authorization_is_unauthorized) {
                                      std::string("Basic not-base64!"),
                                      "Bearer " + std::string(API_KEY) + " extra",
                                      "Basic " + httplib::detail::base64_encode("user:pass") + " extra"}) {
-        BOOST_TEST_INFO("Authorization: '" << value << "'");
+        ECF_TEST_INFO("Authorization: '" << value << "'");
         const auto r = handle_response(request("post", "/v1/server/attributes", body, "", {{"Authorization", value}}),
                                        HttpStatusCode::client_error_unauthorized);
-        BOOST_CHECK_EQUAL(ojson::parse(r.body).at("message").get<std::string>(), "Unauthorized");
+        ECF_CHECK_EQUAL(ojson::parse(r.body).at("message").get<std::string>(), "Unauthorized");
     }
 }
 
@@ -2829,15 +2742,15 @@ void check_definition_is_refused(const std::string& method,
                                  const std::string& definition,
                                  const std::string& line,
                                  const std::string& reason = "") {
-    BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+    ECF_TEST_CONTEXT("Definition:\n" << definition) {
         const ojson payload = {{"definition", definition}};
         const auto r        = request(method, resource, payload.dump(), API_KEY);
-        BOOST_REQUIRE(r);
-        BOOST_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
-        BOOST_CHECK_MESSAGE(r->body.find("Could not parse '") != std::string::npos &&
-                                r->body.find(line + "' around line number") != std::string::npos &&
-                                r->body.find(reason) != std::string::npos,
-                            r->body);
+        ECF_REQUIRE(r);
+        ECF_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
+        ECF_CHECK_MESSAGE(r->body.find("Could not parse '") != std::string::npos &&
+                              r->body.find(line + "' around line number") != std::string::npos &&
+                              r->body.find(reason) != std::string::npos,
+                          r->body);
     }
 }
 
@@ -2859,19 +2772,17 @@ void check_definition_without_node_is_refused(const std::string& method,
         {"", "Unable to parse empty string"},
         {"edit V 'x'\n", method == "post" ? reason : "Unexpected keyword edit"}};
     for (const auto& [definition, expected] : definitions) {
-        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+        ECF_TEST_CONTEXT("Definition:\n" << definition) {
             const ojson payload = {{"definition", definition}};
             const auto r        = request(method, resource, payload.dump(), API_KEY);
-            BOOST_REQUIRE(r);
-            BOOST_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
-            BOOST_CHECK_MESSAGE(r->body.find(expected) != std::string::npos, r->body);
+            ECF_REQUIRE(r);
+            ECF_CHECK_EQUAL(r->status, static_cast<int>(HttpStatusCode::client_error_bad_request));
+            ECF_CHECK_MESSAGE(r->body.find(expected) != std::string::npos, r->body);
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     std::vector<std::string> refused;
@@ -2905,16 +2816,14 @@ BOOST_AUTO_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
                     HttpStatusCode::success_created);
     wait_until([] { return check_for_path("/v1/suites/after_refused/definition"); });
     for (const auto& suite : refused) {
-        BOOST_CHECK_MESSAGE(!check_for_path("/v1/suites/" + suite + "/definition"), "Unexpected suite " << suite);
+        ECF_CHECK_MESSAGE(!check_for_path("/v1/suites/" + suite + "/definition"), "Unexpected suite " << suite);
     }
 
     handle_response(request("delete", "/v1/suites/after_refused/definition", "", API_KEY),
                     HttpStatusCode::success_no_content);
 }
 
-BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     std::vector<std::string> suites;
@@ -2922,7 +2831,7 @@ BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
         suites.push_back("accepted_" + std::to_string(suites.size()));
         const std::string definition =
             before + "suite " + suites.back() + "\n  task a\n  task b\n" + statements + "endsuite;\n";
-        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+        ECF_TEST_CONTEXT("Definition:\n" << definition) {
             ojson payload = {{"definition", definition}};
             if (add_externs) {
                 payload["auto_add_externs"] = true;
@@ -2947,8 +2856,8 @@ BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     for (std::size_t i = 0; i < suites.size(); ++i) {
         wait_until([&] { return check_for_path("/v1/suites/" + suites[i] + "/definition"); });
         const auto definition = without_indentation(definition_of("/" + suites[i]));
-        BOOST_CHECK_MESSAGE(definition.find(expected[i]) != std::string::npos, definition);
-        BOOST_CHECK_MESSAGE(definition.find("task u\n") != std::string::npos, definition);
+        ECF_CHECK_MESSAGE(definition.find(expected[i]) != std::string::npos, definition);
+        ECF_CHECK_MESSAGE(definition.find("task u\n") != std::string::npos, definition);
     }
 
     // Several suites are created together, and the location is the one of the last suite
@@ -2958,7 +2867,7 @@ BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
                                 R"({"definition" : "suite accepted_first\nendsuite;\nsuite accepted_last; endsuite"})",
                                 API_KEY),
                         HttpStatusCode::success_created);
-    BOOST_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/accepted_last/definition");
+    ECF_CHECK_EQUAL(created.get_header_value("Location"), "/v1/suites/accepted_last/definition");
     for (const std::string suite : {"accepted_first", "accepted_last"}) {
         suites.push_back(suite);
         wait_until([&suite] { return check_for_path("/v1/suites/" + suite + "/definition"); });
@@ -2975,9 +2884,7 @@ BOOST_AUTO_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     wait_until([&] { return !check_for_path("/v1/suites/" + suites.back() + "/definition"); });
 }
 
-BOOST_AUTO_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
     handle_response(request("post",
@@ -3015,7 +2922,7 @@ BOOST_AUTO_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
     handle_response(request("post", "/v1/suites", R"({"definition" : "suite after_update\nendsuite"})", API_KEY),
                     HttpStatusCode::success_created);
     wait_until([] { return check_for_path("/v1/suites/after_update/definition"); });
-    BOOST_CHECK_EQUAL(definition_of("/update/f"), before);
+    ECF_CHECK_EQUAL(definition_of("/update/f"), before);
     handle_response(request("delete", "/v1/suites/after_update/definition", "", API_KEY),
                     HttpStatusCode::success_no_content);
 
@@ -3026,13 +2933,13 @@ BOOST_AUTO_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
         const std::string label = "label update \"" + std::to_string(update++) + "\"\n";
         const std::string definition =
             first + "family f\n  task a\n    " + label + "  task b\n" + statements + "endfamily;\n";
-        BOOST_TEST_CONTEXT("Definition:\n" << definition) {
+        ECF_TEST_CONTEXT("Definition:\n" << definition) {
             const ojson payload = {{"definition", definition}};
             handle_response(request("put", resource, payload.dump(), API_KEY));
             wait_until([&label] { return definition_of("/update/f").find(label) != std::string::npos; });
             const auto updated = without_indentation(definition_of("/update/f"));
-            BOOST_CHECK_MESSAGE(updated.find(expected) != std::string::npos, updated);
-            BOOST_CHECK_MESSAGE(updated.find("task u\n") != std::string::npos, updated);
+            ECF_CHECK_MESSAGE(updated.find(expected) != std::string::npos, updated);
+            ECF_CHECK_MESSAGE(updated.find("task u\n") != std::string::npos, updated);
         }
     };
     for (const auto& [statements, expected] : cases) {
@@ -3049,12 +2956,10 @@ BOOST_AUTO_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
     handle_response(request("delete", resource, "", API_KEY), HttpStatusCode::success_no_content);
 }
 
-BOOST_AUTO_TEST_CASE(test_definition_line_without_any_statement) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_definition_line_without_any_statement) {
     // The request is refused for the lack of credentials, and the service answers the next one
     for (const std::string line : {";", ";;", ";# note"}) {
-        BOOST_TEST_CONTEXT("Line: '" << line << "'") {
+        ECF_TEST_CONTEXT("Line: '" << line << "'") {
             const ojson payload = {{"definition", "suite no_statement\n" + line + "\n  task t\nendsuite"}};
             handle_response(request("post", "/v1/suites", payload.dump()), HttpStatusCode::client_error_unauthorized);
             handle_response(request("get", "/v1/suites"), HttpStatusCode::success_ok);
@@ -3062,12 +2967,10 @@ BOOST_AUTO_TEST_CASE(test_definition_line_without_any_statement) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
     // The request is refused for the lack of credentials, and the service answers the next one
     for (const std::string rest : {"", "   \nendsuite", ";\nendsuite"}) {
-        BOOST_TEST_CONTEXT("Rest of the definition: '" << rest << "'") {
+        ECF_TEST_CONTEXT("Rest of the definition: '" << rest << "'") {
             const ojson payload = {
                 {"definition", "suite continued\n  task a\n  task t\n    trigger a == complete \\\n" + rest}};
             handle_response(request("post", "/v1/suites", payload.dump()), HttpStatusCode::client_error_unauthorized);
@@ -3076,9 +2979,7 @@ BOOST_AUTO_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
     // A server predating the reporting of the protocol leaves the field empty, and the JSON must not
     // present that as a protocol whose designation is the empty string.
 
@@ -3089,20 +2990,18 @@ BOOST_AUTO_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
         reported.protocol_ = "SSL";
 
         ojson j = reported;
-        BOOST_REQUIRE(j["protocol"].is_string());
-        BOOST_REQUIRE_EQUAL(j["protocol"].get<std::string>(), "SSL");
+        ECF_REQUIRE(j["protocol"].is_string());
+        ECF_REQUIRE_EQUAL(j["protocol"].get<std::string>(), "SSL");
     }
     {
         Stats absent; // as restored from an archive written before `protocol_` existed
 
         ojson j = absent;
-        BOOST_REQUIRE_MESSAGE(j["protocol"].is_null(), "expected a null protocol but found " << j["protocol"].dump());
+        ECF_REQUIRE_MESSAGE(j["protocol"].is_null(), "expected a null protocol but found " << j["protocol"].dump());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start_of_its_message) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start_of_its_message) {
     using ecf::http::is_authentication_failure;
     const auto unclassified = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
     const std::string rejected =
@@ -3112,34 +3011,32 @@ BOOST_AUTO_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start
 
     // The rejection of the server: an unclassified reply, starting with the rejection
     const ecf::CodedError server_rejection("Error: " + rejected, unclassified, rejected);
-    BOOST_CHECK(is_authentication_failure(server_rejection, &server_rejection));
+    ECF_CHECK(is_authentication_failure(server_rejection, &server_rejection));
     const ecf::CodedError other_code(
         "Error: " + rejected, static_cast<int>(ecf::ErrorCode::PERMISSION_DENIED), rejected);
-    BOOST_CHECK(!is_authentication_failure(other_code, &other_code));
+    ECF_CHECK(!is_authentication_failure(other_code, &other_code));
     const ecf::CodedError quoted("Error: x", unclassified, "Invalid Persona 'Authentication (user) failed'");
-    BOOST_CHECK(!is_authentication_failure(quoted, &quoted));
+    ECF_CHECK(!is_authentication_failure(quoted, &quoted));
 
     // The refusal of the client, raised before a request is sent: a failure without classification, starting with
     // the refusal
     const std::runtime_error client_refusal(refused);
-    BOOST_CHECK(is_authentication_failure(client_refusal, nullptr));
+    ECF_CHECK(is_authentication_failure(client_refusal, nullptr));
     const std::runtime_error quoted_refusal("Invalid Persona '" + refused + "'");
-    BOOST_CHECK(!is_authentication_failure(quoted_refusal, nullptr));
+    ECF_CHECK(!is_authentication_failure(quoted_refusal, nullptr));
     // The same sentence in a server reply is the data of the request, not a refusal of the client
     const ecf::CodedError coded_refusal(refused, unclassified, "Invalid Persona");
-    BOOST_CHECK(!is_authentication_failure(coded_refusal, &coded_refusal));
+    ECF_CHECK(!is_authentication_failure(coded_refusal, &coded_refusal));
 }
 
-BOOST_AUTO_TEST_CASE(test_statistics, *boost::unit_test::depends_on("S_Http/T_ApiV1/test_server")) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_statistics, *ecf::test::depends_on("S_Http/T_ApiV1/test_server")) {
     auto response = handle_response(request("get", "/v1/statistics"));
     auto j        = ojson::parse(response.body);
 
-    BOOST_REQUIRE(j["num_requests"].get<int>() > 0);
-    BOOST_REQUIRE(j["num_errors"].get<int>() > 0);
+    ECF_REQUIRE(j["num_requests"].get<int>() > 0);
+    ECF_REQUIRE(j["num_errors"].get<int>() > 0);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

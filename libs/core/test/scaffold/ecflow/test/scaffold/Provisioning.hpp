@@ -421,9 +421,7 @@ public:
             return type;
         }
 
-        static std::string get_test_name() {
-            return std::string{boost::unit_test::framework::current_test_case().p_name};
-        }
+        static std::string get_test_name() { return std::string{ecf::test::current_test()->name}; }
 
         static std::string get_pid() {
             auto pid = getpid();
@@ -1229,15 +1227,15 @@ private:
                                                 const Directory* cwd,
                                                 const Command& command) {
         if constexpr (Command::contacts_server) {
-            BOOST_REQUIRE_MESSAGE(host != nullptr, "The server host is non-null");
-            BOOST_REQUIRE_MESSAGE(port != nullptr, "The server port is non-null");
-            BOOST_REQUIRE_MESSAGE(cwd != nullptr, "The working directory is non-null");
+            ECF_REQUIRE_MESSAGE(host != nullptr, "The server host is non-null");
+            ECF_REQUIRE_MESSAGE(port != nullptr, "The server port is non-null");
+            ECF_REQUIRE_MESSAGE(cwd != nullptr, "The working directory is non-null");
         }
 
         auto client_path = find_ecflow_client_path();
 
-        BOOST_REQUIRE_MESSAGE(!client_path.empty(), "The ecflow client path is non-empty");
-        BOOST_REQUIRE_MESSAGE(fs::exists(client_path), "The ecflow client executable exist at " << client_path);
+        ECF_REQUIRE_MESSAGE(!client_path.empty(), "The ecflow client path is non-empty");
+        ECF_REQUIRE_MESSAGE(fs::exists(client_path), "The ecflow client executable exist at " << client_path);
 
         // Reserved up front, and the command options inserted at once: growing the vector one element at a time
         // made GCC 15 (-O2) report a false -Wfree-nonheap-object in its inlined destructor
@@ -1458,9 +1456,9 @@ public:
     /// @return The running server; on failure, the reason, followed by the output of the server once it is stopped.
     ///
     Outcome<Server> launch() {
-        BOOST_REQUIRE_MESSAGE(host_ != nullptr, "The server host is non-null");
-        BOOST_REQUIRE_MESSAGE(port_ != nullptr, "The server port is non-null");
-        BOOST_REQUIRE_MESSAGE(cwd_ != nullptr, "The server working directory is non-null");
+        ECF_REQUIRE_MESSAGE(host_ != nullptr, "The server host is non-null");
+        ECF_REQUIRE_MESSAGE(port_ != nullptr, "The server port is non-null");
+        ECF_REQUIRE_MESSAGE(cwd_ != nullptr, "The server working directory is non-null");
 
         if (auto o = launch_ecflow_server(*port_, *cwd_); o.ok()) {
             return Outcome<Server>::success(Server{*host_, *port_, *cwd_, o.get()});
@@ -1478,9 +1476,8 @@ private:
     static Outcome<Process> launch_ecflow_server(const Port& port, const Directory& cwd) {
         auto server_path = find_ecflow_server_path();
 
-        BOOST_REQUIRE_MESSAGE(!server_path.empty(), "The ecflow server path could not be found");
-        BOOST_REQUIRE_MESSAGE(fs::exists(server_path),
-                              "The ecflow server executable does not exist at " << server_path);
+        ECF_REQUIRE_MESSAGE(!server_path.empty(), "The ecflow server path could not be found");
+        ECF_REQUIRE_MESSAGE(fs::exists(server_path), "The ecflow server executable does not exist at " << server_path);
 
         // The server reports that it listens in a file of its own directory, named after its port
         const auto report = fs::absolute(cwd.path()) / ("ecflow_server." + std::to_string(port.value()) + ".listen");
@@ -1565,11 +1562,11 @@ private:
 /// @param[in] what Description of the skipped check
 ///
 inline void skip_unenforced_permissions(const std::string& what) {
-    BOOST_REQUIRE_MESSAGE(std::getenv("ECF_TEST_REQUIRE_PERMISSIONS") == nullptr,
-                          "Cannot check " << what
-                                          << ": file permissions are not enforced for this account, but "
-                                             "ECF_TEST_REQUIRE_PERMISSIONS is set");
-    BOOST_TEST_WARN(false, "Skipping " << what << ": file permissions are not enforced for this account");
+    ECF_REQUIRE_MESSAGE(std::getenv("ECF_TEST_REQUIRE_PERMISSIONS") == nullptr,
+                        "Cannot check " << what
+                                        << ": file permissions are not enforced for this account, but "
+                                           "ECF_TEST_REQUIRE_PERMISSIONS is set");
+    ECF_WARN_MESSAGE(false, "Skipping " << what << ": file permissions are not enforced for this account");
 }
 
 } // namespace ecf::test::scaffold

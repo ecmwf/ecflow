@@ -3,8 +3,6 @@
 
 #include <fstream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "TestHelper.hpp"
@@ -15,7 +13,7 @@
 #include "ecflow/core/Str.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -26,15 +24,15 @@ using namespace ecf;
 struct ArgsFixture
 {
     ArgsFixture()
-        : argc(boost::unit_test::framework::master_test_suite().argc),
-          argv(boost::unit_test::framework::master_test_suite().argv) {}
+        : argc(ecf::test::program().argc),
+          argv(ecf::test::program().argv.data()) {}
     int argc;
     char** argv;
 };
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_Migration)
+ECF_TEST_SUITE(T_Migration)
 
 // ************************************************************************************
 // Note: If you make edits to node tree, they will have no effect until the server is rebuilt
@@ -47,8 +45,8 @@ void do_test_migration(ClientInvoker& theClient,
                        int& error_cnt) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     // std::cout << "\nIn directory: " << full_path.directory_string() << "\n\n";
     fs::directory_iterator end_iter;
@@ -70,7 +68,7 @@ void do_test_migration(ClientInvoker& theClient,
                 }
                 catch (std::exception& e) {
                     error_cnt++;
-                    BOOST_CHECK_MESSAGE(false, theClient.errorMsg() << " : " << e.what());
+                    ECF_CHECK_MESSAGE(false, theClient.errorMsg() << " : " << e.what());
                 }
             }
         }
@@ -80,9 +78,7 @@ void do_test_migration(ClientInvoker& theClient,
     }
 }
 
-BOOST_FIXTURE_TEST_CASE(test_migration, ArgsFixture) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE_WITH(test_migration, ArgsFixture) {
     if (argc != 2) {
         std::cout << "Ignoring test! Since test directory is not provided\n";
     }
@@ -92,17 +88,17 @@ BOOST_FIXTURE_TEST_CASE(test_migration, ArgsFixture) {
     else {
         /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
         InvokeServer invokeServer("Client:: ...test_migration:", SCPort::next());
-        BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                              "Migration test failed server failed to start on: " << invokeServer.host() << ":"
-                                                                                  << invokeServer.port());
+        ECF_REQUIRE_MESSAGE(invokeServer.server_started(),
+                            "Migration test failed server failed to start on: " << invokeServer.host() << ":"
+                                                                                << invokeServer.port());
 
         ClientInvoker theClient(invokeServer.host(), invokeServer.port());
         int error_cnt = 0;
         do_test_migration(theClient, invokeServer.host(), invokeServer.port(), argv[1], error_cnt);
-        BOOST_REQUIRE_MESSAGE(error_cnt == 0, "Migration test failed " << error_cnt << " times ");
+        ECF_REQUIRE_MESSAGE(error_cnt == 0, "Migration test failed " << error_cnt << " times ");
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

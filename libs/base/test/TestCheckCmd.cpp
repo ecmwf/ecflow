@@ -5,8 +5,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
 #include "ecflow/base/cts/user/PathsCmd.hpp"
@@ -15,8 +13,8 @@
 #include "ecflow/node/InLimit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -63,43 +61,37 @@ std::string check(MockServer& server, const std::vector<std::string>& paths, std
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
 ///
 /// The command --check of a list of paths: every path is checked, whatever the result of the others.
 ///
-BOOST_FIXTURE_TEST_SUITE(T_CheckCmd, CheckCmdLogFixture)
+ECF_TEST_SUITE_WITH(T_CheckCmd, CheckCmdLogFixture)
 
-BOOST_AUTO_TEST_CASE(test_check_reports_every_node_in_error) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_reports_every_node_in_error) {
     auto defs = make_defs();
     MockServer server(defs);
     std::string failure;
     const auto reply = check(server, {"/s/a", "/s/b"}, failure);
 
-    BOOST_CHECK_MESSAGE(failure.empty(), failure);
-    BOOST_CHECK_MESSAGE(reply.find("missing_a") != std::string::npos, reply);
-    BOOST_CHECK_MESSAGE(reply.find("missing_b") != std::string::npos, reply);
+    ECF_CHECK_MESSAGE(failure.empty(), failure);
+    ECF_CHECK_MESSAGE(reply.find("missing_a") != std::string::npos, reply);
+    ECF_CHECK_MESSAGE(reply.find("missing_b") != std::string::npos, reply);
 }
 
-BOOST_AUTO_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
     auto defs = make_defs();
     MockServer server(defs);
     std::string failure;
     (void)check(server, {"/s/a", "/s/missing", "/s/b"}, failure);
 
     // The missing path fails the request, whose error also holds the results of the nodes checked
-    BOOST_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
-    BOOST_CHECK_MESSAGE(failure.find("missing_a") != std::string::npos, failure);
-    BOOST_CHECK_MESSAGE(failure.find("missing_b") != std::string::npos, failure);
+    ECF_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
+    ECF_CHECK_MESSAGE(failure.find("missing_a") != std::string::npos, failure);
+    ECF_CHECK_MESSAGE(failure.find("missing_b") != std::string::npos, failure);
 }
 
-BOOST_AUTO_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
     // Task w refers to a limit that cannot be found, a warning; task a is in error
     auto defs = make_defs();
     defs->findSuite("s")->add_task("w")->addInLimit(InLimit("no_such_limit"));
@@ -108,40 +100,38 @@ BOOST_AUTO_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_err
     {
         std::string failure;
         const auto reply = check(server, {"/s/w", "/s/a"}, failure);
-        BOOST_CHECK_MESSAGE(failure.empty(), failure);
+        ECF_CHECK_MESSAGE(failure.empty(), failure);
         const auto error   = reply.find("missing_a");
         const auto warning = reply.find("no_such_limit");
-        BOOST_CHECK_MESSAGE(error != std::string::npos && warning != std::string::npos && error < warning, reply);
+        ECF_CHECK_MESSAGE(error != std::string::npos && warning != std::string::npos && error < warning, reply);
     }
     {
         // Warnings alone are the reply, as they are
         std::string failure;
         const auto reply = check(server, {"/s/w"}, failure);
-        BOOST_CHECK_MESSAGE(failure.empty(), failure);
-        BOOST_CHECK_MESSAGE(reply.rfind("Warning:", 0) == 0 && reply.find("no_such_limit") != std::string::npos, reply);
+        ECF_CHECK_MESSAGE(failure.empty(), failure);
+        ECF_CHECK_MESSAGE(reply.rfind("Warning:", 0) == 0 && reply.find("no_such_limit") != std::string::npos, reply);
     }
     {
         // A missing path keeps the warnings of the others in its error
         std::string failure;
         (void)check(server, {"/s/w", "/s/missing"}, failure);
-        BOOST_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
-        BOOST_CHECK_MESSAGE(failure.find("no_such_limit") != std::string::npos, failure);
+        ECF_CHECK_MESSAGE(failure.find("Could not find node at path '/s/missing'") != std::string::npos, failure);
+        ECF_CHECK_MESSAGE(failure.find("no_such_limit") != std::string::npos, failure);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_check_of_valid_nodes_reports_nothing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_check_of_valid_nodes_reports_nothing) {
     auto defs = Defs::create();
     defs->add_suite("s")->add_task("a");
     MockServer server(defs);
     std::string failure;
     const auto reply = check(server, {"/s", "/s/a"}, failure);
 
-    BOOST_CHECK_MESSAGE(failure.empty(), failure);
-    BOOST_CHECK_MESSAGE(reply.empty(), reply);
+    ECF_CHECK_MESSAGE(failure.empty(), failure);
+    ECF_CHECK_MESSAGE(reply.empty(), reply);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

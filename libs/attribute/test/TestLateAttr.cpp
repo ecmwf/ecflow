@@ -5,23 +5,19 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/LateAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/NState.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_LateAttr)
+ECF_TEST_SUITE(T_LateAttr)
 
-BOOST_AUTO_TEST_CASE(test_late_attr_submitted) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late_attr_submitted) {
     // REF: ECFLOW-322
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
@@ -55,15 +51,12 @@ BOOST_AUTO_TEST_CASE(test_late_attr_submitted) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 4) {
-            BOOST_CHECK_MESSAGE(lateAttr.isLate(),
-                                " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_late_attr_active) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late_attr_active) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
                   Calendar::REAL); // tuesday
@@ -91,15 +84,12 @@ BOOST_AUTO_TEST_CASE(test_late_attr_active) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 10) {
-            BOOST_CHECK_MESSAGE(lateAttr.isLate(),
-                                " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_late_attr_complete_relative) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late_attr_complete_relative) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
                   Calendar::REAL); // tuesday
@@ -127,15 +117,12 @@ BOOST_AUTO_TEST_CASE(test_late_attr_complete_relative) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 15) {
-            BOOST_CHECK_MESSAGE(lateAttr.isLate(),
-                                " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_late_attr_complete_real) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late_attr_complete_real) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
                   Calendar::REAL); // tuesday
@@ -164,72 +151,58 @@ BOOST_AUTO_TEST_CASE(test_late_attr_complete_real) {
         lateAttr.checkForLateness(state, calendar);
 
         if (m >= 3) {
-            BOOST_CHECK_MESSAGE(lateAttr.isLate(),
-                                " expected to be late at " << to_simple_string(calendar.suiteTime()));
+            ECF_CHECK_MESSAGE(lateAttr.isLate(), " expected to be late at " << to_simple_string(calendar.suiteTime()));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_late_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_late_parsing) {
     TimeSlot start(10, 10);
     TimeSlot finish(23, 10);
     {
         LateAttr late;
         LateAttr parsedlate;
-        BOOST_CHECK_MESSAGE(late == parsedlate,
-                            "Expected " << late.toString() << " but found " << parsedlate.toString());
+        ECF_CHECK_MESSAGE(late == parsedlate, "Expected " << late.toString() << " but found " << parsedlate.toString());
     }
     {
         LateAttr late;
         late.addSubmitted(start);
         LateAttr parsedLate = LateAttr::create("late -s 10:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-s 10:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
         late.addActive(finish);
         LateAttr parsedLate = LateAttr::create("late -a 23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-a 23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
         late.addComplete(finish, false);
         LateAttr parsedLate = LateAttr::create("late -c 23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-c 23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
@@ -237,11 +210,9 @@ BOOST_AUTO_TEST_CASE(test_late_parsing) {
         late.addActive(finish);
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -s 10:10 -a 23:10 -c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-s 10:10 -a 23:10 -c +23:10");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
     {
         LateAttr late;
@@ -249,41 +220,37 @@ BOOST_AUTO_TEST_CASE(test_late_parsing) {
         late.addActive(finish);
         late.addComplete(finish, true);
         LateAttr parsedLate = LateAttr::create("late -c +23:10 -s 10:10 -a 23:10 ");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
         parsedLate = LateAttr::create("-c +23:10 -s 10:10 -a 23:10 ");
-        BOOST_CHECK_MESSAGE(late == parsedLate,
-                            "Expected " << late.toString() << " but found " << parsedLate.toString());
+        ECF_CHECK_MESSAGE(late == parsedLate, "Expected " << late.toString() << " but found " << parsedLate.toString());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_late_parsing_errors) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_late_parsing_errors) {
+    ECF_REQUIRE_THROW((void)LateAttr::create(""), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late 10:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -s 100:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -s 10:107"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("10:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -a"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("-a"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("-c"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("-s"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c -s 10:10 -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c +23:105 -s 10:10 -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -c +23:10 -s 10:10 -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a 23:10 -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s 10:10  -s 10:10 -a 23:10"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late -c -s -a"), std::runtime_error);
+    ECF_REQUIRE_THROW((void)LateAttr::create("late +23:10 10:10 23:10"), std::runtime_error);
 
-    BOOST_REQUIRE_THROW((void)LateAttr::create(""), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late 10:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -s 100:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -s 10:107"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("10:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -a"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("-a"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("-c"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("-s"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c -s 10:10 -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c +23:105 -s 10:10 -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -c +23:10 -s 10:10 -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a 23:10 -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c +23:10 -s 10:10  -s 10:10 -a 23:10"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late -c -s -a"), std::runtime_error);
-    BOOST_REQUIRE_THROW((void)LateAttr::create("late +23:10 10:10 23:10"), std::runtime_error);
-
-    BOOST_CHECK_THROW((void)LateAttr::create("late  -a 23:11 -c"), std::runtime_error);
-    BOOST_CHECK_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a"), std::runtime_error);
-    BOOST_CHECK_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a 11:11 -s"), std::runtime_error);
+    ECF_CHECK_THROW((void)LateAttr::create("late  -a 23:11 -c"), std::runtime_error);
+    ECF_CHECK_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a"), std::runtime_error);
+    ECF_CHECK_THROW((void)LateAttr::create("late -c +23:10 -s 10:10 -a 11:11 -s"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

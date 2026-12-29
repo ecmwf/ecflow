@@ -1,43 +1,36 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <chrono>
 #include <fstream>
 #include <regex>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Filesystem.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Filesystem)
+ECF_TEST_SUITE(T_Filesystem)
 
-BOOST_AUTO_TEST_CASE(test_unique_path_filename_pattern) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unique_path_filename_pattern) {
     auto pattern = std::string{"ecflow_test_%%%%-%%%%-%%%%-%%"};
     auto path    = ecf::fsx::unique_path(pattern);
 
     std::regex re{"ecflow_test_[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{2}"};
-    BOOST_CHECK(std::regex_match(path.native(), re));
+    ECF_CHECK(std::regex_match(path.native(), re));
 }
 
-BOOST_AUTO_TEST_CASE(test_unique_path_filepath_pattern) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unique_path_filepath_pattern) {
     auto pattern = std::string{"/path/to/ecflow_test_%%%%%%-%%%%%%"};
     auto path    = ecf::fsx::unique_path(pattern);
 
     std::regex re{"/path/to/ecflow_test_[A-F0-9]{6}-[A-F0-9]{6}"};
-    BOOST_CHECK(std::regex_match(path.native(), re));
+    ECF_CHECK(std::regex_match(path.native(), re));
 }
 
-BOOST_AUTO_TEST_CASE(test_last_write_time) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_last_write_time) {
     std::string path = ecf::File::test_data("libs/core/test/data/test_write_time.txt", "libs/core");
 
     // Store something to set the last write time
@@ -54,11 +47,11 @@ BOOST_AUTO_TEST_CASE(test_last_write_time) {
                 std::chrono::duration_cast<period>(expected.time_since_epoch());
 
     // Check if within 0.2 seconds
-    BOOST_CHECK(diff < std::chrono::milliseconds(200));
+    ECF_CHECK(diff < std::chrono::milliseconds(200));
 
     fs::remove(path);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

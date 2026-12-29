@@ -4,10 +4,8 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/server/CheckPtSaver.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 /**
  * A self cleaning test file, useful to automate test data storage/cleanup, with automatic generation of file names.
@@ -57,13 +55,11 @@ void handle_store(const fs::path& temporary) {
     ofs << "2";
 }
 
-BOOST_AUTO_TEST_SUITE(U_Server)
+ECF_TEST_SUITE(U_Server)
 
-BOOST_AUTO_TEST_SUITE(T_CheckPtSaver)
+ECF_TEST_SUITE(T_CheckPtSaver)
 
-BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case0) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_checkpt_store_successful_case0) {
     // Case 0: neither current and backup exist
 
     TestFile current("current_%%%%-%%%%-%%%%"); // Important: no actual file is created
@@ -71,13 +67,11 @@ BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case0) {
 
     CheckPtSaver::storeWithBackup(current.path(), backup.path(), handle_store);
 
-    BOOST_CHECK_EQUAL(current.load(), "2");
-    BOOST_CHECK(!fs::exists(backup.path()));
+    ECF_CHECK_EQUAL(current.load(), "2");
+    ECF_CHECK(!fs::exists(backup.path()));
 }
 
-BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case1) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_checkpt_store_successful_case1) {
     // Case 1: current and backup both exist and are non-empty
 
     TestFile current("current_%%%%-%%%%-%%%%", "1");
@@ -85,13 +79,11 @@ BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case1) {
 
     CheckPtSaver::storeWithBackup(current.path(), backup.path(), handle_store);
 
-    BOOST_CHECK_EQUAL(current.load(), "2");
-    BOOST_CHECK_EQUAL(backup.load(), "1");
+    ECF_CHECK_EQUAL(current.load(), "2");
+    ECF_CHECK_EQUAL(backup.load(), "1");
 }
 
-BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case2) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_checkpt_store_successful_case2) {
     // Case 2: current and backup both exist, and current is empty
 
     TestFile current("current_%%%%-%%%%-%%%%", ""); // Important: file is created empty
@@ -99,13 +91,11 @@ BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case2) {
 
     CheckPtSaver::storeWithBackup(current.path(), backup.path(), handle_store);
 
-    BOOST_CHECK_EQUAL(current.load(), "2");
-    BOOST_CHECK_EQUAL(backup.load(), "X");
+    ECF_CHECK_EQUAL(current.load(), "2");
+    ECF_CHECK_EQUAL(backup.load(), "X");
 }
 
-BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case3) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_checkpt_store_successful_case3) {
     // Case 3: current exists, but no backup is available
 
     TestFile current("current_%%%%-%%%%-%%%%", "1");
@@ -113,10 +103,10 @@ BOOST_AUTO_TEST_CASE(test_checkpt_store_successful_case3) {
 
     CheckPtSaver::storeWithBackup(current.path(), backup.path(), handle_store);
 
-    BOOST_CHECK_EQUAL(current.load(), "2");
-    BOOST_CHECK_EQUAL(backup.load(), "1");
+    ECF_CHECK_EQUAL(current.load(), "2");
+    ECF_CHECK_EQUAL(backup.load(), "1");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

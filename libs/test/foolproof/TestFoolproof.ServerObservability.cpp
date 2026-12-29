@@ -9,15 +9,14 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -79,16 +78,16 @@ void check_observed_configuration(bool environment_overrides) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + port_text, "--ecfinterval=23", "--dis_job_gen"}), startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Observed server did not start: " << error);
+    ECF_REQUIRE_MESSAGE(error.empty(), "Observed server did not start: " << error);
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
-    BOOST_REQUIRE_EQUAL(process.terminate(), 0);
+    ECF_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
+    ECF_REQUIRE_EQUAL(process.terminate(), 0);
 
     const auto log_path = home / (environment_overrides ? "environment.log" : "config.log");
     const auto primary  = home / (environment_overrides ? "environment.primary" : prefix + "ecf.check");
@@ -127,17 +126,17 @@ void check_observed_configuration(bool environment_overrides) {
              {"ECF_URL_BASE", "https://current.invalid"},
              {"ECF_URL", "current/path"},
              {"ECF_MICRO", "@"}}) {
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(name), value);
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(name), value);
         const std::string label  = name == "ECF_PORT"       ? "Port"
                                    : name == "ECF_HOST"     ? "Host"
                                    : name == "ECF_INTERVAL" ? "Job scheduling interval"
                                                             : name;
         const auto expected_line = label + " = " + value;
-        BOOST_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                            "Missing independently expected log entry: " << expected_line);
+        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                          "Missing independently expected log entry: " << expected_line);
     }
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PID"), std::to_string(process.pid()));
-    BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_VERSION"), ecf::Version::full());
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_PID"), std::to_string(process.pid()));
+    ECF_CHECK_EQUAL(client.defs()->server_state().find_variable("ECF_VERSION"), ecf::Version::full());
     for (const auto& [name, value] :
          std::vector<std::pair<std::string, std::string>>{{"ECF_CHECKINTERVAL", environment_overrides ? "251" : "137"},
                                                           {"ECF_PRUNE_NODE_LOG", environment_overrides ? "31" : "19"},
@@ -147,8 +146,8 @@ void check_observed_configuration(bool environment_overrides) {
                                                           {"Connection", "TCP/IP v4"},
                                                           {"Job generation", "disabled"}}) {
         const auto expected_line = name + " = " + value;
-        BOOST_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                            "Missing independently expected log entry: " << expected_line);
+        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                          "Missing independently expected log entry: " << expected_line);
     }
 
     // The sources of the configuration, and the origin of each value
@@ -156,8 +155,8 @@ void check_observed_configuration(bool environment_overrides) {
     for (const auto& expected_line :
          std::vector<std::string>{"    env.cfg (" + (startup_path / "server_environment.cfg").string() + ") = loaded",
                                   "    ecf.cfg (" + (startup_path / (prefix + "ecf.cfg")).string() + ") = absent"}) {
-        BOOST_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
-                            "Missing independently expected log entry: " << expected_line);
+        ECF_CHECK_MESSAGE(std::find(lines.begin(), lines.end(), expected_line) != lines.end(),
+                          "Missing independently expected log entry: " << expected_line);
     }
     const std::string origin = environment_overrides ? "environment" : "env.cfg";
     for (const auto& [key, expected] :
@@ -170,10 +169,10 @@ void check_observed_configuration(bool environment_overrides) {
                                                           {"Job generation", "commandline"},
                                                           {"--dis_job_gen", "commandline"},
                                                           {"--http", "defaults"}}) {
-        BOOST_CHECK_MESSAGE(origins[key] == expected,
-                            "Expected '" << key << "' from " << expected << ", found '" << origins[key] << "'");
+        ECF_CHECK_MESSAGE(origins[key] == expected,
+                          "Expected '" << key << "' from " << expected << ", found '" << origins[key] << "'");
     }
-    BOOST_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(config.path()), config_text);
+    ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(config.path()), config_text);
 }
 
 ///
@@ -224,18 +223,18 @@ void check_failed_start_cleanup(const std::string& stage) {
 
         auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-        BOOST_REQUIRE_MESSAGE(exited, "Failed startup did not finish: " << output);
-        BOOST_CHECK_EQUAL(status, 1);
+        ECF_REQUIRE_MESSAGE(exited, "Failed startup did not finish: " << output);
+        ECF_CHECK_EQUAL(status, 1);
         for (const auto& fragment : fragments) {
-            BOOST_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
+            ECF_CHECK_MESSAGE(output.find(fragment) != std::string::npos, output);
         }
-        BOOST_CHECK_EQUAL(fs::exists(home / "server.log"), stage == "security" || stage == "checkpoint");
-        BOOST_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(configuration.path()), config);
-        BOOST_CHECK(!fs::exists(home / "backup.check"));
+        ECF_CHECK_EQUAL(fs::exists(home / "server.log"), stage == "security" || stage == "checkpoint");
+        ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(configuration.path()), config);
+        ECF_CHECK(!fs::exists(home / "backup.check"));
 
         const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-        BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                            "Failed startup left a listener: " << error.message());
+        ECF_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
+                          "Failed startup left a listener: " << error.message());
     }
 }
 
@@ -274,28 +273,26 @@ void check_port_in_use(bool http) {
 
     auto process                        = ecf::test::foolproof::launch_server(options, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "Server kept running on a port in use: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find("port " + std::to_string(port.value())) != std::string::npos, output);
+    ECF_REQUIRE_MESSAGE(exited, "Server kept running on a port in use: " << output);
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECK_MESSAGE(output.find("port " + std::to_string(port.value())) != std::string::npos, output);
     // The cause is the C library text: "Address already in use" (glibc, macOS) or "Address in use" (musl)
     const auto cause = boost::system::error_code(boost::asio::error::address_in_use).message();
-    BOOST_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+    ECF_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerObservability)
+ECF_TEST_SUITE(T_ServerObservability)
 
 ///
 /// @brief Verifies independent expectations for logged and exported startup settings without input mutation.
 ///
-BOOST_AUTO_TEST_CASE(test_server_observability_logged_and_exported_configuration) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_observability_logged_and_exported_configuration) {
     for (const bool environment_overrides : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment overrides: " << environment_overrides) {
+        ECF_TEST_CONTEXT("Environment overrides: " << environment_overrides) {
             check_observed_configuration(environment_overrides);
         }
     }
@@ -304,11 +301,9 @@ BOOST_AUTO_TEST_CASE(test_server_observability_logged_and_exported_configuration
 ///
 /// @brief Verifies failed startup diagnostics, and that each failed stage leaves no runtime state behind.
 ///
-BOOST_AUTO_TEST_CASE(test_server_observability_failed_start_diagnostics_and_cleanup) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_observability_failed_start_diagnostics_and_cleanup) {
     for (const std::string stage : {"cli", "config", "home", "security", "checkpoint"}) {
-        BOOST_TEST_CONTEXT("Failed startup stage: " << stage) {
+        ECF_TEST_CONTEXT("Failed startup stage: " << stage) {
             check_failed_start_cleanup(stage);
         }
     }
@@ -317,16 +312,14 @@ BOOST_AUTO_TEST_CASE(test_server_observability_failed_start_diagnostics_and_clea
 ///
 /// @brief Verifies that a server of either protocol exits when its port is taken, naming the port and the cause.
 ///
-BOOST_AUTO_TEST_CASE(test_server_observability_port_in_use) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_observability_port_in_use) {
     for (const bool http : {false, true}) {
-        BOOST_TEST_CONTEXT("HTTP: " << http) {
+        ECF_TEST_CONTEXT("HTTP: " << http) {
             check_port_in_use(http);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

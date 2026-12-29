@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -20,20 +18,18 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Repeat)
+ECF_TEST_SUITE(T_Repeat)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
-BOOST_AUTO_TEST_CASE(test_repeat_integer) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_integer) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -87,9 +83,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_integer) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_date) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -126,9 +120,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_date) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_date_list) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_date_list) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -165,9 +157,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_date_list) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_enumerator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_enumerator) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -209,9 +199,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_enumerator) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_defstatus) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_defstatus) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -256,9 +244,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_defstatus) {
 }
 
 // #define DEBUG_ME 1
-BOOST_AUTO_TEST_CASE(test_repeat_clears_user_edit) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_repeat_clears_user_edit) {
     // Tests code:: Node::requeueOrSetMostSignificantStateUpNodeTree()
     // In *PARTICULAR* THE REQUE caused by the repeat, this ensures we clear NO_REQUE_IF_SINGLE_TIME_DEP
     // So that the effect of manual run/force complete are negated via automated re-queue caused by a REPEAT
@@ -326,7 +312,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_clears_user_edit) {
     cout << server_defs << "\n";
 
     node_ptr the_task = server_defs->findAbsNode(task->absNodePath());
-    BOOST_REQUIRE_MESSAGE(the_task, "Task " << task->absNodePath() << " not found");
+    ECF_REQUIRE_MESSAGE(the_task, "Task " << task->absNodePath() << " not found");
     WhyCmd whyCmd(server_defs, the_task->absNodePath());
     std::string reason = whyCmd.why();
     cout << "Why command ============================================\n";
@@ -347,7 +333,7 @@ BOOST_AUTO_TEST_CASE(test_repeat_clears_user_edit) {
     int timeout             = 20;
     bool verifyAttrInServer = true;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    BOOST_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return defs after wait of 20 seconds");
+    ECF_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return defs after wait of 20 seconds");
 
 #ifdef DEBUG_ME
     cout << "At test finish ============================================\n";
@@ -358,6 +344,6 @@ BOOST_AUTO_TEST_CASE(test_repeat_clears_user_edit) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

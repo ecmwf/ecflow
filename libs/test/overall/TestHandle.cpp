@@ -4,8 +4,6 @@
 #include <iostream>
 #include <limits>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -19,7 +17,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -28,13 +26,11 @@ using namespace ecf;
 /// Making it easier for Easier for debugging and development
 ///
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Handle)
+ECF_TEST_SUITE(T_Handle)
 
-BOOST_AUTO_TEST_CASE(test_handle) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handle) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -79,25 +75,24 @@ BOOST_AUTO_TEST_CASE(test_handle) {
 
         // Check the sync_local() does a full sync for our handle
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
 
         // Now check the suites were registered, correctly
         TestFixture::client().ch_suites();
         ch_suites = TestFixture::client().server_reply().get_client_handle_suites();
-        BOOST_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
-        BOOST_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
-        BOOST_CHECK_MESSAGE(ch_suites[0].first == client_handle,
-                            "Expected first client handle to be: " << client_handle << ", but found "
-                                                                   << ch_suites[0].first);
-        BOOST_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2");
+        ECF_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
+        ECF_CHECK_MESSAGE(ch_suites[0].first == client_handle,
+                          "Expected first client handle to be: " << client_handle << ", but found "
+                                                                 << ch_suites[0].first);
+        ECF_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2");
 
         // Now drop the handle and Check handle was dropped
         TestFixture::client().ch_drop(client_handle);
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     {
@@ -106,13 +101,12 @@ BOOST_AUTO_TEST_CASE(test_handle) {
 
         // get the handle associated with the registered suites
         unsigned int client_handle = TestFixture::client().server_reply().client_handle();
-        BOOST_CHECK_MESSAGE(client_handle == 1, "Expected to have handle 1");
+        ECF_CHECK_MESSAGE(client_handle == 1, "Expected to have handle 1");
 
         // Check the sync_local() does a full sync for our handle. *THIS* should also clear the handle_changed flag
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
 
         // add additional suites & check suites were added to our handle. Sync_local should return a full_sync()
         std::vector<std::string> added_suites;
@@ -122,38 +116,38 @@ BOOST_AUTO_TEST_CASE(test_handle) {
 
         TestFixture::client().ch_suites();
         ch_suites = TestFixture::client().server_reply().get_client_handle_suites();
-        BOOST_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
-        BOOST_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
-        BOOST_CHECK_MESSAGE(ch_suites[0].first == client_handle,
-                            "Expected first client handle to be: " << client_handle << ", but found "
-                                                                   << ch_suites[0].first);
-        BOOST_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2_s3_s4, "Expected suites s0,s1,s2,s3,s4");
+        ECF_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
+        ECF_CHECK_MESSAGE(ch_suites[0].first == client_handle,
+                          "Expected first client handle to be: " << client_handle << ", but found "
+                                                                 << ch_suites[0].first);
+        ECF_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2_s3_s4, "Expected suites s0,s1,s2,s3,s4");
 
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after adding suites.");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
+                          "Expected a full_sync() after adding suites.");
 
         // remove the added suites, and check they were removed
         TestFixture::client().ch_remove(client_handle, added_suites);
 
         TestFixture::client().ch_suites();
         ch_suites = TestFixture::client().server_reply().get_client_handle_suites();
-        BOOST_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
-        BOOST_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
-        BOOST_CHECK_MESSAGE(ch_suites[0].first == client_handle,
-                            "Expected first client handle to be: " << client_handle << ", but found "
-                                                                   << ch_suites[0].first);
-        BOOST_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2");
+        ECF_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(ch_suites.size() == 1, "Expected to have registered a single set");
+        ECF_CHECK_MESSAGE(ch_suites[0].first == client_handle,
+                          "Expected first client handle to be: " << client_handle << ", but found "
+                                                                 << ch_suites[0].first);
+        ECF_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2");
 
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after removing suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
+                          "Expected a full_sync() after removing suites");
 
         // Now drop the handle and check handle was dropped
         TestFixture::client().ch_drop(client_handle);
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     {
@@ -166,31 +160,29 @@ BOOST_AUTO_TEST_CASE(test_handle) {
         // get all the registered suites
         TestFixture::client().ch_suites();
         ch_suites = TestFixture::client().server_reply().get_client_handle_suites();
-        BOOST_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
-        BOOST_CHECK_MESSAGE(ch_suites.size() == 2, "Expected to have 2 registered sets");
-        BOOST_CHECK_MESSAGE(ch_suites[0].first == 1,
-                            "Expected first client handle to be 1, but found " << ch_suites[0].first);
-        BOOST_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2, in first handle");
-        BOOST_CHECK_MESSAGE(ch_suites[1].first == 2,
-                            "Expected second client handle to be 2, but found " << ch_suites[1].first);
-        BOOST_CHECK_MESSAGE(ch_suites[1].second == suites_s3_s4, "Expected suites s3,s4 , in second handle");
+        ECF_CHECK_MESSAGE(!ch_suites.empty(), "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(ch_suites.size() == 2, "Expected to have 2 registered sets");
+        ECF_CHECK_MESSAGE(ch_suites[0].first == 1,
+                          "Expected first client handle to be 1, but found " << ch_suites[0].first);
+        ECF_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2, in first handle");
+        ECF_CHECK_MESSAGE(ch_suites[1].first == 2,
+                          "Expected second client handle to be 2, but found " << ch_suites[1].first);
+        ECF_CHECK_MESSAGE(ch_suites[1].second == suites_s3_s4, "Expected suites s3,s4 , in second handle");
 
         // Drop all handles
         for (size_t i = 0; i < ch_suites.size(); i++) {
             TestFixture::client().ch_drop(ch_suites[i].first);
         }
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_handle_sync) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handle_sync) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -223,43 +215,41 @@ BOOST_AUTO_TEST_CASE(test_handle_sync) {
         TestFixture::client().ch_register(false /*add new suites to handle*/, suites_s0_s1_s2);
         unsigned int client_handle = TestFixture::client().server_reply().client_handle();
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
         TestFixture::client().sync_local(); // sync for any changes to get full update before test starts
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
-        BOOST_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
-                            "Expected 3 suites back from sync, after registering 3 suites "
-                                << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
+                          "Expected 3 suites back from sync, after registering 3 suites "
+                              << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
 
         // make a change to a suite not in our handle, that does not cause state propagation.
         // State propagation changes the defs state. The defs state is sync regardless
         TestFixture::client().suspend("/s3");
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().get_news(),
-                            "Expected no change since suite s3 is not in our handle");
+        ECF_CHECK_MESSAGE(!TestFixture::client().get_news(), "Expected no change since suite s3 is not in our handle");
 
         // make a change to a suite *not* in our handle, that *does* cause state propagation.
         TestFixture::client().force("/s3/t0", "aborted");
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(),
-                            "Expected change via state propagation to defs, even though s3 not in our handle");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(),
+                          "Expected change via state propagation to defs, even though s3 not in our handle");
 
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
-                            "Expected incremental change, not a full update");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
+                          "Expected incremental change, not a full update");
 
         // make a change to a suite in our handle
         TestFixture::client().force("/s0", "complete");
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news since state changed");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news since state changed");
 
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
-                            "Expected incremental change, not a full update");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
+                          "Expected incremental change, not a full update");
 
         TestFixture::client().ch_drop(client_handle);
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     {
@@ -267,26 +257,25 @@ BOOST_AUTO_TEST_CASE(test_handle_sync) {
         TestFixture::client().ch_register(false /*add new suites to handle*/, suites_s0_s1_s2);
         unsigned int client_handle = TestFixture::client().server_reply().client_handle();
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
         TestFixture::client().sync_local(); // sync for any changes to get full update before test starts
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
 
         // make a small change to a suite *IN* our handle
         TestFixture::client().force("/s1", "complete");
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
-                            "Expected incremental change, not a full update");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
+                          "Expected incremental change, not a full update");
 
         // Change the order
         TestFixture::client().order("/s0", "alpha");
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental update");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(), "Expected incremental update");
 
         TestFixture::client().ch_drop(client_handle);
         TestFixture::client().suites();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     {
@@ -294,43 +283,40 @@ BOOST_AUTO_TEST_CASE(test_handle_sync) {
         TestFixture::client().ch_register(false /*add new suites to handle*/, suites_s0_s1_s2);
         unsigned int client_handle = TestFixture::client().server_reply().client_handle();
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after registering");
         TestFixture::client().sync_local(); // sync for any changes to get full update **before** test starts
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
 
         // make a small change to a suite *IN* our handle
         TestFixture::client().force("/s1", "unknown");
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
-                            "Expected incremental change, not a full update");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().full_sync(),
+                          "Expected incremental change, not a full update");
 
         // DELETE suite s2, i.e make a change that should force a *FULL* update
         TestFixture::client().delete_node("/s2", true /*force*/);
         TestFixture::client().news_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after deleting node");
+        ECF_CHECK_MESSAGE(TestFixture::client().get_news(), "Expected news after deleting node");
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected full update");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected full update");
 
         // Check that suite s2 is STILL in our handle.
         // delete suites STAY registered until they are explicitly deleted
         TestFixture::client().ch_suites();
         ch_suites = TestFixture::client().server_reply().get_client_handle_suites();
-        BOOST_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2, in handle");
+        ECF_CHECK_MESSAGE(ch_suites[0].second == suites_s0_s1_s2, "Expected suites s0,s1,s2, in handle");
 
         TestFixture::client().ch_drop(client_handle);
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_handle_add_remove_add) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handle_add_remove_add) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -363,57 +349,56 @@ BOOST_AUTO_TEST_CASE(test_handle_add_remove_add) {
         // register suites s0
         TestFixture::client().ch_register(false /*add new suites to handle*/, suites_s0_s1_s2);
         unsigned int client_handle = TestFixture::client().server_reply().client_handle();
-        BOOST_CHECK_MESSAGE(client_handle == 1, "Expected handle of value 1 but found " << client_handle);
+        ECF_CHECK_MESSAGE(client_handle == 1, "Expected handle of value 1 but found " << client_handle);
 
         // Get the registered suites
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have registered suites");
 
         // Check the sync_local() does a full sync for our handle
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after registering");
-        BOOST_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
-                            "Expected 3 suites back from sync "
-                                << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().in_sync(), "Expected to be in sync after syn_local()");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(), "Expected a full_sync() after registering");
+        ECF_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
+                          "Expected 3 suites back from sync "
+                              << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
 
         // DELETE suites. They should stay *registered*
         TestFixture::client().delete_node("/s0");
         TestFixture::client().delete_node("/s1");
         TestFixture::client().delete_node("/s2");
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() after deleting suite");
-        BOOST_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 0,
-                            "Expected 0 suites back from sync "
-                                << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
+                          "Expected a full_sync() after deleting suite");
+        ECF_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 0,
+                          "Expected 0 suites back from sync "
+                              << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
 
         // Check suites are still registered. Only explicit drop can remove registered suites
         TestFixture::client().ch_suites();
-        BOOST_CHECK_MESSAGE(!TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have registered suites");
+        ECF_CHECK_MESSAGE(!TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have registered suites");
 
         // RELOAD the defs, which includes s0,s1,s2:: THIS SHOULD GET RE_ADDED TO OUR EXISTING HANDLE's
         // The handle references to the suites should get *refreshed*
         TestFixture::client().load(theDefs);
         TestFixture::client().sync_local();
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
-                            "Expected a full_sync() since client handle should be refreshed with new suite_pts");
-        BOOST_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
-                            "Expected 3 suites back from sync "
-                                << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().full_sync(),
+                          "Expected a full_sync() since client handle should be refreshed with new suite_pts");
+        ECF_CHECK_MESSAGE(TestFixture::client().defs()->suites().size() == 3,
+                          "Expected 3 suites back from sync "
+                              << ecf::as_string(*TestFixture::client().defs(), PrintStyle::DEFS));
 
         TestFixture::client().ch_drop(client_handle);
-        BOOST_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
-                            "Expected to have no registered suites");
+        ECF_CHECK_MESSAGE(TestFixture::client().server_reply().get_client_handle_suites().empty(),
+                          "Expected to have no registered suites");
     }
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

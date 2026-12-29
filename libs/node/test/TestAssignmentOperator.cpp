@@ -3,44 +3,38 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MyDefsFixture.hpp"
 #include "ecflow/core/Ecf.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_AssignmentOperator)
+ECF_TEST_SUITE(T_AssignmentOperator)
 
-BOOST_AUTO_TEST_CASE(test_defs_assignment_operator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_defs_assignment_operator) {
     MyDefsFixture theDefsFixture;
 
     Defs defs;
     defs = theDefsFixture.defsfile_;
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(defs == theDefsFixture.defsfile_, "assignment failed");
+    ECF_CHECK_MESSAGE(defs == theDefsFixture.defsfile_, "assignment failed");
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
     Defs empty;
     defs = empty;
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(defs == empty, "assignment failed");
+    ECF_CHECK_MESSAGE(defs == empty, "assignment failed");
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
-    BOOST_CHECK_MESSAGE(!(defs == theDefsFixture.defsfile_), "assignment failure EXPECTED");
+    ECF_CHECK_MESSAGE(!(defs == theDefsFixture.defsfile_), "assignment failure EXPECTED");
 
     theDefsFixture.defsfile_ = empty;
-    BOOST_CHECK_MESSAGE(theDefsFixture.defsfile_ == empty, "assignment failed");
+    ECF_CHECK_MESSAGE(theDefsFixture.defsfile_ == empty, "assignment failed");
 }
 
-BOOST_AUTO_TEST_CASE(test_suite_assignment_operator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_suite_assignment_operator) {
     Suite empty("empty");
 
     Suite s1("s1");
@@ -89,22 +83,20 @@ BOOST_AUTO_TEST_CASE(test_suite_assignment_operator) {
 
     DebugEquality debug_equality; // only as affect in DEBUG build
     Suite s2(s1);                 // s2 is copy
-    BOOST_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
+    ECF_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
 
     Suite s3("s3");
     s3 = empty;
-    BOOST_CHECK_MESSAGE(s3 == empty, "assignment failed");
+    ECF_CHECK_MESSAGE(s3 == empty, "assignment failed");
 
     s3 = s1;
-    BOOST_CHECK_MESSAGE(s3 == s1, "assignment failed");
+    ECF_CHECK_MESSAGE(s3 == s1, "assignment failed");
 
     s1 = s2;
-    BOOST_CHECK_MESSAGE(s1 == s2, "assignment failed");
+    ECF_CHECK_MESSAGE(s1 == s2, "assignment failed");
 }
 
-BOOST_AUTO_TEST_CASE(test_task_assignment_operator) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_task_assignment_operator) {
     Task empty("empty");
 
     Task s1("s1");
@@ -164,19 +156,19 @@ BOOST_AUTO_TEST_CASE(test_task_assignment_operator) {
 
     DebugEquality debug_equality; // only as affect in DEBUG build
     Task s2(s1);                  // s2 is copy
-    BOOST_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
+    ECF_CHECK_MESSAGE(s1 == s2, "copy constructor failed");
 
     Task s3("s3");
     s3 = empty;
-    BOOST_CHECK_MESSAGE(s3 == empty, "assignment failed");
+    ECF_CHECK_MESSAGE(s3 == empty, "assignment failed");
 
     s3 = s1;
-    BOOST_CHECK_MESSAGE(s3 == s1, "assignment failed");
+    ECF_CHECK_MESSAGE(s3 == s1, "assignment failed");
 
     s1 = s2;
-    BOOST_CHECK_MESSAGE(s1 == s2, "assignment failed");
+    ECF_CHECK_MESSAGE(s1 == s2, "assignment failed");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

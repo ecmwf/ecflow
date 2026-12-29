@@ -4,10 +4,8 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Result.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 enum class some_error_t { io_error, unknown_error };
 
@@ -16,44 +14,42 @@ inline std::ostream& operator<<(std::ostream& os, const some_error_t& error) {
     return os;
 }
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Result)
+ECF_TEST_SUITE(T_Result)
 
-BOOST_AUTO_TEST_CASE(test_create_successful_result) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_create_successful_result) {
     {
         const auto result = ecf::Result<int, some_error_t>::success(42);
-        BOOST_CHECK(result.ok());
-        BOOST_CHECK_EQUAL(result.value(), 42);
+        ECF_CHECK(result.ok());
+        ECF_CHECK_EQUAL(result.value(), 42);
     }
     {
         const auto result = ecf::Result<std::string, some_error_t>::success("hello");
-        BOOST_CHECK(result.ok());
-        BOOST_CHECK_EQUAL(result.value(), std::string("hello"));
+        ECF_CHECK(result.ok());
+        ECF_CHECK_EQUAL(result.value(), std::string("hello"));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_create_unsuccessful_result) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_create_unsuccessful_result) {
     {
         const auto result = ecf::Result<int, some_error_t>::failure(some_error_t::io_error);
-        BOOST_CHECK(!result.ok());
-        BOOST_CHECK_EQUAL(result.reason(), some_error_t::io_error);
+        ECF_CHECK(!result.ok());
+        ECF_CHECK_EQUAL(result.reason(), some_error_t::io_error);
     }
     {
         const auto result = ecf::Result<std::string, some_error_t>::failure(some_error_t::unknown_error);
-        BOOST_CHECK(!result.ok());
-        BOOST_CHECK_EQUAL(result.reason(), some_error_t::unknown_error);
+        ECF_CHECK(!result.ok());
+        ECF_CHECK_EQUAL(result.reason(), some_error_t::unknown_error);
     }
 
     {
         const auto result = ecf::Result<std::string, std::string>::failure(std::string{"description"});
-        BOOST_CHECK(!result.ok());
-        BOOST_CHECK_EQUAL(result.reason(), "description");
+        ECF_CHECK(!result.ok());
+        ECF_CHECK_EQUAL(result.reason(), "description");
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
