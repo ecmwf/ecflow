@@ -3,6 +3,8 @@
 
 #include "ecflow/udp/UDPServerEnvironment.hpp"
 
+#include <array>
+
 #include "ecflow/core/Environment.hpp"
 
 namespace ecf {

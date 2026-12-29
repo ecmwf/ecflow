@@ -3,7 +3,10 @@
 
 #pragma once
 
+#include <stdexcept>
 #include <string>
+#include <type_traits>
+#include <typeinfo>
 #include <vector>
 
 #include "ecflow/core/Converter.hpp"
@@ -42,13 +45,13 @@ public:
     static bool split_get_second(const std::string& str, std::string& ret, char separator = ':');
 
     ///
-    /// @brief Extract a value of the given arithmetic type from the provided token.
+    /// @brief Extract a value of the given integer type from the provided token.
     ///
-    /// @tparam TO the arithmetic type of the value to extract
+    /// @tparam TO the integer type of the value to extract
     /// @param token the input token to convert
     /// @return a Result object containing either the extracted value, or an error message
     ///
-    template <typename TO, typename = std::enable_if_t<std::is_arithmetic_v<TO>>>
+    template <typename TO, typename = std::enable_if_t<ecf::detail::is_integer_v<TO>>>
     static ecf::Result<TO> value(const std::string& token) {
         try {
             TO v = ecf::convert_to<TO>(token);
@@ -60,9 +63,9 @@ public:
     }
 
     ///
-    /// @brief Extract a value of the given type from the provided token, throwing on failure.
+    /// @brief Extract a value of the given integer type from the provided token, throwing on failure.
     ///
-    /// @tparam TO the type of the value to extract
+    /// @tparam TO the integer type of the value to extract
     /// @param token the input token to convert
     /// @param error the error message to include in the thrown exception
     /// @return the extracted value

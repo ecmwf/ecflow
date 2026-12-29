@@ -12,6 +12,7 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
 #include "ecflow/node/ExprParser.hpp"
+#include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
@@ -142,6 +143,36 @@ BOOST_AUTO_TEST_CASE(test_expression_ast_rendering) {
                             "AST rendering of expression did not match expected size.\nExpected size: "
                                 << expected.size() << "\nActual size: " << actual.size());
     }
+}
+
+///
+/// @brief Verifies that the explanation of a trigger shows a flag that is not set as 0, as plain text and as HTML, and
+///        that a flag that is set satisfies the trigger.
+///
+BOOST_AUTO_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
+    ECF_NAME_THIS_TEST();
+
+    using namespace ecf;
+
+    Defs defs;
+    auto suite = defs.add_suite("s");
+    auto t1    = suite->add_task("t1");
+    auto t2    = suite->add_task("t2");
+    t2->add_trigger("/s/t1<flag>late");
+
+    std::string error, warning;
+    BOOST_REQUIRE_MESSAGE(defs.check(error, warning), error);
+
+    const auto* trigger = t2->triggerAst();
+    BOOST_REQUIRE(trigger);
+    BOOST_CHECK_EQUAL(trigger->why_expression(false), "trigger /s/t1<flag>late(0)");
+    BOOST_CHECK_EQUAL(trigger->why_expression(true),
+                      "trigger " + Node::path_href_attribute("[flag:late]/s/t1", "[flag:late]/s/t1") + "(0)");
+
+    // A flag that is set satisfies the trigger, and is shown as such
+    t1->get_flag().set(Flag::LATE);
+    BOOST_CHECK_EQUAL(trigger->why_expression(false), "trigger true");
+    BOOST_CHECK_EQUAL(trigger->why_expression(true), "trigger true");
 }
 
 BOOST_AUTO_TEST_CASE(test_format_indentation_does_not_overflow) {

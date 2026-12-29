@@ -1499,7 +1499,7 @@ std::string AstFlag::why_expression(bool html) const {
         }
         else {
             ret += "(";
-            ret += ecf::convert_to<std::string>(ref_node->get_flag().is_set(flag_));
+            ret += ref_node->get_flag().is_set(flag_) ? "1" : "0";
             ret += ")";
         }
     }
