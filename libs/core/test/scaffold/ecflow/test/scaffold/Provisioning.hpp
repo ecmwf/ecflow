@@ -33,6 +33,7 @@
 #include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace ecf::test::scaffold {
 
@@ -290,14 +291,29 @@ private:
     static constexpr size_t MIN_CHARS = 8;
     static constexpr size_t MAX_CHARS = 24;
 
+    ///
+    /// @brief Makes a random name.
+    ///
+    /// @param[in] n The number of characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p n is too small
+    ///
     static std::string randomized_name_n(size_t n) {
-        assert(n >= MIN_CHARS);
+        ECF_REQUIRE_MESSAGE(n >= MIN_CHARS, "A random name of " << n << " characters is too short");
         return random_n(n);
     }
 
+    ///
+    /// @brief Makes a name that ends with random characters.
+    ///
+    /// @param[in] name The start of the name, not empty
+    /// @param[in] n    The number of random characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p name is empty, or @p n is too small
+    ///
     static std::string suffixed_name_n(const std::string& name, size_t n) {
-        assert(name.size() > 0);
-        assert(n >= MIN_CHARS);
+        ECF_REQUIRE_MESSAGE(!name.empty(), "The name of a file to provision is empty");
+        ECF_REQUIRE_MESSAGE(n >= MIN_CHARS, "A random suffix of " << n << " characters is too short");
         return name + "." + random_n(n);
     }
 
@@ -460,11 +476,16 @@ public:
     MakeDirectory()
         : location_{make_working_directory()} {}
 
+    ///
+    /// @brief Creates the directory.
+    ///
+    /// @return The owner of the directory, which removes it on destruction
+    /// @throws ecf::test::Abort, or std::filesystem::filesystem_error, if the directory cannot be created
+    ///
     Directory create() const {
         // ensure the directory exists
         fs::create_directories(location_);
-        assert(fs::exists(location_));
-        assert(fs::is_directory(location_));
+        ECF_REQUIRE_MESSAGE(fs::is_directory(location_), "There is no directory at " << location_);
         return Directory{location_};
     }
 
@@ -513,14 +534,29 @@ private:
     static constexpr size_t MIN_CHARS = 8;
     static constexpr size_t MAX_CHARS = 24;
 
+    ///
+    /// @brief Makes a random name.
+    ///
+    /// @param[in] n The number of characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p n is too small
+    ///
     static std::string randomized_name_n(size_t n) {
-        assert(n >= MIN_CHARS);
+        ECF_REQUIRE_MESSAGE(n >= MIN_CHARS, "A random name of " << n << " characters is too short");
         return random_n(n);
     }
 
+    ///
+    /// @brief Makes a name that ends with random characters.
+    ///
+    /// @param[in] name The start of the name, not empty
+    /// @param[in] n    The number of random characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p name is empty, or @p n is too small
+    ///
     static std::string suffixed_name_n(const std::string& name, size_t n) {
-        assert(name.size() > 0);
-        assert(n >= MIN_CHARS);
+        ECF_REQUIRE_MESSAGE(!name.empty(), "The name of a file to provision is empty");
+        ECF_REQUIRE_MESSAGE(n >= MIN_CHARS, "A random suffix of " << n << " characters is too short");
         return name + "." + random_n(n);
     }
 
@@ -543,10 +579,15 @@ private:
 
 class File {
 public:
+    ///
+    /// @brief Takes ownership of a file, which is removed on destruction.
+    ///
+    /// @param[in] location The path of the file, which exists
+    /// @throws ecf::test::Abort if there is no regular file at @p location
+    ///
     explicit File(fs::path location)
         : location_{std::move(location)} {
-        assert(fs::exists(location_));
-        assert(fs::is_regular_file(location_));
+        ECF_REQUIRE_MESSAGE(fs::is_regular_file(location_), "There is no regular file at " << location_);
         ECF_TEST_DBG("Created file: " << location_);
     }
 

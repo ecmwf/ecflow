@@ -51,8 +51,14 @@ struct TestFixture
     /// that was created in the constructor
     static std::string smshome();
 
-    /// If running locally returns  location of client exe, if a server is on a remote
-    /// machine, we need to determine its location.
+    ///
+    /// @brief Returns the command that runs the client: its path, and the option --http when it is needed.
+    ///
+    /// With a server on a remote machine, the path is that of a client which that machine can run.
+    ///
+    /// @return The command
+    /// @throws ecf::test::Abort if the server is remote, and no client is found for it
+    ///
     // Several options:
     //    a/ Search for hard code path
     //    b/ Ask server about test data, i.e. client exe path, log file location , etc
@@ -62,11 +68,22 @@ struct TestFixture
     /// When multiple tests are run , we need to clear the log file
     static void clearLog();
 
-    /// When local just returns ecf.log, when remote return path to log file
+    ///
+    /// @brief Returns the path of the log file of the server.
+    ///
+    /// @return The path; for a server on a remote machine, the value of ECF_LOG
+    /// @throws ecf::test::Abort if the server is remote, and ECF_LOG is not defined
+    ///
     static std::string pathToLogFile();
 
-    /// Given a task name like "a" find the first task matching that name
-    /// and returns is abs node path
+    ///
+    /// @brief Finds the first task with a given name.
+    ///
+    /// @param[in] theDefs  The definition
+    /// @param[in] taskName The name of the task, such as "a"
+    /// @return The absolute path of the task
+    /// @throws ecf::test::Abort if there is no such task
+    ///
     static std::string taskAbsNodePath(const Defs& theDefs, const std::string& taskName);
 
     /// Location of the includes used in the ecf file
@@ -89,6 +106,7 @@ private:
     /// @brief Prepares the directories, and launches the local server or finds the external one.
     ///
     /// @param[in] project_test_dir Directory of the tests, relative to the root of the sources
+    /// @throws ecf::test::Abort, or another exception, if the server cannot be used
     ///
     void init(const std::string& project_test_dir);
 

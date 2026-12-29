@@ -3,7 +3,6 @@
 
 #include "ServerTestHarness.hpp"
 
-#include <cassert>
 #include <iostream>
 #include <unistd.h>
 
@@ -467,7 +466,7 @@ void ServerTestHarness::createDirAndEcfFiles(NodeContainer* nc,
         }
         else {
             Family* f = node->isFamily();
-            assert(f);
+            ECF_REQUIRE_MESSAGE(f, "Neither a task nor a family: " << node->absNodePath());
             createDirAndEcfFiles(f, smshome, customTaskSmsMap, customSmsCnt);
         }
     }
@@ -577,7 +576,7 @@ std::string ServerTestHarness::testDataLocation(const std::string& defsFile) {
     }
 
     size_t dot_pos = base_name.rfind('.', base_name.length());
-    assert(dot_pos != std::string::npos); // missing '.'
+    ECF_REQUIRE_MESSAGE(dot_pos != std::string::npos, "The definition file " << defsFile << " has no extension");
     base_name = base_name.substr(0, dot_pos);
 
     std::string testData = TestFixture::smshome() + "/" + base_name;

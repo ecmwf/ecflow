@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <cassert>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -38,10 +37,15 @@ private:
 
 class File {
 public:
+    ///
+    /// @brief Takes ownership of a file, which is removed on destruction.
+    ///
+    /// @param[in] location The path of the file, which exists
+    /// @throws ecf::test::Abort if there is no regular file at @p location
+    ///
     explicit File(fs::path location)
         : location_{std::move(location)} {
-        assert(fs::exists(location_));
-        assert(fs::is_regular_file(location_));
+        ECF_REQUIRE_MESSAGE(fs::is_regular_file(location_), "There is no regular file at " << location_);
         ECF_TEST_DBG("Created file: " << location_);
     }
 

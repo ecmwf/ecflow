@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <cassert>
 #include <chrono>
 #include <memory>
 #include <string>
@@ -12,6 +11,7 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// @brief A local ecFlow server, launched by LocalServerLauncher.
@@ -28,14 +28,28 @@ struct LocalServer
  */
 class LocalServerLauncher {
 public:
+    ///
+    /// @brief Sets the host of the server.
+    ///
+    /// @param[in] host The name of the host, not empty
+    /// @return This launcher.
+    /// @throws ecf::test::Abort if @p host is empty
+    ///
     LocalServerLauncher& with_host(const std::string& host) {
-        assert(!host.empty());
+        ECF_REQUIRE_MESSAGE(!host.empty(), "The host of the local server is empty");
         host_ = host;
         return *this;
     };
 
+    ///
+    /// @brief Sets the port of the server.
+    ///
+    /// @param[in] port The port, as text, not empty
+    /// @return This launcher.
+    /// @throws ecf::test::Abort if @p port is empty
+    ///
     LocalServerLauncher& with_port(const std::string& port) {
-        assert(!port.empty());
+        ECF_REQUIRE_MESSAGE(!port.empty(), "The port of the local server is empty");
         port_ = port;
         return *this;
     };
@@ -61,7 +75,8 @@ public:
     ///
     /// The server is a child process of the test program, started in its directory, whose output goes to the file
     /// ecflow_server.<port>.<pid>.<n>.out there; the files of the port there (log and checkpoints) are removed first.
-    /// Another process answering on the port is never taken for the server.
+    /// Another process answering on the port is never taken for the server. The server ignores ECF_HOME, ECF_LOG,
+    /// ECF_CHECK and ECF_CHECKOLD, when they are defined, so that its log and checkpoints are in its directory.
     ///
     /// @return The launched server, listening on its port.
     /// @throws std::runtime_error if the server exits, or does not report within the deadline; the server is then

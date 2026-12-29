@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <cassert>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -17,6 +16,7 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/ecflow_source_build_dir.h"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace ecf::test::scaffold {
 
@@ -110,11 +110,15 @@ public:
     }
 
 private:
+    ///
+    /// @brief Takes ownership of a lock file that this process has just created.
+    ///
+    /// @param[in] lock_file The path of the lock file
+    /// @throws ecf::test::Abort if there is no regular file at @p lock_file
+    ///
     explicit LockFile(const fs::path& lock_file)
         : lock_file_(lock_file) {
-        assert(!lock_file_.empty());
-        assert(fs::exists(lock_file_));
-        assert(fs::is_regular_file(lock_file_));
+        ECF_REQUIRE_MESSAGE(fs::is_regular_file(lock_file_), "There is no lock file at " << lock_file_);
     }
 
     ///
