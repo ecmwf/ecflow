@@ -72,6 +72,10 @@ ECF_TEST_CASE(can_print_mirror_error) {
     ECF_CHECK(MESSAGE(error).find("MirrorError") != std::string::npos);
 }
 
+ECF_TEST_SUITE_END()
+
+ECF_TEST_SUITE(T_MirrorResponse)
+
 ECF_TEST_CASE(can_create_mirror_response_with_notification) {
     using namespace ecf::service::mirror;
 
