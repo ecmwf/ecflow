@@ -106,6 +106,7 @@ ecflow_add_test(
     unit nightly fast
   SOURCES
     test/TestHttpOptions.cpp
+    test/TestJSON.cpp
   LIBS
     libhttp
     ecflow_all

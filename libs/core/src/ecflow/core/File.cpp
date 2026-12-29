@@ -5,6 +5,7 @@
 
 #include <fstream>
 #include <stdexcept>
+#include <unistd.h> // for sysconf()
 
 #include <ecflow/core/Filesystem.hpp>
 

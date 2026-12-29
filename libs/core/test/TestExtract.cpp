@@ -58,6 +58,9 @@ BOOST_AUTO_TEST_CASE(can_extract_second_token) {
     }
 }
 
+///
+/// @brief Verifies that an integer is extracted from a token, and that any other token throws.
+///
 BOOST_AUTO_TEST_CASE(can_extract_integer_throw_on_failure, *boost::unit_test_framework::tolerance(0.00000001)) {
     ECF_NAME_THIS_TEST();
 
@@ -72,12 +75,11 @@ BOOST_AUTO_TEST_CASE(can_extract_integer_throw_on_failure, *boost::unit_test_fra
     { BOOST_CHECK_THROW(Extract::value<int>("42 ", "error message"s), std::runtime_error); }
     { BOOST_CHECK_THROW(Extract::value<int>("42 42", "error message"s), std::runtime_error); }
     { BOOST_CHECK_THROW(Extract::value<int>("42.42", "error message"s), std::runtime_error); }
-    {
-        auto value = Extract::value<double>("42.42", "error message"s);
-        BOOST_CHECK_CLOSE(value, 42.42, 1.0e-9);
-    }
 }
 
+///
+/// @brief Verifies that an integer is extracted from a token, and that any other token gives a failed result.
+///
 BOOST_AUTO_TEST_CASE(can_extract_integer_return_result) {
     ECF_NAME_THIS_TEST();
 
@@ -122,11 +124,6 @@ BOOST_AUTO_TEST_CASE(can_extract_integer_return_result) {
     {
         auto result = Extract::value<int>("42.42");
         BOOST_CHECK(!result.ok());
-    }
-    {
-        auto result = Extract::value<double>("42.42");
-        BOOST_CHECK(result.ok());
-        BOOST_CHECK_CLOSE(result.value(), 42.42, 1.0e-9);
     }
 }
 

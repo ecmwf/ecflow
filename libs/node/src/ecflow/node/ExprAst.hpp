@@ -519,6 +519,10 @@ private:
     mutable weak_node_ptr ref_node_;
 };
 
+///
+/// @brief Refers to a flag of a node in an expression, e.g. /suite/task<flag>late, with the value 1 when the flag is
+///        set and 0 when it is not.
+///
 class AstFlag : public AstLeaf {
 public:
     AstFlag(const std::string& n, ecf::Flag::Type ft)
@@ -541,6 +545,15 @@ public:
     void print_flat(std::ostream&, bool add_brackets = false) const override;
     std::string type() const override { return stype(); }
     std::string expression() const override;
+
+    ///
+    /// @brief Shows the flag and its present value, as part of the explanation of why a node is not running.
+    ///
+    ///
+    /// @param[in] html Whether the path is written as a link, in the form expected by ecflow_ui.
+    /// @return The path of the node, the name of the flag, and in parentheses 1 when the flag is set and 0 when it is
+    ///         not, or a question mark when the node is not found.
+    ///
     std::string why_expression(bool html = false) const override;
     void setParentNode(Node* n) override { parentNode_ = n; }
     void invalidate_trigger_references() const override { ref_node_.reset(); }
