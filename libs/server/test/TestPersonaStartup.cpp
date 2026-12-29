@@ -185,6 +185,7 @@ ECF_TEST_CASE(test_default_persona_is_checked_at_start_up) {
                                                           {"ecfroot", "superuser"},
                                                           {"ecfserver", "server account"},
                                                           {"ecflow-sharing", "in the group 1000 of the server"}}) {
+        const std::string& expected = reason; // a lambda cannot capture a structured binding in C++17
         ECF_TEST_CONTEXT(user) {
             PersonaStartup startup(true, user);
             BaseServer::set_startup_privileges_for_test(std::make_shared<scaffold::FakePrivileges>());
@@ -192,11 +193,11 @@ ECF_TEST_CASE(test_default_persona_is_checked_at_start_up) {
             ServerEnvironment environment({"ServerEnvironment", "--port=" + startup.port()});
             boost::asio::io_context io;
             ECF_CHECK_EXCEPTION(
-                BasicServer(io, environment), std::runtime_error, [&reason = reason](const std::runtime_error& e) {
+                BasicServer(io, environment), std::runtime_error, [&expected](const std::runtime_error& e) {
                     const std::string what = e.what();
                     ECF_TEST_INFO("what: " << what);
                     return what.find("The server refuses to start. The default Persona cannot be used") == 0 &&
-                           what.find(reason) != std::string::npos;
+                           what.find(expected) != std::string::npos;
                 });
             ECF_CHECK(startup.port_is_free());
             ECF_CHECK(!System::instance()->configuration().personas_enabled);

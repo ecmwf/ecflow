@@ -74,6 +74,27 @@ bool is_seven(const std::runtime_error& e) {
 }
 
 ///
+/// @brief Records that it runs, then throws an exception accepted by is_seven().
+///
+/// @param[out] started Set to true
+/// @throws std::runtime_error always
+///
+void start_and_throw_seven(bool& started) {
+    started = true;
+    throw std::runtime_error("seven");
+}
+
+///
+/// @brief Builds a predicate that accepts the exceptions of is_seven(), provided that the statement has already run.
+///
+/// @param[in] started Whether the statement has run
+/// @return The predicate
+///
+auto is_seven_once(bool started) {
+    return [started](const std::runtime_error& e) { return started && is_seven(e); };
+}
+
+///
 /// @brief Refuses to run a test case.
 ///
 /// @return The answer, with a reason
@@ -226,6 +247,7 @@ ECF_TEST_CASE(conditions) {
     ECF_REQUIRE(1 == 1);
     ECF_CHECK_MESSAGE(true, "a" << text_of());
     ECF_REQUIRE_MESSAGE(true, text_of());
+    ECF_WARN_MESSAGE(true, text_of());
     ECF_CHECK_EQUAL(evaluated, 0);
 }
 
@@ -236,15 +258,19 @@ ECF_TEST_CASE(comparisons) {
     ECF_CHECK_EQUAL(1, 1);
     ECF_CHECK_NE(1, 2);
     ECF_CHECK_LT(1, 2);
+    ECF_CHECK_LE(1, 2);
     ECF_CHECK_LE(2, 2);
     ECF_CHECK_GT(3, 2);
+    ECF_CHECK_GE(2, 1);
     ECF_CHECK_GE(2, 2);
     ECF_REQUIRE_EQUAL(std::string{"a"}, "a");
     ECF_REQUIRE_NE(1, 2);
     ECF_REQUIRE_LT(1, 2);
     ECF_REQUIRE_LE(1, 2);
+    ECF_REQUIRE_LE(2, 2);
     ECF_REQUIRE_GT(2, 1);
     ECF_REQUIRE_GE(2, 1);
+    ECF_REQUIRE_GE(2, 2);
 }
 
 ///
@@ -261,10 +287,14 @@ ECF_TEST_CASE(c_strings) {
 ///
 /// @brief Expects exceptions that are thrown, and none where there is none.
 ///
+/// The predicate on an exception is evaluated after the statement.
+///
 ECF_TEST_CASE(exceptions) {
     ECF_CHECK_THROW(throw std::runtime_error("x"), std::exception);
     ECF_REQUIRE_THROW(throw 1, int);
     ECF_CHECK_EXCEPTION(throw std::runtime_error("seven"), std::runtime_error, is_seven);
+    bool started = false;
+    ECF_CHECK_EXCEPTION(start_and_throw_seven(started), std::runtime_error, is_seven_once(started));
     ECF_CHECK_NO_THROW(text_of());
     ECF_REQUIRE_NO_THROW(text_of());
 }
@@ -369,6 +399,14 @@ ECF_TEST_CASE(require_lt) {
 }
 
 ///
+/// @brief Ends at a failed requirement that a value is less than another, with the values in the opposite order.
+///
+ECF_TEST_CASE(require_lt_reversed) {
+    ECF_REQUIRE_LT(2, 1);
+    ECF_CHECK(true);
+}
+
+///
 /// @brief Ends at a failed requirement that a value is not greater than another.
 ///
 ECF_TEST_CASE(require_le) {
@@ -381,6 +419,14 @@ ECF_TEST_CASE(require_le) {
 ///
 ECF_TEST_CASE(require_gt) {
     ECF_REQUIRE_GT(1, 1);
+    ECF_CHECK(true);
+}
+
+///
+/// @brief Ends at a failed requirement that a value is greater than another, with the values in the opposite order.
+///
+ECF_TEST_CASE(require_gt_reversed) {
+    ECF_REQUIRE_GT(1, 2);
     ECF_CHECK(true);
 }
 
@@ -414,8 +460,10 @@ ECF_TEST_CASE(comparisons) {
     ECF_CHECK_EQUAL(1, 2);
     ECF_CHECK_NE(1, 1);
     ECF_CHECK_LT(2, 1);
+    ECF_CHECK_LT(2, 2);
     ECF_CHECK_LE(3, 2);
     ECF_CHECK_GT(1, 2);
+    ECF_CHECK_GT(2, 2);
     ECF_CHECK_GE(1, 2);
     ECF_REQUIRE_EQUAL(3, 4);
     ECF_CHECK(true);
@@ -835,10 +883,10 @@ Run run_sample(const fs::path& program, const fs::path& directory, const std::ve
 ///
 const std::map<std::string, std::string>& expected_results() {
     static const std::map<std::string, std::string> expected{
-        {"Sample/Passes/conditions", "passed 5 0 0"},
-        {"Sample/Passes/comparisons", "passed 12 0 0"},
+        {"Sample/Passes/conditions", "passed 6 0 0"},
+        {"Sample/Passes/comparisons", "passed 16 0 0"},
         {"Sample/Passes/c_strings", "passed 2 0 0"},
-        {"Sample/Passes/exceptions", "passed 5 0 0"},
+        {"Sample/Passes/exceptions", "passed 6 0 0"},
         {"Sample/Passes/collections_and_close_numbers", "passed 3 0 0"},
         {"Sample/Passes/warning", "passed 1 0 1"},
         {"Sample/Passes/threads", "passed 4000 0 0"},
@@ -848,12 +896,14 @@ const std::map<std::string, std::string>& expected_results() {
         {"Sample/Fails/require", "failed 1 1 0"},
         {"Sample/Fails/require_ne", "failed 0 1 0"},
         {"Sample/Fails/require_lt", "failed 0 1 0"},
+        {"Sample/Fails/require_lt_reversed", "failed 0 1 0"},
         {"Sample/Fails/require_le", "failed 0 1 0"},
         {"Sample/Fails/require_gt", "failed 0 1 0"},
+        {"Sample/Fails/require_gt_reversed", "failed 0 1 0"},
         {"Sample/Fails/require_ge", "failed 0 1 0"},
         {"Sample/Fails/require_message", "failed 0 1 0"},
         {"Sample/Fails/fail", "failed 0 1 0"},
-        {"Sample/Fails/comparisons", "failed 0 7 0"},
+        {"Sample/Fails/comparisons", "failed 0 9 0"},
         {"Sample/Fails/c_strings", "failed 0 2 0"},
         {"Sample/Fails/not_thrown", "failed 1 2 0"},
         {"Sample/Fails/other_exception", "failed 0 1 0"},
@@ -940,9 +990,22 @@ void check_complete_run(const fs::path& program, const fs::path& directory) {
              "error: in \"Sample/Fails/check\": number 1\n",
              "error: in \"Sample/Fails/require\": critical check false has failed\n",
              "error: in \"Sample/Fails/fail\": number 3\n",
-             "check 1 == 2 has failed [1 != 2]\n",
-             "check 1 != 1 has failed [1 == 1]\n",
-             "check 2 < 1 has failed [2 >= 1]\n",
+             "error: in \"Sample/Fails/comparisons\": check 1 == 2 has failed [1 != 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 1 != 1 has failed [1 == 1]\n",
+             "error: in \"Sample/Fails/comparisons\": check 2 < 1 has failed [2 >= 1]\n",
+             "error: in \"Sample/Fails/comparisons\": check 2 < 2 has failed [2 >= 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 3 <= 2 has failed [3 > 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 1 > 2 has failed [1 <= 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 2 > 2 has failed [2 <= 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 1 >= 2 has failed [1 < 2]\n",
+             "error: in \"Sample/Fails/comparisons\": check 3 == 4 has failed [3 != 4]\n",
+             "error: in \"Sample/Fails/require_ne\": check 1 != 1 has failed [1 == 1]\n",
+             "error: in \"Sample/Fails/require_lt\": check 1 < 1 has failed [1 >= 1]\n",
+             "error: in \"Sample/Fails/require_lt_reversed\": check 2 < 1 has failed [2 >= 1]\n",
+             "error: in \"Sample/Fails/require_le\": check 2 <= 1 has failed [2 > 1]\n",
+             "error: in \"Sample/Fails/require_gt\": check 1 > 1 has failed [1 <= 1]\n",
+             "error: in \"Sample/Fails/require_gt_reversed\": check 1 > 2 has failed [1 <= 2]\n",
+             "error: in \"Sample/Fails/require_ge\": check 1 >= 2 has failed [1 < 2]\n",
              "check a == b has failed [text != other]\n",
              "check none == b has failed [null string != other]\n",
              "exception std::exception expected but not raised\n",

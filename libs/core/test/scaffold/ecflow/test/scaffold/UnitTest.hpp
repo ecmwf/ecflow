@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <limits>
@@ -446,6 +447,41 @@ void fail(Severity severity, const char* file, int line, const std::string& text
 }
 
 ///
+/// @brief Checks that a condition holds.
+///
+/// @param[in] holds     Whether the condition holds
+/// @param[in] condition Text of the condition
+/// @param[in] file      Source file of the assertion
+/// @param[in] line      Line of the assertion
+///
+inline void check(bool holds, const char* condition, const char* file, int line) {
+    if (holds) {
+        pass();
+    }
+    else {
+        fail(Severity::check, file, line, std::string{"check "} + condition + " has failed");
+    }
+}
+
+///
+/// @brief Requires that a condition holds.
+///
+/// @param[in] holds     Whether the condition holds
+/// @param[in] condition Text of the condition
+/// @param[in] file      Source file of the assertion
+/// @param[in] line      Line of the assertion
+/// @throws Abort if the condition does not hold
+///
+inline void require(bool holds, const char* condition, const char* file, int line) {
+    if (holds) {
+        pass();
+    }
+    else {
+        fail_and_end(file, line, std::string{"critical check "} + condition + " has failed");
+    }
+}
+
+///
 /// @brief Whether a type is a C string, compared by content.
 ///
 /// @tparam T The type
@@ -492,77 +528,60 @@ inline int compare_c_strings(const char* l, const char* r) {
     return (l ? 1 : 0) - (r ? 1 : 0);
 }
 
-// The operands keep their own types, as in the expression written in the test: a comparison of signed with unsigned
-// values gives the result of the language
-#if defined(__GNUC__) || defined(__clang__)
-    #pragma GCC diagnostic push
-    #pragma GCC diagnostic ignored "-Wsign-compare"
-    #pragma GCC diagnostic ignored "-Wfloat-equal"
-#endif
-
-// NOLINTBEGIN(bugprone-macro-parentheses)
-
 ///
-/// @brief Defines a comparison, as a type with a function compare() and the operator written on failure.
+/// @brief Compares two values; two C strings are compared by content.
 ///
-/// Two C strings are compared by content.
+/// The operands keep their own types, as in the expression written in the test: a comparison of signed with unsigned
+/// values gives the result of the language.
 ///
-/// @param NAME     Name of the type
-/// @param OP       Operator that compares the two values
-/// @param OPPOSITE Text of the opposite operator, written between the two values on failure
+/// @tparam C Function object that compares two values of any type, such as std::equal_to<>
+/// @tparam L Type of the left operand
+/// @tparam R Type of the right operand
+/// @param[in] l Left operand
+/// @param[in] r Right operand
+/// @return Whether the comparison holds
 ///
-#define ECF_TEST_DEFINE_COMPARISON(NAME, OP, OPPOSITE)        \
-    struct NAME                                               \
-    {                                                         \
-        static constexpr const char* opposite = OPPOSITE;     \
-        template <typename L, typename R>                     \
-        static bool compare(const L& l, const R& r) {         \
-            if constexpr (is_c_string<L> && is_c_string<R>) { \
-                return compare_c_strings(l, r) OP 0;          \
-            }                                                 \
-            else {                                            \
-                return static_cast<bool>(l OP r);             \
-            }                                                 \
-        }                                                     \
+template <typename C, typename L, typename R>
+bool holds(const L& l, const R& r) {
+    if constexpr (is_c_string<L> && is_c_string<R>) {
+        return C{}(compare_c_strings(l, r), 0);
     }
-
-ECF_TEST_DEFINE_COMPARISON(Equal, ==, "!=");
-ECF_TEST_DEFINE_COMPARISON(NotEqual, !=, "==");
-ECF_TEST_DEFINE_COMPARISON(Less, <, ">=");
-ECF_TEST_DEFINE_COMPARISON(LessOrEqual, <=, ">");
-ECF_TEST_DEFINE_COMPARISON(Greater, >, "<=");
-ECF_TEST_DEFINE_COMPARISON(GreaterOrEqual, >=, "<");
-
-// NOLINTEND(bugprone-macro-parentheses)
-
-#if defined(__GNUC__) || defined(__clang__)
-    #pragma GCC diagnostic pop
-#endif
+    else {
+        return static_cast<bool>(C{}(l, r));
+    }
+}
 
 ///
 /// @brief Checks a comparison, and writes both values when it does not hold.
 ///
-/// @tparam C Comparison
+/// @tparam C Function object that compares two values of any type, such as std::equal_to<>
 /// @tparam L Type of the left operand
 /// @tparam R Type of the right operand
 /// @param[in] severity   The consequence of a failure
 /// @param[in] file       Source file of the assertion
 /// @param[in] line       Line of the assertion
 /// @param[in] expression Text of the comparison
+/// @param[in] opposite   Text of the opposite operator, written between the two values on failure
 /// @param[in] l          Left operand
 /// @param[in] r          Right operand
 /// @throws Abort if the comparison does not hold and @p severity is Severity::require
 ///
 template <typename C, typename L, typename R>
-void compare(Severity severity, const char* file, int line, const char* expression, const L& l, const R& r) {
-    if (C::compare(l, r)) {
+void compare(Severity severity,
+             const char* file,
+             int line,
+             const char* expression,
+             const char* opposite,
+             const L& l,
+             const R& r) {
+    if (holds<C>(l, r)) {
         pass();
         return;
     }
     std::ostringstream out;
     out << "check " << expression << " has failed [";
     print(out, l);
-    out << ' ' << C::opposite << ' ';
+    out << ' ' << opposite << ' ';
     print(out, r);
     out << ']';
     fail(severity, file, line, out.str());
@@ -596,7 +615,7 @@ void compare_collections(Severity severity,
     bool equal         = true;
     std::size_t common = 0;
     for (; l != l_end && r != r_end; ++l, ++r, ++common) {
-        if (!Equal::compare(*l, *r)) {
+        if (!holds<std::equal_to<>>(*l, *r)) {
             equal = false;
             out << "\n  mismatch at position " << common << ": [";
             print(out, *l);
@@ -638,6 +657,89 @@ inline bool is_close(double l, double r, double percent) {
     return difference / std::fabs(l) <= fraction && difference / std::fabs(r) <= fraction;
 }
 
+///
+/// @brief Checks that a statement throws an exception of a given type, accepted by a predicate.
+///
+/// An exception of another type is not caught here: it ends the test case, which fails.
+///
+/// @tparam E Type of the exception, or of a base class of it
+/// @tparam S Type of the statement
+/// @tparam P Type of the predicate
+/// @param[in] severity  The consequence of a failure
+/// @param[in] file      Source file of the assertion
+/// @param[in] line      Line of the assertion
+/// @param[in] exception Text of the type of the exception
+/// @param[in] statement Function that runs the statement
+/// @param[in] predicate Function that receives the exception, and returns whether it is the expected one
+/// @throws Abort if the assertion does not hold and @p severity is Severity::require
+///
+template <typename E, typename S, typename P>
+void throws(Severity severity,
+            const char* file,
+            int line,
+            const char* exception,
+            const S& statement,
+            const P& predicate) {
+    try {
+        statement();
+    }
+    catch (const E& caught) {
+        if (predicate(caught)) {
+            pass();
+        }
+        else {
+            fail(severity, file, line, std::string{"incorrect exception "} + exception + " is caught");
+        }
+        return;
+    }
+    fail(severity, file, line, std::string{"exception "} + exception + " expected but not raised");
+}
+
+///
+/// @brief Checks that a statement throws an exception of a given type.
+///
+/// @tparam E Type of the exception, or of a base class of it
+/// @tparam S Type of the statement
+/// @param[in] severity  The consequence of a failure
+/// @param[in] file      Source file of the assertion
+/// @param[in] line      Line of the assertion
+/// @param[in] exception Text of the type of the exception
+/// @param[in] statement Function that runs the statement
+/// @throws Abort if the assertion does not hold and @p severity is Severity::require
+///
+template <typename E, typename S>
+void throws(Severity severity, const char* file, int line, const char* exception, const S& statement) {
+    throws<E>(severity, file, line, exception, statement, [](const E&) { return true; });
+}
+
+///
+/// @brief Checks that a statement throws nothing.
+///
+/// A requirement that fails inside the statement still ends the test case, and is recorded only once.
+///
+/// @tparam S Type of the statement
+/// @param[in] severity  The consequence of a failure
+/// @param[in] file      Source file of the assertion
+/// @param[in] line      Line of the assertion
+/// @param[in] text      Text of the statement
+/// @param[in] statement Function that runs the statement
+/// @throws Abort if the assertion does not hold and @p severity is Severity::require
+///
+template <typename S>
+void throws_nothing(Severity severity, const char* file, int line, const char* text, const S& statement) {
+    try {
+        statement();
+    }
+    catch (const Abort&) {
+        throw;
+    }
+    catch (...) {
+        fail(severity, file, line, std::string{"unexpected exception thrown by "} + text);
+        return;
+    }
+    pass();
+}
+
 } // namespace ecf::test
 
 ///
@@ -654,22 +756,6 @@ struct EcfTestFixture
 
 // clang-format off
 // NOLINTBEGIN(bugprone-macro-parentheses)
-
-///
-/// @brief Joins two tokens, without expanding them. Used only by ECF_TEST_CONCAT.
-///
-/// @param A First token
-/// @param B Second token
-///
-#define ECF_TEST_CONCAT_(A, B) A##B
-
-///
-/// @brief Joins two tokens, after expanding them.
-///
-/// @param A First token
-/// @param B Second token; for example __LINE__
-///
-#define ECF_TEST_CONCAT(A, B) ECF_TEST_CONCAT_(A, B)
 
 //
 // Suites and test cases
@@ -692,8 +778,10 @@ struct EcfTestFixture
 /// @param FIXTURE The fixture, created anew for each test case
 /// @see ECF_TEST_SUITE
 ///
-#define ECF_TEST_SUITE_WITH(NAME, FIXTURE) \
-    ECF_TEST_SUITE(NAME)                   \
+#define ECF_TEST_SUITE_WITH(NAME, FIXTURE)                                             \
+    namespace NAME {                                                                   \
+    static constexpr const ::ecf::test::Suite* ecf_test_outer_suite = &ecf_test_suite; \
+    static constexpr ::ecf::test::Suite ecf_test_suite{#NAME, ecf_test_outer_suite};   \
     using EcfTestFixture = FIXTURE;
 
 ///
@@ -720,7 +808,7 @@ struct EcfTestFixture
             instance.ecf_test_body();                                                                          \
         }                                                                                                      \
     };                                                                                                         \
-    static const ::ecf::test::RegisterCase ECF_TEST_CONCAT(ecf_test_case_, NAME){                              \
+    static const ::ecf::test::RegisterCase ecf_test_case_##NAME{                                               \
         ecf_test_suite, #NAME, __FILE__, __LINE__, &NAME::ecf_test_run, ::ecf::test::Decorators{} DECORATORS}; \
     void NAME::ecf_test_body()
 
@@ -777,8 +865,7 @@ struct EcfTestFixture
 ///                called after a setup() that failed.
 ///
 #define ECF_TEST_GLOBAL_FIXTURE(FIXTURE) \
-    static const ::ecf::test::RegisterGlobalFixture<FIXTURE> ECF_TEST_CONCAT(ecf_test_fixture_, FIXTURE)(__FILE__, \
-                                                                                                         __LINE__)
+    static const ::ecf::test::RegisterGlobalFixture<FIXTURE> ecf_test_fixture_##FIXTURE(__FILE__, __LINE__)
 
 //
 // Assertions
@@ -786,71 +873,23 @@ struct EcfTestFixture
 // ECF_CHECK_* records a failure, and the test case continues; ECF_REQUIRE_* also ends the test case. A message is a
 // stream expression, evaluated only on failure: it has no side effect.
 //
-
-///
-/// @brief Builds a std::string from a stream expression.
-///
-/// @param MESSAGE The expression, without the stream: "found " << value
-///
-#define ECF_TEST_TEXT(MESSAGE) (::ecf::test::Text{} << MESSAGE).str()
-
-///
-/// @brief Records a warning. Selected by the severity warn.
-///
-/// The location is the line that uses the assertion.
-///
-/// @param TEXT Description of the warning
-///
-#define ECF_TEST_FAIL_warn(TEXT) ::ecf::test::fail(::ecf::test::Severity::warn, __FILE__, __LINE__, TEXT)
-
-///
-/// @brief Records a failure. Selected by the severity check.
-///
-/// The location is the line that uses the assertion.
-///
-/// @param TEXT Description of the failure
-///
-#define ECF_TEST_FAIL_check(TEXT) ::ecf::test::fail(::ecf::test::Severity::check, __FILE__, __LINE__, TEXT)
-
-///
-/// @brief Records a failure, and ends the test case. Selected by the severity require.
-///
-/// The location is the line that uses the assertion.
-///
-/// @param TEXT Description of the failure
-///
-#define ECF_TEST_FAIL_require(TEXT) ::ecf::test::fail_and_end(__FILE__, __LINE__, TEXT)
-
-///
-/// @brief Records whether a condition holds. Used by the assertions on conditions.
-///
-/// @param SEVERITY  Consequence of a failure: warn, check or require
-/// @param CONDITION The condition, evaluated once
-/// @param TEXT      Description of the failure, evaluated only when the condition does not hold
-///
-#define ECF_TEST_THAT(SEVERITY, CONDITION, TEXT) \
-    do {                                         \
-        if (static_cast<bool>(CONDITION)) {      \
-            ::ecf::test::pass();                 \
-        }                                        \
-        else {                                   \
-            ECF_TEST_FAIL_##SEVERITY(TEXT);      \
-        }                                        \
-    } while (0)
+// Each macro only captures what a function cannot, which is the location, the text of the arguments, and the evaluation
+// of a message or a statement at the right moment. The functions of ecf::test do the rest.
+//
 
 ///
 /// @brief Checks that a condition holds.
 ///
 /// @param P The condition, evaluated once
 ///
-#define ECF_CHECK(P) ECF_TEST_THAT(check, P, "check " #P " has failed")
+#define ECF_CHECK(P) ::ecf::test::check(static_cast<bool>(P), #P, __FILE__, __LINE__)
 
 ///
 /// @brief Requires that a condition holds.
 ///
 /// @param P The condition, evaluated once
 ///
-#define ECF_REQUIRE(P) ECF_TEST_THAT(require, P, "critical check " #P " has failed")
+#define ECF_REQUIRE(P) ::ecf::test::require(static_cast<bool>(P), #P, __FILE__, __LINE__)
 
 ///
 /// @brief Checks that a condition holds, and writes a message otherwise.
@@ -858,7 +897,10 @@ struct EcfTestFixture
 /// @param P       The condition, evaluated once
 /// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
 ///
-#define ECF_CHECK_MESSAGE(P, MESSAGE) ECF_TEST_THAT(check, P, ECF_TEST_TEXT(MESSAGE))
+#define ECF_CHECK_MESSAGE(P, MESSAGE) \
+    (static_cast<bool>(P)             \
+         ? ::ecf::test::pass()        \
+         : ::ecf::test::fail(::ecf::test::Severity::check, __FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
 
 ///
 /// @brief Requires that a condition holds, and writes a message otherwise.
@@ -866,7 +908,9 @@ struct EcfTestFixture
 /// @param P       The condition, evaluated once
 /// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
 ///
-#define ECF_REQUIRE_MESSAGE(P, MESSAGE) ECF_TEST_THAT(require, P, ECF_TEST_TEXT(MESSAGE))
+#define ECF_REQUIRE_MESSAGE(P, MESSAGE)         \
+    (static_cast<bool>(P) ? ::ecf::test::pass() \
+                          : ::ecf::test::fail_and_end(__FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
 
 ///
 /// @brief Records a warning, without a failure, when a condition does not hold.
@@ -874,26 +918,17 @@ struct EcfTestFixture
 /// @param P       The condition, evaluated once
 /// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only on failure
 ///
-#define ECF_WARN_MESSAGE(P, MESSAGE) ECF_TEST_THAT(warn, P, ECF_TEST_TEXT(MESSAGE))
+#define ECF_WARN_MESSAGE(P, MESSAGE) \
+    (static_cast<bool>(P)            \
+         ? ::ecf::test::pass()       \
+         : ::ecf::test::fail(::ecf::test::Severity::warn, __FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str()))
 
 ///
 /// @brief Records a failure with a message, and ends the test case.
 ///
 /// @param MESSAGE Text, as a stream expression: "found " << value
 ///
-#define ECF_FAIL(MESSAGE) ECF_TEST_FAIL_require(ECF_TEST_TEXT(MESSAGE))
-
-///
-/// @brief Records whether a comparison holds. Used by the assertions that compare two values.
-///
-/// @param SEVERITY   Consequence of a failure: warn, check or require
-/// @param COMPARISON Type of the comparison, such as Equal
-/// @param TEXT       Text of the comparison, written on failure
-/// @param L          Left value, evaluated once
-/// @param R          Right value, evaluated once
-///
-#define ECF_TEST_COMPARE(SEVERITY, COMPARISON, TEXT, L, R) \
-    ::ecf::test::compare<::ecf::test::COMPARISON>(::ecf::test::Severity::SEVERITY, __FILE__, __LINE__, TEXT, L, R)
+#define ECF_FAIL(MESSAGE) ::ecf::test::fail_and_end(__FILE__, __LINE__, (::ecf::test::Text{} << MESSAGE).str())
 
 ///
 /// @brief Checks that two values are equal; C strings are compared by content.
@@ -901,7 +936,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_EQUAL(L, R) ECF_TEST_COMPARE(check, Equal, #L " == " #R, L, R)
+#define ECF_CHECK_EQUAL(L, R)                                                               \
+    ::ecf::test::compare<std::equal_to<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " == " #R, "!=", L, R)
 
 ///
 /// @brief Checks that two values are different; C strings are compared by content.
@@ -909,7 +946,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_NE(L, R) ECF_TEST_COMPARE(check, NotEqual, #L " != " #R, L, R)
+#define ECF_CHECK_NE(L, R)                                                                      \
+    ::ecf::test::compare<std::not_equal_to<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " != " #R, "==", L, R)
 
 ///
 /// @brief Checks that the first value is less than the second.
@@ -917,7 +956,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_LT(L, R) ECF_TEST_COMPARE(check, Less, #L " < " #R, L, R)
+#define ECF_CHECK_LT(L, R)                                                              \
+    ::ecf::test::compare<std::less<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " < " #R, ">=", L, R)
 
 ///
 /// @brief Checks that the first value is not greater than the second.
@@ -925,7 +966,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_LE(L, R) ECF_TEST_COMPARE(check, LessOrEqual, #L " <= " #R, L, R)
+#define ECF_CHECK_LE(L, R)                                                                    \
+    ::ecf::test::compare<std::less_equal<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " <= " #R, ">", L, R)
 
 ///
 /// @brief Checks that the first value is greater than the second.
@@ -933,7 +976,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_GT(L, R) ECF_TEST_COMPARE(check, Greater, #L " > " #R, L, R)
+#define ECF_CHECK_GT(L, R)                                                                 \
+    ::ecf::test::compare<std::greater<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " > " #R, "<=", L, R)
 
 ///
 /// @brief Checks that the first value is not less than the second.
@@ -941,7 +986,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_CHECK_GE(L, R) ECF_TEST_COMPARE(check, GreaterOrEqual, #L " >= " #R, L, R)
+#define ECF_CHECK_GE(L, R)                                                                       \
+    ::ecf::test::compare<std::greater_equal<>>(::ecf::test::Severity::check, __FILE__, __LINE__, \
+        #L " >= " #R, "<", L, R)
 
 ///
 /// @brief Requires that two values are equal; C strings are compared by content.
@@ -949,7 +996,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_EQUAL(L, R) ECF_TEST_COMPARE(require, Equal, #L " == " #R, L, R)
+#define ECF_REQUIRE_EQUAL(L, R)                                                               \
+    ::ecf::test::compare<std::equal_to<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " == " #R, "!=", L, R)
 
 ///
 /// @brief Requires that two values are different; C strings are compared by content.
@@ -957,7 +1006,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_NE(L, R) ECF_TEST_COMPARE(require, NotEqual, #L " != " #R, L, R)
+#define ECF_REQUIRE_NE(L, R)                                                                      \
+    ::ecf::test::compare<std::not_equal_to<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " != " #R, "==", L, R)
 
 ///
 /// @brief Requires that the first value is less than the second.
@@ -965,7 +1016,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_LT(L, R) ECF_TEST_COMPARE(require, Less, #L " < " #R, L, R)
+#define ECF_REQUIRE_LT(L, R)                                                              \
+    ::ecf::test::compare<std::less<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " < " #R, ">=", L, R)
 
 ///
 /// @brief Requires that the first value is not greater than the second.
@@ -973,7 +1026,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_LE(L, R) ECF_TEST_COMPARE(require, LessOrEqual, #L " <= " #R, L, R)
+#define ECF_REQUIRE_LE(L, R)                                                                    \
+    ::ecf::test::compare<std::less_equal<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " <= " #R, ">", L, R)
 
 ///
 /// @brief Requires that the first value is greater than the second.
@@ -981,7 +1036,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_GT(L, R) ECF_TEST_COMPARE(require, Greater, #L " > " #R, L, R)
+#define ECF_REQUIRE_GT(L, R)                                                                 \
+    ::ecf::test::compare<std::greater<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " > " #R, "<=", L, R)
 
 ///
 /// @brief Requires that the first value is not less than the second.
@@ -989,7 +1046,9 @@ struct EcfTestFixture
 /// @param L First value, evaluated once
 /// @param R Second value, evaluated once
 ///
-#define ECF_REQUIRE_GE(L, R) ECF_TEST_COMPARE(require, GreaterOrEqual, #L " >= " #R, L, R)
+#define ECF_REQUIRE_GE(L, R)                                                                       \
+    ::ecf::test::compare<std::greater_equal<>>(::ecf::test::Severity::require, __FILE__, __LINE__, \
+        #L " >= " #R, "<", L, R)
 
 ///
 /// @brief Checks that two numbers differ by no more than a percentage of each of them.
@@ -998,8 +1057,10 @@ struct EcfTestFixture
 /// @param R       Second number
 /// @param PERCENT Largest difference accepted, in percent: 1.0 stands for 1%
 ///
-#define ECF_CHECK_CLOSE(L, R, PERCENT) \
-    ECF_TEST_THAT(check, ::ecf::test::is_close(L, R, PERCENT), #L " is not close to " #R)
+#define ECF_CHECK_CLOSE(L, R, PERCENT)    \
+    (::ecf::test::is_close(L, R, PERCENT) \
+         ? ::ecf::test::pass()            \
+         : ::ecf::test::fail(::ecf::test::Severity::check, __FILE__, __LINE__, #L " is not close to " #R))
 
 ///
 /// @brief Checks that two sequences, each given by its start and its end, are equal.
@@ -1015,55 +1076,13 @@ struct EcfTestFixture
                                      L, L_END, R, R_END)
 
 ///
-/// @brief Records whether a statement throws an exception of a given type. Used by the assertions on exceptions.
-///
-/// An exception of another type is not caught here: it ends the test case, which fails.
-///
-/// @param SEVERITY  Consequence of a failure: warn, check or require
-/// @param STATEMENT The statement
-/// @param EXCEPTION Type of the exception, or of a base class of it
-/// @param CONDITION Condition on the exception, available as ecf_test_exception; true to accept any
-///
-#define ECF_TEST_THROWS(SEVERITY, STATEMENT, EXCEPTION, CONDITION)                              \
-    do {                                                                                        \
-        try {                                                                                   \
-            STATEMENT;                                                                          \
-            ECF_TEST_FAIL_##SEVERITY("exception " #EXCEPTION " expected but not raised");       \
-        }                                                                                       \
-        catch ([[maybe_unused]] const EXCEPTION& ecf_test_exception) {                          \
-            ECF_TEST_THAT(SEVERITY, CONDITION, "incorrect exception " #EXCEPTION " is caught"); \
-        }                                                                                       \
-    } while (0)
-
-///
-/// @brief Records whether a statement throws nothing. Used by the assertions on the absence of exceptions.
-///
-/// A requirement that fails inside the statement still ends the test case, and is recorded only once.
-///
-/// @param SEVERITY  Consequence of a failure: warn, check or require
-/// @param STATEMENT The statement
-///
-#define ECF_TEST_NO_THROW(SEVERITY, STATEMENT)                                      \
-    do {                                                                            \
-        try {                                                                       \
-            STATEMENT;                                                              \
-            ::ecf::test::pass();                                                    \
-        }                                                                           \
-        catch (const ::ecf::test::Abort&) {                                         \
-            throw;                                                                  \
-        }                                                                           \
-        catch (...) {                                                               \
-            ECF_TEST_FAIL_##SEVERITY("unexpected exception thrown by " #STATEMENT); \
-        }                                                                           \
-    } while (0)
-
-///
 /// @brief Checks that a statement throws an exception of a given type.
 ///
 /// @param STATEMENT The statement
 /// @param EXCEPTION Type of the exception, or of a base class of it
 ///
-#define ECF_CHECK_THROW(STATEMENT, EXCEPTION) ECF_TEST_THROWS(check, STATEMENT, EXCEPTION, true)
+#define ECF_CHECK_THROW(STATEMENT, EXCEPTION) \
+    ::ecf::test::throws<EXCEPTION>(::ecf::test::Severity::check, __FILE__, __LINE__, #EXCEPTION, [&] { STATEMENT; })
 
 ///
 /// @brief Requires that a statement throws an exception of a given type.
@@ -1071,31 +1090,37 @@ struct EcfTestFixture
 /// @param STATEMENT The statement
 /// @param EXCEPTION Type of the exception, or of a base class of it
 ///
-#define ECF_REQUIRE_THROW(STATEMENT, EXCEPTION) ECF_TEST_THROWS(require, STATEMENT, EXCEPTION, true)
+#define ECF_REQUIRE_THROW(STATEMENT, EXCEPTION) \
+    ::ecf::test::throws<EXCEPTION>(::ecf::test::Severity::require, __FILE__, __LINE__, #EXCEPTION, [&] { STATEMENT; })
 
 ///
 /// @brief Checks that a statement throws an exception of a given type, accepted by a predicate.
 ///
 /// @param STATEMENT The statement
 /// @param EXCEPTION Type of the exception, or of a base class of it
-/// @param PREDICATE Function that receives the exception, and returns whether it is the expected one
+/// @param PREDICATE Function that receives the exception, and returns whether it is the expected one; evaluated only
+///                  when the exception is caught
 ///
-#define ECF_CHECK_EXCEPTION(STATEMENT, EXCEPTION, PREDICATE) \
-    ECF_TEST_THROWS(check, STATEMENT, EXCEPTION, PREDICATE(ecf_test_exception))
+#define ECF_CHECK_EXCEPTION(STATEMENT, EXCEPTION, PREDICATE)                              \
+    ::ecf::test::throws<EXCEPTION>(                                                       \
+        ::ecf::test::Severity::check, __FILE__, __LINE__, #EXCEPTION, [&] { STATEMENT; }, \
+        [&](const EXCEPTION& ecf_test_exception) { return static_cast<bool>(PREDICATE(ecf_test_exception)); })
 
 ///
 /// @brief Checks that a statement throws nothing.
 ///
 /// @param STATEMENT The statement
 ///
-#define ECF_CHECK_NO_THROW(STATEMENT) ECF_TEST_NO_THROW(check, STATEMENT)
+#define ECF_CHECK_NO_THROW(STATEMENT) \
+    ::ecf::test::throws_nothing(::ecf::test::Severity::check, __FILE__, __LINE__, #STATEMENT, [&] { STATEMENT; })
 
 ///
 /// @brief Requires that a statement throws nothing.
 ///
 /// @param STATEMENT The statement
 ///
-#define ECF_REQUIRE_NO_THROW(STATEMENT) ECF_TEST_NO_THROW(require, STATEMENT)
+#define ECF_REQUIRE_NO_THROW(STATEMENT) \
+    ::ecf::test::throws_nothing(::ecf::test::Severity::require, __FILE__, __LINE__, #STATEMENT, [&] { STATEMENT; })
 
 //
 // Descriptions and messages
@@ -1107,9 +1132,9 @@ struct EcfTestFixture
 ///
 /// @param MESSAGE Text, as a stream expression: "found " << value; always evaluated
 ///
-#define ECF_TEST_CONTEXT(MESSAGE) \
-    if (const ::ecf::test::ContextScope ECF_TEST_CONCAT(ecf_test_context_, __LINE__){ECF_TEST_TEXT(MESSAGE)}; false) { \
-    }                                                                                                                  \
+#define ECF_TEST_CONTEXT(MESSAGE)                                                                          \
+    if (const ::ecf::test::ContextScope ecf_test_context{(::ecf::test::Text{} << MESSAGE).str()}; false) { \
+    }                                                                                                      \
     else
 
 ///
@@ -1117,18 +1142,18 @@ struct EcfTestFixture
 ///
 /// @param MESSAGE Text, as a stream expression: "found " << value; always evaluated
 ///
-#define ECF_TEST_INFO(MESSAGE) ::ecf::test::context().next.push_back(ECF_TEST_TEXT(MESSAGE))
+#define ECF_TEST_INFO(MESSAGE) ::ecf::test::context().next.push_back((::ecf::test::Text{} << MESSAGE).str())
 
 ///
 /// @brief Writes a message, when the option --log_level=message is given.
 ///
 /// @param MESSAGE Text, as a stream expression: "found " << value; evaluated only when written
 ///
-#define ECF_TEST_MESSAGE(MESSAGE)                             \
-    do {                                                      \
-        if (::ecf::test::program().messages) {                \
-            std::cout << ECF_TEST_TEXT(MESSAGE) << std::endl; \
-        }                                                     \
+#define ECF_TEST_MESSAGE(MESSAGE)                                             \
+    do {                                                                      \
+        if (::ecf::test::program().messages) {                                \
+            std::cout << (::ecf::test::Text{} << MESSAGE).str() << std::endl; \
+        }                                                                     \
     } while (0)
 
 // NOLINTEND(bugprone-macro-parentheses)
