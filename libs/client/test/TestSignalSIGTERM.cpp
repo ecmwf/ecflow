@@ -38,6 +38,11 @@ static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
 // This test will send a signal SIGTERM, i.e (via kill -15 pid) and check to ensure
 // that a check point file is saved.
 // ************************************************************************************
+
+///
+/// @brief Verifies that a server receiving SIGTERM sets the sigterm flag and saves a checkpoint file, and that a second
+///        SIGTERM also creates the backup checkpoint file.
+///
 ECF_TEST_CASE(test_signal_SIGTERM) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data

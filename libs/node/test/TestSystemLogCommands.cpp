@@ -147,6 +147,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_SystemLogCommands)
 
+///
+/// @brief Verifies that a job, kill or status command each logs a spawn, a context and an exit record, in this order
+///        and with the expected content.
+///
 ECF_TEST_CASE(test_system_logs_the_records_of_each_kind_of_command) {
     WithSystemLog log(true);
     for (const auto& [cmd_type, name] :
@@ -168,6 +172,9 @@ ECF_TEST_CASE(test_system_logs_the_records_of_each_kind_of_command) {
     }
 }
 
+///
+/// @brief Verifies that the three records of a command carry the same process identifier, which is not zero.
+///
 ECF_TEST_CASE(test_system_logs_the_same_pid_in_the_records_of_a_command) {
     WithSystemLog log(true);
     spawn(System::ECF_JOB_CMD, "true");
@@ -186,6 +193,10 @@ ECF_TEST_CASE(test_system_logs_the_same_pid_in_the_records_of_a_command) {
     }
 }
 
+///
+/// @brief Verifies that a command that fails logs its exit status, and that a command killed by a signal logs the
+///        signal number.
+///
 ECF_TEST_CASE(test_system_logs_every_termination) {
     WithSystemLog log(true);
     spawn(System::ECF_JOB_CMD, "exit 3");
@@ -199,6 +210,9 @@ ECF_TEST_CASE(test_system_logs_every_termination) {
     ECF_CHECK_EQUAL(records[5], "ECF_JOB_CMD signal pid(N) path(/s/t) signal(9)");
 }
 
+///
+/// @brief Verifies that no record is written for successful and failed commands when the log of commands is disabled.
+///
 ECF_TEST_CASE(test_system_logs_no_record_when_disabled) {
     WithSystemLog log(false);
     spawn(System::ECF_JOB_CMD, "true", {{"QUEUE", "nf"}});
@@ -208,6 +222,10 @@ ECF_TEST_CASE(test_system_logs_no_record_when_disabled) {
     ECF_CHECK(log.ext_records().empty());
 }
 
+///
+/// @brief Verifies that line breaks in a command or in a context value are escaped, so that each record stays on one
+///        line.
+///
 ECF_TEST_CASE(test_system_logs_each_record_on_one_line) {
     WithSystemLog log(true);
     spawn(System::ECF_STATUS_CMD, "true\ntrue", {{"SCRIPT", "a\nb\r"}});
@@ -219,6 +237,10 @@ ECF_TEST_CASE(test_system_logs_each_record_on_one_line) {
     ECF_CHECK_EQUAL(records[1], R"(ECF_STATUS_CMD context pid(N) path(/s/t) {"SCRIPT":"a\nb\r"})");
 }
 
+///
+/// @brief Verifies that the log holds the command given for logging instead of the one run, with the credentials
+///        written literally masked as well.
+///
 ECF_TEST_CASE(test_system_logs_the_command_to_log_with_the_fixed_rules) {
     WithSystemLog log(true);
     // The caller masks the substituted credentials; System masks those written literally
@@ -239,6 +261,10 @@ ECF_TEST_CASE(test_system_logs_the_command_to_log_with_the_fixed_rules) {
     ECF_CHECK(log.contents().find("literal") == std::string::npos);
 }
 
+///
+/// @brief Verifies that a kill command logs no credential value, whether substituted directly, through another
+///        variable, from a default or written literally.
+///
 ECF_TEST_CASE(test_submittable_logs_no_credential_value) {
     WithSystemLog log(true);
     Defs defs;
@@ -266,6 +292,10 @@ ECF_TEST_CASE(test_submittable_logs_no_credential_value) {
     }
 }
 
+///
+/// @brief Verifies that the log of commands is disabled by default, can be enabled by the configuration, and is
+///        disabled again once System is destroyed.
+///
 ECF_TEST_CASE(test_system_configuration_defaults_and_is_discarded_by_destroy) {
     System::destroy();
     ECF_CHECK(!System::instance()->configuration().log_commands);
@@ -280,6 +310,9 @@ ECF_TEST_CASE(test_system_configuration_defaults_and_is_discarded_by_destroy) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a command spawned without a context and without a path logs an empty context and an empty path.
+///
 ECF_TEST_CASE(test_system_logs_an_empty_context_and_an_empty_path) {
     WithSystemLog log(true);
     std::string errorMsg;
@@ -293,6 +326,10 @@ ECF_TEST_CASE(test_system_logs_an_empty_context_and_an_empty_path) {
     ECF_CHECK_EQUAL_COLLECTIONS(records.begin(), records.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that a failed job command still logs its earlier message with the exit status, in addition to the
+///        new exit record.
+///
 ECF_TEST_CASE(test_system_keeps_the_existing_records_of_a_failed_command) {
     WithSystemLog log(true);
     spawn(System::ECF_JOB_CMD, "exit 3");
@@ -304,6 +341,10 @@ ECF_TEST_CASE(test_system_keeps_the_existing_records_of_a_failed_command) {
     ECF_CHECK_EQUAL(records[2], "ECF_JOB_CMD exit pid(N) path(/s/t) status(3)");
 }
 
+///
+/// @brief Verifies that the spawn and exit records of two concurrent commands can be paired by their process
+///        identifier.
+///
 ECF_TEST_CASE(test_system_identifies_the_records_of_concurrent_commands) {
     WithSystemLog log(true);
     // Both commands run at the same time, and terminate in either order
@@ -328,6 +369,10 @@ ECF_TEST_CASE(test_system_identifies_the_records_of_concurrent_commands) {
     ECF_CHECK_EQUAL(matched, 2U);
 }
 
+///
+/// @brief Verifies that the status command of a submitted task is logged with its context, and with the credential
+///        masked.
+///
 ECF_TEST_CASE(test_submittable_logs_the_status_command) {
     WithSystemLog log(true);
     Defs defs;
@@ -346,6 +391,9 @@ ECF_TEST_CASE(test_submittable_logs_the_status_command) {
     ECF_CHECK_EQUAL(records[1], R"(ECF_STATUS_CMD context pid(N) path(/s/t) {"API_TOKEN":"***"})");
 }
 
+///
+/// @brief Verifies that the context of a kill command that does not refer to ECF_RID is logged empty.
+///
 ECF_TEST_CASE(test_submittable_records_no_rid_when_the_kill_command_has_none) {
     WithSystemLog log(true);
     Defs defs;
@@ -362,6 +410,10 @@ ECF_TEST_CASE(test_submittable_records_no_rid_when_the_kill_command_has_none) {
     ECF_CHECK_EQUAL(records[1], "ECF_KILL_CMD context pid(N) path(/s/t) {}");
 }
 
+///
+/// @brief Verifies that the kill command of an alias runs with the value of an alias variable named after a credential,
+///        while the log shows it masked.
+///
 ECF_TEST_CASE(test_submittable_logs_no_credential_value_of_an_alias_variable) {
     WithSystemLog log(true);
     auto output = ecf::test::scaffold::MakeDirectory{}.create();
@@ -389,6 +441,9 @@ ECF_TEST_CASE(test_submittable_logs_no_credential_value_of_an_alias_variable) {
     ECF_CHECKM(log.contents().find("abc123") == std::string::npos, "Found 'abc123' in the log");
 }
 
+///
+/// @brief Verifies that a kill command with an undefined variable throws, spawns no process and logs no record.
+///
 ECF_TEST_CASE(test_submittable_logs_no_record_when_the_substitution_fails) {
     WithSystemLog log(true);
     Defs defs;
@@ -401,6 +456,10 @@ ECF_TEST_CASE(test_submittable_logs_no_record_when_the_substitution_fails) {
     ECF_CHECK(log.ext_records().empty());
 }
 
+///
+/// @brief Verifies that context values with spaces, equal signs, quotes, backslashes or no text are logged quoted and
+///        escaped, so that they cannot be read as other variables.
+///
 ECF_TEST_CASE(test_system_logs_the_context_with_explicit_boundaries) {
     WithSystemLog log(true);
     // A value holding spaces, '=', quotes and backslashes cannot be mistaken for further variables
@@ -414,6 +473,10 @@ ECF_TEST_CASE(test_system_logs_the_context_with_explicit_boundaries) {
         R"(ECF_JOB_CMD context pid(N) path(/s/t) {"X":"XXX VAR=VALUE","Q":"say \"hi\" \\ bye","EMPTY":""})");
 }
 
+///
+/// @brief Verifies that a byte of a context value that is not valid UTF-8 is logged as the Unicode replacement
+///        character.
+///
 ECF_TEST_CASE(test_system_logs_a_context_value_that_is_not_utf8) {
     WithSystemLog log(true);
     spawn(System::ECF_JOB_CMD,
@@ -430,6 +493,9 @@ ECF_TEST_CASE(test_system_logs_a_context_value_that_is_not_utf8) {
                     "b\"}");
 }
 
+///
+/// @brief Verifies that a context name given twice is logged once, with its last value and at its first position.
+///
 ECF_TEST_CASE(test_system_logs_the_last_value_of_a_name_given_twice) {
     WithSystemLog log(true);
     spawn(System::ECF_KILL_CMD, "true", {{"ECF_RID", "1"}, {"QUEUE", "nf"}, {"ECF_RID", "4242"}});
@@ -444,6 +510,10 @@ ECF_TEST_CASE(test_system_logs_the_last_value_of_a_name_given_twice) {
 // The records and messages holding a command, existing before the log of commands, are masked whatever the setting
 //
 
+///
+/// @brief Verifies that the credentials of a job command that fails are masked in the log and in the abort reason of
+///        the task, whether commands are logged or not.
+///
 ECF_TEST_CASE(test_system_masks_the_command_of_a_failed_command_and_the_abort_reason) {
     for (bool log_commands : {false, true}) {
         ECF_TEST_CONTEXT("log_commands: " << log_commands) {
@@ -474,6 +544,10 @@ ECF_TEST_CASE(test_system_masks_the_command_of_a_failed_command_and_the_abort_re
     }
 }
 
+///
+/// @brief Verifies that the credentials of a job command killed by a signal are masked in the log and in the abort
+///        reason, whether commands are logged or not.
+///
 ECF_TEST_CASE(test_system_masks_the_command_of_a_command_killed_by_a_signal) {
     for (bool log_commands : {false, true}) {
         ECF_TEST_CONTEXT("log_commands: " << log_commands) {
@@ -499,6 +573,10 @@ ECF_TEST_CASE(test_system_masks_the_command_of_a_command_killed_by_a_signal) {
     }
 }
 
+///
+/// @brief Verifies that a failed command without credentials is written to the log unchanged, whether commands are
+///        logged or not.
+///
 ECF_TEST_CASE(test_system_keeps_a_failed_command_without_credentials_unchanged) {
     for (bool log_commands : {false, true}) {
         ECF_TEST_CONTEXT("log_commands: " << log_commands) {
@@ -512,6 +590,10 @@ ECF_TEST_CASE(test_system_keeps_a_failed_command_without_credentials_unchanged) 
     }
 }
 
+///
+/// @brief Verifies that the errors of kill, status and job commands with an undefined variable show the command with
+///        its credentials masked, and that no process is spawned.
+///
 ECF_TEST_CASE(test_submittable_masks_the_command_of_a_failed_substitution) {
     for (bool log_commands : {false, true}) {
         ECF_TEST_CONTEXT("log_commands: " << log_commands) {
@@ -558,6 +640,10 @@ ECF_TEST_CASE(test_submittable_masks_the_command_of_a_failed_substitution) {
     }
 }
 
+///
+/// @brief Verifies that the token after Bearer is masked in the records and in the abort reason, while the command runs
+///        with it and an ordinary variable is kept.
+///
 ECF_TEST_CASE(test_submittable_masks_the_credential_of_an_authorization_scheme) {
     WithSystemLog log(true);
     auto output = ecf::test::scaffold::MakeDirectory{}.create();
@@ -589,6 +675,10 @@ ECF_TEST_CASE(test_submittable_masks_the_credential_of_an_authorization_scheme) 
     ECF_CHECK_EQUAL(t->abortedReason(), "submit failed: Authorization: Bearer ***");
 }
 
+///
+/// @brief Verifies that the password of a URL and the value of a token option are masked in an abort reason, while a
+///        reason without credentials is kept.
+///
 ECF_TEST_CASE(test_submittable_masks_the_abort_reason_by_the_fixed_rules) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");

@@ -91,6 +91,9 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_Help)
 
+///
+/// @brief Verifies that the summary topic of the help lists both task and user commands, with their kind.
+///
 ECF_TEST_CASE(test_summary_lists_task_and_user_commands) {
     std::string out = render("summary");
     ECF_CHECK(contains(out, "Ecflow client commands:"));
@@ -102,18 +105,28 @@ ECF_TEST_CASE(test_summary_lists_task_and_user_commands) {
     ECF_CHECK(contains(out, "user"));
 }
 
+///
+/// @brief Verifies that the task topic of the help has its own heading and lists a task command.
+///
 ECF_TEST_CASE(test_task_topic_lists_task_commands) {
     std::string out = render("task");
     ECF_CHECK(contains(out, "Ecflow task client commands:"));
     ECF_CHECK(contains(out, "abort"));
 }
 
+///
+/// @brief Verifies that the user topic of the help has its own heading and lists a user command.
+///
 ECF_TEST_CASE(test_user_topic_lists_user_commands) {
     std::string out = render("user");
     ECF_CHECK(contains(out, "Ecflow user client commands:"));
     ECF_CHECK(contains(out, "alter"));
 }
 
+///
+/// @brief Verifies that the help of a task command includes both the common environment variables and those specific to
+///        task commands.
+///
 ECF_TEST_CASE(test_command_help_for_task_command_appends_both_env_banners) {
     std::string out = render("abort");
     // Heading plus the manifest description.
@@ -125,6 +138,10 @@ ECF_TEST_CASE(test_command_help_for_task_command_appends_both_env_banners) {
     ECF_CHECK(contains(out, "ECF_NAME"));
 }
 
+///
+/// @brief Verifies that, in the help of a task command, each description line of the environment variables that need no
+///        build feature is printed on its own indented line.
+///
 ECF_TEST_CASE(test_command_help_renders_each_env_var_description_line_indented) {
     // A task command lists every environment variable; each description line is rendered on a
     // line of its own, indented below the variable name.
@@ -140,6 +157,10 @@ ECF_TEST_CASE(test_command_help_renders_each_env_var_description_line_indented) 
     }
 }
 
+///
+/// @brief Verifies that the help of a user command has the common environment variables, but not those specific to task
+///        commands.
+///
 ECF_TEST_CASE(test_command_help_for_user_command_omits_task_env_banner) {
     std::string out = render("alter");
     // A user command gets the common banner but not the task-specific one.
@@ -147,6 +168,10 @@ ECF_TEST_CASE(test_command_help_for_user_command_omits_task_env_banner) {
     ECF_CHECK(!contains(out, task_env_banner));
 }
 
+///
+/// @brief Verifies that the help of --alter explains why a repeat is changed without a name, and shows the options and
+///        examples of that change.
+///
 ECF_TEST_CASE(test_alter_help_explains_the_change_of_a_repeat) {
     std::string out = render("alter");
     // why no name is given for a Repeat, a Trigger or a Complete
@@ -160,6 +185,10 @@ ECF_TEST_CASE(test_alter_help_explains_the_change_of_a_repeat) {
     ECF_CHECK(contains(out, "--alter=change repeat \"--step 7\" /path/to/node"));
 }
 
+///
+/// @brief Verifies that the help of --persona gives its operations, an example, the output and the first version with
+///        it, and that the help topics user and defs/persona mention it.
+///
 ECF_TEST_CASE(test_persona_help_describes_the_operations) {
     // R-CLI-0830
     std::string out = render("persona");
@@ -176,6 +205,10 @@ ECF_TEST_CASE(test_persona_help_describes_the_operations) {
     ECF_CHECK(contains(render("defs/persona"), "persona user"));
 }
 
+///
+/// @brief Verifies that the generated reference page of --persona exists, and has its description and the name of its
+///        command class.
+///
 ECF_TEST_CASE(test_persona_reference_page_is_generated) {
     // The reference page generated from the help manifest by the ecflow_client_docs target
     const std::string page = ecf::File::test_data("docs/client_api/api/persona.rst", "docs");
@@ -187,6 +220,10 @@ ECF_TEST_CASE(test_persona_reference_page_is_generated) {
     ECF_CHECK(contains(content.str(), "PersonaCmd"));
 }
 
+///
+/// @brief Verifies that the help of an option that is not a command, here --host, has no section on environment
+///        variables.
+///
 ECF_TEST_CASE(test_command_help_for_option_omits_env_banner) {
     std::string out = render("host");
     // An option is neither a user nor a task command, so no environment banner is appended.
@@ -195,12 +232,19 @@ ECF_TEST_CASE(test_command_help_for_option_omits_env_banner) {
     ECF_CHECK(!contains(out, task_env_banner));
 }
 
+///
+/// @brief Verifies that the help of an unknown topic states that no matching command was found.
+///
 ECF_TEST_CASE(test_unknown_topic_falls_back_to_command_list) {
     // The renamed-away 'child' topic, and any other unknown name, degrade to the command list.
     std::string out = render("child");
     ECF_CHECK(contains(out, "No matching command found"));
 }
 
+///
+/// @brief Verifies that the help of a task command, here abort, mentions ECF_SSL if and only if the client is built
+///        with OpenSSL.
+///
 ECF_TEST_CASE(test_env_banner_ssl_visibility_follows_openssl_build) {
     // ECF_SSL carries requires: ECF_OPENSSL in the manifest, so it is advertised in the common
     // environment-variable banner only when the client is built with OpenSSL.
@@ -212,6 +256,9 @@ ECF_TEST_CASE(test_env_banner_ssl_visibility_follows_openssl_build) {
 #endif
 }
 
+///
+/// @brief Verifies that the definition topic of the help lists node types and attributes, with their kind.
+///
 ECF_TEST_CASE(test_help_definition_lists_all_definition_items) {
     std::string out = render("definition");
     ECF_CHECK(contains(out, "Ecflow definition items:"));
@@ -222,6 +269,10 @@ ECF_TEST_CASE(test_help_definition_lists_all_definition_items) {
     ECF_CHECK(contains(out, "attribute"));
 }
 
+///
+/// @brief Verifies that the help of a definition item, here defs/trigger, gives its description without the section on
+///        environment variables.
+///
 ECF_TEST_CASE(test_help_defs_item_renders_detail_without_env_banner) {
     std::string out = render("defs/trigger");
     // Name banner plus the manifest description.
@@ -232,6 +283,10 @@ ECF_TEST_CASE(test_help_defs_item_renders_detail_without_env_banner) {
     ECF_CHECK(!contains(out, task_env_banner));
 }
 
+///
+/// @brief Verifies that the help of defs/persona describes the persona keyword of the definition as the account that
+///        runs the job, kill and status commands.
+///
 ECF_TEST_CASE(test_help_defs_persona_describes_the_keyword) {
     std::string out = render("defs/persona");
     ECF_CHECK(contains(out, "persona"));
@@ -239,6 +294,9 @@ ECF_TEST_CASE(test_help_defs_persona_describes_the_keyword) {
     ECF_CHECK(!contains(out, "No matching definition item found"));
 }
 
+///
+/// @brief Verifies that the help of an unknown definition item states so, and lists the definition items.
+///
 ECF_TEST_CASE(test_help_defs_unknown_falls_back_to_definition_item_list) {
     // Falls back to the definition-item list (not the command list), since that is what the
     // user was actually asking about.
@@ -247,6 +305,9 @@ ECF_TEST_CASE(test_help_defs_unknown_falls_back_to_definition_item_list) {
     ECF_CHECK(contains(out, "trigger"));
 }
 
+///
+/// @brief Verifies that the help without a topic mentions the definition topics and lists the definition items.
+///
 ECF_TEST_CASE(test_bare_help_mentions_definition_topic_and_lists_items) {
     std::string out = render("");
     ECF_CHECK(contains(out, "--help=definition"));
@@ -255,6 +316,10 @@ ECF_TEST_CASE(test_bare_help_mentions_definition_topic_and_lists_items) {
     ECF_CHECK(contains(out, "trigger"));
 }
 
+///
+/// @brief Verifies that a name shared by a command and a definition item, such as event or label, shows the command
+///        alone and the item with the defs/ prefix.
+///
 ECF_TEST_CASE(test_defs_prefix_never_collides_with_a_same_named_command) {
     // event/label/meter/queue/complete are both task commands and definition-item attribute
     // names. A bare render(name) must keep showing the command (unchanged), while
@@ -291,6 +356,10 @@ ECF_TEST_CASE(test_defs_prefix_never_collides_with_a_same_named_command) {
     ECF_CHECK(contains(render("defs/task"), "A leaf node in the node hierarchy."));
 }
 
+///
+/// @brief Verifies that the help of a command gives the roles it requires, before the environment variables, and that
+///        an option has none.
+///
 ECF_TEST_CASE(test_command_help_shows_the_roles_required) {
     // the help of each command states the roles it requires, before the environment banner
     std::string suspend = render("suspend");
@@ -309,6 +378,9 @@ ECF_TEST_CASE(test_command_help_shows_the_roles_required) {
     ECF_CHECK(!contains(render("host"), "Roles required"));
 }
 
+///
+/// @brief Verifies that every command registered by the client is documented in the help manifest, with its roles.
+///
 ECF_TEST_CASE(test_every_registered_command_documents_its_roles) {
     // Every command the client registers has its roles in the manifest
     boost::program_options::options_description desc("Client options");

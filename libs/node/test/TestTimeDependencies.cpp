@@ -21,6 +21,10 @@ ECF_TEST_SUITE(T_TimeDependencies)
 // See ECFLOW-337
 // See ECFLOW-833. Also See Note: libs/core/doc/TimeDependencies.ddoc
 
+///
+/// @brief Verifies that a task with day Monday and time 10:00, requeued at each change of day, runs only once, on
+///        Monday at 10:00.
+///
 ECF_TEST_CASE(test_day_time_combination) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -70,6 +74,10 @@ ECF_TEST_CASE(test_day_time_combination) {
     ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with the date of a Monday and time 10:00, requeued at each change of day, runs only
+///        once, on that date at 10:00.
+///
 ECF_TEST_CASE(test_date_time_combination) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -118,6 +126,10 @@ ECF_TEST_CASE(test_date_time_combination) {
     ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that the day Monday of a family holds the time 10:00 of its task, which runs only once, on Monday at
+///        10:00.
+///
 ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -179,6 +191,10 @@ ECF_TEST_CASE(test_day_time_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with day Monday, under a family with time 10:00, runs twice when the family is requeued
+///        after each run, first on Monday at midnight.
+///
 ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -239,6 +255,10 @@ ECF_TEST_CASE(test_time_day_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that the date of a family holds the time 10:00 of its task, which runs only once, on that date at
+///        10:00.
+///
 ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -301,6 +321,10 @@ ECF_TEST_CASE(test_date_time_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 1, {"Expected one submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with a date, under a family with time 10:00, runs on that date at midnight and, once the
+///        family is requeued, again at 10:00.
+///
 ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -374,6 +398,9 @@ ECF_TEST_CASE(test_time_date_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with day Tuesday, under a family with day Monday, is never submitted.
+///
 ECF_TEST_CASE(test_impossible_day_combination) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -426,6 +453,9 @@ ECF_TEST_CASE(test_impossible_day_combination) {
     ECF_CHECKM(submitted == 0, {"Expected zero submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with a date, under a family with another date, is never submitted.
+///
 ECF_TEST_CASE(test_impossible_date_combination) {
     // Create the suite, starting on a sunday
     // suite s1

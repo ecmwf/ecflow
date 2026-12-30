@@ -27,6 +27,11 @@ ECF_TEST_SUITE(T_LogAndCheckptErrors)
 // ************************************************************************************
 // Note: If you make edits to node tree, they will have no effect until the server is rebuilt
 // ************************************************************************************
+
+///
+/// @brief Verifies that a checkpoint and a log that cannot be written set flags and server variables with the error,
+///        and that clearing the flags removes both.
+///
 ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
     // This test needs to change directory *BEFORE* before the server starts.
     // Hence if the server is already running ignore this test.

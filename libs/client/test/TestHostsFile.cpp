@@ -13,6 +13,9 @@ ECF_TEST_SUITE(T_HostsFile)
 
 static int default_port = 1234;
 
+///
+/// @brief Verifies that an empty hosts file is parsed into an empty list of hosts.
+///
 ECF_TEST_CASE(test_can_load_empty_hosts_file) {
     std::string contents;
     std::istringstream stream(contents);
@@ -21,6 +24,9 @@ ECF_TEST_CASE(test_can_load_empty_hosts_file) {
     ECF_REQUIRE(hf.hosts().empty());
 }
 
+///
+/// @brief Verifies that a hosts file with only blank lines is parsed into an empty list of hosts.
+///
 ECF_TEST_CASE(test_can_load_empty_lines_hosts_file) {
     std::string contents = R"(
 
@@ -33,6 +39,9 @@ ECF_TEST_CASE(test_can_load_empty_lines_hosts_file) {
     ECF_REQUIRE(hf.hosts().empty());
 }
 
+///
+/// @brief Verifies that a hosts file with only comments, indented or not, is parsed into an empty list of hosts.
+///
 ECF_TEST_CASE(test_can_load_hosts_file_with_only_comments) {
     std::string contents = R"(
 # This is a comment
@@ -44,6 +53,9 @@ ECF_TEST_CASE(test_can_load_hosts_file_with_only_comments) {
     ECF_REQUIRE(hf.hosts().empty());
 }
 
+///
+/// @brief Verifies that a host without a port takes the default port, and that a comment after the host is ignored.
+///
 ECF_TEST_CASE(test_can_load_hosts_file_with_default_port) {
     std::string contents = R"(
 # This is a comment
@@ -59,6 +71,10 @@ host1      # Another comment line
     ECF_REQUIRE(hf.hosts()[0].second == std::to_string(default_port));
 }
 
+///
+/// @brief Verifies that several hosts are parsed in order, each with its own port or the default one, between comments
+///        and blank lines.
+///
 ECF_TEST_CASE(test_can_load_hosts_file_with_multiple_entries) {
     std::string contents = R"(
 # This is a comment
@@ -78,6 +94,9 @@ host2:5678
     ECF_REQUIRE(hf.hosts()[1].second == "5678");
 }
 
+///
+/// @brief Verifies that a host followed by a colon without a port takes the default port.
+///
 ECF_TEST_CASE(test_fails_when_parsing_empty_port) {
     std::string contents = R"(
 host1:
@@ -91,6 +110,9 @@ host1:
     // n.b. The default port is used if provided an empty port field
 }
 
+///
+/// @brief Verifies that a negative port in the hosts file throws HostsFileFailure.
+///
 ECF_TEST_CASE(test_fails_when_parsing_invalid_negative_port) {
     std::string contents = R"(
 host1:-1234
@@ -100,6 +122,9 @@ host1:-1234
     ECF_REQUIRE_THROW(ecf::HostsFile::parse(stream, default_port), ecf::HostsFileFailure);
 }
 
+///
+/// @brief Verifies that a port that is not a number in the hosts file throws HostsFileFailure.
+///
 ECF_TEST_CASE(test_fails_when_parsing_invalid_textual_port) {
     std::string contents = R"(
 host1:invalid
@@ -109,6 +134,10 @@ host1:invalid
     ECF_REQUIRE_THROW(ecf::HostsFile::parse(stream, default_port), ecf::HostsFileFailure);
 }
 
+///
+/// @brief Verifies that five hosts are read in order from a hosts file on disk, with the default port for those without
+///        one.
+///
 ECF_TEST_CASE(test_can_parse_from_file) {
     using namespace ecf::test::scaffold;
 
@@ -141,6 +170,9 @@ longnamehost5
     ECF_REQUIRE(hf.hosts()[4].second == std::to_string(default_port));
 }
 
+///
+/// @brief Verifies that comments and leading spaces are ignored when the hosts are read from a file on disk.
+///
 ECF_TEST_CASE(test_can_parse_from_file_with_comments) {
     using namespace ecf::test::scaffold;
 
@@ -160,6 +192,9 @@ host1    # Another comment
     ECF_REQUIRE(hf.hosts()[1].second == "5678");
 }
 
+///
+/// @brief Verifies that a hosts file that does not exist throws HostsFileFailure.
+///
 ECF_TEST_CASE(test_fails_when_parsing_nonexisten_file) {
     fs::path content = "test_nonexistent.txt";
 

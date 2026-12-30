@@ -23,6 +23,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_RequeueNode)
 
+///
+/// @brief Verifies that a requeue of a completed suite runs its nested repeats again, so that each task doubles its
+///        number of completions.
+///
 ECF_TEST_CASE(test_requeue_node) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

@@ -107,6 +107,10 @@ PersonaCmd with_unknown_operation() {
 
 } // namespace
 
+///
+/// @brief Verifies that each Persona operation converts to its name and back, and that other names, such as delete or
+///        CREATE, are not recognised.
+///
 ECF_TEST_CASE(test_operation_names) {
     for (auto op : {Op::CREATE, Op::READ, Op::UPDATE, Op::REMOVE}) {
         ECF_CHECK(PersonaCmd::to_op(PersonaCmd::to_string(op)) == std::optional<Op>(op));
@@ -117,6 +121,10 @@ ECF_TEST_CASE(test_operation_names) {
     }
 }
 
+///
+/// @brief Verifies that a PersonaCmd requires an absolute path, a valid user for create and update, and no user for
+///        read and remove.
+///
 ECF_TEST_CASE(test_construction_checks_the_arguments) {
     ECF_CHECK_NO_THROW(PersonaCmd(Op::CREATE, "/s", "alice"));
     ECF_CHECK_NO_THROW(PersonaCmd(Op::UPDATE, "/s", "alice"));
@@ -133,6 +141,10 @@ ECF_TEST_CASE(test_construction_checks_the_arguments) {
     ECF_CHECK_THROW(PersonaCmd(Op::CREATE, "/s", "alice:ops"), std::runtime_error);
 }
 
+///
+/// @brief Verifies the arguments and the printed form of --persona, and that every operation except read, even an
+///        unknown one, counts as a write.
+///
 ECF_TEST_CASE(test_tokens_and_print) {
     ECF_CHECK(CtsApi::persona("create", "/s", "alice") ==
               (std::vector<std::string>{"--persona=create", "/s", "alice"}));
@@ -150,6 +162,10 @@ ECF_TEST_CASE(test_tokens_and_print) {
     ECF_CHECK(with_unknown_operation().isWrite());
 }
 
+///
+/// @brief Verifies that create, update and remove change the Persona of a family, that read reports it, and that an
+///        update to the same user is accepted.
+///
 ECF_TEST_CASE_WITH(test_each_operation, Fixture) {
     ECF_CHECK_EQUAL(handle(Op::READ, "/s/f"), "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
 
@@ -170,6 +186,9 @@ ECF_TEST_CASE_WITH(test_each_operation, Fixture) {
     ECF_CHECK_EQUAL(handle(Op::READ, "/s/f"), "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
 }
 
+///
+/// @brief Verifies that the reply to a read of a Persona is not changed by the read of another node.
+///
 ECF_TEST_CASE_WITH(test_each_read_has_a_reply_of_its_own, Fixture) {
     // Within a group, the replies of several reads are kept together: a reply must not be changed by the next read
     handle(Op::CREATE, "/s", "alice");
@@ -205,6 +224,10 @@ ECF_TEST_CASE_WITH(test_read_ignores_the_default_persona, Fixture) {
     ECF_CHECK_EQUAL(inherited->get_string(), "persona=<n/a>\neffective=alice\norigin=/s");
 }
 
+///
+/// @brief Verifies that each creation, update and removal of a Persona reaches a client through an incremental
+///        synchronisation, and notifies its observers.
+///
 ECF_TEST_CASE_WITH(test_changes_reach_synchronised_clients, Fixture) {
     // R-MOD-0120 and R-MOD-0130 through the command: each change reaches a synchronised client incrementally
     defs_ptr client = Defs::create();
@@ -248,6 +271,10 @@ ECF_TEST_CASE_WITH(test_changes_reach_synchronised_clients, Fixture) {
     }
 }
 
+///
+/// @brief Verifies that a read reports the Persona of the node itself, or the inherited one and the node that it comes
+///        from.
+///
 ECF_TEST_CASE_WITH(test_read_own_inherited_and_none, Fixture) {
     handle(Op::CREATE, "/s", "alice");
     handle(Op::CREATE, "/s/f/t", "bob");
@@ -256,6 +283,9 @@ ECF_TEST_CASE_WITH(test_read_own_inherited_and_none, Fixture) {
     ECF_CHECK_EQUAL(handle(Op::READ, "/s/f/t"), "persona=bob\neffective=bob\norigin=/s/f/t");
 }
 
+///
+/// @brief Verifies that a Persona can be created for a user without an account on the system.
+///
 ECF_TEST_CASE_WITH(test_a_user_without_an_account_is_accepted, Fixture) {
     // R-MOD-0050: only the syntax is checked, the account database is not consulted
     handle(Op::CREATE, "/s", "ecfnosuchaccount1958");
@@ -263,6 +293,10 @@ ECF_TEST_CASE_WITH(test_a_user_without_an_account_is_accepted, Fixture) {
     ECF_CHECK_EQUAL(persona_of("/s")->user(), "ecfnosuchaccount1958");
 }
 
+///
+/// @brief Verifies that update and remove are refused on a node without a Persona, and create on a node that already
+///        has one, without any change.
+///
 ECF_TEST_CASE_WITH(test_create_update_and_remove_need_the_right_state, Fixture) {
     // R-CMD-0270: nothing to update or remove
     check_refused(PersonaCmd(Op::UPDATE, "/s", "alice"), "no Persona");
@@ -274,6 +308,9 @@ ECF_TEST_CASE_WITH(test_create_update_and_remove_need_the_right_state, Fixture) 
     ECF_CHECK_EQUAL(persona_of("/s")->user(), "alice");
 }
 
+///
+/// @brief Verifies that every Persona operation is refused for a missing node, for the root and for an alias.
+///
 ECF_TEST_CASE_WITH(test_paths_not_naming_a_suite_family_or_task, Fixture) {
     // R-CMD-0250, for each operation
     for (auto op : {Op::CREATE, Op::READ, Op::UPDATE, Op::REMOVE}) {
@@ -284,6 +321,10 @@ ECF_TEST_CASE_WITH(test_paths_not_naming_a_suite_family_or_task, Fixture) {
     }
 }
 
+///
+/// @brief Verifies that the server itself refuses Persona requests with an unknown operation, a path that is not
+///        absolute, or a missing, unexpected or invalid user.
+///
 ECF_TEST_CASE_WITH(test_requests_built_without_the_client_checks, Fixture) {
     // R-CMD-0230: the server checks again everything the client checks
     check_refused(with_unknown_operation(), "unknown operation");
@@ -342,6 +383,10 @@ bool handle_group(MockServer& server, const std::vector<Cmd_ptr>& commands) {
 
 } // namespace
 
+///
+/// @brief Verifies that an accepted change of a Persona sets the message flag of its node only, and that reads and
+///        refused changes do not.
+///
 ECF_TEST_CASE_WITH(test_message_flag_of_a_change, Fixture) {
     // An accepted change sets the message flag of its node, as any edit recorded in its history; a read and a
     // refused change leave it as it is
@@ -362,6 +407,10 @@ ECF_TEST_CASE_WITH(test_message_flag_of_a_change, Fixture) {
     ECF_CHECK(!flagged("/s/f"));
 }
 
+///
+/// @brief Verifies that Persona changes within a group are recorded in the edit history of their node only, and that
+///        reads and refused changes are not recorded.
+///
 ECF_TEST_CASE_WITH(test_edit_history_of_changes_within_groups, Fixture) {
     // R-CMD-0330: an accepted change is recorded on its node; a read and a refused change are recorded nowhere
     defs->findAbsNode("/s/f/t")->addLabel(Label("lbl", "value"));
@@ -404,6 +453,10 @@ ECF_TEST_CASE_WITH(test_edit_history_of_changes_within_groups, Fixture) {
     ECF_CHECK(persona_history(*defs, "/").empty());
 }
 
+///
+/// @brief Verifies that the client prints the result of each read of a group, so that a change between two reads shows
+///        in the second.
+///
 ECF_TEST_CASE_WITH(test_client_prints_every_read_of_a_group, Fixture) {
     // R-CMD-0290 and R-CMD-0360: two reads of a group, with a change between, are each printed with their own result
     handle(Op::CREATE, "/s", "alice");
@@ -427,6 +480,9 @@ ECF_TEST_CASE_WITH(test_client_prints_every_read_of_a_group, Fixture) {
                     "persona=<n/a>\neffective=charlie\norigin=/s/f\n");
 }
 
+///
+/// @brief Verifies that the client prints the reply to a Persona read unchanged, followed by a newline.
+///
 ECF_TEST_CASE(test_client_prints_the_reply_of_read) {
     // R-CMD-0290: three lines, in this order
     SStringCmd reply("persona=<n/a>\neffective=alice\norigin=/s");
@@ -441,6 +497,10 @@ ECF_TEST_CASE(test_client_prints_the_reply_of_read) {
     ECF_CHECK_EQUAL(captured.str(), "persona=<n/a>\neffective=alice\norigin=/s\n");
 }
 
+///
+/// @brief Verifies that a decoding error from a server older than 5.20.0 is explained by its version, and that other
+///        errors and implausible versions are not.
+///
 ECF_TEST_CASE(test_older_server_is_explained_from_its_version) {
     ECF_CHECK_EQUAL(std::string(PersonaCmd::minimum_server_version()), "5.20.0");
 
@@ -475,6 +535,10 @@ ECF_TEST_CASE(test_older_server_is_explained_from_its_version) {
     }
 }
 
+///
+/// @brief Verifies that a failure is explained by a reported server version older than 5.20.0, and not by 5.20.0 or
+///        later, or by an unknown or malformed version.
+///
 ECF_TEST_CASE(test_older_server_is_explained_from_the_version_it_reports) {
     // R-CLI-0850 over HTTP: the version is asked separately, after the connection closed without a reply
     const std::string error = "Error: request( --persona=read /s ) failed! closed without a reply";

@@ -26,6 +26,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_FileCmd)
 
+///
+/// @brief Verifies that the file command returns every file of a task except the kill and stat outputs never produced,
+///        and only the manual of a suite or family.
+///
 ECF_TEST_CASE(test_file_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

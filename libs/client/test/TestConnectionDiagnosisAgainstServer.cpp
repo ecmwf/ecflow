@@ -39,6 +39,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ConnectionDiagnosisAgainstServer)
 
+///
+/// @brief Verifies that a successful ping leaves a diagnosis without failure or explanation, and the plain protocol as
+///        the effective one.
+///
 ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
     InvokeServer invokeServer("Client:: ...test_a_successful_request_records_no_failure:", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(),
@@ -53,6 +57,9 @@ ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
     ECF_CHECK(ecf::explain(theClient.connection_diagnosis()).empty());
 }
 
+///
+/// @brief Verifies that probing a server that speaks plain TCP/IP recognises that protocol, and neither HTTP nor TLS.
+///
 ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
     InvokeServer invokeServer("Client:: ...test_the_probe_recognises_a_real_plain_server:", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(),
@@ -67,6 +74,10 @@ ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
     ECF_CHECK_EQUAL(found.value(), Protocol::Plain);
 }
 
+///
+/// @brief Verifies that an HTTP client of a plain server reports a protocol mismatch, without naming the protocol of
+///        the server before it is probed.
+///
 ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_mismatch) {
     InvokeServer invokeServer("Client:: ...test_an_http_client_against_a_plain_server:", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(),
@@ -98,6 +109,10 @@ ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_misma
     ECF_CHECKM(message.rfind("Error: request( ", 0) == 0, message);
 }
 
+///
+/// @brief Verifies that probing after a protocol mismatch finds the protocol of the server, and adds it to the
+///        diagnosis, the reply and the explanation.
+///
 ECF_TEST_CASE(test_probing_after_a_mismatch_names_the_protocol_the_server_speaks) {
     InvokeServer invokeServer("Client:: ...test_probing_after_a_mismatch:", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(),
@@ -129,6 +144,10 @@ ECF_TEST_CASE(test_probing_after_a_mismatch_names_the_protocol_the_server_speaks
     ECF_CHECKM(after.find("appears to be using TCP/IP") != std::string::npos, after);
 }
 
+///
+/// @brief Verifies that a port without a server is reported as a failure to connect, and not as a protocol mismatch,
+///        and that probing it finds no protocol.
+///
 ECF_TEST_CASE(test_a_stopped_server_is_not_reported_as_a_mismatch) {
     // Nothing is listening on this port: the diagnosis must say so, rather than blame the
     // configuration. Telling the two apart is the reason the diagnosis exists.

@@ -24,6 +24,10 @@ ECF_TEST_SUITE(T_WhiteListFile)
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
+///
+/// @brief Verifies that reloading the white list fails while the file is missing, and that a user listed with write
+///        access can then run both read and write commands.
+///
 ECF_TEST_CASE(test_loading_of_white_list_file) {
     Host the_host;
     std::string port = SCPort::next();
@@ -81,6 +85,10 @@ ECF_TEST_CASE(test_loading_of_white_list_file) {
     }
 }
 
+///
+/// @brief Verifies that the user running the server keeps read and write access when the reloaded white list grants
+///        none, and also when the white list is empty.
+///
 ECF_TEST_CASE(test_server_has_write_access_in_non_empty_whitelist) {
     Host the_host;
     std::string host = ClientEnvironment::hostSpecified();

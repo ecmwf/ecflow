@@ -277,6 +277,10 @@ ECF_TEST_SUITE(T_ConnectionDiagnosisAgainstPeers)
 
 // The plain TCP/IP transport
 
+///
+/// @brief Verifies that a plain client reports a port where nothing listens as a refused connection, without suggesting
+///        a protocol mismatch.
+///
 ECF_TEST_CASE(test_plain_client_reports_nothing_listening_as_a_refused_connection) {
     auto diagnosis = run_plain_request(FakePeer::host(), unused_port());
 
@@ -287,6 +291,10 @@ ECF_TEST_CASE(test_plain_client_reports_nothing_listening_as_a_refused_connectio
     ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that a plain client reports a peer that accepts and then closes as closed without reply at that
+///        endpoint, and suggests a protocol mismatch.
+///
 ECF_TEST_CASE(test_plain_client_reports_a_peer_that_accepts_and_closes) {
     // This is what an SSL server, and what an HTTP server, both look like to a plain client: the
     // connection is accepted, and then dropped without a reply.
@@ -301,6 +309,10 @@ ECF_TEST_CASE(test_plain_client_reports_a_peer_that_accepts_and_closes) {
     ECF_CHECK(diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that a plain client reports bytes that are not an ecFlow frame as an undecodable reply, and suggests
+///        a protocol mismatch.
+///
 ECF_TEST_CASE(test_plain_client_reports_an_undecodable_reply) {
     FakePeer peer(FakePeer::Behaviour::SendGarbage);
 
@@ -310,6 +322,10 @@ ECF_TEST_CASE(test_plain_client_reports_an_undecodable_reply) {
     ECF_CHECK(diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that a plain client reports a connection attempt that is never answered as unanswered, without
+///        suggesting a protocol mismatch.
+///
 ECF_TEST_CASE(test_plain_client_reports_an_unanswered_connection_attempt) {
     SaturatedListener listener;
     ECF_REQUIREM(listener.saturated(), "unable to fill the queue of pending connections");
@@ -322,6 +338,10 @@ ECF_TEST_CASE(test_plain_client_reports_an_unanswered_connection_attempt) {
     ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that a plain client reports a peer that accepts and never replies as a timeout, without suggesting a
+///        protocol mismatch.
+///
 ECF_TEST_CASE(test_plain_client_reports_a_silent_peer_as_a_timeout) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
@@ -335,6 +355,10 @@ ECF_TEST_CASE(test_plain_client_reports_a_silent_peer_as_a_timeout) {
 
 // The HTTP transport
 
+///
+/// @brief Verifies that an HTTP client reports a port where nothing listens as a refused connection, without suggesting
+///        a protocol mismatch.
+///
 ECF_TEST_CASE(test_http_client_reports_nothing_listening_as_a_refused_connection) {
     auto diagnosis = run_http_request(FakePeer::host(), unused_port());
 
@@ -343,6 +367,10 @@ ECF_TEST_CASE(test_http_client_reports_nothing_listening_as_a_refused_connection
     ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that the timeout of an HTTP client is the one of its command, unless the constructor receives
+///        another.
+///
 ECF_TEST_CASE(test_http_client_uses_the_timeout_of_the_command_unless_given_one) {
     // Constructing the client does not connect, so no peer is needed
     const auto ping = std::make_shared<CtsCmd>(CtsCmd::PING);
@@ -352,6 +380,10 @@ ECF_TEST_CASE(test_http_client_uses_the_timeout_of_the_command_unless_given_one)
               std::chrono::seconds{2});
 }
 
+///
+/// @brief Verifies that an HTTP client reports a peer that accepts and never replies as a timeout, without suggesting a
+///        protocol mismatch.
+///
 ECF_TEST_CASE(test_http_client_reports_a_silent_peer_as_a_timeout) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
@@ -364,6 +396,10 @@ ECF_TEST_CASE(test_http_client_reports_a_silent_peer_as_a_timeout) {
     ECF_CHECK(!diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that an HTTP client reports a peer that accepts and then closes as a suspected protocol mismatch,
+///        with the protocol of the peer unknown.
+///
 ECF_TEST_CASE(test_http_client_reports_a_peer_that_does_not_answer_http) {
     // This is what a plain, or an SSL, ecFlow server looks like to an HTTP client. Before the
     // diagnosis existed, this was indistinguishable from nothing listening at all.
@@ -377,6 +413,10 @@ ECF_TEST_CASE(test_http_client_reports_a_peer_that_does_not_answer_http) {
     ECF_CHECK(!diagnosis.peer_protocol.has_value());
 }
 
+///
+/// @brief Verifies that an HTTP client reports a 503 answer as a rejected request, and records that the peer speaks
+///        HTTP.
+///
 ECF_TEST_CASE(test_http_client_reports_an_http_error_status_as_a_refused_request) {
     FakePeer peer(FakePeer::Behaviour::AnswerHttp);
 
@@ -391,6 +431,10 @@ ECF_TEST_CASE(test_http_client_reports_an_http_error_status_as_a_refused_request
 
 // The protocol probe
 
+///
+/// @brief Verifies that a peer that answers with an HTTP error status is identified by the probe as HTTP, and not as
+///        plain TCP/IP.
+///
 ECF_TEST_CASE(test_the_probe_identifies_a_peer_that_speaks_http) {
     FakePeer peer(FakePeer::Behaviour::AnswerHttp);
 
@@ -402,6 +446,9 @@ ECF_TEST_CASE(test_the_probe_identifies_a_peer_that_speaks_http) {
     ECF_CHECK_EQUAL(found.value(), Protocol::Http);
 }
 
+///
+/// @brief Verifies that the probe identifies no protocol for a peer that accepts connections and closes them at once.
+///
 ECF_TEST_CASE(test_the_probe_reports_nothing_for_a_peer_it_cannot_identify) {
     // A peer that accepts and closes speaks none of the four protocols. Answering "unknown" is the
     // required behaviour: naming a protocol here would be a guess, and a wrong diagnosis is worse
@@ -415,6 +462,9 @@ ECF_TEST_CASE(test_the_probe_reports_nothing_for_a_peer_it_cannot_identify) {
     ECF_CHECK(!ecf::probe_server_protocol(FakePeer::host(), peer.port(), SHORT_TIMEOUT).has_value());
 }
 
+///
+/// @brief Verifies that the probe identifies no protocol for a port where nothing is listening.
+///
 ECF_TEST_CASE(test_the_probe_reports_nothing_when_nothing_is_listening) {
     const auto port = unused_port();
 
@@ -427,6 +477,10 @@ ECF_TEST_CASE(test_the_probe_reports_nothing_when_nothing_is_listening) {
 
 // The explanation, built from what actually happened
 
+///
+/// @brief Verifies that the explanation of a connection closed by a peer mentions a protocol mismatch, TCP/IP and the
+///        port of the peer.
+///
 ECF_TEST_CASE(test_the_explanation_of_a_real_failure_names_the_endpoint_and_the_protocol) {
     FakePeer peer(FakePeer::Behaviour::CloseImmediately);
 
@@ -440,11 +494,18 @@ ECF_TEST_CASE(test_the_explanation_of_a_real_failure_names_the_endpoint_and_the_
 
 // The connect probe
 
+///
+/// @brief Verifies that the connect probe reports a port where nothing listens as a refused connection.
+///
 ECF_TEST_CASE(test_connect_probe_reports_nothing_listening_as_a_refused_connection) {
     ECF_CHECK_EQUAL(ecf::probe_connect(FakePeer::host(), unused_port(), std::chrono::seconds{3}),
                     ConnectionFailure::ConnectionRefused);
 }
 
+///
+/// @brief Verifies that the connect probe reports no failure for a peer that accepts the connection, even when it never
+///        replies.
+///
 ECF_TEST_CASE(test_connect_probe_reports_an_accepted_connection_as_no_failure) {
     FakePeer peer(FakePeer::Behaviour::StaySilent);
 
@@ -452,6 +513,9 @@ ECF_TEST_CASE(test_connect_probe_reports_an_accepted_connection_as_no_failure) {
                     ConnectionFailure::None);
 }
 
+///
+/// @brief Verifies that the connect probe reports a host name that cannot be resolved as a host resolution failure.
+///
 ECF_TEST_CASE(test_connect_probe_reports_an_unresolvable_host) {
     ECF_CHECK_EQUAL(ecf::probe_connect("host.invalid", "3141", std::chrono::seconds{3}),
                     ConnectionFailure::HostResolution);

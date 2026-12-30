@@ -38,6 +38,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_Migration)
 
+///
+/// @brief Verifies that the state, flags and suspension of a suite, family, task and alias survive a write and reload,
+///        with the job data of the last two.
+///
 ECF_TEST_CASE(test_state_parser) {
     // **** The persistence will NOT write the defaults, hence we need to change the states
     // **** to test the persistence
@@ -136,6 +140,10 @@ ECF_TEST_CASE(test_state_parser) {
     }
 }
 
+///
+/// @brief Verifies that the state of late, meter, event, queue, label, limit, inlimit and repeat attributes survives a
+///        write and reload.
+///
 ECF_TEST_CASE(test_state_node_attributes) {
     PersistHelper helper;
     {
@@ -334,6 +342,9 @@ ECF_TEST_CASE(test_state_node_attributes) {
     }
 }
 
+///
+/// @brief Verifies that the state of time, today, day, date and cron attributes survives a write and reload.
+///
 ECF_TEST_CASE(test_state_time_attributes) {
     PersistHelper helper;
     {
@@ -460,6 +471,10 @@ ECF_TEST_CASE(test_state_time_attributes) {
     // ZombieAttr do not have any changeable state
 }
 
+///
+/// @brief Verifies that the edit history of several suites survives a write and reload, including double spaces and
+///        special characters.
+///
 ECF_TEST_CASE(test_state_edit_history) {
     PersistHelper helper(true /* compare edit History */);
     Defs defs;
@@ -486,6 +501,9 @@ static std::string dump_edit_history(const std::unordered_map<std::string, std::
     return ss.str();
 }
 
+///
+/// @brief Verifies that edit history older than the pruning limit of one day is dropped when a checkpoint is restored.
+///
 ECF_TEST_CASE(test_state_edit_history_pruning) {
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
@@ -519,6 +537,9 @@ ECF_TEST_CASE(test_state_edit_history_pruning) {
     std::remove(tmpFilename.c_str());
 }
 
+///
+/// @brief Verifies that edit history dated today is kept when a checkpoint is restored with a pruning limit of one day.
+///
 ECF_TEST_CASE(test_state_edit_history_pruning2) {
     // Create edit history for today, this should not be affected by pruning
     auto todays_date_in_utc = boost::gregorian::day_clock::universal_day();
@@ -559,6 +580,10 @@ ECF_TEST_CASE(test_state_edit_history_pruning2) {
     std::remove(tmpFilename.c_str());
 }
 
+///
+/// @brief Verifies that the halted, running and shutdown states of the server, and its user variables, survive a write
+///        and reload.
+///
 ECF_TEST_CASE(test_server_state) {
     PersistHelper helper(true /* compare edit History */);
     {
@@ -595,6 +620,10 @@ ECF_TEST_CASE(test_server_state) {
     }
 }
 
+///
+/// @brief Verifies that the fixture definition with its state survives a write and reload, from a file, a string and a
+///        cereal checkpoint.
+///
 ECF_TEST_CASE(test_state_fixture_defs) {
     PersistHelper helper;
     MyDefsFixture theDefsFixture;

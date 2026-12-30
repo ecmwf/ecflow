@@ -39,6 +39,10 @@ static void test_state(node_ptr n, NState::State expected) {
                   n->debugNodePath()});
 }
 
+///
+/// @brief Verifies that every state set on a definition, a childless suite, a childless family or a task is kept, and
+///        that the state of a task propagates to its family and suite.
+///
 ECF_TEST_CASE(test_set_state) {
     std::vector<NState::State> stateVec = NState::states();
 
@@ -91,6 +95,10 @@ ECF_TEST_CASE(test_set_state) {
     /// meaningless, since it will always be the computed state.
 }
 
+///
+/// @brief Verifies that a complete task and a task aborted by force are not submitted, whereas a requeued task that
+///        then aborts is submitted again.
+///
 ECF_TEST_CASE(test_set_aborted) {
     // see ECFLOW-344
     Defs defs;

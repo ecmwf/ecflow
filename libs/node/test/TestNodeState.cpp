@@ -15,6 +15,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_NodeState)
 
+///
+/// @brief Verifies that the computed state of a family is the most significant state of its tasks, with aborted above
+///        active, and complete when a single task completes among unknown ones.
+///
 ECF_TEST_CASE(test_state_hierarchy) {
     // Create a defs file corresponding to:
     // suite s1

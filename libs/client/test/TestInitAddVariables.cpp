@@ -22,6 +22,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_InitAddVariables)
 
+///
+/// @brief Verifies that --init adds the variables given to it to the task, making its trigger valid, and that
+///        --complete removes those named.
+///
 ECF_TEST_CASE(test_init_add_variables) {
     TestLog test_log(
         "test_init_add_variables.log"); // will create log file, and destroy log and remove file at end of scope

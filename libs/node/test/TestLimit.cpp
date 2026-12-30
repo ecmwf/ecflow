@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Limit)
 
+///
+/// @brief Verifies the equality of limits, and that increment, decrement, reset and setValue keep the value and the set
+///        of consuming paths up to date.
+///
 ECF_TEST_CASE(test_limit_basics) {
     {
         Limit empty;
@@ -78,6 +82,9 @@ ECF_TEST_CASE(test_limit_basics) {
     ECF_CHECKM(l1.paths().size() == 0, {"Expected 0 paths after reset but found ", l1.paths().size()});
 }
 
+///
+/// @brief Verifies that incrementing a limit twice with the same path consumes a single token.
+///
 ECF_TEST_CASE(test_limit_increment) {
     Limit limit("name", 10);    // Limit of 10
     limit.increment(1, "path"); // consume 1 token
@@ -91,6 +98,9 @@ ECF_TEST_CASE(test_limit_increment) {
     ECF_CHECKM(limit.paths().size() == 1, {"Expected 1 task path but found ", limit.paths().size()});
 }
 
+///
+/// @brief Verifies that a limit keeps counting the tokens consumed by distinct paths, even beyond its maximum.
+///
 ECF_TEST_CASE(test_limit_increment_2) {
     Limit limit("name", 10); // Limit of 10
     for (int i = 0; i < 20; i++) {
@@ -101,6 +111,10 @@ ECF_TEST_CASE(test_limit_increment_2) {
     }
 }
 
+///
+/// @brief Verifies that decrementing a limit with a path that holds no token changes neither the value nor the state
+///        change number, and that the value never becomes negative.
+///
 ECF_TEST_CASE(test_limit_decrement) {
     Ecf::set_server(true); // needed to test state_change_numbers
 
@@ -159,6 +173,9 @@ ECF_TEST_CASE(test_limit_decrement) {
     Ecf::set_modify_change_no(0);
 }
 
+///
+/// @brief Verifies that setting a non-zero value on a limit keeps its paths, while setting it to zero clears them.
+///
 ECF_TEST_CASE(test_limit_set_value) {
     Limit limit("name", 10);     // Limit of 10
     limit.increment(1, "path");  // consume 1 token
@@ -179,10 +196,18 @@ ECF_TEST_CASE(test_limit_set_value) {
 
 // Globals used throughout the test
 static std::string fileName = "testLimit.txt";
+
+///
+/// @brief Verifies that a default constructed limit survives a save and restore round trip.
+///
 ECF_TEST_CASE(test_LimitDefaultConstructor_serialisation) {
     doSaveAndRestore<Limit>(fileName);
 }
 
+///
+/// @brief Verifies that a limit survives a save and restore round trip, both unused and with a value and consuming
+///        paths.
+///
 ECF_TEST_CASE(test_Limit_serialisation) {
     Limit saved1("limitName", 100);
     doSaveAndRestore(fileName, saved1);

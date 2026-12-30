@@ -20,6 +20,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_EcfNoScriptCmd)
 
+///
+/// @brief Verifies that tasks complete by running only ECF_JOB_CMD, without processing the script, when ECF_NO_SCRIPT
+///        is defined.
+///
 ECF_TEST_CASE(test_ecf_no_script) {
     // This test is used to case where we ONLY want to execute ECF_JOB_CMD WITHOUT processing .ecf script.
     // For this ECF_NO_SCRIPT must be set to any value.

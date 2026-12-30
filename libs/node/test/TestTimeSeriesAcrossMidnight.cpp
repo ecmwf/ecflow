@@ -166,6 +166,10 @@ ECF_TEST_SUITE(T_TimeSeriesAcrossMidnight)
 // A node that waits across midnight runs the whole series of the new day (GitHub issue #21)
 //
 
+///
+/// @brief Verifies that a task with a time series and day Saturday, begun on Friday after the series ends, runs the
+///        whole series on Saturday.
+///
 ECF_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
@@ -186,6 +190,10 @@ ECF_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a task begun after its time series ends waits across midnight and runs the whole series of the
+///        next day.
+///
 ECF_TEST_CASE(test_task_series_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00
@@ -204,6 +212,10 @@ ECF_TEST_CASE(test_task_series_queued_across_midnight) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a task with a today series and day Saturday, begun on Friday after the series ends, runs the
+///        whole series on Saturday.
+///
 ECF_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
@@ -224,6 +236,10 @@ ECF_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a task held by the day of its family across two midnights runs its whole time series on
+///        Saturday.
+///
 ECF_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) {
     // Begun on Thursday, the family holds its task on Friday (the task does not see that change of day).
     //
@@ -248,6 +264,10 @@ ECF_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a family with a time series and day Saturday, begun on Friday after the series ends, runs its
+///        task at every slot of Saturday.
+///
 ECF_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
@@ -270,6 +290,10 @@ ECF_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that a child complete by its default status is never submitted and does not prevent the family from
+///        running its whole series after midnight.
+///
 ECF_TEST_CASE(test_family_series_with_complete_default_child_queued_across_midnight) {
     // A child complete by its default status has not run, and does not hold the family.
     //
@@ -303,6 +327,10 @@ ECF_TEST_CASE(test_family_series_with_complete_default_child_queued_across_midni
 // A run started before midnight and completed after it does not requeue the node (ECFLOW-130)
 //
 
+///
+/// @brief Verifies that a task whose last job of the series starts before midnight and completes after it stays
+///        complete, and does not run the series of the next day.
+///
 ECF_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
     // suite s
     //   clock real 16.10.2009 23:00   # Friday
@@ -326,6 +354,10 @@ ECF_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a family with a time series whose task is active across midnight stays complete, and does not
+///        run the series of the next day.
+///
 ECF_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue) {
     // suite s
     //   clock real 16.10.2009 23:00   # Friday
@@ -349,6 +381,10 @@ ECF_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue) {
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that a family queued at midnight, but with one child already run, completes after its other child
+///        runs and does not requeue.
+///
 ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     // The family is queued at midnight, but one of its children has already run: the run of the family started
     // before midnight, and ends after it.
@@ -383,6 +419,10 @@ ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that a task that waits across one midnight and is then active across the next one completes without
+///        requeuing.
+///
 ECF_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_not_requeue) {
     // The task waits across one midnight, and its run then spans the next one.
     //
@@ -414,6 +454,10 @@ ECF_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_not_requ
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a family whose run spans midnight does not requeue, although one of its tasks was aborted while
+///        the other ran.
+///
 ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not_requeue) {
     // An aborted child keeps the family aborted while its sibling runs; the run of the family still started before
     // midnight, and ends after it.
@@ -458,6 +502,10 @@ ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that a family aborted at midnight does not requeue when one of its tasks was still active at that
+///        time.
+///
 ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_not_requeue) {
     // The family is aborted at midnight, while the job of one of its tasks is still active. The family waits
     // across the midnight before, so that the time of day recorded at its begin no longer applies.
@@ -505,6 +553,10 @@ ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that the run of an alias on Friday does not prevent its waiting task from running the whole series
+///        on Saturday.
+///
 ECF_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
     // An alias of the task runs on Friday; the task itself still waits across midnight.
     //
@@ -537,6 +589,10 @@ ECF_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
     check_complete(*t);
 }
 
+///
+/// @brief Verifies that a task whose job spans midnight and then aborts resumes the series of the new day after a run
+///        by hand, for both time and today series.
+///
 ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
     // The 12:00 job is still active at midnight, and aborts at 00:01 on Saturday; run again by hand at 13:10, the
     // task resumes the series of Saturday, as when it aborts before midnight.
@@ -590,6 +646,10 @@ ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
     }
 }
 
+///
+/// @brief Verifies that a family whose task spans midnight and then aborts resumes its series of the new day after that
+///        task is run by hand.
+///
 ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
     // As test_task_series_aborted_after_midnight_resumes_after_rerun, with the series on the family.
     //
@@ -635,6 +695,10 @@ ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that forcing the state of a sibling that never ran does not release the hold of a family whose run
+///        spanned midnight, so that it does not requeue.
+///
 ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue) {
     // The run of the family spans midnight through its task a. Its task b, which never ran, is aborted and then
     // completed by force on Saturday: no job of b ended, so the family keeps holding its requeue.
@@ -676,6 +740,10 @@ ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue)
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that a task run by hand while its family waits for Sunday is requeued when it completes on Saturday,
+///        and then runs the series of Sunday from its first slot.
+///
 ECF_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
     // Run by hand on Friday while its family holds it until Sunday, the task is active across a midnight that it
     // does not see (the day of its family holds it). Its completion at 12:00 on Saturday, later in the day than its
@@ -716,6 +784,10 @@ ECF_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
     check_submissions(submissions, "/s/f/t", slots(sunday, 0, 3, 30));
 }
 
+///
+/// @brief Verifies that a task that waits across midnight, aborts on Friday and completes early on Saturday does not
+///        requeue, for both time and today series.
+///
 ECF_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_requeue) {
     // The task waits across one midnight; its first run starts at 23:00 on Friday, aborts at 23:35, and completes at
     // 00:05 on Saturday without a command of the user (e.g. a late --complete of its job; --force complete would
@@ -762,6 +834,10 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_re
     }
 }
 
+///
+/// @brief Verifies that a task whose job stays submitted across midnight does not requeue, even when it completes late
+///        the next day, for both time and today series.
+///
 ECF_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
     // The 23:30 job stays submitted across midnight, and completes at 23:15 on Saturday: later in the day than the
     // time of the last requeue (23:00 on Friday), so that only the state of the task at midnight holds the requeue.
@@ -800,6 +876,10 @@ ECF_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
     }
 }
 
+///
+/// @brief Verifies that a task active for a whole day, from Friday to Saturday under a family with day Friday,
+///        completes without requeuing.
+///
 ECF_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_requeue) {
     // The day of the family stays free at midnight while its task is active, so the task learns of the change of
     // day; its run ends later in the day than it started, so only that holds the requeue.
@@ -881,6 +961,10 @@ void update_calendar_until(Defs& defs, const ptime& until, const OnTick& on_tick
     on_tick(calendar.suiteTime());
 }
 
+///
+/// @brief Verifies that a remote run reported by a mirrored task before midnight does not hold the time series of its
+///        waiting family.
+///
 ECF_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight) {
     // A remote run, reported by a mirrored task while the family waits for Saturday, is not a run of the family.
     Defs defs;
@@ -905,6 +989,10 @@ ECF_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight)
     ECF_CHECK(checked);
 }
 
+///
+/// @brief Verifies that a family active at midnight only through a mirrored task is not held, and can still run its
+///        series of the new day.
+///
 ECF_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
     // A remote job, reported active across midnight by a mirrored task that sets the state of its family, is not a
     // run of the family, which merely waits: the whole series of Saturday remains to run.
@@ -935,6 +1023,9 @@ ECF_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
     ECF_CHECK(checked);
 }
 
+///
+/// @brief Verifies that an aborted family is not held at midnight by a mirrored task that reports an active remote job.
+///
 ECF_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midnight) {
     // A remote job, reported active across midnight by a mirrored task of an aborted family, is not a job of the
     // family in flight.
@@ -967,6 +1058,10 @@ ECF_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midni
 // A node in any other state at midnight keeps the guard as it was
 //
 
+///
+/// @brief Verifies that a task aborted before midnight and still aborted after it resumes the series of the new day
+///        once it is run by hand.
+///
 ECF_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
     // The 12:00 job aborts, and the task stays aborted across midnight; run again by hand on Saturday at 13:10,
     // it resumes the series of Saturday. The run is simulated without the command (whose reset would make the time

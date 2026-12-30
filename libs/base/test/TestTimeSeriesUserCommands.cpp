@@ -319,6 +319,10 @@ ECF_TEST_SUITE_WITH(T_TimeSeriesUserCommands, Fixture)
 // After an overnight abort, an explicit command of the user on the next morning resumes the series of the day
 //
 
+///
+/// @brief Verifies that --run on a task aborted the day before uses up the next slot of its time series, which then
+///        resumes at the following slot.
+///
 ECF_TEST_CASE(test_overnight_abort_then_run) {
     // --run at 09:00 on Saturday: the run (a job at 09:00) stands for the next slot (10:00), and the series resumes
     // at 11:00
@@ -339,6 +343,10 @@ ECF_TEST_CASE(test_overnight_abort_then_run) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that --force=complete on a task aborted the day before starts no job, but uses up the next slot of
+///        its time series.
+///
 ECF_TEST_CASE(test_overnight_abort_then_force_complete) {
     // --force=complete at 09:00 on Saturday: as a run that completes at once (no job), it stands for the next slot
     // (10:00), and the series resumes at 11:00
@@ -358,6 +366,10 @@ ECF_TEST_CASE(test_overnight_abort_then_force_complete) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that --force=queued on a task aborted the day before starts a job at once, and that every slot of
+///        the new day still runs.
+///
 ECF_TEST_CASE(test_overnight_abort_then_force_queued) {
     // --force=queued (Rerun in ecFlowUI) at 09:00 on Saturday: the time dependency, freed by the 12:00 slot of Friday,
     // is still free, so a job starts at once; it is then requeued to the slots of Saturday, from 10:00
@@ -378,6 +390,10 @@ ECF_TEST_CASE(test_overnight_abort_then_force_queued) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that --requeue on a task aborted the day before starts no job at once, and that every slot of the
+///        new day runs.
+///
 ECF_TEST_CASE(test_overnight_abort_then_requeue) {
     // --requeue at 09:00 on Saturday: the series restarts, and runs every slot of the day
     Defs defs;
@@ -396,6 +412,10 @@ ECF_TEST_CASE(test_overnight_abort_then_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that --run on a family holding the time series, whose task aborted the day before, uses up the next
+///        slot and resumes the series at the following one.
+///
 ECF_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
     // With the series on the family, --run on the family resets its series, and the series resumes at 11:00
     Defs defs;
@@ -415,6 +435,10 @@ ECF_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
     check_complete(*defs.findAbsNode("/s/f"));
 }
 
+///
+/// @brief Verifies that --run on a task aborted the day before does not resume the time series held by its family,
+///        which stays complete for the day.
+///
 ECF_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
     // With the series on the family, --run on the task leaves the series of the family as it was: the family is held
     // by the time of day of its last requeue (11:00 on Friday), and stays complete for the day
@@ -438,6 +462,10 @@ ECF_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
 // the user declares them complete
 //
 
+///
+/// @brief Verifies that a job started by --run before midnight and completed after it leaves the task complete, without
+///        running the slots of the new day.
+///
 ECF_TEST_CASE(test_run_across_midnight_does_not_requeue) {
     // --run at 23:50 on Friday; the job completes at 00:10 on Saturday, and the series is held
     //
@@ -465,6 +493,10 @@ ECF_TEST_CASE(test_run_across_midnight_does_not_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that an automatic retry after midnight counts for the slot of the previous day, so that its
+///        completion does not requeue the task for the new day.
+///
 ECF_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
     // The 23:30 job aborts at 23:59; the server retries it at 00:00 on Saturday, and the retry completes at 00:20.
     // The retry belongs to the slot of Friday: the series is held.
@@ -498,6 +530,10 @@ ECF_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
+///
+/// @brief Verifies that --force=complete on a task whose job is still active after midnight requeues the task to the
+///        slots of the new day.
+///
 ECF_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
     // The 23:30 job is still active at midnight; at 00:10 on Saturday the user forces the task complete, as a run
     // that completes at once: the series continues with the slots of Saturday, from 00:30
@@ -534,6 +570,10 @@ ECF_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
 // The commands act on the nodes below their target, and only on the runs they start
 //
 
+///
+/// @brief Verifies that --run on a family restarts the time or today series of its task, held after a run across
+///        midnight, so that the remaining slots of the day run.
+///
 ECF_TEST_CASE(test_run_family_resets_task_below) {
     // --run on the family at 00:20 runs its task, which starts anew: its series continues from 00:30
     for (bool today : {false, true}) {
@@ -555,6 +595,10 @@ ECF_TEST_CASE(test_run_family_resets_task_below) {
     }
 }
 
+///
+/// @brief Verifies that a recursive --force=queued on a family starts at once the job of its task, held after a run
+///        across midnight, and resumes the series of the task.
+///
 ECF_TEST_CASE(test_force_queued_recursive_resets_task_below) {
     // A recursive --force=queued of the family at 00:20 requeues its task, which starts anew: its time dependency,
     // freed by the 23:30 slot, starts a job at once, and the series continues from 00:30
@@ -573,6 +617,10 @@ ECF_TEST_CASE(test_force_queued_recursive_resets_task_below) {
     check_submissions(submissions, "/s/f/t", expected);
 }
 
+///
+/// @brief Verifies that a non-recursive --force=queued on a family leaves its task complete, with its series still held
+///        after a run across midnight.
+///
 ECF_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     // A non-recursive --force=queued of the family at 00:20 leaves its task complete and held
     Defs defs;
@@ -592,6 +640,10 @@ ECF_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     check_complete(*defs.findAbsNode("/s/f/t"));
 }
 
+///
+/// @brief Verifies that --run without force, on a task still active after midnight or on its family, starts no job and
+///        leaves the series of the task held.
+///
 ECF_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
     // --run (without force) at 00:05, while the 23:30 job of Friday is still active, starts no job: that job, which
     // completes at 00:10, remains a run across midnight, and is held
@@ -609,6 +661,10 @@ ECF_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
     check_complete(*defs.findAbsNode("/s/f/t"));
 }
 
+///
+/// @brief Verifies that --run without force on a family holding the series runs only its idle task, and keeps the
+///        series held while the other task is active across midnight.
+///
 ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     // The family holds the series; its task a is still active at midnight, and its task b is idle. --run (without
     // force) on the family at 00:05 runs b, but not a: the run of the family goes on, and is held after midnight
@@ -651,6 +707,10 @@ ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     check_complete(*f);
 }
 
+///
+/// @brief Verifies that --run force on a task still active after midnight starts a new job at once, and releases the
+///        held series to run the slots of the new day.
+///
 ECF_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
     // --run force at 00:05, while the 23:30 job of Friday is still active, starts a new job at once: the run starts
     // anew, and its completion at 00:05 requeues the task to the slots of Saturday, from 00:30

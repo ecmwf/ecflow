@@ -18,6 +18,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_Cron)
 
+///
+/// @brief Verifies that a cron parsed from text equals the same cron built in code, for times, week days, days of the
+///        month, months and last days, and that a week day also given as a last week day is refused.
+///
 ECF_TEST_CASE(test_cron_parsing) {
     TimeSlot start(10, 10);
     TimeSlot finish(23, 10);
@@ -199,6 +203,10 @@ ECF_TEST_CASE(test_cron_parsing) {
     }
 }
 
+///
+/// @brief Verifies that parsing a cron with its state restores the free flag, the validity and the next time slot,
+///        including a slot beyond 24 hours.
+///
 ECF_TEST_CASE(test_cron_state_parsing) {
     size_t index = 1; // to get over the cron
     {
@@ -357,6 +365,10 @@ ECF_TEST_CASE(test_cron_state_parsing) {
     }
 }
 
+///
+/// @brief Verifies that a cron, once free, stays free across midnight until it is requeued, and that checkForRequeue
+///        always holds for a cron.
+///
 ECF_TEST_CASE(test_cron_once_free_stays_free) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
@@ -471,6 +483,10 @@ ECF_TEST_CASE(test_cron_once_free_stays_free) {
     }
 }
 
+///
+/// @brief Verifies that a cron with a time range, requeued after every calendar update, is free only at its time slots,
+///        while a single-slot cron that is not requeued stays free.
+///
 ECF_TEST_CASE(test_cron_time_series) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
@@ -619,6 +635,9 @@ ECF_TEST_CASE(test_cron_time_series) {
     }
 }
 
+///
+/// @brief Verifies that empty entries, and blanks around the commas, in the -w, -d and -m lists of a cron are ignored.
+///
 ECF_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
     // Each group holds the reference, followed by the texts expected to be equivalent
     const std::vector<std::vector<std::string>> groups{
@@ -638,6 +657,9 @@ ECF_TEST_CASE(test_cron_parsing_ignores_empty_list_entries) {
     }
 }
 
+///
+/// @brief Verifies that a cron with an invalid entry or a wrong separator in its -w, -d or -m list is refused.
+///
 ECF_TEST_CASE(test_cron_parsing_refuses_invalid_list_entries) {
     for (const std::string invalid : {"cron -w 0,x 10:00",
                                       "cron -w 0;1 10:00",

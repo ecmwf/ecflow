@@ -17,6 +17,9 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_LateAttr)
 
+///
+/// @brief Verifies that a node submitted for at least the time given in the late attribute is flagged as late.
+///
 ECF_TEST_CASE(test_late_attr_submitted) {
     // REF: ECFLOW-322
     Calendar calendar;
@@ -56,6 +59,9 @@ ECF_TEST_CASE(test_late_attr_submitted) {
     }
 }
 
+///
+/// @brief Verifies that a node still submitted at the time of day by which it was due to be active is flagged as late.
+///
 ECF_TEST_CASE(test_late_attr_active) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
@@ -89,6 +95,10 @@ ECF_TEST_CASE(test_late_attr_active) {
     }
 }
 
+///
+/// @brief Verifies that a node still active once the relative complete time has elapsed since it became active is
+///        flagged as late.
+///
 ECF_TEST_CASE(test_late_attr_complete_relative) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
@@ -122,6 +132,9 @@ ECF_TEST_CASE(test_late_attr_complete_relative) {
     }
 }
 
+///
+/// @brief Verifies that a node still active at the time of day by which it was due to be complete is flagged as late.
+///
 ECF_TEST_CASE(test_late_attr_complete_real) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
@@ -156,6 +169,10 @@ ECF_TEST_CASE(test_late_attr_complete_real) {
     }
 }
 
+///
+/// @brief Verifies that -s, -a and -c of a late attribute are parsed individually and together in two different orders,
+///        with or without the leading late keyword.
+///
 ECF_TEST_CASE(test_late_parsing) {
     TimeSlot start(10, 10);
     TimeSlot finish(23, 10);
@@ -226,6 +243,10 @@ ECF_TEST_CASE(test_late_parsing) {
     }
 }
 
+///
+/// @brief Verifies that a late attribute without options, or with a missing time, an invalid time or a repeated option,
+///        is refused.
+///
 ECF_TEST_CASE(test_late_parsing_errors) {
     ECF_REQUIRE_THROW((void)LateAttr::create(""), std::runtime_error);
     ECF_REQUIRE_THROW((void)LateAttr::create("late"), std::runtime_error);

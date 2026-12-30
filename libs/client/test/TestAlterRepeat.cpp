@@ -38,6 +38,10 @@ Repeat repeat_of(ClientInvoker& client, const std::string& path) {
 
 } // namespace
 
+///
+/// @brief Verifies that --alter=change repeat accepts the options --begin, --end, --step and --current as in the help
+///        examples, and that a refused zero step changes nothing.
+///
 ECF_TEST_CASE(help_examples_of_change_repeat) {
     InvokeServer server("Client:: ...help_examples_of_change_repeat:", SCPort::next());
     ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});

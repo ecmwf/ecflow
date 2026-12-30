@@ -22,6 +22,11 @@ ECF_TEST_SUITE(T_CheckPtDefsCmd)
 // ************************************************************************************
 // Note: If you make edits to node tree, they will have no effect until the server is rebuilt
 // ************************************************************************************
+
+///
+/// @brief Verifies that --check_pt writes the checkpoint file, keeps a backup from the second time on, and changes the
+///        mode, interval and alarm time independently.
+///
 ECF_TEST_CASE(test_check_pt_defs_cmd) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
@@ -165,6 +170,10 @@ ECF_TEST_CASE(test_check_pt_defs_cmd) {
                   theClient.server_reply().stats().checkpt_save_time_alarm_});
 }
 
+///
+/// @brief Verifies that the suites saved in a checkpoint are all restored from it, after deleting every node and
+///        halting the server, for a decreasing number of suites.
+///
 ECF_TEST_CASE(test_restore_from_check_pt) {
     InvokeServer invokeServer("Client:: ...test_restore_from_check_pt", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(),
@@ -203,6 +212,10 @@ ECF_TEST_CASE(test_restore_from_check_pt) {
     }
 }
 
+///
+/// @brief Verifies that a new server on the same port loads the existing checkpoint file at start-up, and serves the
+///        same definition in the halted state.
+///
 ECF_TEST_CASE(test_restore_from_check_pt_using_new_server) {
     // This test relies on a NEW server invocation. Hence if ECF_HOST/remote server is used
     // the test will be invalid. hence ignore.
@@ -267,6 +280,10 @@ ECF_TEST_CASE(test_restore_from_check_pt_using_new_server) {
                 ecf::as_string(*defs_to_be_check_pointed, style)});
 }
 
+///
+/// @brief Verifies that the edit history is written to the checkpoint file but not sent with the definition, and that a
+///        cleared history is saved as empty.
+///
 ECF_TEST_CASE(test_check_pt_edit_history) {
     // This test relies on a NEW server invocation. Hence if ECF_HOST/remote server is used
     // the test will be invalid. hence ignore.

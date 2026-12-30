@@ -8,6 +8,10 @@ ECF_TEST_SUITE(U_Mirror)
 
 ECF_TEST_SUITE(T_MirrorRequest)
 
+///
+/// @brief Verifies that a MirrorRequest keeps the attribute, path, host, port, polling, SSL and credentials values
+///        given at construction.
+///
 ECF_TEST_CASE(can_create_parameterised_mirror_request) {
     using namespace ecf::service::mirror;
 
@@ -22,6 +26,9 @@ ECF_TEST_CASE(can_create_parameterised_mirror_request) {
     ECF_CHECK_EQUAL(request.auth, "auth");
 }
 
+///
+/// @brief Verifies that the text of a MirrorRequest contains the name of its type.
+///
 ECF_TEST_CASE(can_print_mirror_request) {
     using namespace ecf::service::mirror;
 
@@ -34,6 +41,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_MirrorNotification)
 
+///
+/// @brief Verifies that a MirrorNotification keeps the path and the state given at construction.
+///
 ECF_TEST_CASE(can_create_parameterised_mirror_notification) {
     using namespace ecf::service::mirror;
 
@@ -43,6 +53,9 @@ ECF_TEST_CASE(can_create_parameterised_mirror_notification) {
     ECF_CHECK_EQUAL(notification.data().state, 1);
 }
 
+///
+/// @brief Verifies that the text of a MirrorNotification contains the name of its type.
+///
 ECF_TEST_CASE(can_print_mirror_notification) {
     using namespace ecf::service::mirror;
 
@@ -55,6 +68,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_MirrorError)
 
+///
+/// @brief Verifies that a MirrorError keeps the path given at construction, and gives its reason in single quotes.
+///
 ECF_TEST_CASE(can_create_parameterised_mirror_error) {
     using namespace ecf::service::mirror;
 
@@ -64,6 +80,9 @@ ECF_TEST_CASE(can_create_parameterised_mirror_error) {
     ECF_CHECK_EQUAL(error.reason(), "'reason'");
 }
 
+///
+/// @brief Verifies that the text of a MirrorError contains the name of its type.
+///
 ECF_TEST_CASE(can_print_mirror_error) {
     using namespace ecf::service::mirror;
 
@@ -76,6 +95,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_MirrorResponse)
 
+///
+/// @brief Verifies that a MirrorResponse made from a notification holds that notification, with its path and state.
+///
 ECF_TEST_CASE(can_create_mirror_response_with_notification) {
     using namespace ecf::service::mirror;
 
@@ -87,6 +109,9 @@ ECF_TEST_CASE(can_create_mirror_response_with_notification) {
     ECF_CHECK_EQUAL(std::get<MirrorNotification>(response).data().state, 1);
 }
 
+///
+/// @brief Verifies that a MirrorResponse made from an error holds that error, with its path and quoted reason.
+///
 ECF_TEST_CASE(can_create_mirror_response_with_error) {
     using namespace ecf::service::mirror;
 
@@ -98,6 +123,9 @@ ECF_TEST_CASE(can_create_mirror_response_with_error) {
     ECF_CHECK_EQUAL(std::get<MirrorError>(response).reason(), "'reason'");
 }
 
+///
+/// @brief Verifies that the text of a MirrorResponse holding a notification contains the name of the notification type.
+///
 ECF_TEST_CASE(can_print_mirror_response_with_notification) {
     using namespace ecf::service::mirror;
 
@@ -107,6 +135,9 @@ ECF_TEST_CASE(can_print_mirror_response_with_notification) {
     ECF_CHECK(MESSAGE(response).find("MirrorNotification") != std::string::npos);
 }
 
+///
+/// @brief Verifies that the text of a MirrorResponse holding an error contains the name of the error type.
+///
 ECF_TEST_CASE(can_print_mirror_response_with_error) {
     using namespace ecf::service::mirror;
 

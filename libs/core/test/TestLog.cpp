@@ -41,6 +41,10 @@ static std::string getLogPath() {
     return File::test_data(log_file, "libs/core");
 }
 
+///
+/// @brief Verifies that the logging macro accepts six message types, that the function and method accept OTH messages,
+///        and that the log file exists afterwards.
+///
 ECF_TEST_CASE(test_log) {
     std::string path = getLogPath();
     ECF_TEST_DBG("using log file:" << path);
@@ -66,6 +70,10 @@ ECF_TEST_CASE(test_log) {
     ECF_CHECKM(fs::exists(path), {"log file ", path, " not created \n"});
 }
 
+///
+/// @brief Verifies that destroying the flusher leaves ten log lines with the expected first and last messages, and that
+///        clearing the log empties the file.
+///
 ECF_TEST_CASE(test_log_flusher) {
     std::string path = getLogPath();
 
@@ -98,6 +106,9 @@ ECF_TEST_CASE(test_log_flusher) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the path of a log created with a relative file name is returned as an absolute path.
+///
 ECF_TEST_CASE(test_log_path) {
     Log::create("test_log_path.log");
 
@@ -112,6 +123,10 @@ ECF_TEST_CASE(test_log_path) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the log refuses a new path that is empty, in a missing directory, or that is itself a
+///        directory.
+///
 ECF_TEST_CASE(test_log_new_path_errors) {
     // delete the log file if it exists.
     std::string path = getLogPath();
@@ -145,6 +160,10 @@ ECF_TEST_CASE(test_log_new_path_errors) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that a new log path, relative or a plain file name, is accepted, and that its file is created only
+///        when the first message is logged.
+///
 ECF_TEST_CASE(test_log_new_path) {
     // delete the log file if it exists.
     std::string path = getLogPath();
@@ -180,6 +199,10 @@ ECF_TEST_CASE(test_log_new_path) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that a non-negative request returns the requested number of log lines up to the available count, and
+///        that requesting the entire log returns every message.
+///
 ECF_TEST_CASE(test_get_last_n_lines_from_log) {
     // delete the log file if it exists.
     std::string path = getLogPath();
@@ -241,6 +264,10 @@ ECF_TEST_CASE(test_get_last_n_lines_from_log) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that a negative count returns that number of lines from the start of the log, and never more than
+///        the log holds.
+///
 ECF_TEST_CASE(test_get_first_n_lines_from_log) {
     // delete the log file if it exists.
     std::string path = getLogPath();
@@ -303,6 +330,9 @@ ECF_TEST_CASE(test_get_first_n_lines_from_log) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that there are seven log types, and that EXT is one of them.
+///
 ECF_TEST_CASE(test_log_types_include_ext) {
     std::vector<std::string> types;
     Log::get_log_types(types);
@@ -310,6 +340,10 @@ ECF_TEST_CASE(test_log_types_include_ext) {
     ECF_CHECK(std::find(types.begin(), types.end(), "EXT") != types.end());
 }
 
+///
+/// @brief Verifies that an EXT record has its own time stamp instead of the cached one, and that the next MSG record
+///        still uses the cached one.
+///
 ECF_TEST_CASE(test_log_ext_record_carries_the_current_time_and_keeps_the_cached_time_stamp) {
     std::string path = getLogPath();
     ECF_TEST_DBG("using log file:" << path);
@@ -343,6 +377,10 @@ ECF_TEST_CASE(test_log_ext_record_carries_the_current_time_and_keeps_the_cached_
     Log::destroy();
 }
 
+///
+/// @brief Verifies that 100 requests for the last line of a 20000-line log each return non-empty text, without checking
+///        the time taken.
+///
 ECF_TEST_CASE(test_get_log_timing) {
     // *************************************************************************************
     // This test was used with *DIFFERENT* implementations for Log::instance()->contents(1)

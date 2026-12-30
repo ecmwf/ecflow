@@ -65,6 +65,9 @@ static unsigned int waitForWhy(const std::string& path, const std::string& why, 
     return updateCalendarCount;
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a task held by a day attribute set to tomorrow.
+///
 ECF_TEST_CASE(test_why_day) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -101,6 +104,9 @@ ECF_TEST_CASE(test_why_day) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a task held by a date attribute set to tomorrow.
+///
 ECF_TEST_CASE(test_why_date) {
     DurationTimer timer;
 
@@ -135,6 +141,9 @@ ECF_TEST_CASE(test_why_date) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a task held by a time that has already passed.
+///
 ECF_TEST_CASE(test_why_time) {
     DurationTimer timer;
 
@@ -169,6 +178,9 @@ ECF_TEST_CASE(test_why_time) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a task held by a today attribute one hour ahead.
+///
 ECF_TEST_CASE(test_why_today) {
     DurationTimer timer;
 
@@ -212,6 +224,10 @@ ECF_TEST_CASE(test_why_today) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a task held by a cron whose time series has already ended
+///        for the day.
+///
 ECF_TEST_CASE(test_why_cron) {
     DurationTimer timer;
 
@@ -270,6 +286,10 @@ ECF_TEST_CASE(test_why_cron) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command gives a reason for a queued task of a family whose limit admits one task at a
+///        time.
+///
 ECF_TEST_CASE(test_why_limit) {
     DurationTimer timer;
 
@@ -348,6 +368,10 @@ ECF_TEST_CASE(test_why_limit) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command reports the trigger expression of a task when that expression can never be
+///        true.
+///
 ECF_TEST_CASE(test_why_trigger) {
     DurationTimer timer;
 
@@ -374,6 +398,9 @@ ECF_TEST_CASE(test_why_trigger) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command names the meter used in the unsatisfied trigger of a task.
+///
 ECF_TEST_CASE(test_why_meter) {
     DurationTimer timer;
 
@@ -401,6 +428,9 @@ ECF_TEST_CASE(test_why_meter) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command names the event used in the unsatisfied trigger of a task.
+///
 ECF_TEST_CASE(test_why_event) {
     DurationTimer timer;
 
@@ -432,6 +462,9 @@ ECF_TEST_CASE(test_why_event) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command names the user variable used in the unsatisfied trigger of a task.
+///
 ECF_TEST_CASE(test_why_user_var) {
     DurationTimer timer;
 
@@ -459,6 +492,9 @@ ECF_TEST_CASE(test_why_user_var) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command names the generated variable used in the unsatisfied trigger of a task.
+///
 ECF_TEST_CASE(test_why_gen_var) {
     DurationTimer timer;
 
@@ -486,6 +522,9 @@ ECF_TEST_CASE(test_why_gen_var) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
+///
+/// @brief Verifies that the why command names the repeat of the family used in the unsatisfied trigger of a task.
+///
 ECF_TEST_CASE(test_why_repeat) {
     DurationTimer timer;
 

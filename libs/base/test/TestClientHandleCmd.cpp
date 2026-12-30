@@ -30,6 +30,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE_WITH(T_ClientHandleCmd, LogFixture)
 
+///
+/// @brief Verifies that handles can be registered on a server without suites, and that dropping, auto-adding, adding to
+///        or removing from an unknown handle fails.
+///
 ECF_TEST_CASE(is_able_to_handle_cmd_empty_server) {
     std::vector<std::string> suite_names;
     suite_names.reserve(5);
@@ -83,6 +87,10 @@ ECF_TEST_CASE(is_able_to_handle_cmd_empty_server) {
     }
 }
 
+///
+/// @brief Verifies that each registration of a suite creates one more client handle, and that dropping every handle
+///        leaves none registered.
+///
 ECF_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
@@ -115,6 +123,10 @@ ECF_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
                {"Expected  no client handles, but found ", defs.client_suite_mgr().clientSuites().size()});
 }
 
+///
+/// @brief Verifies that registering a new handle while dropping an existing one leaves the number of client handles
+///        unchanged.
+///
 ECF_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
@@ -160,6 +172,10 @@ ECF_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
                {"Expected  no client handles, but found ", defs.client_suite_mgr().clientSuites().size()});
 }
 
+///
+/// @brief Verifies that a handle with auto-add enabled receives the suites added later, and still lists them after they
+///        are removed from the definition.
+///
 ECF_TEST_CASE(is_able_to_handle_cmd_auto_add) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
@@ -218,6 +234,10 @@ ECF_TEST_CASE(is_able_to_handle_cmd_auto_add) {
     }
 }
 
+///
+/// @brief Verifies that adding suites to a handle and removing them updates its suites and flags it as changed, until
+///        its definition is created.
+///
 ECF_TEST_CASE(is_able_to_handle_cmd_add_remove) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
@@ -308,6 +328,10 @@ static bool check_ordering(Defs& defs) {
     return true;
 }
 
+///
+/// @brief Verifies that the suites of every handle follow the order of the server, after registration, each
+///        OrderNodeCmd on a suite and the addition of a suite.
+///
 ECF_TEST_CASE(is_able_to_handle_suite_ordering) {
     // ensure order of suites in a handle is the same as server suites
 

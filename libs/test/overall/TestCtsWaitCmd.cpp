@@ -149,6 +149,11 @@ static void run_until_wait_task_aborts(const std::string& suite_name,
 // blocks until the evaluation is true.
 // In this case the job associated with task 'wait' should block until the expression evaluates
 // to true, which should be after the completion of all other tasks
+
+///
+/// @brief Verifies that a job blocked by the child command --wait resumes and completes once the expression on the
+///        other tasks becomes true.
+///
 ECF_TEST_CASE(test_wait_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -179,6 +184,10 @@ ECF_TEST_CASE(test_wait_cmd) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a task aborts, with the parse error in its job output, when the expression of --wait cannot be
+///        parsed.
+///
 ECF_TEST_CASE(test_wait_cmd_parse_fail) {
     // This time we add a wait expression that
     // should fail to parse, and we should return an error
@@ -198,6 +207,10 @@ ECF_TEST_CASE(test_wait_cmd_parse_fail) {
         "test_wait_cmd_parse_fail", templateEcfFileForWait, "CtsWaitCmd: Failed to parse expression");
 }
 
+///
+/// @brief Verifies that a task aborts, with the unrecognised path in its job output, when the expression of --wait
+///        refers to a missing node.
+///
 ECF_TEST_CASE(test_wait_cmd_non_existant_paths) {
     // This time we add a wait expression that should fail
     // because the paths referenced in the expression do not exist
@@ -216,6 +229,10 @@ ECF_TEST_CASE(test_wait_cmd_non_existant_paths) {
         "test_wait_cmd_non_existant_paths", templateEcfFileForWait, "Unrecognised path ../family1/FRED");
 }
 
+///
+/// @brief Verifies that a job that starts 11 seconds late still aborts because of the missing path in its --wait
+///        expression.
+///
 ECF_TEST_CASE(test_wait_cmd_when_job_starts_late) {
     // The job of task 'wait' starts 11 seconds late, which exceeds the period of 10 seconds after which a child
     // command retries a failed connection to the server.

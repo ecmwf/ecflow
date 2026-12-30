@@ -15,6 +15,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_RealCalendar)
 
+///
+/// @brief Verifies that a real calendar advances its suite time and its duration by the time elapsed between updates,
+///        also past midnight.
+///
 ECF_TEST_CASE(test_REAL_calendar) {
     // init the calendar to 2009, Feb, 10th,
     auto theDate = boost::gregorian::date(2009, 2, 10);
@@ -52,6 +56,10 @@ ECF_TEST_CASE(test_REAL_calendar) {
                {" Expected ", to_simple_string(theDuration), " but found ", to_simple_string(calendar.duration())});
 }
 
+///
+/// @brief Verifies that a relative time series with a 15-minute increment is free only at its slots, during one day of
+///        a hybrid calendar.
+///
 ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -128,6 +136,10 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_relative_complex) {
     }
 }
 
+///
+/// @brief Verifies that a time series with a one-hour increment is free at each hour from its start to its finish, and
+///        at no other hour of a real calendar.
+///
 ECF_TEST_CASE(test_REAL_calendar_time_series) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -160,6 +172,10 @@ ECF_TEST_CASE(test_REAL_calendar_time_series) {
     }
 }
 
+///
+/// @brief Verifies that a time series with a 15-minute increment is free only at its slots, during one day of a real
+///        calendar updated every minute.
+///
 ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -233,6 +249,10 @@ ECF_TEST_CASE(test_REAL_calendar_time_series_complex) {
     }
 }
 
+///
+/// @brief Verifies that a hybrid calendar keeps its initial date over 59 hourly updates, and that its suite time
+///        advances by one hour at each, except at the two midnights, where this is not checked.
+///
 ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
     // The hybrid calendar should not change the suite date.
     // Test by updating calendar by more than 24 hours
@@ -269,6 +289,10 @@ ECF_TEST_CASE(test_REAL_calendar_hybrid_date) {
     }
 }
 
+///
+/// @brief Verifies that a real calendar updated every hour reports a change of day only at each midnight, over three
+///        days.
+///
 ECF_TEST_CASE(test_REAL_day_changed) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -296,6 +320,10 @@ ECF_TEST_CASE(test_REAL_day_changed) {
     }
 }
 
+///
+/// @brief Verifies that a hybrid calendar reports a change of day at each midnight, over three days, although its date
+///        stays the same.
+///
 ECF_TEST_CASE(test_REAL_day_changed_for_hybrid) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;

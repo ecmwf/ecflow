@@ -14,6 +14,9 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_System)
 
+///
+/// @brief Verifies that a command spawned by System runs, creates its output file and is reaped when it terminates.
+///
 ECF_TEST_CASE(test_system) {
     std::string file = "test_system.log";
     std::string cmd  = "echo sat siri akal dunyia > " + file;

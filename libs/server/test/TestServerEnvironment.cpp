@@ -891,6 +891,10 @@ ECF_TEST_CASE(test_server_home_resolution_with_explicit_checkpoints) {
     check_server_home_resolution(true, true, true);
 }
 
+///
+/// @brief Verifies that --ecfinterval sets the job submission interval for values from 1 to 60, and is refused at
+///        construction otherwise.
+///
 ECF_TEST_CASE(test_server_environment_ecfinterval) {
     // ecflow server interval is valid for range [1-60], and refused at construction otherwise
     std::string port = ecf::string_constants::default_port_number;
@@ -916,6 +920,10 @@ ECF_TEST_CASE(test_server_environment_ecfinterval) {
     fs::remove(h.ecf_log_file(port));
 }
 
+///
+/// @brief Verifies that the ports 0, 1000 and 49152 are refused at construction, and that a registered port is
+///        accepted.
+///
 ECF_TEST_CASE(test_server_environment_port) {
     // The port numbers are divided into three ranges.\n";
     //  o the Well Known Ports, (require root permission)      0 -1023\n";
@@ -940,6 +948,10 @@ ECF_TEST_CASE(test_server_environment_port) {
     }
 }
 
+///
+/// @brief Verifies that the construction of the server environment creates the log file, and that the ECF_LOG server
+///        variable holds its path.
+///
 ECF_TEST_CASE(test_server_environment_log_file) {
     // Regression test log file creation
 
@@ -973,6 +985,9 @@ ECF_TEST_CASE(test_server_environment_log_file) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the line after Started at in the server log is a message with the description of the version.
+///
 ECF_TEST_CASE(test_server_environment_logs_version_after_start_time) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
@@ -999,6 +1014,10 @@ ECF_TEST_CASE(test_server_environment_logs_version_after_start_time) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the server logs its runtime configuration after the version line, with a plain TCP/IP v4
+///        connection by default.
+///
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_plain_connection) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
@@ -1010,6 +1029,10 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_plain_conne
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the runtime configuration in the server log gives the connection as HTTP over TCP/IP v4 with
+///        --http.
+///
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_http_connection) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http"};
     ServerEnvironment serverEnv(args);
@@ -1021,6 +1044,9 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_http_connec
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the runtime configuration in the server log gives the connection as TCP/IP v6 with --v6.
+///
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ipv6) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--v6"};
     ServerEnvironment serverEnv(args);
@@ -1032,6 +1058,10 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ipv6) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the runtime configuration in the server log shows the values set in the configuration file and
+///        the job generation disabled.
+///
 ECF_TEST_CASE(test_server_environment_logs_non_default_runtime_configuration) {
     WithTestFile config(NamedTestFile{"non_default.server_environment.cfg"},
                         "ECF_CHECKINTERVAL = 300\n"
@@ -1056,6 +1086,10 @@ ECF_TEST_CASE(test_server_environment_logs_non_default_runtime_configuration) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that a token in ECF_JOB_CMD and a password in ECF_URL are masked in the start-up log, and appear in
+///        none of its lines.
+///
 ECF_TEST_CASE(test_server_environment_masks_credentials_in_runtime_configuration) {
     WithTestFile config(NamedTestFile{"masks_credentials.server_environment.cfg"},
                         "ECF_JOB_CMD = submit --token s3cr3t %ECF_JOB%\n"
@@ -1076,6 +1110,10 @@ ECF_TEST_CASE(test_server_environment_masks_credentials_in_runtime_configuration
     Log::destroy();
 }
 
+///
+/// @brief Verifies that the shipped configuration provides exactly the expected server variable names and preserves the
+///        selected built-in defaults where applicable.
+///
 ECF_TEST_CASE(test_server_config_file) {
     // Verify that the shipped configuration preserves the expected server variables and defaults.
 
@@ -2298,6 +2336,10 @@ ECF_TEST_CASE(test_server_observability_fixture_restores_state) {
     }
 }
 
+///
+/// @brief Verifies that a server started only with a port defines exactly the expected server variables, with none
+///        missing or added.
+///
 ECF_TEST_CASE(test_server_environment_variables) {
     // Regression test to make sure the server environment variable do not get removed
 
@@ -2342,6 +2384,10 @@ ECF_TEST_CASE(test_server_environment_variables) {
     Log::destroy();
 }
 
+///
+/// @brief Verifies that ECF_TASK_THRESHOLD sets the threshold of the job profiler, and that a value that is not a
+///        number is refused at start-up.
+///
 ECF_TEST_CASE(test_server_profile_threshold_environment_variable) {
     // Restores the environment, the profiling threshold and the working directory, and destroys the log
     IsolatedServerStartup isolation;
@@ -2365,6 +2411,9 @@ ECF_TEST_CASE(test_server_profile_threshold_environment_variable) {
     }
 }
 
+///
+/// @brief Verifies that the protocol of the server is plain TCP/IP when neither HTTP nor SSL is requested.
+///
 ECF_TEST_CASE(test_server_environment_protocol_is_plain_by_default) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144"};
     ServerEnvironment serverEnv(args);
@@ -2375,6 +2424,9 @@ ECF_TEST_CASE(test_server_environment_protocol_is_plain_by_default) {
     remove_log_file(serverEnv);
 }
 
+///
+/// @brief Verifies that the protocol of the server is HTTP when --http is given without SSL.
+///
 ECF_TEST_CASE(test_server_environment_protocol_is_http_when_requested) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=3144", "--http"};
     ServerEnvironment serverEnv(args);
@@ -2540,6 +2592,10 @@ ECF_TEST_CASE(test_server_environment_refuses_ssl_without_support) {
 
 #ifdef ECF_OPENSSL
 
+///
+/// @brief Verifies that the runtime configuration in the server log gives an SSL connection, and the path and kind of
+///        the certificate, with --ssl.
+///
 ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ssl_connection) {
     WithTestEnvironmentVariable ssl_dir("ECF_SSL_DIR", "./");
     WithoutTestEnvironmentVariable no_ecf_ssl(ecf::environment::ECF_SSL);
@@ -2557,6 +2613,9 @@ ECF_TEST_CASE(test_server_environment_logs_runtime_configuration_for_ssl_connect
     Log::destroy();
 }
 
+///
+/// @brief Verifies that --ssl changes the protocol of a plain TCP/IP server to SSL.
+///
 ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_ssl_when_ssl_is_enabled) {
     WithTestEnvironmentVariable ssl_dir("ECF_SSL_DIR", "./");
     WithoutTestEnvironmentVariable no_ecf_ssl(ecf::environment::ECF_SSL);
@@ -2573,6 +2632,9 @@ ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_ssl_when_ssl_is_en
     remove_log_file(serverEnv);
 }
 
+///
+/// @brief Verifies that the protocol of the server is HTTPS when both --http and --ssl are given.
+///
 ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_https_when_ssl_is_enabled) {
     // Notice that this also pins the order in which the options are handled: the promotion only yields HTTPS
     // because the HTTP option is processed before SSL is enabled. Were that order reversed, the protocol
@@ -2593,6 +2655,10 @@ ECF_TEST_CASE(test_server_environment_protocol_is_promoted_to_https_when_ssl_is_
     remove_log_file(serverEnv);
 }
 
+///
+/// @brief Verifies that, in a build with SSL support, the protocol stays plain or HTTP when neither ECF_SSL nor --ssl
+///        is given.
+///
 ECF_TEST_CASE(test_server_environment_protocol_is_unchanged_when_ssl_is_not_enabled) {
     // With neither ECF_SSL nor --ssl, SSL remains disabled, and the protocol is not promoted
 

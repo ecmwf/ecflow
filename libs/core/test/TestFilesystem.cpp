@@ -14,6 +14,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Filesystem)
 
+///
+/// @brief Verifies that each percent sign in a file name pattern is replaced by an upper-case hexadecimal digit.
+///
 ECF_TEST_CASE(test_unique_path_filename_pattern) {
     auto pattern = std::string{"ecflow_test_%%%%-%%%%-%%%%-%%"};
     auto path    = ecf::fsx::unique_path(pattern);
@@ -22,6 +25,10 @@ ECF_TEST_CASE(test_unique_path_filename_pattern) {
     ECF_CHECK(std::regex_match(path.native(), re));
 }
 
+///
+/// @brief Verifies that the directories of a path pattern are kept when its percent signs are replaced by upper-case
+///        hexadecimal digits.
+///
 ECF_TEST_CASE(test_unique_path_filepath_pattern) {
     auto pattern = std::string{"/path/to/ecflow_test_%%%%%%-%%%%%%"};
     auto path    = ecf::fsx::unique_path(pattern);
@@ -30,6 +37,10 @@ ECF_TEST_CASE(test_unique_path_filepath_pattern) {
     ECF_CHECK(std::regex_match(path.native(), re));
 }
 
+///
+/// @brief Verifies that the last write time of a file just written is not later than the current time by 0.2 seconds or
+///        more.
+///
 ECF_TEST_CASE(test_last_write_time) {
     std::string path = ecf::File::test_data("libs/core/test/data/test_write_time.txt", "libs/core");
 

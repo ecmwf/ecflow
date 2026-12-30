@@ -14,6 +14,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_GetUserDetails)
 
+///
+/// @brief Prints the account details of the user running the tests, without checking them; the test is disabled by
+///        default.
+///
 ECF_TEST_CASE(test_get_user_details, *ecf::test::disabled()) {
     /* Get the uid of the running processand use it to get a record from /etc/passwd */
     struct passwd* passwd = getpwuid(getuid());

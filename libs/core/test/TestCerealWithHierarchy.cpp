@@ -115,6 +115,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_CerealWithHierarchy)
 
+///
+/// @brief Verifies that a command held through a pointer to its base class equals the original when restored from a
+///        file or from a string.
+///
 ECF_TEST_CASE(test_cereal_save_as_string_and_save_as_filename) {
     std::shared_ptr<BaseCmd> cmd = std::make_shared<Derived1>(10);
     CmdContainer originalCmd(cmd);

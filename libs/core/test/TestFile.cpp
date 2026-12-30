@@ -19,6 +19,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_File)
 
+///
+/// @brief Verifies that a file is split into the correct number of lines, whether or not the last line ends with a
+///        newline.
+///
 ECF_TEST_CASE(test_splitFileIntoLines) {
     // This is sanity test for splitFileIntoLines used extensively
 
@@ -96,6 +100,9 @@ ECF_TEST_CASE(test_splitFileIntoLines) {
     }
 }
 
+///
+/// @brief Verifies that splitting a file into lines keeps the empty lines by default, and skips them on request.
+///
 ECF_TEST_CASE(test_file_tokenizer) {
     std::string path = File::test_data("libs/core/test/data/test_file_tokenizer.txt", "libs/core");
 
@@ -133,6 +140,10 @@ ECF_TEST_CASE(test_file_tokenizer) {
     fs::remove(path);
 }
 
+///
+/// @brief Verifies that a backward search finds the script of a node under the root path, dropping the leading parts of
+///        the node path one by one.
+///
 ECF_TEST_CASE(test_file_backwardSearch) {
     std::string nodePath = "dir0/dir1/dir2/dir3/dir4/dir5";
     std::string rootPath = File::test_data("libs/core/test/data", "libs/core");
@@ -199,6 +210,10 @@ ECF_TEST_CASE(test_file_backwardSearch) {
     }
 }
 
+///
+/// @brief Verifies that a forward search finds the script of a task under the root path, dropping the parts of the node
+///        path nearest to the task one by one.
+///
 ECF_TEST_CASE(test_file_forwardSearch) {
     std::string dir_path = "/dir0/dir1/dir2/dir3/dir4";
     std::string nodePath = dir_path + "/task";
@@ -272,6 +287,10 @@ ECF_TEST_CASE(test_file_forwardSearch) {
     ECF_CHECKM(File::removeDir(rootPath + "/dir0"), {"Failed to remove dir ", rootPath + "/dir0"});
 }
 
+///
+/// @brief Verifies that missing directories are created for a directory path and for a file path, and that repeating
+///        the request succeeds.
+///
 ECF_TEST_CASE(test_create_missing_directories) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -324,6 +343,10 @@ ECF_TEST_CASE(test_create_missing_directories) {
     }
 }
 
+///
+/// @brief Verifies that the last lines of a file are returned as requested, with all lines when too many are requested,
+///        and none for an empty file or a count below one.
+///
 ECF_TEST_CASE(test_get_last_lines_of_a_file) {
     std::string path = File::test_data("libs/core/test/data/test_get_last_lines_of_a_file.txt", "libs/core");
     std::string last_100_lines;
@@ -412,6 +435,10 @@ ECF_TEST_CASE(test_get_last_lines_of_a_file) {
     fs::remove(path); // Remove the file. Comment out for debugging
 }
 
+///
+/// @brief Verifies that a directory entry and its path give the same file size and last write time, for each file of
+///        the current directory.
+///
 ECF_TEST_CASE(test_directory_traversal) {
     int regular_file = 0;
     //    int directory    = 0;
@@ -434,6 +461,10 @@ ECF_TEST_CASE(test_directory_traversal) {
     ECF_REQUIREM(regular_file > 0, "Expected some files in directory");
 }
 
+///
+/// @brief Verifies that the search for files by extension finds the expected number of password files and of white list
+///        files.
+///
 ECF_TEST_CASE(test_get_all_files_by_extension) {
     {
         std::string rootPath = File::test_data("libs/core/test/data/badPasswdFiles", "libs/core");

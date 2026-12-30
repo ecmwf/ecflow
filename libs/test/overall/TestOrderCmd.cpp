@@ -133,6 +133,10 @@ void test_ordering() {
     }
 }
 
+///
+/// @brief Verifies that the order, alpha, bottom, down and up commands rearrange suites and families as expected, and
+///        reach the client through an incremental sync.
+///
 ECF_TEST_CASE(test_change_order) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -169,6 +173,10 @@ ECF_TEST_CASE(test_change_order) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that the order, alpha, bottom, down and up commands give the expected order, through an incremental
+///        sync, for a client handle that registers only some of the suites.
+///
 ECF_TEST_CASE(test_handle_change_order) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

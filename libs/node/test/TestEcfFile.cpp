@@ -25,6 +25,9 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_EcfFile)
 
+///
+/// @brief Verifies that a script cannot be created for a task whose ECF_MICRO is empty or longer than one character.
+///
 ECF_TEST_CASE(test_ecf_file_with_bad_ECF_MICRO) {
     // Create the defs file corresponding to the text below
     // suite suite
@@ -51,6 +54,9 @@ ECF_TEST_CASE(test_ecf_file_with_bad_ECF_MICRO) {
     ECF_REQUIRE_THROW(EcfFile ecfFile(task_t2.get(), ecf_file_location), std::runtime_error);
 }
 
+///
+/// @brief Verifies that a job file is generated with the content of the header and tail files found in ECF_INCLUDE.
+///
 ECF_TEST_CASE(test_ecf_simple_include_file) {
     // The specific files are specified in ECF_INCLUDE and common files
     // are specified in ECF_HOME. This test will ensure that if the file common.h
@@ -135,6 +141,10 @@ ECF_TEST_CASE(test_ecf_simple_include_file) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a nested include is expanded, and that a line with several variables takes their default values
+///        in the job file.
+///
 ECF_TEST_CASE(test_ECFLOW_495) {
     // This tests for a regression where, *NOT* all the include file were processed.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -208,6 +218,10 @@ ECF_TEST_CASE(test_ECFLOW_495) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a script given by ECF_SCRIPT_CMD yields the expected job, manual and script output, and that
+///        pre-processing the same text, passed as a user file, gives the same result.
+///
 ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
@@ -346,6 +360,10 @@ ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a job file is generated when an included file is missing from ECF_INCLUDE but exists in
+///        ECF_HOME; the content is not checked.
+///
 ECF_TEST_CASE(test_ecf_include_file) {
     // The specific files are specified in ECF_INCLUDE and common files
     // are specified in ECF_HOME. This test will ensure that if the file common.h
@@ -430,6 +448,10 @@ ECF_TEST_CASE(test_ecf_include_file) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a job file is generated when an included file exists only in the last of the paths of
+///        ECF_INCLUDE; the content is not checked.
+///
 ECF_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
     // The specific files are specified in ECF_INCLUDE with multiple paths
 
@@ -511,6 +533,10 @@ ECF_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a job file is generated when a quoted include names a file next to the script; the content is
+///        not checked.
+///
 ECF_TEST_CASE(test_ecf_include_ECFLOW_274) {
     // Test .ecf scripts with includes like %include "../bill.h"
     // In this case we expect to find bill.h in the same directory as the script
@@ -603,6 +629,10 @@ ECF_TEST_CASE(test_ecf_include_ECFLOW_274) {
     }
 }
 
+///
+/// @brief Verifies that the variables offered for editing are the user variables used by an included file, without the
+///        generated ones.
+///
 ECF_TEST_CASE(test_ecf_simple_used_variables) {
     // Test that used variables are as expected
     // This should PRUNE the generated variables from the used variables list
@@ -669,6 +699,10 @@ ECF_TEST_CASE(test_ecf_simple_used_variables) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that the variables offered for editing include user variables that are used only in comment and
+///        manual blocks.
+///
 ECF_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     // Test that used variables are as expected
     // This should PRUNE the generated variables from the used variables list
@@ -741,6 +775,9 @@ ECF_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that listing the used variables throws when an included file uses a variable that is not defined.
+///
 ECF_TEST_CASE(test_ecf_simple_used_variables_errors) {
     // Test that used variables are as expected
     // This is similar to test_ecf_simple_used_variables_with_comments
@@ -805,6 +842,10 @@ ECF_TEST_CASE(test_ecf_simple_used_variables_errors) {
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies the manual, the script, the used variables and the pre-processed text of a script, and the job
+///        generated from its user-edited version.
+///
 ECF_TEST_CASE(test_ecf_file) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -1001,6 +1042,10 @@ ECF_TEST_CASE(test_ecf_file) {
     fs::remove(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that includenopp inserts a file without substituting its variables, and without removing its
+///        comments and manuals.
+///
 ECF_TEST_CASE(test_ecf_file_includenoop) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -1092,6 +1137,10 @@ ECF_TEST_CASE(test_ecf_file_includenoop) {
     fs::remove(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a job is written to the path given by a user-defined ECF_JOB, with the missing directories
+///        created.
+///
 ECF_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -1173,6 +1222,10 @@ ECF_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that the manuals of a task, a family and a suite are found with their includes expanded, also when a
+///        manual file has no manual directive.
+///
 ECF_TEST_CASE(test_manual_files) {
     // The specific files are specified in ECF_INCLUDE and common files are specified in ECF_HOME.
 
@@ -1258,6 +1311,10 @@ ECF_TEST_CASE(test_manual_files) {
     }
 }
 
+///
+/// @brief Verifies that a job is generated when the same file is included several times through different files,
+///        without being taken as recursion.
+///
 ECF_TEST_CASE(test_ECFLOW_672) {
     // test for recursive includes that are not recursive
 
@@ -1404,6 +1461,10 @@ static void basic_test_template(const std::string& test_name,
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
+///
+/// @brief Verifies that a repeated includeonce of a file is ignored, while a plain include of the same file still
+///        inserts it.
+///
 ECF_TEST_CASE(test_includeonce) {
     // simplest test of include once, no hierarchy
     // generate the ecf file;
@@ -1419,6 +1480,10 @@ ECF_TEST_CASE(test_includeonce) {
     basic_test_template("test_includeonce", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that includeonce expands nested files depth first, so that files already included by the first one
+///        are not inserted again.
+///
 ECF_TEST_CASE(test_includeonce_hierarchical) {
     // Test the pre-processing is done depth first, ( < 4.1.1 it was done breadth first)
     // generate the ecf file;
@@ -1431,6 +1496,9 @@ ECF_TEST_CASE(test_includeonce_hierarchical) {
     basic_test_template("test_includeonce_hierarchical", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that variables inside the file name of an include are substituted.
+///
 ECF_TEST_CASE(test_include_with_variables) {
     // Test includes with variables %include <%head%.h> ECFLOW-765
 
@@ -1444,6 +1512,9 @@ ECF_TEST_CASE(test_include_with_variables) {
     basic_test_template("test_include_with_variables", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that the default value of an undefined variable is used as the file name of an include.
+///
 ECF_TEST_CASE(test_include_with_variable_alternative) {
     std::string ecf_file;
     ecf_file += "%include %FRED:<simple_head.h>%\n";
@@ -1455,6 +1526,10 @@ ECF_TEST_CASE(test_include_with_variable_alternative) {
     basic_test_template("test_include_with_variable_alternative", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that the ecfmicro directive changes the micro character, more than once in a script, for includes
+///        and their variables.
+///
 ECF_TEST_CASE(test_include_with_variables_change_micro) {
     std::string ecf_file;
     ecf_file += "%ecfmicro &\n"; // ecf_micro in script OVERRIDES ECF_MICRO variable, but *only* in script
@@ -1468,6 +1543,10 @@ ECF_TEST_CASE(test_include_with_variables_change_micro) {
     basic_test_template("test_include_with_variables_change_micro", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that the ecfmicro directive of a script overrides ECF_MICRO for the lines after it, including the
+///        substitution of variables.
+///
 ECF_TEST_CASE(test_script_override_ecf_micro) {
     std::string ecf_file;        // ecf_micro in script OVERRIDES ECF_MICRO variable, but *only* in script
     ecf_file += "$simple$\n";    // ECF_MICRO is set to $
@@ -1482,6 +1561,9 @@ ECF_TEST_CASE(test_script_override_ecf_micro) {
     basic_test_template("test_script_override_ecf_micro", ecf_file, expected_job_file_contents, "$");
 }
 
+///
+/// @brief Verifies that job generation throws when the ecfmicro directive is misspelt.
+///
 ECF_TEST_CASE(test_mistyped_ecf_micro) {
     // same test as above, but we have mistyped ecf_micro. Make sure we do not ignore this.
     std::string ecf_file;
@@ -1497,6 +1579,9 @@ ECF_TEST_CASE(test_mistyped_ecf_micro) {
     basic_test_template("test_mistyped_ecf_micro", ecf_file, expected_job_file_contents, "$", false);
 }
 
+///
+/// @brief Verifies that job generation throws when the file name of an include has an unmatched micro character.
+///
 ECF_TEST_CASE(test_include_with_variables_mismatched_micros) {
     // generate the ecf file, where include file has missmatched ecf_micro
     std::string ecf_file;
@@ -1513,6 +1598,9 @@ ECF_TEST_CASE(test_include_with_variables_mismatched_micros) {
                         false /*expect failure*/);
 }
 
+///
+/// @brief Verifies that job generation throws when an include names an undefined variable without a default value.
+///
 ECF_TEST_CASE(test_include_with_variable_not_defined) {
     std::string ecf_file;
     ecf_file += "%include %simple_head.h%\n";
@@ -1528,6 +1616,9 @@ ECF_TEST_CASE(test_include_with_variable_not_defined) {
                         false /*expect failure*/);
 }
 
+///
+/// @brief Verifies that comment and manual blocks inside a nopp block are kept in the job file.
+///
 ECF_TEST_CASE(test_nopp_preserves_contents) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
@@ -1548,6 +1639,10 @@ ECF_TEST_CASE(test_nopp_preserves_contents) {
     basic_test_template("test_nopp_preserves_contents", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that an ecfmicro directive inside a nopp block is kept in the job file, and does not change the
+///        micro character.
+///
 ECF_TEST_CASE(test_nopp_preserves_contents2) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
@@ -1562,6 +1657,9 @@ ECF_TEST_CASE(test_nopp_preserves_contents2) {
     basic_test_template("test_nopp_preserves_contents2", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that comment and manual blocks, with their content, are absent from the job file.
+///
 ECF_TEST_CASE(test_comment_and_manual_removal) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
@@ -1579,6 +1677,9 @@ ECF_TEST_CASE(test_comment_and_manual_removal) {
     basic_test_template("test_comment_and_manual_removal", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that job generation throws when a manual block has no end.
+///
 ECF_TEST_CASE(test_unterminated_manual) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
@@ -1594,6 +1695,10 @@ ECF_TEST_CASE(test_unterminated_manual) {
     basic_test_template("test_unterminated_manual", ecf_file, expected_job_file_contents, "", false);
 }
 
+///
+/// @brief Verifies that a hash sign inside a default value is kept, and that a comment directive that does not start
+///        its line is ignored.
+///
 ECF_TEST_CASE(test_ecf_micro_with_comments_ECFLOW_1686) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
@@ -1607,6 +1712,10 @@ ECF_TEST_CASE(test_ecf_micro_with_comments_ECFLOW_1686) {
     basic_test_template("test_ecf_micro_with_comments_ECFLOW_1686", ecf_file, expected_job_file_contents);
 }
 
+///
+/// @brief Verifies that a path of ECF_INCLUDE is resolved when it mixes a variable with a dollar sign and one between
+///        micro characters.
+///
 ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include_with_dollar) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                      // suite suite
@@ -1622,6 +1731,9 @@ ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include_with_dollar) {
     ECF_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
 }
 
+///
+/// @brief Verifies that a single path of ECF_INCLUDE is resolved with several variables between micro characters.
+///
 ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                       // suite suite
@@ -1637,6 +1749,10 @@ ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include) {
     ECF_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
 }
 
+///
+/// @brief Verifies that ECF_INCLUDE with paths separated by a colon gives each path in order, with its variables
+///        substituted.
+///
 ECF_TEST_CASE(test_ecf_file_resolve_multiple_ecf_include) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                                   // suite suite

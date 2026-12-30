@@ -49,6 +49,10 @@ private:
     ecf::test::scaffold::WithTestEnvironmentVariable passwd_;
 };
 
+///
+/// @brief Verifies that a listed user can run commands and reload the password file, and is refused once an emptied
+///        password file is reloaded.
+///
 ECF_TEST_CASE(test_loading_of_passwd) {
     Host the_host;
     std::string host        = ClientEnvironment::hostSpecified();
@@ -116,6 +120,10 @@ ECF_TEST_CASE(test_loading_of_passwd) {
     fs::remove(passwd_file);
 }
 
+///
+/// @brief Verifies that a server started without its password file accepts commands, but refuses to reload the file,
+///        both while it is missing and after its creation.
+///
 ECF_TEST_CASE(test_loading_of_passwd_fail) {
     // TEST user *MUST* be in ECF_PASSWD file, into order to *ALLOW* reloadpasswdfile
     Host the_host;
@@ -172,6 +180,10 @@ ECF_TEST_CASE(test_loading_of_passwd_fail) {
     fs::remove(passwd_file);
 }
 
+///
+/// @brief Verifies that a group refused as a whole for its authentication gives a single coded error, and not a group
+///        error with one entry per command.
+///
 ECF_TEST_CASE(test_group_rejected_as_a_whole_is_a_single_coded_error) {
     Host the_host;
     if (!ClientEnvironment::hostSpecified().empty()) {
@@ -220,6 +232,9 @@ ECF_TEST_CASE(test_group_rejected_as_a_whole_is_a_single_coded_error) {
     fs::remove(passwd_file);
 }
 
+///
+/// @brief Verifies that a client authenticates with the password file under HOME when ECF_PASSWD is not set.
+///
 ECF_TEST_CASE(test_default_passwd_file_of_client) {
     using namespace ecf::test::scaffold;
 

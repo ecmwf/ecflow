@@ -22,6 +22,9 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_EcfScriptCmd)
 
+///
+/// @brief Verifies that tasks run with the script printed by the command in ECF_SCRIPT_CMD.
+///
 ECF_TEST_CASE(test_ECF_SCRIPT_CMD) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

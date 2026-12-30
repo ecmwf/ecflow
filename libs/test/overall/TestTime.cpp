@@ -24,6 +24,9 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_Time)
 
+///
+/// @brief Verifies that a task with a single time runs once, when the real clock of the suite reaches that time.
+///
 ECF_TEST_CASE(test_single_real_time) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -82,6 +85,9 @@ ECF_TEST_CASE(test_single_real_time) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a trigger on the generated variable TIME of the suite runs the task once at that time.
+///
 ECF_TEST_CASE(test_single_time_trigger) {
     // ECFLOW-833
     DurationTimer timer;
@@ -141,6 +147,9 @@ ECF_TEST_CASE(test_single_time_trigger) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a task with three separate time attributes runs once for each of them.
+///
 ECF_TEST_CASE(test_time_multiple_single_slot) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -195,6 +204,9 @@ ECF_TEST_CASE(test_time_multiple_single_slot) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a time series relative to the start of the suite runs the task once per time slot.
+///
 ECF_TEST_CASE(test_time_relative_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -241,6 +253,9 @@ ECF_TEST_CASE(test_time_relative_time_series) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a time series given in absolute times runs the task once per time slot.
+///
 ECF_TEST_CASE(test_time_real_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -299,6 +314,10 @@ ECF_TEST_CASE(test_time_real_series) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a task started just before midnight and completed after it stays complete, and is not queued
+///        again.
+///
 ECF_TEST_CASE(test_single_real_time_near_midnight) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -350,6 +369,10 @@ ECF_TEST_CASE(test_single_real_time_near_midnight) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a time series whose last job completes after midnight leaves the task complete, and does not
+///        queue it again.
+///
 ECF_TEST_CASE(test_time_real_series_near_midnight) {
     if (auto server_version = TestFixture::server_version(); server_version == "4.0.3") {
         std::cout << " SKIPPED! This test does not work with server version " << server_version << "\n";

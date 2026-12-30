@@ -34,6 +34,11 @@ ECF_TEST_SUITE(T_Migration)
 // These test are used for future release. They help to ensure that we have
 // backward compatibility.i.e future release can open file, created by an earlier release
 //
+
+///
+/// @brief Verifies that the default attributes saved with cereal 1.2.2 can still be restored and equal the current
+///        defaults.
+///
 ECF_TEST_CASE(test_migration_restore_def_con) {
     std::string file_name =
         File::test_data("libs/attribute/test/data/migration/default_constructor_1_2_2/", "libs/attribute");
@@ -88,6 +93,10 @@ ECF_TEST_CASE(test_migration_restore_def_con) {
     do_restore<GenericAttr>(file_name + "GenericAttr", GenericAttr());
 }
 
+///
+/// @brief Verifies that the attributes with values saved with cereal 1.2.2 can still be restored and equal the ones
+///        built in code.
+///
 ECF_TEST_CASE(test_migration_restore) {
     std::string file_name = File::test_data("libs/attribute/test/data/migration/1_2_2/", "libs/attribute");
     // ECF_CHECKM(File::createDirectories(file_name ),{"Could not create directory ", file_name});
@@ -256,6 +265,10 @@ private:
 };
 } // namespace version_new_data_member
 
+///
+/// @brief Verifies that a day attribute saved without the newer data members can be restored by a class that has them,
+///        and that a class without them ignores the unknown members.
+///
 ECF_TEST_CASE(test_day_migration) {
     // OLD -> NEW  i.e. OLD SERVER --> NEW CLIENT
     {

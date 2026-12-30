@@ -100,6 +100,9 @@ ECF_TEST_CASE(can_convert_from_string_to_numeric) {
     ECF_CHECK_EXCEPTION(ecf::convert_to<long>('c'), ecf::bad_conversion, [](const auto& e) { return true; });
 }
 
+///
+/// @brief Verifies that the Boost types for day, month and year convert to text, with the month as its short name.
+///
 ECF_TEST_CASE(can_convert_from_boost_object_to_string) {
     ECF_CHECK_EQUAL(ecf::convert_to<std::string>(boost::gregorian::greg_day{23}), "23");
     ECF_CHECK_EQUAL(ecf::convert_to<std::string>(boost::gregorian::greg_month{2}), "Feb");
@@ -138,6 +141,10 @@ ECF_TEST_CASE(can_convert_from_any_kind_of_text) {
     ECF_CHECK_EQUAL(ecf::convert_to<std::string>(all), "42 43");
 }
 
+///
+/// @brief Verifies that a conversion between two unrelated types can be added by specialising converter_traits; the
+///        check is that the code compiles.
+///
 ECF_TEST_CASE(can_use_custom_conversion_traits) {
     // By compiling, the following expression confirms that a Widget can be converted to a Gizmo.
     ecf::convert_to<Gizmo>(Widget{});

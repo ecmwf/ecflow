@@ -677,6 +677,9 @@ static void create_and_start_test(const std::string& suite_name,
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+///
+/// @brief Enables the debug output of the zombie tests when ECF_DEBUG_ZOMBIES is defined, without checking anything.
+///
 ECF_TEST_CASE(enable_debug_for_ECF_TRY_NO_Greater_than_one) {
     ECF_CHECKM(true, "dummy test");
 
@@ -686,6 +689,11 @@ ECF_TEST_CASE(enable_debug_for_ECF_TRY_NO_Greater_than_one) {
 }
 
 #ifdef DO_TEST1
+
+///
+/// @brief Verifies that deleting all nodes with running jobs creates user or path zombies, and that the fob action lets
+///        them finish and disappear.
+///
 ECF_TEST_CASE(test_path_zombie_creation) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -733,6 +741,11 @@ ECF_TEST_CASE(test_path_zombie_creation) {
 #endif
 
 #ifdef DO_TEST2
+
+///
+/// @brief Verifies that zombies created by deleting all nodes can be fobbed and then disappear, when the jobs delay
+///        their --init.
+///
 ECF_TEST_CASE(test_user_zombies_for_delete_fob) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -773,6 +786,10 @@ ECF_TEST_CASE(test_user_zombies_for_delete_fob) {
 #endif
 
 #ifdef DO_TEST3
+
+///
+/// @brief Verifies that the fail action makes the zombies of deleted tasks abort, after which they can be removed.
+///
 ECF_TEST_CASE(test_user_zombies_for_delete_fail) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -807,6 +824,10 @@ ECF_TEST_CASE(test_user_zombies_for_delete_fail) {
 // test_zombies_attr_for_begin/f/t1 user 26 ZzD/ycIW <pid> 1 calls(1) BLOCK INIT
 
 #ifdef DO_TEST4
+
+///
+/// @brief Verifies that a forced begin turns the jobs already running into user zombies, which disappear once fobbed.
+///
 ECF_TEST_CASE(test_user_zombies_for_begin) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -853,6 +874,11 @@ ECF_TEST_CASE(test_user_zombies_for_begin) {
 #endif
 
 #ifdef DO_TEST5
+
+///
+/// @brief Verifies that a zombie attribute with the fob action, added to the suite, releases the existing user zombies
+///        without any manual action.
+///
 ECF_TEST_CASE(test_zombies_attr) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -895,6 +921,10 @@ ECF_TEST_CASE(test_zombies_attr) {
 #endif
 
 #ifdef DO_TEST6
+
+///
+/// @brief Verifies that adopting the user zombies of requeued tasks leaves every task complete and no zombie behind.
+///
 ECF_TEST_CASE(test_user_zombies_for_adopt) {
     if (ecf_debug_enabled) {
         std::cout << "\n\n=============================================================================\n";
@@ -942,6 +972,11 @@ ECF_TEST_CASE(test_user_zombies_for_adopt) {
 #endif
 
 #ifdef DO_TEST7
+
+///
+/// @brief Verifies that a zombie attribute with the adopt action, added to the suite, leaves every task complete and no
+///        zombie behind.
+///
 ECF_TEST_CASE(test_zombies_attr_for_adopt) {
     std::string suite_name = "test_zombies_attr_for_adopt";
     ECF_TEST_DBG("using suite: " << suite_name);
@@ -990,6 +1025,11 @@ ECF_TEST_CASE(test_zombies_attr_for_adopt) {
 #endif
 
 #ifdef DO_TEST8
+
+///
+/// @brief Verifies that forcing running tasks to complete turns their jobs into user zombies, which disappear once
+///        fobbed.
+///
 ECF_TEST_CASE(test_user_zombie_creation_via_complete) {
     std::string suite_name = "test_zombies_attr_for_adopt";
     ECF_TEST_DBG("using suite: " << suite_name);
@@ -1017,6 +1057,11 @@ ECF_TEST_CASE(test_user_zombie_creation_via_complete) {
 #endif
 
 #ifdef DO_TEST9
+
+///
+/// @brief Verifies that forcing running tasks to aborted turns their jobs into user zombies, which disappear once
+///        fobbed.
+///
 ECF_TEST_CASE(test_user_zombie_creation_via_abort) {
     std::string suite_name = "test_user_zombie_creation_via_abort";
     ECF_TEST_DBG("using suite: " << suite_name);
@@ -1044,6 +1089,11 @@ ECF_TEST_CASE(test_user_zombie_creation_via_abort) {
 #endif
 
 #ifdef DO_TEST10
+
+///
+/// @brief Verifies that a zombie of a task takes the fob action from the zombie attributes of its suite, and that all
+///        zombies then disappear.
+///
 ECF_TEST_CASE(test_zombie_inheritance) {
     std::string suite_name = "test_zombie_inheritance";
     ECF_TEST_DBG("using suite: " << suite_name);
@@ -1123,6 +1173,10 @@ static int wait_for_killed_zombies(int no_of_tasks, int max_time_to_wait) {
     }
 }
 
+///
+/// @brief Verifies that the kill action is recorded on user zombies, and that no zombie remains after the killed ones
+///        are removed.
+///
 ECF_TEST_CASE(test_zombie_kill) {
     std::string suite_name = "test_zombie_kill";
     ECF_TEST_DBG("using suite: " << suite_name);
@@ -1246,6 +1300,11 @@ static void remove_all_user_zombies() {
         dump_zombies();
     }
 }
+
+///
+/// @brief Verifies that jobs whose user zombies were removed can still be fobbed when they contact the server again,
+///        and leave no zombie behind.
+///
 ECF_TEST_CASE(test_ecf_zombie_type_creation) {
     std::string suite_name = "test_ecf_zombie_type_creation";
     ECF_TEST_DBG("using suite: " << suite_name);

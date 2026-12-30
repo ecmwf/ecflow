@@ -13,11 +13,17 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Chrono)
 
+///
+/// @brief Verifies that a default instant is the start of the Unix epoch.
+///
 ECF_TEST_CASE(is_able_to_create_reference_instant) {
     Instant instant;
     ECF_CHECK_EQUAL(Instant::format(instant), "19700101T000000");
 }
 
+///
+/// @brief Verifies that an instant created from the current system time is unchanged after being formatted and parsed.
+///
 ECF_TEST_CASE(is_able_to_create_instant_based_on_std_chrono_time_point) {
     Instant original{std::chrono::system_clock::now()};
 
@@ -29,6 +35,10 @@ ECF_TEST_CASE(is_able_to_create_instant_based_on_std_chrono_time_point) {
     ECF_CHECK_EQUAL(timestamp, timestamp2);
 }
 
+///
+/// @brief Verifies that the text of an instant is unchanged after being parsed and formatted, for the epoch and for the
+///        last second of a day.
+///
 ECF_TEST_CASE(is_able_to_parse_and_format_instant) {
     {
         std::string value = "19700101T000000";
@@ -42,6 +52,9 @@ ECF_TEST_CASE(is_able_to_parse_and_format_instant) {
     }
 }
 
+///
+/// @brief Verifies that two instants are equal only when they designate the same second, including for a copy.
+///
 ECF_TEST_CASE(is_able_to_compare_instants_for_equality) {
     Instant instant0 = Instant::parse("20000101T235959");
 
@@ -64,6 +77,9 @@ ECF_TEST_CASE(is_able_to_compare_instants_for_equality) {
     ECF_CHECK(instant3 == instant3);
 }
 
+///
+/// @brief Verifies that earlier instants compare as less than later ones, down to a difference of one second.
+///
 ECF_TEST_CASE(is_able_to_compare_instants_for_inequality) {
     Instant instant1 = Instant::parse("20000101T235959");
     Instant instant2 = Instant::parse("20000102T000000");
@@ -79,6 +95,10 @@ ECF_TEST_CASE(is_able_to_compare_instants_for_inequality) {
     ECF_CHECK(instant3 > instant2);
 }
 
+///
+/// @brief Verifies that adding a duration to an instant moves it forward into the next day, and backward when the
+///        duration is negative.
+///
 ECF_TEST_CASE(is_able_to_add_duration_to_instant) {
     {
         Instant instant = Instant::parse("20000101T235959");
@@ -92,6 +112,10 @@ ECF_TEST_CASE(is_able_to_add_duration_to_instant) {
     }
 }
 
+///
+/// @brief Verifies that subtracting a duration from an instant moves it backward, and forward into the next day when
+///        the duration is negative.
+///
 ECF_TEST_CASE(is_able_to_subtract_duration_from_instant) {
     {
         Instant instant = Instant::parse("20000101T235959");
@@ -105,6 +129,10 @@ ECF_TEST_CASE(is_able_to_subtract_duration_from_instant) {
     }
 }
 
+///
+/// @brief Verifies that parsing an instant with an hour, minute, second or day out of range throws, including days that
+///        the month does not have.
+///
 ECF_TEST_CASE(parsing_invalid_value_throws) {
     using expected = std::runtime_error;
     ECF_CHECK_THROW(Instant::parse("20000101T235961"), expected);
@@ -117,6 +145,9 @@ ECF_TEST_CASE(parsing_invalid_value_throws) {
     ECF_CHECK_THROW(Instant::parse("20000631T000000"), expected);
 }
 
+///
+/// @brief Verifies that an instant converts to the number of seconds and of nanoseconds since the Unix epoch.
+///
 ECF_TEST_CASE(is_able_to_cast_instant_to_duration) {
     {
         ecf::Instant instant;
@@ -133,6 +164,10 @@ ECF_TEST_CASE(is_able_to_cast_instant_to_duration) {
     }
 }
 
+///
+/// @brief Verifies that durations with one to three fields and an optional sign are parsed, and that formatted
+///        durations parse back to the same value.
+///
 ECF_TEST_CASE(is_able_to_parse_and_format_duration) {
     auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
 
@@ -158,6 +193,9 @@ ECF_TEST_CASE(is_able_to_parse_and_format_duration) {
     }
 }
 
+///
+/// @brief Verifies that a sign before the first field applies to the whole duration, even when that field is zero.
+///
 ECF_TEST_CASE(duration_parsing_applies_a_leading_sign_to_the_whole_duration) {
     auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
 
@@ -171,6 +209,10 @@ ECF_TEST_CASE(duration_parsing_applies_a_leading_sign_to_the_whole_duration) {
     ECF_CHECK_EQUAL(seconds("+0:0:30"), 30);
 }
 
+///
+/// @brief Verifies that a sign placed after fields that are zero, as written when formatting a negative duration,
+///        applies to the whole duration.
+///
 ECF_TEST_CASE(duration_parsing_accepts_the_sign_written_by_format) {
     auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
 
@@ -190,6 +232,10 @@ ECF_TEST_CASE(duration_parsing_accepts_the_sign_written_by_format) {
     }
 }
 
+///
+/// @brief Verifies that parsing a duration throws when a sign is repeated, stands alone, follows a digit or a field
+///        that is signed or not zero, or is a plus sign after the first field.
+///
 ECF_TEST_CASE(duration_parsing_refuses_misplaced_signs) {
     for (const std::string value : {"01:-30:00",
                                     "-1:-30:00",
@@ -210,6 +256,10 @@ ECF_TEST_CASE(duration_parsing_refuses_misplaced_signs) {
     }
 }
 
+///
+/// @brief Verifies that parsing a duration throws for empty fields, more than three fields, spaces, decimals, letters
+///        or other number notations.
+///
 ECF_TEST_CASE(duration_parsing_refuses_malformed_fields) {
     for (const std::string value :
          {"",   ":",     "::",    ":30", "1:",     "1::", "1::00", "01:02:03:04", "1:2:3:4", "00:00:00:00", " 1",
@@ -218,6 +268,10 @@ ECF_TEST_CASE(duration_parsing_refuses_malformed_fields) {
     }
 }
 
+///
+/// @brief Verifies that the minutes and seconds of a duration are limited to 59, and that fields can have one digit or
+///        leading zeros.
+///
 ECF_TEST_CASE(duration_parsing_limits_minutes_and_seconds_to_59) {
     auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
 
@@ -232,6 +286,10 @@ ECF_TEST_CASE(duration_parsing_limits_minutes_and_seconds_to_59) {
     }
 }
 
+///
+/// @brief Verifies that the longest duration that fits in 64-bit seconds is parsed, and that a longer one throws
+///        instead of overflowing.
+///
 ECF_TEST_CASE(duration_parsing_refuses_hours_beyond_the_range_of_seconds) {
     auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
 
@@ -246,6 +304,10 @@ ECF_TEST_CASE(duration_parsing_refuses_hours_beyond_the_range_of_seconds) {
     }
 }
 
+///
+/// @brief Verifies that instants across and beyond the signed 32-bit range survive parsing and formatting, with correct
+///        second counts at the epoch and just outside both limits.
+///
 ECF_TEST_CASE(instants_beyond_the_range_of_32_bit_seconds_round_trip) {
     // The range of 32-bit seconds since the epoch is [19011213T204552, 20380119T031407]. The values stay within the
     // range of std::chrono::system_clock with libstdc++ (nanoseconds, [16770922, 22620411]); libc++ uses microseconds
@@ -267,6 +329,11 @@ ECF_TEST_CASE(instants_beyond_the_range_of_32_bit_seconds_round_trip) {
 }
 
 #if defined(_LIBCPP_VERSION)
+
+///
+/// @brief Verifies that, with libc++, parsing an instant tolerates a leading space, trailing text, missing time fields
+///        and a second of 60, but not an incomplete date.
+///
 ECF_TEST_CASE(instant_parsing_is_lenient_with_libcxx) {
     // No check is made for the end of the input, and libc++ stops at the end of the input after any complete field
     ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101T000000Z")), "20240101T000000");

@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_ExprRepeatDateArithmetic)
 
+///
+/// @brief Verifies that a trigger adds and subtracts days on a date repeat as calendar dates, also across the start of
+///        a year.
+///
 ECF_TEST_CASE(test_repeat_data_arithmetic) {
     Defs theDefs;
     task_ptr t2, t1;
@@ -44,6 +48,10 @@ ECF_TEST_CASE(test_repeat_data_arithmetic) {
     ECF_CHECKM(t2->triggerAst()->evaluate(), "Expected trigger to use date arithmetic for evaluation");
 }
 
+///
+/// @brief Verifies that one day added in a trigger to a date repeat at the end of each month gives the first day of the
+///        next month.
+///
 ECF_TEST_CASE(test_repeat_data_arithmetic_add_to_end_of_month) {
     Defs theDefs;
     task_ptr t2, t1;
@@ -122,6 +130,10 @@ ECF_TEST_CASE(test_repeat_data_arithmetic_add_to_end_of_month) {
     ECF_CHECKM(t2->triggerAst()->evaluate(), "Expected trigger to use date arithmetic");
 }
 
+///
+/// @brief Verifies that one day subtracted in a trigger from a date repeat at the start of each month gives the last
+///        day of the previous month.
+///
 ECF_TEST_CASE(test_repeat_data_arithmetic_take_from_end_of_month) {
     Defs theDefs;
     task_ptr t2, t1;

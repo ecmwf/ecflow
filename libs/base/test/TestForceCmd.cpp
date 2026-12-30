@@ -44,6 +44,10 @@ static defs_ptr create_defs() {
     return theDefs;
 }
 
+///
+/// @brief Verifies that forcing nodes complete sets the state, and sets the flag against requeueing only on the task
+///        with a time dependency, until a requeue clears it.
+///
 ECF_TEST_CASE(test_force_cmd) {
     defs_ptr the_defs = create_defs();
     the_defs->beginAll();
@@ -148,6 +152,10 @@ doForce(MockServer& mockServer, Node* fnode, const std::string& stateOrEvent, co
     }
 }
 
+///
+/// @brief Verifies that the aviso of a task stops when the task is forced complete, and starts again when the task is
+///        forced queued.
+///
 ECF_TEST_CASE(test_force_cmd_queued_starts_aviso_again) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -172,6 +180,10 @@ ECF_TEST_CASE(test_force_cmd_queued_starts_aviso_again) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with a repeating aviso is queued again when forced complete, with the aviso still
+///        active.
+///
 ECF_TEST_CASE(test_force_cmd_complete_requeues_task_with_aviso_repeat) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -197,6 +209,10 @@ ECF_TEST_CASE(test_force_cmd_complete_requeues_task_with_aviso_repeat) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that forcing a suite recursively to each state sets that state on all its families and tasks, but
+///        not on aliases.
+///
 ECF_TEST_CASE(test_force_cmd_recursive) {
     defs_ptr the_defs = create_defs();
     node_ptr suite    = the_defs->findAbsNode("/s1");
@@ -209,6 +225,10 @@ ECF_TEST_CASE(test_force_cmd_recursive) {
     }
 }
 
+///
+/// @brief Verifies that forcing all the tasks to a state, without recursion, gives the suite the same state, for every
+///        state.
+///
 ECF_TEST_CASE(test_force_cmd_bubbles_up_state_changes) {
     defs_ptr the_defs = create_defs();
     auto nodes        = ecf::get_all_nodes(*the_defs);
@@ -243,6 +263,9 @@ ECF_TEST_CASE(test_force_cmd_bubbles_up_state_changes) {
     }
 }
 
+///
+/// @brief Verifies that forcing the aliases to any state leaves the suite queued.
+///
 ECF_TEST_CASE(test_force_cmd_alias_does_not_bubble_up_state_changes) {
     defs_ptr the_defs = create_defs();
     auto nodes        = ecf::get_all_nodes(*the_defs);
@@ -271,6 +294,10 @@ ECF_TEST_CASE(test_force_cmd_alias_does_not_bubble_up_state_changes) {
     }
 }
 
+///
+/// @brief Verifies that ForceCmd sets and clears each event of a suite, addressed by the path of the node and the event
+///        name or number.
+///
 ECF_TEST_CASE(test_force_events) {
     MyDefsFixture fixtureDef;
     MockServer mockServer(&fixtureDef.defsfile_);
@@ -306,6 +333,10 @@ ECF_TEST_CASE(test_force_events) {
     }
 }
 
+///
+/// @brief Verifies that forcing an event throws when the node does not exist, the path names no event, or the event is
+///        unknown.
+///
 ECF_TEST_CASE(test_force_events_errors) {
     MyDefsFixture fixtureDef;
     MockServer mockServer(&fixtureDef.defsfile_);
@@ -369,6 +400,10 @@ ECF_TEST_CASE(test_force_events_errors) {
     }
 }
 
+///
+/// @brief Verifies that forcing complete the only task of a family, although its time is pending, advances the date
+///        repeat until the family and suite complete.
+///
 ECF_TEST_CASE(test_force_interactive) {
     // This test is custom. When the user interactively forces a node to the
     // complete state, and that node has pending time activities. The default
@@ -459,6 +494,10 @@ ECF_TEST_CASE(test_force_interactive) {
                "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP *NOT* to be set");
 }
 
+///
+/// @brief Verifies that forcing a task with a single future time complete expires the time and keeps the task complete,
+///        and that a requeue queues it again and clears the flag against requeueing.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot) {
     // This test is custom. When the user interactively forces a node to the complete state,
     // But where the user has a single time slot. We should stay complete and NOT requee
@@ -521,6 +560,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot) {
                {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
+///
+/// @brief Verifies that each forced completion expires the next of four times, all pending at the start, that the task
+///        stays complete after the last, and that a requeue restores all.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
     // Start TIME at 9:30
     // This test is custom. When the user interactively forces a node to the complete state,
@@ -638,6 +681,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_1) {
     ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 }
 
+///
+/// @brief Verifies that each forced completion advances the slot of a time range not yet started, until the task stays
+///        complete, and that a requeue returns to the first slot.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
     // Start TIME at 9:30
     // This test is custom. When the user interactively forces a node to the complete state,
@@ -735,6 +782,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_2) {
                {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
+///
+/// @brief Verifies that with one of four times already past at the start, forced completions expire the others one by
+///        one, and a requeue restores only those.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
     // Start TIME at 10:30
     // This test is custom. When the user interactively forces a node to the complete state,
@@ -840,6 +891,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_3) {
     ECF_CHECKM(ts_13.is_valid(), "Expected time 13 to be valid");
 }
 
+///
+/// @brief Verifies that with a time range already started, forced completions advance the slot until the task stays
+///        complete, and a requeue returns to the next slot after the clock.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
     // This test is custom. When the user interactively forces a node to the complete state,
     // But where the user has a time range. In this case the node should complete and then
@@ -927,6 +982,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_4) {
                {"After Re-queue, Expected next time slot of 11:00 but found ", next_time_slot.toString()});
 }
 
+///
+/// @brief Verifies that a task with a cron is queued again by every forced completion, even past the last slot, and
+///        that a requeue returns to the first slot.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
     // This test is custom. When the user interactively forces a node to the complete state,
     // But where the user has a time range. In this case the node should complete and then
@@ -1017,6 +1076,10 @@ ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron) {
                {"After Re-queue, Expected next time slot of 10:00 but found ", next_time_slot.toString()});
 }
 
+///
+/// @brief Verifies that a task forced complete stays complete while its sibling is queued, and that completing both
+///        requeues them because of the cron of the family.
+///
 ECF_TEST_CASE(test_force_interactive_next_time_slot_for_cron_on_family) {
     // This test is custom. When the user interactively forces a node to the complete state,
     // But where the user has a time range. In this case the node should complete and then

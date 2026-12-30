@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_MirrorAttr)
 
+///
+/// @brief Verifies that setStateOnly followed by set_most_significant_state_up_node_tree completes the parent family
+///        without consuming a limit token, whereas set_state consumes one.
+///
 ECF_TEST_CASE(mirror_propagate_updates_parent_state) {
     using namespace ecf;
 

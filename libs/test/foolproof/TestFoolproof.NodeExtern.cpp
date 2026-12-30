@@ -9,6 +9,10 @@ ECF_TEST_SUITE(S_Foolproof)
 
 ECF_TEST_SUITE(T_NodeExtern)
 
+///
+/// @brief Verifies that a family can be replaced from a partial suite, when its trigger refers to an extern node that
+///        exists on the server.
+///
 ECF_TEST_CASE(test_e2e_use_extern_to_local_node_in_partial_suite) {
     /*
      * Description
@@ -88,6 +92,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that a family can be replaced from a partial suite, when its trigger refers to an extern variable of
+///        a node that exists on the server.
+///
 ECF_TEST_CASE(test_e2e_use_extern_to_local_attribute_in_partial_suite) {
     /*
      * Description

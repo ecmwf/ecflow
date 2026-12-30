@@ -26,6 +26,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_Cmd)
 
+///
+/// @brief Verifies that beginning a suite activates its tasks, and that an aborted task is resubmitted until ECF_TRIES
+///        is reached, and then stays aborted.
+///
 ECF_TEST_CASE(test_simple_cmd) {
     TestLog test_log("test_simple_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 

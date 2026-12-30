@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_ZombieAttr)
 
+///
+/// @brief Verifies that an omitted or non-positive zombie lifetime gives the default for the zombie type, while a
+///        positive lifetime below the minimum is raised to the minimum.
+///
 ECF_TEST_CASE(test_zombie_attr) {
     {
         ZombieAttr ecf(ecf::Child::ECF, std::vector<ecf::Child::CmdType>(), ecf::ZombieCtrlAction::FAIL);
@@ -82,6 +86,10 @@ ECF_TEST_CASE(test_zombie_attr) {
     }
 }
 
+///
+/// @brief Verifies that a parsed zombie attribute has the expected type, action and number of child commands, and uses
+///        the default or minimum lifetime when appropriate.
+///
 ECF_TEST_CASE(test_zombie_attr_parsing) {
     {
         ZombieAttr zombie = ZombieAttr::create("user:fob::");
@@ -126,6 +134,10 @@ ECF_TEST_CASE(test_zombie_attr_parsing) {
     }
 }
 
+///
+/// @brief Verifies that empty fields of a zombie attribute keep the position of the later ones, that an empty action
+///        means block, and that the last two fields are optional.
+///
 ECF_TEST_CASE(test_zombie_attr_parsing_keeps_empty_fields) {
     {
         // The action is empty, and the fields that follow keep their position
@@ -153,6 +165,10 @@ ECF_TEST_CASE(test_zombie_attr_parsing_keeps_empty_fields) {
     }
 }
 
+///
+/// @brief Verifies that zombie attributes with too few or too many fields, a missing type or neither an action nor a
+///        lifetime are refused with an error containing the expected text.
+///
 ECF_TEST_CASE(test_zombie_attr_parsing_refuses_invalid_number_of_fields) {
     // Each text is followed by the expected reason
     const std::vector<std::pair<std::string, std::string>> cases{

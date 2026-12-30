@@ -18,6 +18,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_SpecificIssues)
 
+///
+/// @brief Verifies that a requeue clears the changed labels of the suite and family but keeps those of the task, which
+///        only an explicit requeue_labels clears.
+///
 ECF_TEST_CASE(test_ECFLOW_195) {
     defs_ptr defs = Defs::create();
     suite_ptr s1  = defs->add_suite("s1");
@@ -94,6 +98,10 @@ ECF_TEST_CASE(test_ECFLOW_195) {
     }
 }
 
+///
+/// @brief Verifies that the complete expression of a family takes effect while its other tasks are queued, and not
+///        while one is aborted or active; a task submitted after the job generation makes the family submitted.
+///
 ECF_TEST_CASE(test_ECFLOW_247) {
     defs_ptr defs = Defs::create();
     suite_ptr s1  = defs->add_suite("s1");
@@ -164,6 +172,10 @@ ECF_TEST_CASE(test_ECFLOW_247) {
     }
 }
 
+///
+/// @brief Verifies that with a real clock and a repeat day, a requeue resets ECF_DATE to the date of the clock
+///        attribute, including after that date is changed.
+///
 ECF_TEST_CASE(test_ECFLOW_417_real_clock) {
     // Make sure reque resets calendar according to the clock attribute *FOR* a real clock
 
@@ -208,6 +220,10 @@ ECF_TEST_CASE(test_ECFLOW_417_real_clock) {
     }
 }
 
+///
+/// @brief Verifies that with a hybrid clock and a repeat day, each requeue advances ECF_DATE by one day, while calendar
+///        updates over 60 hours do not change the date.
+///
 ECF_TEST_CASE(test_ECFLOW_417_hybrid_clock) {
     // ECFLOW-417
     // For a suite with a hybrid clock *AND* repeat day. requue should update calendar date, by the repeat day interval

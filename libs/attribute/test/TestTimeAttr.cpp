@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_TimeAttr)
 
+///
+/// @brief Verifies that a time attribute is built from text with a relative or absolute time or a range with an
+///        increment, and that empty or malformed text is refused.
+///
 ECF_TEST_CASE(test_time_string_constrcutor) {
     {
         TimeAttr time("+00:30");
@@ -46,6 +50,10 @@ ECF_TEST_CASE(test_time_string_constrcutor) {
     }
 }
 
+///
+/// @brief Verifies when a time attribute is free and when checkForRequeue holds, for time ranges requeued after every
+///        update and for single slots, over two days.
+///
 ECF_TEST_CASE(test_time_attr) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
@@ -257,6 +265,10 @@ ECF_TEST_CASE(test_time_attr) {
     }
 }
 
+///
+/// @brief Verifies that a time attribute, with a single slot or a range, stays free once free, also after midnight,
+///        until it is requeued.
+///
 ECF_TEST_CASE(test_time_once_free_stays_free) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
@@ -348,6 +360,10 @@ ECF_TEST_CASE(test_time_once_free_stays_free) {
     }
 }
 
+///
+/// @brief Verifies that, with several time attributes, checkForRequeue holds for each one from the earliest slot until
+///        just before the latest, and that all are free after midnight.
+///
 ECF_TEST_CASE(test_time_attr_multiples) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue

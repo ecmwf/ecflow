@@ -26,6 +26,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_LifeCycle)
 
+///
+/// @brief Verifies that init, event, meter and complete commands activate the tasks whose triggers they satisfy, until
+///        the suite is complete, without a server.
+///
 ECF_TEST_CASE(test_node_tree_lifecycle) {
     TestLog test_log(
         "test_node_tree_lifecycle.log"); // will create log file, and destroy log and remove file at end of scope

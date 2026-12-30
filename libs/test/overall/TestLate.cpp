@@ -22,6 +22,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_Late)
 
+///
+/// @brief Verifies that a task running longer than its late attribute allows is flagged as late, and that the late flag
+///        triggers another task.
+///
 ECF_TEST_CASE(test_late) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -69,6 +73,10 @@ ECF_TEST_CASE(test_late) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a late attribute defined on a suite sets the late flag on the tasks below it that run for too
+///        long.
+///
 ECF_TEST_CASE(test_late_hierarchically) {
     // ECFLOW-610
     DurationTimer timer;

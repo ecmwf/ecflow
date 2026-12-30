@@ -23,6 +23,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_VariableSubstitution)
 
+///
+/// @brief Verifies the substitution in a suite of plain, nested, empty, default and undefined references, and that
+///        recursive references fail.
+///
 ECF_TEST_CASE(test_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -154,6 +158,10 @@ ECF_TEST_CASE(test_variable_substitution) {
     ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
+///
+/// @brief Verifies that a doubled substitution character in a suite command becomes a single one, also next to a
+///        reference with a default value.
+///
 ECF_TEST_CASE(test_variable_substitution_double_micro) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -195,6 +203,10 @@ ECF_TEST_CASE(test_variable_substitution_double_micro) {
     ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
+///
+/// @brief Verifies that variables given to the substitution take precedence over those of the suite, for plain, nested
+///        and default references.
+///
 ECF_TEST_CASE(test_user_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -337,6 +349,10 @@ ECF_TEST_CASE(test_user_variable_substitution) {
     ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
+///
+/// @brief Verifies that a given variable whose name matches a whole reference, default included, is used, and that
+///        otherwise the suite variable or the default applies.
+///
 ECF_TEST_CASE(test_user_variable_substitution_1) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -397,6 +413,10 @@ static std::vector<std::string> required_server_variables() {
     return required_server_variables;
 }
 
+///
+/// @brief Verifies that a suite finds a non-empty value for each server variable, and substitutes those that do not
+///        depend on a job or a process.
+///
 ECF_TEST_CASE(test_server_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -434,6 +454,10 @@ ECF_TEST_CASE(test_server_variable_substitution) {
     }
 }
 
+///
+/// @brief Verifies that the generated ECF_JOBOUT uses the substituted ECF_OUT, and that user values of ECF_JOB and
+///        ECF_JOBOUT take precedence in the job command.
+///
 ECF_TEST_CASE(test_generated_variable_substitution) {
     // test that if ECF_OUT is defined using %, then we perform variable substitution
     // test that if ECF_JOBOUT or ECF_JOB are specified, they take priority over the generated variables
@@ -499,6 +523,10 @@ Node::SubstitutionRecord substitute_with_record(const Node& node, const std::str
 
 } // namespace
 
+///
+/// @brief Verifies that the substitution record lists each variable once, in order of use, including those referenced
+///        by other variables.
+///
 ECF_TEST_CASE(test_variable_substitution_records_direct_and_nested_references) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -511,6 +539,10 @@ ECF_TEST_CASE(test_variable_substitution_records_direct_and_nested_references) {
     ECF_CHECK_EQUAL(record.masked_command, "submit -q nf hpc hpc");
 }
 
+///
+/// @brief Verifies that the substitution record of a reference with a default holds the variable value when it is
+///        defined, and the default otherwise.
+///
 ECF_TEST_CASE(test_variable_substitution_records_the_value_used_of_a_default_reference) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -521,6 +553,10 @@ ECF_TEST_CASE(test_variable_substitution_records_the_value_used_of_a_default_ref
     ECF_CHECK_EQUAL(record.masked_command, "submit nf localhost");
 }
 
+///
+/// @brief Verifies that the substitution record holds generated and alias variables, and masks an alias variable named
+///        after a credential.
+///
 ECF_TEST_CASE(test_variable_substitution_records_generated_and_alias_variables) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -552,6 +588,10 @@ ECF_TEST_CASE(test_variable_substitution_records_generated_and_alias_variables) 
     ECF_CHECK_EQUAL(record.masked_command, "run ***");
 }
 
+///
+/// @brief Verifies that the recorded command turns doubled substitution characters into single ones, and masks the
+///        credential.
+///
 ECF_TEST_CASE(test_variable_substitution_records_with_double_micro) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -561,6 +601,10 @@ ECF_TEST_CASE(test_variable_substitution_records_with_double_micro) {
     ECF_CHECK_EQUAL(record.masked_command, "date +%Y%m && curl -H 'Bearer ***'");
 }
 
+///
+/// @brief Verifies that a substitution that fails on an undefined variable still records the command, with the
+///        credential substituted before it masked.
+///
 ECF_TEST_CASE(test_variable_substitution_records_a_partial_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -570,6 +614,10 @@ ECF_TEST_CASE(test_variable_substitution_records_a_partial_substitution) {
     ECF_CHECK_EQUAL(record.masked_command, "submit *** %UNDEFINED%");
 }
 
+///
+/// @brief Verifies that the record masks credential variables referenced directly, through another variable, or with a
+///        default value.
+///
 ECF_TEST_CASE(test_variable_substitution_masks_a_credential_variable) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -585,6 +633,9 @@ ECF_TEST_CASE(test_variable_substitution_masks_a_credential_variable) {
                   {"API_TOKEN", "***"}, {"AUTH", "Bearer %API_TOKEN%"}, {"DB_PASSWORD", "***"}, {"MY_SECRET", "***"}}));
 }
 
+///
+/// @brief Verifies that the record masks only the substituted credential, and keeps other text equal to its value.
+///
 ECF_TEST_CASE(test_variable_substitution_masks_only_the_substituted_credential) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");

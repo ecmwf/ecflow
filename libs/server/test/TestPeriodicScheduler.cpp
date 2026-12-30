@@ -67,6 +67,10 @@ struct LongLasting
     std::chrono::milliseconds how_long_;
 };
 
+///
+/// @brief Verifies that the periodic scheduler calls its activity 62 times, about once a second, until it is terminated
+///        after 62 seconds.
+///
 ECF_TEST_CASE(test_periodic_scheduler_over_one_minute) {
     // Setup time collector
     Collector collector;
@@ -85,6 +89,10 @@ ECF_TEST_CASE(test_periodic_scheduler_over_one_minute) {
     ECF_CHECK_EQUAL(collector.instants.size(), static_cast<size_t>(62));
 }
 
+///
+/// @brief Prints the calls of a periodic scheduler whose activity lasts longer than its one second polling, without
+///        checking them.
+///
 ECF_TEST_CASE(test_periodic_scheduler_with_long_lasting_activity) {
     // Setup time collector
     LongLasting activity{std::chrono::milliseconds(2499)};

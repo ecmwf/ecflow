@@ -153,6 +153,10 @@ ECF_TEST_CASE(test_bound_ports_of_an_exited_process) {
     ECF_CHECK(bound_udp_ports(pid).empty());
 }
 
+///
+/// @brief Verifies that two directories created by MakeDirectory in the same test, and alive together, have different
+///        paths.
+///
 ECF_TEST_CASE(test_make_directory_gives_distinct_paths_within_a_test) {
     const auto first  = MakeDirectory{}.create();
     const auto second = MakeDirectory{}.create();
@@ -160,6 +164,9 @@ ECF_TEST_CASE(test_make_directory_gives_distinct_paths_within_a_test) {
     ECF_CHECK_NE(first.path(), second.path());
 }
 
+///
+/// @brief Verifies that MakeDirectory does not reuse the path of a directory that has already been removed.
+///
 ECF_TEST_CASE(test_make_directory_gives_distinct_paths_after_removal) {
     fs::path removed;
     {
@@ -171,6 +178,9 @@ ECF_TEST_CASE(test_make_directory_gives_distinct_paths_after_removal) {
     ECF_CHECK_NE(directory.path(), removed);
 }
 
+///
+/// @brief Verifies that the removal of one MakeDirectory directory leaves another one of the same test in place.
+///
 ECF_TEST_CASE(test_make_directory_removal_keeps_other_directories) {
     const auto outer = MakeDirectory{}.create();
     { const auto inner = MakeDirectory{}.create(); }
@@ -178,6 +188,10 @@ ECF_TEST_CASE(test_make_directory_removal_keeps_other_directories) {
     ECF_CHECK(fs::is_directory(outer.path()));
 }
 
+///
+/// @brief Verifies that ECF_PASSWD and ECF_CUSTOM_PASSWD are listed only when they are defined and empty, not when they
+///        have a value or are undefined.
+///
 ECF_TEST_CASE(test_empty_password_file_variables_lists_only_empty_values) {
     using names = std::vector<std::string>;
     {
@@ -202,6 +216,10 @@ ECF_TEST_CASE(test_empty_password_file_variables_lists_only_empty_values) {
     }
 }
 
+///
+/// @brief Verifies that the server command goes through env, to unset the password file variables that are empty, and
+///        is unchanged when none is empty.
+///
 ECF_TEST_CASE(test_server_command_without_empty_password_file_variables) {
     const fs::path server{"/path/to/ecflow_server"};
     const std::vector<std::string> arguments{"--port", "3141", "-d"};
@@ -231,6 +249,10 @@ ECF_TEST_CASE(test_server_command_without_empty_password_file_variables) {
     }
 }
 
+///
+/// @brief Verifies that the server command sets HOME to an absolute path, unsets the empty password file variables, and
+///        rejects an empty home, without changing HOME in the test.
+///
 ECF_TEST_CASE(test_server_command_with_home) {
     const fs::path server{"/path/to/ecflow_server"};
     const std::vector<std::string> arguments{"--port", "3141"};
@@ -263,6 +285,10 @@ ECF_TEST_CASE(test_server_command_with_home) {
     ECF_CHECK(value_of("HOME") == home);
 }
 
+///
+/// @brief Verifies that the guard undefines the password file variables that are empty, keeps those with a value, and
+///        restores the empty ones at the end of its scope.
+///
 ECF_TEST_CASE(test_without_empty_password_file_variables_clears_only_empty_values) {
     {
         WithTestEnvironmentVariable passwd("ECF_PASSWD", "");
@@ -290,6 +316,10 @@ ECF_TEST_CASE(test_without_empty_password_file_variables_clears_only_empty_value
     }
 }
 
+///
+/// @brief Verifies that the guard changes nothing, during or after its scope, when one password file variable is
+///        undefined and the other has a value.
+///
 ECF_TEST_CASE(test_without_empty_password_file_variables_leaves_other_values_unchanged) {
     WithoutTestEnvironmentVariable passwd("ECF_PASSWD");
     WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", "/path/to/custom.passwd");

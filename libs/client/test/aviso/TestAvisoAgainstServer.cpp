@@ -142,6 +142,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE_WITH(T_AvisoAgainstServer, WithLocalAvisoServer)
 
+///
+/// @brief Verifies that a queued task is released only once a matching Aviso notification is published, and that
+///        generated variables expose the content of the notification.
+///
 ECF_TEST_CASE(releases_task_when_notification_is_published) {
     InvokeServer invokeServer("Client:: ...releases_task_when_notification_is_published", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
@@ -168,6 +172,10 @@ ECF_TEST_CASE(releases_task_when_notification_is_published) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a requeued task is not released again by the Aviso notification already consumed, but by the
+///        next one published.
+///
 ECF_TEST_CASE(waits_for_new_notification_after_requeue) {
     InvokeServer invokeServer("Client:: ...waits_for_new_notification_after_requeue", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
@@ -192,6 +200,10 @@ ECF_TEST_CASE(waits_for_new_notification_after_requeue) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a task loaded with a stored Aviso revision ignores the notifications up to that revision, and
+///        is released by the following one.
+///
 ECF_TEST_CASE(resumes_after_stored_revision) {
     // Notifications 1 and 2 were consumed before the definition was stored (e.g. in a checkpoint); 3 was not
     for (int i = 0; i < 3; ++i) {
@@ -211,6 +223,10 @@ ECF_TEST_CASE(resumes_after_stored_revision) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a burst of three Aviso notifications releases a task three times, in order, when the task is
+///        requeued after each release.
+///
 ECF_TEST_CASE(releases_task_once_per_notification) {
     InvokeServer invokeServer("Client:: ...releases_task_once_per_notification", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
@@ -235,6 +251,10 @@ ECF_TEST_CASE(releases_task_once_per_notification) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a collapsing Aviso attribute releases the task once for a burst of three notifications,
+///        consuming all of them.
+///
 ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     InvokeServer invokeServer("Client:: ...releases_task_once_for_all_notifications_when_collapsing", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
@@ -266,6 +286,10 @@ ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a repeating Aviso task forced complete is released again by a second notification, and that no
+///        further release is observed for one second after another forced completion.
+///
 ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
     InvokeServer invokeServer("Client:: ...requeues_task_on_completion_when_repeating", SCPort::next());
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
@@ -296,6 +320,10 @@ ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a task with a repeating Aviso attribute is queued again each time its job reports completion,
+///        and is not released without a new notification.
+///
 ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
     InvokeServer invokeServer("Client:: ...requeues_task_when_its_job_completes_when_repeating",
                               SCPort::next(),
@@ -336,6 +364,10 @@ ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a server restarted from a checkpoint keeps the consumed Aviso revision, and releases the task
+///        once for each notification that was still pending.
+///
 ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
     const std::string port = SCPort::next();
 
@@ -394,6 +426,10 @@ ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that a task with a repeating Aviso attribute keeps repeating across two server restarts from
+///        checkpoints, restored first as active and then as queued.
+///
 ECF_TEST_CASE(continues_repeating_after_server_restart) {
     const std::string port = SCPort::next();
 

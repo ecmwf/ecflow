@@ -106,6 +106,10 @@ ECF_TEST_SUITE(T_CfgCliReader)
 // Reading
 //
 
+///
+/// @brief Verifies that options of the command line are read as typed values, and that a switch enables or disables its
+///        setting by its presence.
+///
 ECF_TEST_CASE(test_read_given_options) {
     const auto layer = read({{"port", "3142"}, {"http", ""}, {"dis_job_gen", ""}});
     ECF_CHECK_EQUAL(layer.name, std::string(layers::cli));
@@ -115,12 +119,18 @@ ECF_TEST_CASE(test_read_given_options) {
     ECF_CHECK(layer.entries.at(Key("test.job_generation")) == value_of(false));
 }
 
+///
+/// @brief Verifies that a command line without options gives an empty layer, without the default values.
+///
 ECF_TEST_CASE(test_read_only_the_options_given) {
     const auto layer = read({});
     ECF_CHECK_EQUAL(layer.name, std::string(layers::cli));
     ECF_CHECK(layer.entries.empty());
 }
 
+///
+/// @brief Verifies that options of the command line that match no setting, such as help and version, are ignored.
+///
 ECF_TEST_CASE(test_ignore_options_without_setting) {
     // Informational options, and names of other origins, are not settings of the command line
     ECF_CHECK(read({{"help", ""}, {"version", ""}, {"ECF_TEST_CFG_HOME", "/home"}}).entries.empty());
@@ -130,6 +140,10 @@ ECF_TEST_CASE(test_ignore_options_without_setting) {
 // Refusing
 //
 
+///
+/// @brief Verifies that a port of the command line that is not an integer or is out of range is refused with a message
+///        naming the option, the value and the reason.
+///
 ECF_TEST_CASE(test_refuse_values_of_settings) {
     const std::vector<std::pair<std::string, std::string>> ports{
         {"80", "Invalid server command line: --port: invalid value '80': expected a value in [1024, 49150]"},

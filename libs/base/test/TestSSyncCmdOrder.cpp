@@ -202,6 +202,10 @@ static void reorder_family_using_handles(defs_ptr theDefs) {
     }
 }
 
+///
+/// @brief Verifies that a new order of suites, families or tasks reaches the client incrementally without a handle, and
+///        that reordering suites or families with a new handle causes a full synchronisation.
+///
 ECF_TEST_CASE(test_ssync_cmd_test_order) {
     TestLog test_log(
         "test_ssync_cmd_test_order.log"); // will create log file, and destroy log and remove file at end of scope

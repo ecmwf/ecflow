@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_EnvironmentSubstitution)
 
+///
+/// @brief Verifies that dollar substitution replaces adjacent and embedded variables only once, and fails without any
+///        change for an undefined variable.
+///
 ECF_TEST_CASE(test_environment_substitution) {
     Defs defs;
     Suite* s = nullptr;

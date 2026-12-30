@@ -71,6 +71,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_ClassDataMemberInit)
 
+///
+/// @brief Verifies that default member initialisers apply to objects created by copy or move, and that assignment keeps
+///        these values.
+///
 ECF_TEST_CASE(test_class_data_member_init) {
     {
         MyType type("ABC");

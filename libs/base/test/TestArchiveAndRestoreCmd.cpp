@@ -39,6 +39,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE_WITH(T_ArchiveAndRestoreCmd, LogFixture)
 
+///
+/// @brief Verifies that archiving a suite removes its children and creates the archive file, and that a restore or a
+///        begin brings the children back and deletes the file.
+///
 ECF_TEST_CASE(test_archive_and_restore_suite) {
     // Please note: after archive we delete the children, hence any references to child refer to a different object
 
@@ -84,6 +88,10 @@ ECF_TEST_CASE(test_archive_and_restore_suite) {
     // cout << theDefs << "\n";
 }
 
+///
+/// @brief Verifies that archiving a nested family removes its children and creates the archive file, and that a restore
+///        or the begin of its suite brings them back.
+///
 ECF_TEST_CASE(test_archive_and_restore_family) {
     // Create the defs file corresponding to the text below
     // suite suite
@@ -128,6 +136,10 @@ ECF_TEST_CASE(test_archive_and_restore_family) {
     //   cout << theDefs << "\n";
 }
 
+///
+/// @brief Verifies that the Aviso and mirror attributes of tasks keep their configuration when the family is archived
+///        and restored.
+///
 ECF_TEST_CASE(test_archive_and_restore_keep_aviso_and_mirror) {
     Defs theDefs;
     std::string ecf_home = File::test_data("libs/base/test", "libs/base");
@@ -167,6 +179,10 @@ ECF_TEST_CASE(test_archive_and_restore_keep_aviso_and_mirror) {
     ECF_CHECK_EQUAL(r2->mirrors()[0].remote_path(), "/s/t");
 }
 
+///
+/// @brief Verifies that the suite and every nested family can be archived with force while the suite is running, and
+///        brought back by a restore or a requeue.
+///
 ECF_TEST_CASE(test_archive_and_restore_all) {
     // Create the defs file corresponding to the text below
     // suite suite
@@ -261,6 +277,10 @@ ECF_TEST_CASE(test_archive_and_restore_all) {
     // cout << theDefs << "\n";
 }
 
+///
+/// @brief Verifies that archiving a suite together with its own family archives only the suite, and that restoring the
+///        suite also brings back the family.
+///
 ECF_TEST_CASE(test_archive_and_restore_overlap) {
     // Create the defs file corresponding to the text below
     // suite suite
@@ -302,6 +322,10 @@ ECF_TEST_CASE(test_archive_and_restore_overlap) {
     ECF_CHECKM(!f1->get_flag().is_set(ecf::Flag::RESTORED), "Family f1 should not have restored flag set");
 }
 
+///
+/// @brief Verifies that deleting an archived suite also deletes its archive file and the one of a family archived
+///        before it.
+///
 ECF_TEST_CASE(test_archive_and_delete_suite) {
     // Create the defs file corresponding to the text below
     // suite suite
@@ -339,6 +363,9 @@ ECF_TEST_CASE(test_archive_and_delete_suite) {
     ECF_CHECKM(!fs::exists(family_archive_path), "Family Archived file not removed after DeleteCmd");
 }
 
+///
+/// @brief Verifies that a suite cannot be restored when it is not archived, still has children, or has no archive file.
+///
 ECF_TEST_CASE(test_archive_and_restore_errors) {
     // Create the defs file corresponding to the text below
     // suite suite

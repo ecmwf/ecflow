@@ -180,6 +180,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_ClientWithReplacedSocket)
 
+///
+/// @brief Verifies that a plain client notices a delayed reply on its own socket, and reports it as undecodable instead
+///        of timing out.
+///
 ECF_TEST_CASE(test_plain_client_receives_the_reply_on_the_original_socket) {
     LatePeer peer;
     const auto diagnosis = run_plain_request(peer);
@@ -187,6 +191,10 @@ ECF_TEST_CASE(test_plain_client_receives_the_reply_on_the_original_socket) {
     ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
 }
 
+///
+/// @brief Verifies that a plain client still notices a delayed reply, reported as undecodable, when its socket is
+///        replaced during connect.
+///
 ECF_TEST_CASE(test_plain_client_receives_the_reply_on_a_replaced_socket) {
     LatePeer peer;
     ReplaceSockets replace;
@@ -197,6 +205,11 @@ ECF_TEST_CASE(test_plain_client_receives_the_reply_on_a_replaced_socket) {
 }
 
 #ifdef ECF_OPENSSL
+
+///
+/// @brief Verifies that an SSL client notices a delayed reply that is not TLS on its own socket, and reports a failed
+///        handshake.
+///
 ECF_TEST_CASE(test_ssl_client_receives_the_reply_on_the_original_socket) {
     LatePeer peer;
     const auto diagnosis = run_ssl_request(peer);
@@ -204,6 +217,10 @@ ECF_TEST_CASE(test_ssl_client_receives_the_reply_on_the_original_socket) {
     ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::HandshakeFailed);
 }
 
+///
+/// @brief Verifies that an SSL client still notices a delayed reply that is not TLS, reported as a failed handshake,
+///        when its socket is replaced during connect.
+///
 ECF_TEST_CASE(test_ssl_client_receives_the_reply_on_a_replaced_socket) {
     LatePeer peer;
     ReplaceSockets replace;

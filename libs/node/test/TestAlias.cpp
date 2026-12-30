@@ -20,6 +20,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Alias)
 
+///
+/// @brief Verifies that an alias is queued, copies the meters, events and labels of its task with reset values, takes
+///        the given variables and writes its .usr file.
+///
 ECF_TEST_CASE(test_alias_create) {
     std::string ecf_home = File::test_data("libs/node/test/data/alias", "libs/node");
 

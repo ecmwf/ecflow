@@ -20,6 +20,10 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_SingleSimulator)
 
+///
+/// @brief Verifies that the simulator reports a deadlock between two tasks as a failure, in the single-simulation
+///        executable (disabled by default).
+///
 ECF_TEST_CASE(test_analysys, *ecf::test::disabled()) {
     std::cout << "Simulator:: ...test_analysys\n";
     // suite suite
@@ -63,6 +67,10 @@ ECF_TEST_CASE(test_analysys, *ecf::test::disabled()) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that the simulation of one definition file, with a day attribute on a task and times on its family,
+///        succeeds.
+///
 ECF_TEST_CASE(test_single_from_file) {
     std::cout << "Simulator:: ...test_single_from_file\n";
 

@@ -34,6 +34,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_MementoPersistAndReload)
 
+///
+/// @brief Verifies that the state set by each kind of memento survives a write and reload, and that a persona memento
+///        survives serialisation, removal included.
+///
 ECF_TEST_CASE(test_memento_persist_and_reload) {
     std::vector<ecf::Aspect::Type> aspects;
     bool aspect_only = false;

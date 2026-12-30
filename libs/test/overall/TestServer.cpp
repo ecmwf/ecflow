@@ -27,6 +27,10 @@ ECF_TEST_SUITE(T_Server)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
+
+///
+/// @brief Verifies that the server submits the independent tasks of a family, and that each of them completes once.
+///
 ECF_TEST_CASE(test_server_job_submission) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -60,6 +64,10 @@ ECF_TEST_CASE(test_server_job_submission) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a checkpoint can be restored only when the server is halted and holds no suite, and that the
+///        restore brings the suite back.
+///
 ECF_TEST_CASE(test_restore_defs_from_check_pt) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

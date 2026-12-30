@@ -520,6 +520,10 @@ static bool s0_update_repeat(defs_ptr defs) {
     return true;
 }
 
+///
+/// @brief Verifies that a client with a handle receives the changes to its suites and to the server, but not those to
+///        other suites, and is in sync afterwards.
+///
 ECF_TEST_CASE(test_ssync_using_handle) {
     TestLog test_log(
         "test_ssync_using_handle.log"); // will create log file, and destroy log and remove file at end of scope
@@ -591,6 +595,10 @@ static defs_ptr create_the_server_defs() {
     return defs;
 }
 
+///
+/// @brief Verifies that a client with a handle on all the suites receives the global change numbers, so that the next
+///        synchronisation finds no change.
+///
 ECF_TEST_CASE(test_ssync_full_sync_using_handle) {
     /// This test checks that when user has registered with all the suites.
     /// Syncing should use the global change numbers

@@ -212,6 +212,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_CfgServerCatalogue)
 
+///
+/// @brief Verifies that the server catalogue holds exactly the expected settings, each with its type, default value and
+///        name in every source.
+///
 ECF_TEST_CASE(test_server_catalogue_describes_every_input) {
     const auto& catalogue = server_catalogue();
     const auto expected   = expected_settings();
@@ -231,6 +235,10 @@ ECF_TEST_CASE(test_server_catalogue_describes_every_input) {
     }
 }
 
+///
+/// @brief Verifies that names are unique within each configuration source, that 21 settings have names in
+///        server_environment.cfg and that every setting has a JSON path.
+///
 ECF_TEST_CASE(test_server_catalogue_names_each_input_once_per_origin) {
     std::vector<std::string> env_cfg, ecf_cfg, env, cli;
     for (const auto& setting : server_catalogue().settings()) {
@@ -292,6 +300,10 @@ ECF_TEST_CASE(test_server_catalogue_port) {
     }
 }
 
+///
+/// @brief Verifies the smallest and largest values accepted by the integer settings of the server, such as ECF_INTERVAL
+///        from 1 to 60.
+///
 ECF_TEST_CASE(test_server_catalogue_integer_ranges) {
     const std::string interval = "ecflow.server.variables@ECF_INTERVAL";
     check_accepted(interval, "1", value_of<std::int64_t>(1));
@@ -326,6 +338,9 @@ ECF_TEST_CASE(test_server_catalogue_integer_ranges) {
     }
 }
 
+///
+/// @brief Verifies that ECF_CHECKMODE accepts only CHECK_NEVER, CHECK_ON_TIME and CHECK_ALWAYS, in upper case.
+///
 ECF_TEST_CASE(test_server_catalogue_check_mode) {
     const std::string mode = "ecflow.server.variables@ECF_CHECKMODE";
     for (const std::string value : {"CHECK_NEVER", "CHECK_ON_TIME", "CHECK_ALWAYS"}) {
@@ -336,6 +351,9 @@ ECF_TEST_CASE(test_server_catalogue_check_mode) {
     }
 }
 
+///
+/// @brief Verifies that every text setting of the server, except ECF_SSL, refuses an empty text.
+///
 ECF_TEST_CASE(test_server_catalogue_refuses_empty_text) {
     // Every text setting, except ECF_SSL, is required to be non-empty; ECF_SSL depends on the build, and is
     // verified by test_server_catalogue_ssl_requires_support
@@ -347,6 +365,10 @@ ECF_TEST_CASE(test_server_catalogue_refuses_empty_text) {
     }
 }
 
+///
+/// @brief Verifies that ECF_DEBUG_SERVER is enabled regardless of its text and that switches with empty values enable
+///        HTTP and IPv6 or disable job generation.
+///
 ECF_TEST_CASE(test_server_catalogue_switches) {
     // ECF_DEBUG_SERVER enables debug when defined, whatever its text
     for (const std::string text : {"", "0", "false", "1"}) {
@@ -358,6 +380,9 @@ ECF_TEST_CASE(test_server_catalogue_switches) {
     check_accepted("ecflow.server.job_generation", "", value_of(false));
 }
 
+///
+/// @brief Verifies that the setting that logs commands accepts only the texts true and false.
+///
 ECF_TEST_CASE(test_server_catalogue_log_commands) {
     const std::string key = "ecflow.server.log.commands.enabled";
     check_accepted(key, "true", value_of(true));
@@ -384,6 +409,10 @@ ECF_TEST_CASE(test_server_catalogue_persona) {
     check_refused("ecflow.server.persona.default", "");
 }
 
+///
+/// @brief Verifies that a server built with SSL accepts any text for ECF_SSL, and that a server built without SSL
+///        refuses every request for SSL.
+///
 ECF_TEST_CASE(test_server_catalogue_ssl_requires_support) {
 #ifdef ECF_OPENSSL
     check_accepted("ecflow.server.ssl", "", value_of(true));

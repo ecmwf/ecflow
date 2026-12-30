@@ -10,6 +10,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_AvisoAttr)
 
+///
+/// @brief Verifies that an Aviso attribute keeps the name, URL, authentication path and quoted reason it is created
+///        with, and adds single quotes to the listener.
+///
 ECF_TEST_CASE(can_create_aviso_attribute_with_all_parameters) {
 
     using namespace ecf;
@@ -29,6 +33,10 @@ ECF_TEST_CASE(can_create_aviso_attribute_with_all_parameters) {
     ECF_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
 }
 
+///
+/// @brief Verifies that an Aviso attribute created without single quotes around the listener and the reason adds them
+///        to both.
+///
 ECF_TEST_CASE(can_create_aviso_attribute_ensuring_single_quotes_when_absent) {
 
     using namespace ecf;

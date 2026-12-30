@@ -10,6 +10,9 @@ ECF_TEST_SUITE(U_Auth)
 
 ECF_TEST_SUITE(T_Credentials)
 
+///
+/// @brief Verifies that default credentials give no value for an unknown key.
+///
 ECF_TEST_CASE(can_create_default_credentials) {
     using namespace ecf::service::auth;
 
@@ -19,6 +22,9 @@ ECF_TEST_CASE(can_create_default_credentials) {
     ECF_CHECK(!found.has_value());
 }
 
+///
+/// @brief Verifies that a value added to the credentials can be retrieved by its key.
+///
 ECF_TEST_CASE(can_retrieve_existing_key) {
     using namespace ecf::service::auth;
 
@@ -33,6 +39,10 @@ ECF_TEST_CASE(can_retrieve_existing_key) {
     }
 }
 
+///
+/// @brief Verifies that loading credentials from malformed JSON returns an error stating that the content cannot be
+///        parsed.
+///
 ECF_TEST_CASE(throw_exceptions_when_unable_to_parse_credentials) {
     using namespace ecf::service::auth;
 
@@ -52,6 +62,10 @@ ECF_TEST_CASE(throw_exceptions_when_unable_to_parse_credentials) {
                loaded);
 }
 
+///
+/// @brief Verifies that loading credentials returns an error when the content has neither a key nor a user name and
+///        password.
+///
 ECF_TEST_CASE(can_return_error_when_invalid_content_found) {
     using namespace ecf::service::auth;
 
@@ -73,6 +87,9 @@ ECF_TEST_CASE(can_return_error_when_invalid_content_found) {
                loaded);
 }
 
+///
+/// @brief Verifies that credentials holding a key are loaded from JSON, and that the key can be retrieved.
+///
 ECF_TEST_CASE(can_load_credentials_with_key) {
     using namespace ecf::service::auth;
 
@@ -98,6 +115,10 @@ ECF_TEST_CASE(can_load_credentials_with_key) {
                loaded);
 }
 
+///
+/// @brief Verifies that credentials holding a user name and a password are loaded from JSON, and that both can be
+///        retrieved.
+///
 ECF_TEST_CASE(can_load_credentials_with_username_and_password) {
     using namespace ecf::service::auth;
 
@@ -125,6 +146,9 @@ ECF_TEST_CASE(can_load_credentials_with_username_and_password) {
                loaded);
 }
 
+///
+/// @brief Verifies that credentials holding a key, a user name and a password give access to both the key and the user.
+///
 ECF_TEST_CASE(can_load_credentials_with_key_and_username_and_password) {
     using namespace ecf::service::auth;
 
@@ -161,6 +185,9 @@ ECF_TEST_CASE(can_load_credentials_with_key_and_username_and_password) {
                loaded);
 }
 
+///
+/// @brief Verifies that loading credentials returns an error when the key is an array instead of a string.
+///
 ECF_TEST_CASE(can_handle_invalid_credentials_with_array_type) {
     using namespace ecf::service::auth;
 
@@ -183,6 +210,9 @@ ECF_TEST_CASE(can_handle_invalid_credentials_with_array_type) {
                loaded);
 }
 
+///
+/// @brief Verifies that loading credentials returns an error when the key is an object instead of a string.
+///
 ECF_TEST_CASE(can_handle_invalid_credentials_with_object_type) {
     using namespace ecf::service::auth;
 
@@ -205,6 +235,9 @@ ECF_TEST_CASE(can_handle_invalid_credentials_with_object_type) {
                loaded);
 }
 
+///
+/// @brief Verifies that credentials holding a key, a user name and a password are loaded from a file.
+///
 ECF_TEST_CASE(can_load_credentials_from_file) {
     using namespace ecf::test;
     using namespace ecf::service::auth;

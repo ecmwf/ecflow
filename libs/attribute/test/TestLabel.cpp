@@ -18,6 +18,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_Label)
 
+///
+/// @brief Verifies that parsing a quoted label gives the expected name and value, with several words, punctuation and
+///        escaped new lines.
+///
 ECF_TEST_CASE(test_label_parsing) {
     {
         std::string line = "label name \"value\"";
@@ -148,6 +152,9 @@ struct ValuePair
 
 } // namespace
 
+///
+/// @brief Verifies that label values containing hash characters, in any position, survive a write and parse round trip.
+///
 ECF_TEST_CASE(test_label_round_trip_hash_in_values) {
     const ValuePair cases[] = {
         {"abc", "some value"},
@@ -181,6 +188,9 @@ ECF_TEST_CASE(test_label_round_trip_hash_in_values) {
     }
 }
 
+///
+/// @brief Verifies that label values containing single or double quotes survive a write and parse round trip.
+///
 ECF_TEST_CASE(test_label_round_trip_quotes_in_values) {
     const ValuePair cases[] = {
         {"abc", "say \"hi\""},
@@ -219,6 +229,10 @@ ECF_TEST_CASE(test_label_round_trip_quotes_in_values) {
     }
 }
 
+///
+/// @brief Verifies that label values with leading, trailing or repeated blanks, tabs and new lines survive a write and
+///        parse round trip.
+///
 ECF_TEST_CASE(test_label_round_trip_blanks_in_values) {
     const ValuePair cases[] = {
         {"", "x"},
@@ -247,6 +261,10 @@ ECF_TEST_CASE(test_label_round_trip_blanks_in_values) {
     }
 }
 
+///
+/// @brief Verifies that every short label value made of a letter, a quote, a hash, a space and a tab survives a round
+///        trip, except default values with a quote followed by blanks and a hash.
+///
 ECF_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
     // Every default value of up to four characters and every current value of up to three characters, drawn
     // from an alphabet made of the significant characters, must survive a state round trip, unless the default
@@ -312,6 +330,10 @@ ECF_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
     ECF_CHECKM(ambiguous > 0, "Expected some pairs to be excluded as ambiguous");
 }
 
+///
+/// @brief Verifies how hand-written label lines are read: which hash starts a comment, and how unquoted, single-quoted
+///        and double-quoted values are delimited.
+///
 ECF_TEST_CASE(test_label_parsing_definition_forms) {
     // Hand-written definition lines: a trailing '#' after the closing quote starts a comment
     check_parse("label L \"x\" # comment", false, "x", "");
@@ -360,6 +382,10 @@ ECF_TEST_CASE(test_label_parsing_definition_forms) {
     check_parse("label L 'a \"b\" c' # \"x\"", true, "a \"b\" c", "x");
 }
 
+///
+/// @brief Verifies how a label line with state is read when the current value is empty, surrounded by blanks, followed
+///        by a comment, or replaced by a comment.
+///
 ECF_TEST_CASE(test_label_parsing_state_forms) {
     // Explicit empty current value
     check_parse("label L \"abc\" # \"\"", true, "abc", "");
@@ -382,6 +408,10 @@ ECF_TEST_CASE(test_label_parsing_state_forms) {
     check_parse("label a \"\"x\"", true, "\"x", "");
 }
 
+///
+/// @brief Verifies that a label line with a missing closing quote, or with mismatched quotes, keeps the text that is
+///        present.
+///
 ECF_TEST_CASE(test_label_parsing_tolerates_unterminated_lines) {
     // A state line cut after the separator, or inside the current value, keeps what is present
     check_parse("label L \"abc\" # \"", true, "abc", "");
@@ -398,6 +428,10 @@ ECF_TEST_CASE(test_label_parsing_tolerates_unterminated_lines) {
     check_parse("label L \"abc' # \"x\"", true, "abc' # \"x", "");
 }
 
+///
+/// @brief Verifies that a label default value containing a quote followed by blanks and a hash is cut at the first
+///        separator, and that a warning with the values read is logged.
+///
 ECF_TEST_CASE(test_label_parsing_ambiguous_default_value) {
     ecf::test::scaffold::TestLog test_log("test_label_parsing_ambiguous_default_value.log");
 
@@ -422,6 +456,10 @@ ECF_TEST_CASE(test_label_parsing_ambiguous_default_value) {
                {"Expected the definition line to be reported in log:\n", log_contents});
 }
 
+///
+/// @brief Verifies that label lines with a single separator, or with hashes and quotes that are not ambiguous, are read
+///        without a warning in the log.
+///
 ECF_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
     ecf::test::scaffold::TestLog test_log("test_label_parsing_unambiguous_lines_do_not_warn.log");
 
@@ -437,6 +475,9 @@ ECF_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
     ECF_CHECKM(log_contents.find("WAR:") == std::string::npos, {"Expected no warning in log:\n", log_contents});
 }
 
+///
+/// @brief Verifies that a label line with a name but no value is refused.
+///
 ECF_TEST_CASE(test_label_parsing_rejects_short_lines) {
     std::vector<std::string> tokens;
     std::string line = "label name";
@@ -445,6 +486,9 @@ ECF_TEST_CASE(test_label_parsing_rejects_short_lines) {
     ECF_CHECK_THROW(label.parse(line, tokens, false), std::runtime_error);
 }
 
+///
+/// @brief Verifies that labels are equal only when the name, the default value and the current value are all the same.
+///
 ECF_TEST_CASE(test_label_equality) {
     Label a("name", "value", "new_value");
     Label same("name", "value", "new_value");

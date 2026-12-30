@@ -17,6 +17,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_MirrorAttr)
 
+///
+/// @brief Verifies that a mirror with only a name and a remote path is parsed, with the default host, port and polling,
+///        and without SSL or propagation.
+///
 ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters) {
     using namespace ecf;
 
@@ -57,6 +61,10 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_default_parameters) {
     ECF_CHECK_EQUAL(mirror.propagate(), false);
 }
 
+///
+/// @brief Verifies that the remote host, port, polling and SSL options of a mirror are parsed, and that propagation
+///        stays disabled when not given.
+///
 ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
     using namespace ecf;
 
@@ -97,6 +105,9 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_all_attributes) {
     ECF_CHECK_EQUAL(mirror.propagate(), false);
 }
 
+///
+/// @brief Verifies that a mirror with both the --ssl and --propagate options is parsed with both enabled.
+///
 ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) {
     using namespace ecf;
 
@@ -137,6 +148,10 @@ ECF_TEST_CASE(can_parse_mirror_attribute_on_task_with_ssl_and_propagate) {
     ECF_CHECK_EQUAL(mirror.propagate(), true);
 }
 
+///
+/// @brief Verifies that a mirror survives serialisation with all its fields, with the SSL and propagate options both
+///        enabled and both disabled.
+///
 ECF_TEST_CASE(can_roundtrip_serialise_mirror_preserving_propagate_option) {
     using namespace ecf;
 
@@ -210,6 +225,10 @@ struct MirrorAttrV0
 
 } // namespace legacy
 
+///
+/// @brief Verifies that a mirror serialised before the propagate option existed is restored with its fields and with
+///        propagation disabled.
+///
 ECF_TEST_CASE(can_deserialise_mirror_v0_with_propagate_defaulting_to_false) {
     using namespace ecf;
 
@@ -242,6 +261,10 @@ ECF_TEST_CASE(can_deserialise_mirror_v0_with_propagate_defaulting_to_false) {
     ECF_CHECK_EQUAL(restored.propagate(), false);
 }
 
+///
+/// @brief Verifies that the --propagate and --ssl options of a mirror are kept when a definition is printed and parsed
+///        again.
+///
 ECF_TEST_CASE(can_roundtrip_print_parse_mirror_preserving_propagate_option) {
     using namespace ecf;
 

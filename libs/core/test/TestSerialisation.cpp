@@ -14,11 +14,17 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Serialisation)
 
+///
+/// @brief Verifies that a default calendar is equal to its copy saved to a file and restored.
+///
 ECF_TEST_CASE(test_calendar_serialisation) {
     Calendar cal;
     doSaveAndRestore(fileName, cal);
 }
 
+///
+/// @brief Verifies that a time slot survives a save and restore, when it is default constructed, 01:01 or 99:59.
+///
 ECF_TEST_CASE(test_TimeSlot_serialisation) {
     { doSaveAndRestore<TimeSlot>(fileName); }
 
@@ -33,6 +39,10 @@ ECF_TEST_CASE(test_TimeSlot_serialisation) {
     }
 }
 
+///
+/// @brief Verifies that a time series survives a save and restore, when it is default constructed, a single slot, or a
+///        range with an increment.
+///
 ECF_TEST_CASE(test_TimeSeries_serialisation) {
     { doSaveAndRestore<TimeSeries>(fileName); }
     {

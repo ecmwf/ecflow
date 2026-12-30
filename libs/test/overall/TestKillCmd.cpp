@@ -36,6 +36,10 @@ static bool waitForTaskState(NState::State state, int max_time_to_wait);
 
 // test:: test the kill command. Create a task that runs a long time
 // The associated job is then killed. This should leave task in aborted state
+
+///
+/// @brief Verifies that the kill command on an active task leaves that task aborted.
+///
 ECF_TEST_CASE(test_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -43,6 +47,9 @@ ECF_TEST_CASE(test_kill_cmd) {
     std::cout << timer.duration() << "\n";
 }
 
+///
+/// @brief Verifies that the kill command on a suite aborts the active task that it contains.
+///
 ECF_TEST_CASE(test_hierarchical_kill_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

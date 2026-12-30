@@ -23,6 +23,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_ClkSync)
 
+///
+/// @brief Verifies that a suite with a hybrid clock runs to completion, with the calendar and clock types consistent
+///        after each incremental sync.
+///
 ECF_TEST_CASE(test_clk_sync) {
     // This test is used to test sync'ing of the suite calendars
     // The default clock type is *real*. We will create a suite with a hybrid clock attribute
@@ -68,6 +72,10 @@ ECF_TEST_CASE(test_clk_sync) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that sync_local with the suite clock option gives the same suite time as a full retrieval of the
+///        definition (skipped with ECF_SSL).
+///
 ECF_TEST_CASE(test_suite_calendar_sync) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

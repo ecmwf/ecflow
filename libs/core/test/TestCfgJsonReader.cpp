@@ -84,6 +84,10 @@ ECF_TEST_SUITE(T_CfgJsonReader)
 // Reading documents
 //
 
+///
+/// @brief Verifies that null, booleans, integers, decimal numbers and strings are read from JSON with their type, up to
+///        the limits of 64-bit integers.
+///
 ECF_TEST_CASE(test_read_scalars) {
     const JsonReader reader;
 
@@ -112,6 +116,10 @@ ECF_TEST_CASE(test_read_scalars) {
     ECF_CHECK_EQUAL(reader.read("true", origin).path(), "");
 }
 
+///
+/// @brief Verifies that nested JSON objects and arrays are read as a tree in which each node has its path, with array
+///        items named by position.
+///
 ECF_TEST_CASE(test_read_objects_and_arrays) {
     const auto tree = JsonReader().read(R"({
         "version": 1,
@@ -161,6 +169,9 @@ ECF_TEST_CASE(test_read_objects_and_arrays) {
     ECF_CHECK(std::get<CTree::Mapping>(empty->node()).empty());
 }
 
+///
+/// @brief Verifies that the fields of a JSON object keep the order of the document, and are not sorted.
+///
 ECF_TEST_CASE(test_read_keeps_document_order) {
     const auto tree    = JsonReader().read(R"({ "c": 1, "a": 2, "b": 3 })", origin);
     const auto& fields = std::get<CTree::Mapping>(tree.node());
@@ -173,6 +184,10 @@ ECF_TEST_CASE(test_read_keeps_document_order) {
     ECF_CHECK_EQUAL_COLLECTIONS(keys.begin(), keys.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that the slash and tilde characters in a JSON key are escaped in the path of its node, as in JSON
+///        Pointer.
+///
 ECF_TEST_CASE(test_read_escapes_keys_in_paths) {
     // As per JSON Pointer, '~' is written '~0' and '/' is written '~1'
     const auto tree = JsonReader().read(R"({ "a/b": { "m~n": 1, "": 2 } })", origin);
@@ -192,6 +207,10 @@ ECF_TEST_CASE(test_read_escapes_keys_in_paths) {
 // Refusing malformed or ambiguous documents
 //
 
+///
+/// @brief Verifies that a key repeated in a JSON object, at any depth and even with the same value, is refused with its
+///        path.
+///
 ECF_TEST_CASE(test_refuse_duplicate_keys) {
     check_refused(R"({ "a": 1, "a": 2 })", {"/a", "duplicate"});
     check_refused(R"({ "a": 1, "a": 1 })", {"/a", "duplicate"});
@@ -199,6 +218,9 @@ ECF_TEST_CASE(test_refuse_duplicate_keys) {
     check_refused(R"([ {}, { "k": 1, "k": 2 } ])", {"/1/k", "duplicate"});
 }
 
+///
+/// @brief Verifies that a JSON integer beyond the range of 64-bit signed integers is refused with its path and value.
+///
 ECF_TEST_CASE(test_refuse_integers_out_of_range) {
     check_refused("9223372036854775808", {"9223372036854775808", "range"});
     check_refused("-9223372036854775809", {"-9223372036854775809", "range"});
@@ -207,6 +229,10 @@ ECF_TEST_CASE(test_refuse_integers_out_of_range) {
     check_refused("[ 1, 9223372036854775808 ]", {"/1", "9223372036854775808", "range"});
 }
 
+///
+/// @brief Verifies that a JSON number too large for a double is refused, while the largest double is accepted and an
+///        underflow becomes zero.
+///
 ECF_TEST_CASE(test_refuse_floating_point_numbers_out_of_range) {
     check_refused("1e400", {"1e400", "overflow"});
     check_refused("-1e400", {"-1e400", "overflow"});
@@ -221,6 +247,10 @@ ECF_TEST_CASE(test_refuse_floating_point_numbers_out_of_range) {
     ECF_CHECK_EQUAL(std::get<double>(reader.read("1e-400", origin).node()), 0.0);
 }
 
+///
+/// @brief Verifies that malformed JSON is refused as a syntax error, including empty text, trailing commas, invalid
+///        literals and invalid UTF-8.
+///
 ECF_TEST_CASE(test_refuse_syntax_errors) {
     for (const std::string text : {"",
                                    "   ",
@@ -244,11 +274,18 @@ ECF_TEST_CASE(test_refuse_syntax_errors) {
     }
 }
 
+///
+/// @brief Verifies that the message of a JSON syntax error gives the line and column of the error.
+///
 ECF_TEST_CASE(test_refuse_syntax_errors_with_position) {
     check_refused("{\n  \"a\": 1,\n}", {"line 3, column 1"});
     check_refused("{\n  \"a\": 1\n  \"b\": 2\n}", {"line 3, column 5"});
 }
 
+///
+/// @brief Verifies that the message of a JSON error gives the origin, the path when known and the reason, without the
+///        identifier of the parser exception.
+///
 ECF_TEST_CASE(test_error_messages) {
     // The origin, then the path when known, then the reason
     ECF_CHECK_EQUAL(error_of(R"({ "a": 1, "a": 2 })"), origin + ": /a: duplicate key 'a'");
@@ -265,12 +302,18 @@ ECF_TEST_CASE(test_error_messages) {
     ECF_CHECK(syntax.find("json.exception") == std::string::npos);
 }
 
+///
+/// @brief Verifies that any content after the first JSON value is refused as a syntax error.
+///
 ECF_TEST_CASE(test_refuse_content_after_the_document) {
     for (const std::string text : {"{} {}", "1 2", "{}x", "[] ,", "true false"}) {
         check_refused(text, {"syntax error"});
     }
 }
 
+///
+/// @brief Verifies that comments are refused in JSON as a syntax error, whatever their style.
+///
 ECF_TEST_CASE(test_refuse_comments) {
     for (const std::string text : {"// comment\n{}", "{} // comment", "{ /* comment */ }", "# comment\n{}"}) {
         check_refused(text, {"syntax error"});
@@ -281,6 +324,9 @@ ECF_TEST_CASE(test_refuse_comments) {
 // Reading files
 //
 
+///
+/// @brief Verifies that a JSON file is read into a tree that gives access to a nested value.
+///
 ECF_TEST_CASE(test_read_file) {
     const scaffold::WithTestFile file(scaffold::AutomaticTestFile{"ecf.cfg"},
                                       R"({ "variables": { "ECF_PORT": 3141 } })");
@@ -293,23 +339,36 @@ ECF_TEST_CASE(test_read_file) {
     ECF_CHECK_EQUAL(std::get<std::int64_t>(port->node()), 3141);
 }
 
+///
+/// @brief Verifies that the error for a repeated key in a JSON file names the file and the path of the key.
+///
 ECF_TEST_CASE(test_read_file_names_the_file_in_errors) {
     const scaffold::WithTestFile file(scaffold::AutomaticTestFile{"ecf.cfg"}, R"({ "a": 1, "a": 2 })");
 
     check_error([&] { (void)JsonReader().read_file(file.path()); }, {file.path().string(), "/a", "duplicate"});
 }
 
+///
+/// @brief Verifies that reading a missing JSON file is an error that names the file.
+///
 ECF_TEST_CASE(test_read_file_refuses_missing_file) {
     const std::string missing = "missing." + origin;
     check_error([&] { (void)JsonReader().read_file(missing); }, {missing});
 }
 
+///
+/// @brief Verifies that reading a directory as a JSON file is an error that names the directory.
+///
 ECF_TEST_CASE(test_read_file_refuses_directory) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
     check_error([&] { (void)JsonReader().read_file(directory.path()); }, {directory.path().string()});
 }
 
+///
+/// @brief Verifies that a JSON file without read permission is refused as a file that cannot be read; the check is
+///        skipped if it stays readable.
+///
 ECF_TEST_CASE(test_read_file_refuses_unreadable_file) {
     const scaffold::WithTestFile file(scaffold::AutomaticTestFile{"ecf.cfg"}, "{}");
     std::filesystem::permissions(file.path(), std::filesystem::perms::none);

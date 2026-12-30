@@ -19,6 +19,10 @@ ECF_TEST_SUITE(T_Migration)
 // If you are updating the tests, *MAKE SURE* to check out test/data/migration/* files
 // #define UPDATE_TESTS 1
 
+///
+/// @brief Verifies that time slots, time series, a calendar and states saved with cereal 1.2.2 are restored with the
+///        expected values.
+///
 ECF_TEST_CASE(test_migration_restore_cereal) {
     std::string file_name = File::test_data("libs/core/test/data/migration/", "libs/core");
 

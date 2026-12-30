@@ -40,6 +40,10 @@ ECF_TEST_SUITE(U_AvisoBackend)
 
 ECF_TEST_SUITE(T_AvisoBackend)
 
+///
+/// @brief Verifies that subscribing to Aviso without a credentials file reports a started watch, then an error with the
+///        reason and the notice on Aviso v1.
+///
 ECF_TEST_CASE(reports_error_when_no_credentials_are_given) {
     using namespace ecf::service::aviso;
 
@@ -56,6 +60,10 @@ ECF_TEST_CASE(reports_error_when_no_credentials_are_given) {
     ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
+///
+/// @brief Verifies that subscribing to Aviso with a listener that has no event reports an error stating that the event
+///        must be defined.
+///
 ECF_TEST_CASE(reports_error_when_listener_is_invalid) {
     using namespace ecf::service::aviso;
 
@@ -72,6 +80,10 @@ ECF_TEST_CASE(reports_error_when_listener_is_invalid) {
     ECF_CHECKM(reason.find("must define the event") != std::string::npos, reason);
 }
 
+///
+/// @brief Verifies that an Aviso subscription without credentials produces at least three errors as the backend retries
+///        after failure.
+///
 ECF_TEST_CASE(retries_after_error) {
     using namespace ecf::service::aviso;
 
@@ -83,6 +95,10 @@ ECF_TEST_CASE(retries_after_error) {
     ECF_CHECK_GE(count_errors(responses), 3u);
 }
 
+///
+/// @brief Verifies that an Aviso backend can be destroyed while it is retrying, and that a backend created later still
+///        retries.
+///
 ECF_TEST_CASE(can_be_destroyed_while_retrying) {
     using namespace ecf::service::aviso;
 

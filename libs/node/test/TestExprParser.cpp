@@ -23,6 +23,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_ExprParser)
 
+///
+/// @brief Verifies that an expression without brackets is printed back as written once parsed, and has a why only when
+///        it is false.
+///
 ECF_TEST_CASE(test_expression_parser_basic) {
     using namespace std::string_literals;
 
@@ -103,6 +107,10 @@ ECF_TEST_CASE(test_expression_parser_basic) {
     }
 }
 
+///
+/// @brief Verifies that the simple parser accepts one comparison with optional surrounding blanks, and rejects a
+///        missing or an extra operand.
+///
 ECF_TEST_CASE(test_expression_simple_parser) {
     struct TestCase
     {
@@ -138,6 +146,10 @@ ECF_TEST_CASE(test_expression_simple_parser) {
     }
 }
 
+///
+/// @brief Verifies that an expression is printed back with its brackets as written once parsed, and has a why only when
+///        it is false.
+///
 ECF_TEST_CASE(test_expression_parser_basic_with_braces) {
     using namespace std::string_literals;
 
@@ -185,6 +197,10 @@ ECF_TEST_CASE(test_expression_parser_basic_with_braces) {
     }
 }
 
+///
+/// @brief Verifies the root operator and the result of valid expressions, including the priority of and over or, and
+///        that each passes the check.
+///
 ECF_TEST_CASE(test_parser_good_expressions) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
@@ -564,6 +580,10 @@ ECF_TEST_CASE(test_parser_good_expressions) {
                  {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
+///
+/// @brief Verifies the root operator, the result and the value of arithmetic expressions, with an undefined variable
+///        taken as zero.
+///
 ECF_TEST_CASE(test_parser_arithmetic_expressions) {
     // map key      = expression
     // map value[0] = expected type of the root abstract syntax tree
@@ -659,6 +679,10 @@ ECF_TEST_CASE(test_parser_arithmetic_expressions) {
                  {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
+///
+/// @brief Verifies that cal::date_to_julian and cal::julian_to_date convert dates in triggers, also a date with the
+///        hour and an unresolved one.
+///
 ECF_TEST_CASE(test_trigger_functions) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
@@ -733,6 +757,10 @@ ECF_TEST_CASE(test_trigger_functions) {
                  {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
+///
+/// @brief Verifies that cal::date_to_julian in a trigger accepts the date repeat of a suite, leaving no reason for the
+///        task to be held.
+///
 ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
     Defs theDefs;
     suite_ptr suite = theDefs.add_suite("s1");
@@ -758,6 +786,10 @@ ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
     }
 }
 
+///
+/// @brief Verifies that the Julian day functions of triggers agree with Boost from 1 January to 30 December 2017, for
+///        dates with and without the hour.
+///
 ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
@@ -831,6 +863,10 @@ ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
                  {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
+///
+/// @brief Verifies that a division or modulo by zero in a trigger evaluates to zero, and is reported as an error by the
+///        check.
+///
 ECF_TEST_CASE(test_trigger_expression_divide_by_zero) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
@@ -870,6 +906,10 @@ ECF_TEST_CASE(test_trigger_expression_divide_by_zero) {
     }
 }
 
+///
+/// @brief Verifies that malformed expressions are rejected, such as those with a wrong operator, an invalid path or an
+///        unbalanced bracket.
+///
 ECF_TEST_CASE(test_parser_bad_expressions) {
     using namespace std::string_literals;
     std::vector expressions = {"/s/f/t<flag>restored"s,
@@ -932,6 +972,10 @@ ECF_TEST_CASE(test_parser_bad_expressions) {
     }
 }
 
+///
+/// @brief Verifies that an expression is rejected when a word operator, such as and, or, eq or ge, is attached to an
+///        operand.
+///
 ECF_TEST_CASE(test_parser_with_attached_tokens) {
     // ECFLOW-2112:
     // A word operator (and/or/eq/ne/ge/gt/le/lt) must be a token in its own right, i.e. surrounded by

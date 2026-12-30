@@ -29,6 +29,11 @@ ECF_TEST_SUITE(T_AbortCmd)
 // when ECF_TRIES value is less than the task's try number,
 // triggers an immediate job submission.
 //
+
+///
+/// @brief Verifies that a task that aborts is submitted again while ECF_TRIES allows it, here with three aborts before
+///        it completes on the fourth try.
+///
 ECF_TEST_CASE(test_abort_cmd) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

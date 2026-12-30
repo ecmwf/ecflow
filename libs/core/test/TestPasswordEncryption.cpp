@@ -12,6 +12,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_PasswordEncryption)
 
+///
+/// @brief Verifies that a password encrypted with the user name as salt equals the hash given by openssl passwd for the
+///        same input.
+///
 ECF_TEST_CASE(test_is_able_to_encrypt_password) {
     PasswordEncryption::username_t user               = "username";
     PasswordEncryption::plain_password_t plain        = "password";

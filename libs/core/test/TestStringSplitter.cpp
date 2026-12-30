@@ -63,6 +63,10 @@ static void check(const std::string& line, const std::vector<std::string>& expec
     }
 }
 
+///
+/// @brief Verifies that StringSplitter gives the words of a sentence in order, gives them again after a reset, and
+///        agrees with split2.
+///
 ECF_TEST_CASE(test_StringSplitter) {
     std::string line = "This is a string please split me";
     std::vector<std::string> expected;
@@ -83,6 +87,10 @@ ECF_TEST_CASE(test_StringSplitter) {
     check(line, string_splitter, expected);
 }
 
+///
+/// @brief Verifies that StringSplitter and split2 skip leading, trailing and repeated delimiters, both for blanks and
+///        for the slashes of a path.
+///
 ECF_TEST_CASE(test_str_split_StringSplitter) {
     // If end is delimiter, then preserved as empty token
 
@@ -270,6 +278,10 @@ static void test_get_token(const std::string& line, const char* delims = " \t") 
     ECF_CHECKM(!StringSplitter::get_token(line, tokens.size(), token), "Expected to fail");
 }
 
+///
+/// @brief Verifies that StringSplitter::get_token agrees with split_at for each index, and fails for the index after
+///        the last token.
+///
 ECF_TEST_CASE(test_StringSplitter_get_token) {
     std::vector<std::string> test_data = {"This is a string",
                                           "a",

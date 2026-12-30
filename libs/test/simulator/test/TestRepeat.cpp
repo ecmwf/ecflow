@@ -26,6 +26,9 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_Repeat)
 
+///
+/// @brief Verifies that the simulation of nested integer repeats runs each task once per combination of values.
+///
 ECF_TEST_CASE(test_repeat_integer) {
     std::cout << "Simulator:: ...test_repeat_integer\n";
 
@@ -67,6 +70,9 @@ ECF_TEST_CASE(test_repeat_integer) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a time relative to the start is applied again on each iteration of nested integer repeats.
+///
 ECF_TEST_CASE(test_repeat_integer_relative) {
     std::cout << "Simulator:: ...test_repeat_integer_relative\n";
 
@@ -111,6 +117,9 @@ ECF_TEST_CASE(test_repeat_integer_relative) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that an increasing date repeat with a fixed time of day runs its task once per date.
+///
 ECF_TEST_CASE(test_repeat_date) {
     std::cout << "Simulator:: ...test_repeat_date\n";
     // suite suite
@@ -150,6 +159,9 @@ ECF_TEST_CASE(test_repeat_date) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a decreasing date repeat with a fixed time of day runs its task once per date.
+///
 ECF_TEST_CASE(test_repeat_date_2) {
     std::cout << "Simulator:: ...test_repeat_date_2\n";
     // suite suite
@@ -189,6 +201,10 @@ ECF_TEST_CASE(test_repeat_date_2) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that nested date repeats on a suite and its family run a task with one time of day once per
+///        combination of dates.
+///
 ECF_TEST_CASE(test_repeat_date_for_loop) {
     std::cout << "Simulator:: ...test_repeat_date_for_loop\n";
 
@@ -233,6 +249,9 @@ ECF_TEST_CASE(test_repeat_date_for_loop) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that nested date repeats run a task with two times of day twice per combination of dates.
+///
 ECF_TEST_CASE(test_repeat_date_for_loop2) {
     std::cout << "Simulator:: ...test_repeat_date_for_loop2\n";
 
@@ -279,6 +298,9 @@ ECF_TEST_CASE(test_repeat_date_for_loop2) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a repeat over an unordered list of dates runs its task once per listed date.
+///
 ECF_TEST_CASE(test_repeat_date_list) {
     std::cout << "Simulator:: ...test_repeat_date_list\n";
     // suite suite
@@ -317,6 +339,10 @@ ECF_TEST_CASE(test_repeat_date_list) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a family holding a cron task still advances its date repeat, when a complete expression on an
+///        event completes the family.
+///
 ECF_TEST_CASE(test_repeat_with_cron) {
     std::cout << "Simulator:: ...test_repeat_with_cron\n";
     // suite s
@@ -381,6 +407,10 @@ ECF_TEST_CASE(test_repeat_with_cron) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that an enumerated repeat runs its task once per value, and ends one position past its last valid
+///        index.
+///
 ECF_TEST_CASE(test_repeat_enumerated) {
     std::cout << "Simulator:: ...test_repeat_enumerated\n";
     // suite suite
@@ -430,6 +460,9 @@ ECF_TEST_CASE(test_repeat_enumerated) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a string repeat runs its task once per string, and ends one position past its last valid index.
+///
 ECF_TEST_CASE(test_repeat_string) {
     std::cout << "Simulator:: ...test_repeat_string\n";
     // suite suite

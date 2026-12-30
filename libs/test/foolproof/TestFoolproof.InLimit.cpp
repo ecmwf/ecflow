@@ -56,6 +56,10 @@ void check_initial_state(const ecf::test::scaffold::Host& host,
 
 } // namespace
 
+///
+/// @brief Verifies that --alter add inlimit with a plain token count adds to a task an inlimit that references a limit
+///        of another family.
+///
 ECF_TEST_CASE(test_alter_add_inlimit_normal) {
     using namespace ecf::test::scaffold;
 
@@ -95,6 +99,10 @@ ECF_TEST_CASE(test_alter_add_inlimit_normal) {
     }
 }
 
+///
+/// @brief Verifies that --alter add inlimit with the value "2 -s" adds an inlimit of two tokens that applies to the
+///        submission only.
+///
 ECF_TEST_CASE(test_alter_add_inlimit_submission) {
     using namespace ecf::test::scaffold;
 
@@ -134,6 +142,10 @@ ECF_TEST_CASE(test_alter_add_inlimit_submission) {
     }
 }
 
+///
+/// @brief Verifies that --alter add inlimit with the value "2 -n" adds an inlimit of two tokens that applies to the
+///        node only.
+///
 ECF_TEST_CASE(test_alter_add_inlimit_node_only) {
     using namespace ecf::test::scaffold;
 
@@ -173,6 +185,10 @@ ECF_TEST_CASE(test_alter_add_inlimit_node_only) {
     }
 }
 
+///
+/// @brief Verifies that --alter delete inlimit without a name removes the inlimit of a task that references a limit by
+///        path, and keeps the limit itself.
+///
 ECF_TEST_CASE(test_alter_add_then_delete_inlimit) {
     using namespace ecf::test::scaffold;
 
@@ -231,6 +247,10 @@ ECF_TEST_CASE(test_alter_add_then_delete_inlimit) {
     }
 }
 
+///
+/// @brief Verifies that an inlimit referencing a limit by name only, added with the option -s before the tokens, can be
+///        added and then deleted without giving a name.
+///
 ECF_TEST_CASE(test_alter_add_then_delete_inlimit_without_path_to_associated_limit) {
     using namespace ecf::test::scaffold;
 
@@ -289,6 +309,10 @@ ECF_TEST_CASE(test_alter_add_then_delete_inlimit_without_path_to_associated_limi
     }
 }
 
+///
+/// @brief Verifies that --alter delete inlimit with the name of the limit removes the matching inlimit from the task,
+///        and keeps the limit itself.
+///
 ECF_TEST_CASE(test_alter_delete_inlimit_by_name_removes_inlimit) {
     using namespace ecf::test::scaffold;
 

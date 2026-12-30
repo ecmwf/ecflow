@@ -51,6 +51,10 @@ private:
     ecf::test::scaffold::WithTestEnvironmentVariable user_;
 };
 
+///
+/// @brief Verifies that a server with a custom password file accepts the commands of a listed user, and refuses those
+///        of an unlisted one until the user is changed back.
+///
 ECF_TEST_CASE(test_custom_user) {
     Host the_host;
     std::string host        = ClientEnvironment::hostSpecified();
@@ -136,6 +140,10 @@ ECF_TEST_CASE(test_custom_user) {
     fs::remove(passwd_file);
 }
 
+///
+/// @brief Verifies that a client with a user name authenticates with the custom password file under HOME when
+///        ECF_CUSTOM_PASSWD is not set.
+///
 ECF_TEST_CASE(test_default_custom_passwd_file_of_client) {
     using namespace ecf::test::scaffold;
 

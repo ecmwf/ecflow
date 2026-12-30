@@ -26,6 +26,11 @@ ECF_TEST_SUITE(T_Trigger)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
+
+///
+/// @brief Verifies that tasks with triggers on increasing values of a meter all run while another task updates that
+///        meter.
+///
 ECF_TEST_CASE(test_triggers_and_meters) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -75,6 +80,10 @@ ECF_TEST_CASE(test_triggers_and_meters) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a trigger on the value of a limit releases a family while the tasks of another family consume
+///        the tokens.
+///
 ECF_TEST_CASE(test_triggers_with_limits) {
     // One family is in the limits, another is without. Bit of hack
     // But shows use of limits in triggers

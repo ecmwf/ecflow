@@ -29,6 +29,11 @@ ECF_TEST_SUITE(T_ClientTimeout)
 // The timeout feature allows the client to fail gracefully in the case where the server has died/crashed.
 // After timeout, the socket is closed allowing the server to be restarted without getting the `address in use` error.
 //
+
+///
+/// @brief Verifies that loading a very large definition fails with a connect timeout of zero, and succeeds with one
+///        below 30 seconds; disabled, as no overall timeout can be set.
+///
 ECF_TEST_CASE(test_client_timeout, *ecf::test::disabled()) {
     //
     // Important: This test is disabled because ClientInvoker does not actually allow to set an overall timeout

@@ -27,6 +27,11 @@ ECF_TEST_SUITE(T_ClientInterface)
 // test the interface, this will create the cmd without actually submitting to the server
 // This will test argument parsing.
 // **************************************************************************************
+
+///
+/// @brief Verifies that the client accepts valid arguments for the user commands, without a server, including many
+///        kinds of --alter, --query, --force and --zombie request.
+///
 ECF_TEST_CASE(test_client_interface) {
     ClientInvoker theClient;
     theClient.testInterface(); // stops submission to server
@@ -688,6 +693,10 @@ ECF_TEST_CASE(test_client_interface) {
     }
 }
 
+///
+/// @brief Verifies that the client rejects invalid arguments of --check, --alter, --query and --permissions with an
+///        error, without a server.
+///
 ECF_TEST_CASE(test_client_interface_for_fail) {
     ClientInvoker theClient;
     theClient.testInterface(); // stops submission to server
@@ -1032,6 +1041,10 @@ ECF_TEST_CASE(test_client_interface_for_fail) {
                  {"--permissions delete with a value should return 1\n", theClient.errorMsg()});
 }
 
+///
+/// @brief Verifies that the client accepts valid arguments for the task commands, including the --queue actions with
+///        and without a path, without a server.
+///
 ECF_TEST_CASE(test_client_task_interface) {
     ClientInvoker theClient;
     theClient.testInterface(); // stops submission to server
@@ -1072,6 +1085,10 @@ ECF_TEST_CASE(test_client_task_interface) {
     ECF_REQUIREM(theClient.labelTask("label_name", labels) == 0, {"--label should return 0\n", theClient.errorMsg()});
 }
 
+///
+/// @brief Verifies that the task commands throw without a task path or a job password, and for invalid events, meters,
+///        queues and wait expressions.
+///
 ECF_TEST_CASE(test_client_task_interface_for_fail) {
     {
         ClientInvoker theClient;

@@ -24,6 +24,10 @@ auto is_invalid_inlimit_format = [](const std::runtime_error& e) {
            ecf::algorithm::contains(e.what(), "cannot be converted to an integer");
 };
 
+///
+/// @brief Verifies that an inlimit value holding only a positive number of tokens is accepted, ignoring surrounding
+///        spaces, and that zero and negative numbers are rejected.
+///
 ECF_TEST_CASE(test_inlimit_parse_just_tokens_value) {
     using namespace std::string_literals;
 
@@ -80,6 +84,10 @@ ECF_TEST_CASE(test_inlimit_parse_just_tokens_value) {
     }
 }
 
+///
+/// @brief Verifies that -s in an inlimit value limits submission, with one token by default, wherever and however often
+///        it appears.
+///
 ECF_TEST_CASE(test_inlimit_parse_with_submission_limiting_option) {
     {
         auto value = " -s ";
@@ -157,6 +165,10 @@ ECF_TEST_CASE(test_inlimit_parse_with_submission_limiting_option) {
     }
 }
 
+///
+/// @brief Verifies that -n in an inlimit value limits the node only, with one token by default, wherever and however
+///        often it appears.
+///
 ECF_TEST_CASE(test_inlimit_parse_with_node_limiting_option) {
     // Check if limited node is handled correctly
 
@@ -236,6 +248,9 @@ ECF_TEST_CASE(test_inlimit_parse_with_node_limiting_option) {
     }
 }
 
+///
+/// @brief Verifies that an inlimit value with both -s and -n is rejected, with or without a number of tokens.
+///
 ECF_TEST_CASE(test_inlimit_parse_with_both_node_and_submission_limiting_options) {
     // Check if limited node + limited submission is handled correctly
 

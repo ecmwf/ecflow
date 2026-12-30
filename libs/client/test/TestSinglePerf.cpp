@@ -344,6 +344,10 @@ void time_load_and_downloads(ClientInvoker& theClient,
     }
 }
 
+///
+/// @brief Verifies that loading, beginning, downloading and changing the large definitions of ECF_TEST_DEFS_DIR stay
+///        within time thresholds; the test is skipped without that directory.
+///
 ECF_TEST_CASE(test_perf_for_large_defs) {
     if (ecf::environment::has(ecf::environment::ECF_SSL)) {
         load_threshold_ms       = 8000; // 4500;

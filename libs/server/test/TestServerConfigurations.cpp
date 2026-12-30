@@ -68,6 +68,10 @@ std::string exported_ecf_ssl(const ServerEnvironment& env) {
 
 ECF_TEST_SUITE(T_ServerConfiguration)
 
+///
+/// @brief Verifies that ECF_SSL=1 selects the shared certificate when both the shared and the server-specific ones
+///        exist.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_shared_and_specific) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
@@ -84,6 +88,9 @@ ECF_TEST_CASE(
     ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
+///
+/// @brief Verifies that ECF_SSL set to host.port selects the server-specific certificate when both certificates exist.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_shared_and_specific) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
@@ -104,6 +111,9 @@ ECF_TEST_CASE(
     //   Instead, the host name is resolved by the OS, and the selected port is used.
 }
 
+///
+/// @brief Verifies that a server with ECF_SSL=1 selects the shared certificate when it is the only one.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_shared_only) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
@@ -119,6 +129,10 @@ ECF_TEST_CASE(
     ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
+///
+/// @brief Verifies that ECF_SSL set to host.port falls back to the shared certificate when it is the only one, and that
+///        ECF_SSL is exported to jobs as 1.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_shared_only) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
@@ -141,6 +155,10 @@ ECF_TEST_CASE(
     //   since it is the only one available.
 }
 
+///
+/// @brief Verifies that ECF_SSL=1 falls back to the server-specific certificate when it is the only one, and that
+///        ECF_SSL is exported to jobs as host.port.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_specific_only) {
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
@@ -161,6 +179,10 @@ ECF_TEST_CASE(
     //   since it is the only one kind available.
 }
 
+///
+/// @brief Verifies that ECF_SSL set to host.port selects the server-specific certificate when it is the only one, and
+///        is exported to jobs unchanged.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_specific_only) {
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
@@ -177,6 +199,10 @@ ECF_TEST_CASE(
     ECF_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
 }
 
+///
+/// @brief Verifies that the server does not export ECF_SSL to jobs when SSL is not requested, even if a certificate
+///        exists.
+///
 ECF_TEST_CASE(does_not_export_ecf_ssl_when_ssl_is_disabled) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
@@ -189,6 +215,10 @@ ECF_TEST_CASE(does_not_export_ecf_ssl_when_ssl_is_disabled) {
     ECF_CHECK_EQUAL(exported_ecf_ssl(env), "<not exported>");
 }
 
+///
+/// @brief Verifies that the start-up log names the selected certificate and its kind, with a warning only when the
+///        preferred certificate is missing.
+///
 ECF_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up) {
     const std::string specific_name = somehost + '.' + someport + ".crt";
 
@@ -259,6 +289,10 @@ ECF_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up) {
     check_log(std::nullopt, false, true);
 }
 
+///
+/// @brief Verifies that ECF_SSL and --ssl determine SSL enablement and certificate preference, that the exported
+///        ECF_SSL value reflects the selected certificate, and that requesting SSL without a certificate fails.
+///
 ECF_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ssl_option) {
     const std::string specific_stem  = somehost + '.' + someport;
     const std::string shared_first   = "shared certificate first, server-specific certificate as fallback";
@@ -332,6 +366,10 @@ ECF_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ssl_optio
     }
 }
 
+///
+/// @brief Verifies that --ssl without ECF_SSL selects the server-specific certificate when both certificates exist and
+///        exports ECF_SSL as host.port to jobs.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_shared_and_specific) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
@@ -349,6 +387,9 @@ ECF_TEST_CASE(
     ECF_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
 }
 
+///
+/// @brief Verifies that --ssl without ECF_SSL falls back to the shared certificate when it is the only one.
+///
 ECF_TEST_CASE(is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_shared_only) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
@@ -362,6 +403,9 @@ ECF_TEST_CASE(is_able_to_handle_setup_environment_with_env_request_none_and_opti
     ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
+///
+/// @brief Verifies that --ssl without ECF_SSL selects the server-specific certificate when it is the only one.
+///
 ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_specific_only) {
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
@@ -376,6 +420,10 @@ ECF_TEST_CASE(
     ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
 }
 
+///
+/// @brief Verifies that -d reports how SSL was enabled and the lookup order before the selected certificate, and that
+///        the SSL enablement message is absent without -d.
+///
 ECF_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate_in_debug_output) {
     auto directory = MakeDirectory{}.create();
     auto shared    = MakeTestFile{}.with(SpecificFileLocation{"server.crt", directory}).create();

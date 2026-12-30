@@ -65,6 +65,10 @@ double memory_mib(int pid) {
 
 ECF_TEST_SUITE(P_Permissions)
 
+///
+/// @brief Verifies that, with Permissions attributes, first synchronisations are full and later ones incremental, news
+///        and the last change reach each client, and every metric is measured, with no timing limit.
+///
 ECF_TEST_CASE(test_permissions_benchmark) {
     const int suites     = bm::parameter("ECF_TEST_PERMISSIONS_SUITES", 50);
     const int families   = bm::parameter("ECF_TEST_PERMISSIONS_FAMILIES", 20);

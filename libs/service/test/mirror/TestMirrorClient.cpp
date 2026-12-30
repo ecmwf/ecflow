@@ -8,12 +8,19 @@ ECF_TEST_SUITE(U_Mirror)
 
 ECF_TEST_SUITE(T_MirrorClient)
 
+///
+/// @brief Verifies that a default-constructed mirror client can be created and destroyed without throwing.
+///
 ECF_TEST_CASE(can_create_default_mirror_client) {
     using namespace ecf::service::mirror;
     MirrorClient client;
     ECF_CHECK(true);
 }
 
+///
+/// @brief Verifies that requesting a node status from an unreachable host throws an error reporting the failure to sync
+///        the remote definition.
+///
 ECF_TEST_CASE(can_handle_getting_status_with_invalid_credentials) {
     using namespace ecf::service::mirror;
     MirrorClient client;

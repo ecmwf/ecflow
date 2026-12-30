@@ -40,6 +40,9 @@ ECF_TEST_SUITE_WITH(S_UDP, ecf::test::EnableServersFixture)
 
 ECF_TEST_SUITE(T_UDPServer)
 
+///
+/// @brief Verifies that UDP requests set and clear the events of families and tasks on the ecFlow server.
+///
 ECF_TEST_CASE(can_update_events) {
     // Family f2
     {
@@ -82,6 +85,9 @@ ECF_TEST_CASE(can_update_events) {
     }
 }
 
+///
+/// @brief Verifies that an event is still updated when the ecFlow UDP server is paused while the request arrives.
+///
 ECF_TEST_CASE(can_update_events_when_request_is_handled_late) {
     // The request waits in the socket buffer of the paused ecFlow UDP server
     PausedProcess paused(ecflow_udp.pid(), std::chrono::seconds(2));
@@ -91,6 +97,10 @@ ECF_TEST_CASE(can_update_events_when_request_is_handled_late) {
     ECF_CHECK(event.value());
 }
 
+///
+/// @brief Verifies that both servers still apply a label update after hundreds of requests that make them write more
+///        output than a pipe holds.
+///
 ECF_TEST_CASE(servers_keep_answering_after_much_output) {
     // Every request makes the servers write output (ecflow_server -d, ecflow_udp --verbose), about 200 bytes each:
     // the requests below produce several times what a pipe holds, so a server whose output is not consumed while
@@ -111,6 +121,10 @@ ECF_TEST_CASE(servers_keep_answering_after_much_output) {
     ECF_CHECK(label.new_value() == "final");
 }
 
+///
+/// @brief Verifies that UDP requests update the labels of families and tasks, including successive values of the same
+///        label.
+///
 ECF_TEST_CASE(can_update_labels) {
     // Family f2
     {
@@ -145,6 +159,9 @@ ECF_TEST_CASE(can_update_labels) {
     }
 }
 
+///
+/// @brief Verifies that UDP requests update the meters of families and tasks, including both limits of the valid range.
+///
 ECF_TEST_CASE(can_update_meters) {
     // Family f2
     {
@@ -179,6 +196,10 @@ ECF_TEST_CASE(can_update_meters) {
     }
 }
 
+///
+/// @brief Verifies that a meter keeps its value when a UDP request holds a value below the minimum or above the
+///        maximum.
+///
 ECF_TEST_CASE(can_update_meter_outside_valid_range) {
     {
         ecflow_udp.update_meter("/s1/f2/f3/t4", "meter_at_t4", 50);
@@ -197,6 +218,10 @@ ECF_TEST_CASE(can_update_meter_outside_valid_range) {
     }
 }
 
+///
+/// @brief Verifies that the ecFlow UDP server keeps handling valid requests after each malformed or incomplete JSON
+///        request.
+///
 ECF_TEST_CASE(can_handle_invalid_json_request) {
     ecflow_udp.send(R"()");
     ecflow_udp.send(R"({})");
@@ -211,6 +236,10 @@ ECF_TEST_CASE(can_handle_invalid_json_request) {
     ecflow_udp.send(R"({"method": "put", "data": {"type": "meter", "name": "a_name", "path": "a_path}})");
 }
 
+///
+/// @brief Verifies that the ecFlow UDP server keeps handling valid requests after an empty one; no authentication is
+///        involved.
+///
 ECF_TEST_CASE(can_authenticate_requests) {
     ecflow_udp.send(R"()");
 }

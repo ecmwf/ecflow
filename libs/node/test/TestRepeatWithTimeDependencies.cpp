@@ -18,6 +18,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_RepeatWithTimeDependencies)
 
+///
+/// @brief Verifies that a task with times 10:00 and 11:00, under a repeated family with day Monday, runs at both times
+///        on two consecutive Mondays.
+///
 ECF_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -116,6 +120,10 @@ ECF_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 4, {"Expected four submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with day Monday, under a repeated family with time 10:00, runs at midnight on each
+///        Monday, the time being already free.
+///
 ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
@@ -190,6 +198,9 @@ ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
     ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
+///
+/// @brief Verifies that a task with day Tuesday, under a repeated family with day Monday, is never submitted.
+///
 ECF_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     //   suite s1

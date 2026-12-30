@@ -9,6 +9,10 @@ ECF_TEST_SUITE(S_Foolproof)
 
 ECF_TEST_SUITE(T_Basic)
 
+///
+/// @brief Verifies that ecflow_client --help prints the version and the list of commands, whether ECF_SSL is unset,
+///        enabled or set to an arbitrary value.
+///
 ECF_TEST_CASE(test_client_help) {
     using namespace ecf::test::scaffold;
 
@@ -53,6 +57,10 @@ ECF_TEST_CASE(test_client_help) {
     }
 }
 
+///
+/// @brief Verifies that ecflow_client --version prints the version, whether ECF_SSL is unset, enabled or set to an
+///        arbitrary value.
+///
 ECF_TEST_CASE(test_client_version) {
     using namespace ecf::test::scaffold;
 
@@ -93,6 +101,9 @@ ECF_TEST_CASE(test_client_version) {
     }
 }
 
+///
+/// @brief Verifies that a launched server listens on the reserved port and answers a --ping request.
+///
 ECF_TEST_CASE(test_e2e_ping) {
     using namespace ecf::test::scaffold;
 
@@ -124,6 +135,9 @@ ECF_TEST_CASE(test_e2e_ping) {
     // . remove working directory
 }
 
+///
+/// @brief Verifies that a definition loaded with --load is returned by both --get and --get_state.
+///
 ECF_TEST_CASE(test_e2e_load) {
     using namespace ecf::test::scaffold;
 

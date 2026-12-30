@@ -81,6 +81,10 @@ ECF_TEST_SUITE(U_AvisoBackend)
 
 ECF_TEST_SUITE_WITH(T_AvisoIntegration, WithLocalAvisoServer)
 
+///
+/// @brief Verifies that only the notification matching the filter is delivered, with its payload, and that the request
+///        carries the event type and filter.
+///
 ECF_TEST_CASE(delivers_live_notification) {
     auto auth = make_auth_file(R"({ "username": "user", "password": "pass" })");
     server.require_basic_auth("user", "pass");
@@ -106,6 +110,9 @@ ECF_TEST_CASE(delivers_live_notification) {
     ECF_CHECK(requests[0].body.find(R"("date":"20261006")") != std::string::npos);
 }
 
+///
+/// @brief Verifies that a watch started from a given revision delivers only the notifications that follow it.
+///
 ECF_TEST_CASE(resumes_after_revision) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
 
@@ -124,6 +131,10 @@ ECF_TEST_CASE(resumes_after_revision) {
     ECF_CHECK_EQUAL(notifications[1].sequence(), 3u);
 }
 
+///
+/// @brief Verifies that a watch with the bearer token required by the Aviso server delivers a notification without any
+///        error.
+///
 ECF_TEST_CASE(accepts_matching_bearer_credentials) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.require_bearer_auth("abc");
@@ -139,6 +150,9 @@ ECF_TEST_CASE(accepts_matching_bearer_credentials) {
     ECF_CHECK(select<AvisoError>(responses).empty());
 }
 
+///
+/// @brief Verifies that a bearer token refused by the Aviso server is reported as an authentication error.
+///
 ECF_TEST_CASE(reports_refused_credentials) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "wrong" })");
     server.require_bearer_auth("abc");
@@ -152,6 +166,10 @@ ECF_TEST_CASE(reports_refused_credentials) {
     ECF_CHECKM(errors[0].reason().find("Aviso error (auth)") != std::string::npos, errors[0].reason());
 }
 
+///
+/// @brief Verifies that a filter refused by the Aviso server is reported as an HTTP 400 error, without single quotes
+///        and with the notice on Aviso v1.
+///
 ECF_TEST_CASE(reports_rejected_filter) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.reject_field("date");
@@ -167,6 +185,10 @@ ECF_TEST_CASE(reports_rejected_filter) {
     ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
+///
+/// @brief Verifies that an address that does not serve Aviso v2 is reported as an HTTP 404 error with the notice on
+///        Aviso v1.
+///
 ECF_TEST_CASE(reports_aviso_v1_pointer_for_server_without_aviso_v2) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
 
@@ -181,6 +203,10 @@ ECF_TEST_CASE(reports_aviso_v1_pointer_for_server_without_aviso_v2) {
     ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
+///
+/// @brief Verifies that a stream closed normally by the Aviso server is reopened without an error or a new watch, and
+///        still delivers notifications.
+///
 ECF_TEST_CASE(routine_close_is_handled_by_the_client_library) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.close_streams_after(300ms);
@@ -200,6 +226,10 @@ ECF_TEST_CASE(routine_close_is_handled_by_the_client_library) {
     ECF_CHECK_EQUAL(select<AvisoWatchStarted>(responses).size(), 1u);
 }
 
+///
+/// @brief Verifies that a watch whose stream fails is reported as an error, then created again, and delivers a later
+///        notification.
+///
 ECF_TEST_CASE(recreates_watch_after_stream_error) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.fail_streams_after(300ms);
@@ -217,6 +247,10 @@ ECF_TEST_CASE(recreates_watch_after_stream_error) {
     ECF_CHECK_GE(select<AvisoWatchStarted>(responses).size(), 2u);
 }
 
+///
+/// @brief Verifies that a watch created again after an error resumes from the last notification received, which is not
+///        delivered twice.
+///
 ECF_TEST_CASE(recreated_watch_resumes_after_the_last_notification_received) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.fail_streams_after(300ms);
@@ -244,6 +278,10 @@ ECF_TEST_CASE(recreated_watch_resumes_after_the_last_notification_received) {
     ECF_CHECK_EQUAL(notifications[0].sequence(), 2u);
 }
 
+///
+/// @brief Verifies that an Aviso backend can be destroyed while notifications are being streamed, and makes no further
+///        request to the server.
+///
 ECF_TEST_CASE(can_be_destroyed_while_notifications_are_streamed) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
 
@@ -264,6 +302,10 @@ ECF_TEST_CASE(can_be_destroyed_while_notifications_are_streamed) {
     ECF_CHECK(!server.wait_for_requests(2, 500ms));
 }
 
+///
+/// @brief Verifies that a second subscription for the same attribute replaces the first watch, and delivers only the
+///        notifications after its revision.
+///
 ECF_TEST_CASE(subscribing_again_replaces_the_watch) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
 
@@ -290,6 +332,10 @@ ECF_TEST_CASE(subscribing_again_replaces_the_watch) {
     ECF_CHECK(select<AvisoError>(responses).empty());
 }
 
+///
+/// @brief Verifies that a notification published between the failure of a watch and its new creation is delivered, by
+///        resuming from a date.
+///
 ECF_TEST_CASE(delivers_notification_published_while_watch_is_down) {
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
     server.fail_streams_after(200ms);

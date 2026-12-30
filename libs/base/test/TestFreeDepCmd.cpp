@@ -22,6 +22,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_FreeDepCmd)
 
+///
+/// @brief Verifies that FreeDepCmd frees the trigger of a task and at least one of its time, today, cron, date and day
+///        dependencies.
+///
 ECF_TEST_CASE(test_free_dep_cmd) {
     TestLog test_log("test_free_dep_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -153,6 +157,10 @@ ECF_TEST_CASE(test_free_dep_cmd) {
     ECF_CHECKM(at_least_one_free, "At least one Day should be free");
 }
 
+///
+/// @brief Verifies that freeing a single future time submits the task at once, and that the task is not queued again
+///        when it completes.
+///
 ECF_TEST_CASE(test_free_dep_cmd_single_time_slot) {
     TestLog test_log("test_free_dep_cmd_single_time_slot.log"); // will create log file, and destroy log and remove file
                                                                 // at end of scope
@@ -211,6 +219,10 @@ ECF_TEST_CASE(test_free_dep_cmd_single_time_slot) {
                 ", free dependency should avoid re-queue for a future single time dependency."});
 }
 
+///
+/// @brief Verifies that freeing the last slot of a time series submits the task at once, and that the task stays
+///        complete afterwards.
+///
 ECF_TEST_CASE(test_free_dep_cmd_with_time_series) {
     TestLog test_log("test_free_dep_cmd_with_time_series.log"); // will create log file, and destroy log and remove file
                                                                 // at end of scope
@@ -270,6 +282,10 @@ ECF_TEST_CASE(test_free_dep_cmd_with_time_series) {
                 ", free dependency should avoid re-queue for a future single time dependency."});
 }
 
+///
+/// @brief Verifies that freeing one slot of a time series with later slots submits the task at once, and that the task
+///        is queued again when it completes.
+///
 ECF_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
     TestLog test_log("test_free_dep_cmd_with_time_series_2.log"); // will create log file, and destroy log and remove
                                                                   // file at end of scope

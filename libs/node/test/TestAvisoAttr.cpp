@@ -188,6 +188,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_AvisoAttr)
 
+///
+/// @brief Verifies that starting an Aviso attribute subscribes with the variables of its node substituted, and that
+///        finishing it clears the active listener.
+///
 ECF_TEST_CASE(can_start_aviso_attribute_with_variable_substitution) {
     using namespace ecf;
 
@@ -224,6 +228,10 @@ ECF_TEST_CASE(can_start_aviso_attribute_with_variable_substitution) {
     ECF_CHECK_EQUAL(aviso.active(), R"()");
 }
 
+///
+/// @brief Verifies that an Aviso attribute is free once notifications arrive, and that the release advances the
+///        revision to the oldest one.
+///
 ECF_TEST_CASE(is_free_once_a_notification_is_received) {
     using namespace ecf;
     using namespace ecf::service::aviso;
@@ -251,6 +259,10 @@ ECF_TEST_CASE(is_free_once_a_notification_is_received) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that an error from Aviso keeps the attribute held, sets the remote error flag of the node, and is
+///        given as the reason.
+///
 ECF_TEST_CASE(is_not_free_when_an_error_is_received) {
     using namespace ecf;
     using namespace ecf::service::aviso;
@@ -272,6 +284,10 @@ ECF_TEST_CASE(is_not_free_when_an_error_is_received) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that starting an Aviso attribute without a backend sets the remote error flag of the node and gives
+///        the reason.
+///
 ECF_TEST_CASE(reports_error_when_no_backend_is_available) {
     using namespace ecf;
 
@@ -289,6 +305,10 @@ ECF_TEST_CASE(reports_error_when_no_backend_is_available) {
     ECF_CHECK_EQUAL(aviso.active(), R"()");
 }
 
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_URL is undefined, with only the Aviso task in error, still
+///        queued and naming the variable.
+///
 ECF_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
     using namespace ecf;
 
@@ -309,6 +329,10 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
     ECF_CHECK(!backend.state->subscribed.has_value());
 }
 
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_AUTH is undefined, with the Aviso task in error and naming
+///        the variable.
+///
 ECF_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
     using namespace ecf;
 
@@ -324,6 +348,10 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
     ECF_CHECKM(t->avisos()[0].reason().find("ECF_AVISO_AUTH") != std::string::npos, t->avisos()[0].reason());
 }
 
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_URL is empty, with the Aviso task in error and reporting the
+///        empty URL.
+///
 ECF_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
     using namespace ecf;
 
@@ -338,6 +366,10 @@ ECF_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
     ECF_CHECKM(t->avisos()[0].reason().find("Aviso URL is empty") != std::string::npos, t->avisos()[0].reason());
 }
 
+///
+/// @brief Verifies that the why of an Aviso attribute gives its error, and mentions a missing notification only when
+///        there is no error.
+///
 ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
     using namespace ecf;
 
@@ -365,6 +397,10 @@ ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a requeue succeeds although ECF_AVISO_URL is undefined, and leaves the Aviso task queued and in
+///        error.
+///
 ECF_TEST_CASE(requeue_succeeds_when_aviso_url_cannot_be_resolved) {
     using namespace ecf;
 
@@ -380,6 +416,10 @@ ECF_TEST_CASE(requeue_succeeds_when_aviso_url_cannot_be_resolved) {
     ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
 }
 
+///
+/// @brief Verifies that a reload starts an Aviso attribute in error once its URL is defined, and clears the error of
+///        the node.
+///
 ECF_TEST_CASE(reload_starts_aviso_once_configuration_is_fixed) {
     using namespace ecf;
 
@@ -403,6 +443,10 @@ ECF_TEST_CASE(reload_starts_aviso_once_configuration_is_fixed) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that each pending notification releases the node once, in order, with one notification consumed by
+///        each release.
+///
 ECF_TEST_CASE(releases_once_per_notification) {
     using namespace ecf;
 
@@ -425,6 +469,10 @@ ECF_TEST_CASE(releases_once_per_notification) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that, with --collapse, all pending notifications release the node only once, and the revision
+///        advances to the latest one.
+///
 ECF_TEST_CASE(releases_once_for_all_notifications_when_collapsing) {
     using namespace ecf;
 
@@ -445,6 +493,9 @@ ECF_TEST_CASE(releases_once_for_all_notifications_when_collapsing) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that a notification delivered again after its consumption does not release the node a second time.
+///
 ECF_TEST_CASE(ignores_notifications_already_consumed) {
     using namespace ecf;
 
@@ -465,6 +516,9 @@ ECF_TEST_CASE(ignores_notifications_already_consumed) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that restarting an Aviso attribute before the release of the node keeps the received notification.
+///
 ECF_TEST_CASE(keeps_notification_when_restarted_before_release) {
     using namespace ecf;
 
@@ -488,6 +542,10 @@ ECF_TEST_CASE(keeps_notification_when_restarted_before_release) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that asking why a node is held does not consume a pending notification, which still releases the
+///        task.
+///
 ECF_TEST_CASE(why_does_not_consume_the_notification) {
     // Querying why the node is held must not prevent the notification from releasing it
 
@@ -510,6 +568,10 @@ ECF_TEST_CASE(why_does_not_consume_the_notification) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a notification received while a time dependency holds the task is kept, and releases the task
+///        once the time is reached.
+///
 ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
     // A notification received while a time dependency holds the task must release it once the time is reached
 
@@ -541,6 +603,10 @@ ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a changed Aviso attribute stays attached to its node, and watches the new listener at once and
+///        after a requeue.
+///
 ECF_TEST_CASE(change_keeps_attribute_attached_to_its_node) {
     // `alter change aviso` must keep the attribute attached to its node, and start the new configuration
 
@@ -571,6 +637,10 @@ ECF_TEST_CASE(change_keeps_attribute_attached_to_its_node) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that an invalid change of an Aviso attribute throws, and leaves the previous attribute watching
+///        without a new subscription.
+///
 ECF_TEST_CASE(invalid_change_keeps_previous_attribute_running) {
     using namespace ecf;
 
@@ -595,6 +665,10 @@ ECF_TEST_CASE(invalid_change_keeps_previous_attribute_running) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that changing an Aviso attribute in error, once its URL is defined, starts the new attribute and
+///        clears the error of the node.
+///
 ECF_TEST_CASE(change_clears_error_of_replaced_attribute) {
     using namespace ecf;
 
@@ -616,6 +690,10 @@ ECF_TEST_CASE(change_clears_error_of_replaced_attribute) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that changing an Aviso attribute in error on a complete node clears the error of the node, without
+///        starting the attribute.
+///
 ECF_TEST_CASE(change_clears_error_of_replaced_attribute_when_node_is_not_queued) {
     using namespace ecf;
 
@@ -634,6 +712,10 @@ ECF_TEST_CASE(change_clears_error_of_replaced_attribute_when_node_is_not_queued)
     ECF_CHECK_EQUAL(backend.state->subscriptions, 0);
 }
 
+///
+/// @brief Verifies that an aborted task released by a notification is submitted again within ECF_TRIES, and waits for a
+///        new notification once requeued.
+///
 ECF_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
     using namespace ecf;
 
@@ -666,6 +748,10 @@ ECF_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that neither the begin nor a requeue starts the Aviso attribute of a task whose default status is
+///        complete.
+///
 ECF_TEST_CASE(requeue_does_not_start_aviso_of_task_with_complete_default_status) {
     using namespace ecf;
 
@@ -684,6 +770,10 @@ ECF_TEST_CASE(requeue_does_not_start_aviso_of_task_with_complete_default_status)
     ECF_CHECK(t->avisos()[0].active().empty());
 }
 
+///
+/// @brief Verifies that forcing a complete task to queued starts its Aviso attribute again, from the revision already
+///        consumed.
+///
 ECF_TEST_CASE(forcing_a_finished_task_queued_starts_the_aviso_again) {
     using namespace ecf;
 
@@ -713,6 +803,10 @@ ECF_TEST_CASE(forcing_a_finished_task_queued_starts_the_aviso_again) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with --repeat is queued again when its state becomes complete, and is released by the
+///        next notification.
+///
 ECF_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
     using namespace ecf;
 
@@ -743,6 +837,10 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with --repeat is queued again each time its job completes, and is not released without a
+///        new notification.
+///
 ECF_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
     using namespace ecf;
 
@@ -777,6 +875,10 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with --repeat and a day is released by each notification on the first matching day, but
+///        not one week later.
+///
 ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_only) {
     using namespace ecf;
 
@@ -811,6 +913,10 @@ ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_onl
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with --repeat and a time is released once at each daily time slot, with later
+///        notifications kept for the next day.
+///
 ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     using namespace ecf;
 
@@ -842,6 +948,9 @@ ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task whose Aviso attribute has no --repeat stays complete, and does not subscribe again.
+///
 ECF_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
     using namespace ecf;
 
@@ -862,6 +971,10 @@ ECF_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
     ECF_CHECK(t->avisos()[0].active().empty());
 }
 
+///
+/// @brief Verifies that a task with --repeat run by a user without any notification is queued again on completion, with
+///        no notification consumed.
+///
 ECF_TEST_CASE(task_with_repeat_is_requeued_after_interactive_run) {
     using namespace ecf;
 
@@ -888,6 +1001,10 @@ ECF_TEST_CASE(task_with_repeat_is_requeued_after_interactive_run) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a task with a cron and an Aviso attribute is queued again on completion, with and without
+///        --repeat.
+///
 ECF_TEST_CASE(task_with_cron_is_requeued_on_completion_with_or_without_repeat) {
     using namespace ecf;
 
@@ -909,6 +1026,9 @@ ECF_TEST_CASE(task_with_cron_is_requeued_on_completion_with_or_without_repeat) {
     }
 }
 
+///
+/// @brief Verifies that an alias stays complete on completion, although its Aviso attribute has the repeat option.
+///
 ECF_TEST_CASE(alias_with_repeat_is_not_requeued_on_completion) {
     using namespace ecf;
 
@@ -938,6 +1058,10 @@ ECF_TEST_CASE(alias_with_repeat_is_not_requeued_on_completion) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that the bootstrap of the server starts the Aviso attribute of a queued task, and that the shutdown
+///        finishes it.
+///
 ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso) {
     // The server (re)start traversal must start the Aviso attribute of a queued node, e.g. after loading a
     // checkpoint, and the halt/shutdown traversal must finish it
@@ -962,6 +1086,10 @@ ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso) {
     ECF_CHECKM(t->avisos()[0].active().empty(), "Expected the shutdown to finish the attribute");
 }
 
+///
+/// @brief Verifies that the bootstrap of the server starts the Aviso attribute of a queued alias, and that the shutdown
+///        finishes it.
+///
 ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_of_alias) {
     using namespace ecf;
 
@@ -988,6 +1116,10 @@ ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_of_alia
     ECF_CHECK(t->avisos()[0].active().empty());
 }
 
+///
+/// @brief Verifies that a node with an Aviso attribute has the event variables before any release, with an empty type
+///        and sequence 0, and other nodes do not.
+///
 ECF_TEST_CASE(generated_variables_are_defined_before_any_release) {
     using namespace ecf;
 
@@ -1012,6 +1144,10 @@ ECF_TEST_CASE(generated_variables_are_defined_before_any_release) {
     ECF_CHECK(find(defs, "/s/other")->findGenVariable(AvisoAttr::genvar_event_type).empty());
 }
 
+///
+/// @brief Verifies that the event variables hold the type, sequence, identifier and payload of the notification that
+///        released the task, for use in its job.
+///
 ECF_TEST_CASE(generated_variables_describe_the_notification_that_released_the_node) {
     using namespace ecf;
     using namespace ecf::service::aviso;
@@ -1041,6 +1177,10 @@ ECF_TEST_CASE(generated_variables_describe_the_notification_that_released_the_no
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that the event variables already describe the notification once the attribute is free, while the
+///        node is still queued and before the notification is committed.
+///
 ECF_TEST_CASE(generated_variables_describe_the_notification_while_the_job_is_generated) {
     using namespace ecf;
     using namespace ecf::service::aviso;
@@ -1065,6 +1205,10 @@ ECF_TEST_CASE(generated_variables_describe_the_notification_while_the_job_is_gen
     aviso.finish();
 }
 
+///
+/// @brief Verifies that the event variables change to the next notification at each release, and keep it after the
+///        requeue.
+///
 ECF_TEST_CASE(generated_variables_follow_each_release) {
     using namespace ecf;
 
@@ -1093,6 +1237,9 @@ ECF_TEST_CASE(generated_variables_follow_each_release) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that, with --collapse, the event variables describe the latest of the pending notifications.
+///
 ECF_TEST_CASE(generated_variables_describe_the_latest_notification_when_collapsing) {
     using namespace ecf;
 
@@ -1112,6 +1259,9 @@ ECF_TEST_CASE(generated_variables_describe_the_latest_notification_when_collapsi
     aviso.finish();
 }
 
+///
+/// @brief Verifies that an Aviso attribute can be added to a task or an alias, and is refused on a family or a suite.
+///
 ECF_TEST_CASE(aviso_is_only_allowed_on_tasks_and_aliases) {
     using namespace ecf;
 
@@ -1134,6 +1284,9 @@ ECF_TEST_CASE(aviso_is_only_allowed_on_tasks_and_aliases) {
     ECF_CHECK(s->avisos().empty());
 }
 
+///
+/// @brief Verifies that definitions are not equal when only an Aviso or a mirror attribute differs.
+///
 ECF_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
     using namespace ecf;
 
@@ -1165,6 +1318,10 @@ ECF_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
     ECF_CHECK(!(*lhs == *rhs));
 }
 
+///
+/// @brief Verifies that the copy of a task has the Aviso attribute attached to the copy, without receiving the
+///        notifications of the original.
+///
 ECF_TEST_CASE(copy_of_a_task_keeps_a_detached_aviso) {
     using namespace ecf;
 
@@ -1187,6 +1344,9 @@ ECF_TEST_CASE(copy_of_a_task_keeps_a_detached_aviso) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that a node cannot have both an Aviso and a mirror attribute, whichever is added first.
+///
 ECF_TEST_CASE(aviso_is_not_allowed_on_a_node_with_a_mirror) {
     using namespace ecf;
 
@@ -1218,6 +1378,10 @@ ECF_TEST_CASE(aviso_is_not_allowed_on_a_node_with_a_mirror) {
     ECF_CHECK(t2->mirrors().empty());
 }
 
+///
+/// @brief Verifies that starting a running Aviso attribute again keeps its configuration, and that only a reload
+///        applies a changed variable.
+///
 ECF_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
     using namespace ecf;
 
@@ -1248,6 +1412,9 @@ ECF_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
     aviso.finish();
 }
 
+///
+/// @brief Verifies that deleting an Aviso attribute in error also clears the remote error flag of its node.
+///
 ECF_TEST_CASE(deleting_an_attribute_in_error_clears_the_error_flag) {
     using namespace ecf;
 

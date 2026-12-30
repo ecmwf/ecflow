@@ -17,6 +17,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Zombies)
 
+///
+/// @brief Verifies that zombie attributes of every type can be added to a suite, and are then found on the suite and
+///        from a task below it.
+///
 ECF_TEST_CASE(test_zombies) {
     Defs theDefs;
     suite_ptr s = theDefs.add_suite("s");

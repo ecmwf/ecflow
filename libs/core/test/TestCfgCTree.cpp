@@ -14,6 +14,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_CfgCTree)
 
+///
+/// @brief Verifies that a configuration tree keeps the path and the typed value it was created with, including an empty
+///        path and a null value.
+///
 ECF_TEST_CASE(test_tree_holds_path_and_node) {
     const CTree tree("/variables/ECF_PORT", std::int64_t{3141});
     ECF_CHECK_EQUAL(tree.path(), "/variables/ECF_PORT");
@@ -25,6 +29,10 @@ ECF_TEST_CASE(test_tree_holds_path_and_node) {
     ECF_CHECK(std::holds_alternative<CTree::Null>(root.node()));
 }
 
+///
+/// @brief Verifies that a configuration tree with a mapping finds its children by key, and finds nothing for an unknown
+///        or empty key.
+///
 ECF_TEST_CASE(test_find_in_mapping) {
     const CTree tree("",
                      CTree::Mapping{
@@ -45,6 +53,10 @@ ECF_TEST_CASE(test_find_in_mapping) {
     ECF_CHECK(tree.find("") == nullptr);
 }
 
+///
+/// @brief Verifies that a configuration tree holding a sequence or a text finds no child, even for a key that resembles
+///        its content.
+///
 ECF_TEST_CASE(test_find_outside_mapping) {
     // Only a mapping has keys
     const CTree sequence("", CTree::Sequence{CTree("/0", true)});

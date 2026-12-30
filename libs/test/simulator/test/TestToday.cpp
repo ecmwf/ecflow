@@ -24,6 +24,10 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_Today)
 
+///
+/// @brief Verifies that a task with two today attributes, both later than the start of the suite, runs once for each of
+///        them.
+///
 ECF_TEST_CASE(test_today) {
     std::cout << "Simulator:: ...test_today\n";
 
@@ -66,6 +70,9 @@ ECF_TEST_CASE(test_today) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a today series with a hybrid clock runs its task once per time slot of the day.
+///
 ECF_TEST_CASE(test_today_time_series) {
     std::cout << "Simulator:: ...test_today_time_series\n";
 
@@ -101,6 +108,10 @@ ECF_TEST_CASE(test_today_time_series) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with a date, a time and a today attribute completes once, when all of them are
+///        satisfied.
+///
 ECF_TEST_CASE(test_today_time_and_date) {
     std::cout << "Simulator:: ...test_today_time_and_date\n";
 

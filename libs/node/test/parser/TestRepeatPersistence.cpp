@@ -84,6 +84,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_RepeatPersistence)
 
+///
+/// @brief Verifies that MIGRATE includes a changed repeat value or index as a comment, DEFS omits it, and neither style
+///        adds one to day or unchanged repeats.
+///
 ECF_TEST_CASE(written_lines_carry_the_value_after_the_attributes) {
     using ecf::Instant;
     Defs defs;
@@ -128,6 +132,10 @@ ECF_TEST_CASE(written_lines_carry_the_value_after_the_attributes) {
     }
 }
 
+///
+/// @brief Verifies that a new range, step and current value given to a repeat are written to the MIGRATE style and
+///        restored from it.
+///
 ECF_TEST_CASE(checkpoint_keeps_a_changed_range) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -160,6 +168,10 @@ ECF_TEST_CASE(checkpoint_keeps_a_changed_range) {
     }
 }
 
+///
+/// @brief Verifies that descending, datetime and completed repeats are reloaded unchanged from the STATE, MIGRATE and
+///        NET styles.
+///
 ECF_TEST_CASE(every_checkpoint_style_reloads_the_same_repeat) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -195,6 +207,10 @@ ECF_TEST_CASE(every_checkpoint_style_reloads_the_same_repeat) {
     }
 }
 
+///
+/// @brief Verifies that a repeat value in a MIGRATE text is restored as it is, even when it is off the steps or out of
+///        the range.
+///
 ECF_TEST_CASE(reload_keeps_any_value_without_validation) {
     {
         auto loaded = load(suite_with("repeat date D 20240101 20240131 7 # 20240102", "MIGRATE")); // off the grid
@@ -225,6 +241,10 @@ ECF_TEST_CASE(reload_keeps_any_value_without_validation) {
     }
 }
 
+///
+/// @brief Verifies that a MIGRATE text with an invalid date or datetime repeat is refused, while one with an
+///        inconsistent integer repeat is loaded.
+///
 ECF_TEST_CASE(reload_refuses_what_construction_refuses) {
     // A checkpoint holding a Repeat that its constructor refuses cannot be loaded at all
     ECF_CHECK(!load(suite_with("repeat date YMD 20261231 20260101 1 # 20261231", "MIGRATE")).ok);
@@ -239,6 +259,10 @@ ECF_TEST_CASE(reload_refuses_what_construction_refuses) {
     }
 }
 
+///
+/// @brief Verifies that MIGRATE rejects a non-numeric integer repeat value and ignores a number attached to the hash,
+///        while DEFS ignores the value comment.
+///
 ECF_TEST_CASE(malformed_value_tokens) {
     ECF_CHECK(!load(suite_with("repeat integer N 0 10 # abc", "MIGRATE")).ok);
     ECF_CHECK(!load(suite_with("repeat integer N 0 10 # 4 # x", "MIGRATE")).ok);
@@ -261,6 +285,10 @@ ECF_TEST_CASE(malformed_value_tokens) {
     }
 }
 
+///
+/// @brief Verifies that the value of a completed integer repeat that exceeds the int range is written to the MIGRATE
+///        style, but refused when read back.
+///
 ECF_TEST_CASE(completed_integer_beyond_int_cannot_be_reloaded) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -277,6 +305,10 @@ ECF_TEST_CASE(completed_integer_beyond_int_cannot_be_reloaded) {
     ECF_CHECKM(loaded.error.find("could not extract repeat value") != std::string::npos, loaded.error);
 }
 
+///
+/// @brief Verifies that a comment after a datetime repeat is accepted only when the step is given, since it is
+///        otherwise taken as the step.
+///
 ECF_TEST_CASE(datetime_without_step_does_not_accept_a_comment) {
     ECF_CHECK(load(suite_with("repeat datetime T 20240101T000000 20240102T000000")).ok);
     ECF_CHECK(load(suite_with("repeat datetime T 20240101T000000 20240102T000000 06:00:00 # c")).ok);
@@ -286,6 +318,10 @@ ECF_TEST_CASE(datetime_without_step_does_not_accept_a_comment) {
     ECF_CHECK(!loaded.ok);
 }
 
+///
+/// @brief Verifies that a leading minus sign applies to the whole step of a datetime repeat, and that steps with
+///        invalid or misplaced fields are refused.
+///
 ECF_TEST_CASE(datetime_steps_in_a_definition) {
     // A leading sign applies to the whole step, which is written back with the sign on its first non-zero field
     {
@@ -304,6 +340,10 @@ ECF_TEST_CASE(datetime_steps_in_a_definition) {
     }
 }
 
+///
+/// @brief Verifies that an integer repeat accepts signs, leading zeros and an extra token, but refuses hexadecimal,
+///        exponent and out of range numbers.
+///
 ECF_TEST_CASE(integer_tokens_in_a_definition) {
     struct Case
     {
@@ -330,6 +370,10 @@ ECF_TEST_CASE(integer_tokens_in_a_definition) {
     }
 }
 
+///
+/// @brief Verifies that a string repeat member containing a space is written in quotes, but split at the space when
+///        read back.
+///
 ECF_TEST_CASE(members_with_spaces_do_not_round_trip) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -346,6 +390,10 @@ ECF_TEST_CASE(members_with_spaces_do_not_round_trip) {
     ECF_CHECK_EQUAL_COLLECTIONS(values.begin(), values.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that a datelist repeat with valid dates is parsed, and that invalid months and an empty list are
+///        refused.
+///
 ECF_TEST_CASE(datelist_data_files) {
     // These files are not collected by the data-file runner, which only considers .def files
     auto parse = [](const std::string& directory, const std::string& file) {
@@ -362,6 +410,10 @@ ECF_TEST_CASE(datelist_data_files) {
     ECF_CHECK(!parse("bad_defs", "repeat_date_list1.ecf")); // empty list
 }
 
+///
+/// @brief Verifies that an integer repeat in a definition is refused, naming the node and the reason, when its step is
+///        zero or contradicts its start and end.
+///
 ECF_TEST_CASE(inconsistent_integer_in_a_definition_file_is_refused) {
     struct Case
     {
@@ -386,6 +438,10 @@ ECF_TEST_CASE(inconsistent_integer_in_a_definition_file_is_refused) {
     }
 }
 
+///
+/// @brief Verifies that an integer repeat with a zero step is loaded with its value from the MIGRATE and NET styles,
+///        but refused in the STATE style.
+///
 ECF_TEST_CASE(inconsistent_integer_in_a_checkpoint_is_loaded) {
     // A checkpoint (MIGRATE) or a synchronisation (NET) is never checked, so that a server always restarts from it
     for (const std::string style : {"MIGRATE", "NET"}) {
@@ -403,6 +459,10 @@ ECF_TEST_CASE(inconsistent_integer_in_a_checkpoint_is_loaded) {
     ECF_CHECKM(loaded.error.find("the step cannot be zero") != std::string::npos, loaded.error);
 }
 
+///
+/// @brief Verifies that Defs::check identifies the node and explains why an integer repeat with a positive step and an
+///        end below its start is invalid.
+///
 ECF_TEST_CASE(inconsistent_integer_is_refused_by_the_check_of_definitions) {
     // The check run when definitions are loaded, replaced or added (client, Python, REST)
     Defs defs;
@@ -414,6 +474,10 @@ ECF_TEST_CASE(inconsistent_integer_is_refused_by_the_check_of_definitions) {
     ECF_CHECKM(error.find("the end cannot be less than the start") != std::string::npos, error);
 }
 
+///
+/// @brief Verifies that LoadDefsCmd refuses a file in the MIGRATE style with a zero step or an incomplete repeat, and
+///        accepts one with a consistent repeat.
+///
 ECF_TEST_CASE(inconsistent_integer_in_a_loaded_file_with_state_is_refused) {
     using namespace ecf::test::scaffold;
 

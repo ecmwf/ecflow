@@ -20,6 +20,10 @@ ECF_TEST_SUITE(T_Repeat)
 
 ECF_TEST_SUITE(test_repeat)
 
+///
+/// @brief Verifies that a default-constructed repeat is empty, has no name, and equals another default-constructed
+///        repeat.
+///
 ECF_TEST_CASE(invariants) {
     // Test the invariant that non-empty repeat must have a name
     Repeat empty;
@@ -29,6 +33,10 @@ ECF_TEST_CASE(invariants) {
     ECF_CHECKM(empty == empty2, "Equality failed");
 }
 
+///
+/// @brief Verifies that an empty repeat is invalid and has the value zero, and that incrementing, changing or resetting
+///        it has no effect.
+///
 ECF_TEST_CASE(construction) {
     Repeat empty;
 
@@ -51,6 +59,10 @@ ECF_TEST_CASE(construction) {
     ECF_CHECKM(empty.state_change_no() == 0, " empty  failed");
 }
 
+///
+/// @brief Verifies that the Repeat wrapper returns the index and typed value of the wrapped date, integer, string or
+///        day repeat, and zero and empty text when empty.
+///
 ECF_TEST_CASE(current_index_current_value_delegates_to_concrete_type) {
     using namespace ecf::repeat;
 
@@ -162,6 +174,10 @@ ECF_TEST_SUITE_END() // test_repeat
 
 ECF_TEST_SUITE(test_repeat_datelist)
 
+///
+/// @brief Verifies that a date list repeat gives its name, limits, neighbouring values and copies, keeps unsorted dates
+///        in order, and becomes invalid with value zero past the last date.
+///
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDateList("YMD", {20190929, 20190131}));
@@ -224,6 +240,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that a date list repeat generates its value, year, month, day, day of the week and Julian day, also
+///        across a year, and marks the year as invalid once expired.
+///
 ECF_TEST_CASE(generated_variables) {
     struct expected_value
     {
@@ -390,6 +410,9 @@ ECF_TEST_CASE(generated_variables) {
     }
 }
 
+///
+/// @brief Verifies that the index and the integer value of a date list repeat follow each increment through its dates.
+///
 ECF_TEST_CASE(iterate_over_datelist_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -436,6 +459,10 @@ ECF_TEST_SUITE_END() // test_repeat_datelist
 
 ECF_TEST_SUITE(test_repeat_datetimelist)
 
+///
+/// @brief Verifies that a date-time list repeat starts at its first member, that a copy equals the original, and that a
+///        default-constructed one is empty.
+///
 ECF_TEST_CASE(invariants) {
     {
         using ecf::Instant;
@@ -469,6 +496,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that a date-time list repeat becomes invalid after its last member, and that it can be reset to the
+///        first member or set to the last.
+///
 ECF_TEST_CASE(increment_and_validity) {
     using ecf::Instant;
     Instant dt0 = Instant::parse("20240101T000000");
@@ -497,6 +528,10 @@ ECF_TEST_CASE(increment_and_validity) {
     ECF_CHECKM(rep.valueAsString() == "20240102T120000", "not as expected at last value");
 }
 
+///
+/// @brief Verifies that a date-time list repeat can be changed to a member by text or by index, and refuses an unknown
+///        member or an index out of range.
+///
 ECF_TEST_CASE(change_and_change_value) {
     using ecf::Instant;
     Instant dt0 = Instant::parse("20240101T000000");
@@ -525,6 +560,10 @@ ECF_TEST_CASE(change_and_change_value) {
     }
 }
 
+///
+/// @brief Verifies that a date-time list repeat generates ten variables, with the expected date, year, month, day,
+///        hours, minutes and seconds.
+///
 ECF_TEST_CASE(generated_variables) {
     using ecf::Instant;
     Instant dt0 = Instant::parse("20240315T103045");
@@ -579,6 +618,10 @@ ECF_TEST_CASE(generated_variables) {
     }
 }
 
+///
+/// @brief Verifies that the index and the text value of a date-time list repeat follow each increment through its
+///        members.
+///
 ECF_TEST_CASE(iterate_over_datetimelist_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -628,6 +671,10 @@ ECF_TEST_SUITE_END() // test_repeat_datetimelist
 
 ECF_TEST_SUITE(test_repeat_date)
 
+///
+/// @brief Verifies that a date repeat, ascending or descending, gives its limits, step and neighbouring values, and
+///        that a single-date repeat expires after one increment.
+///
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090930, 1));
@@ -718,6 +765,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that equal date repeats compare equal, that copies and assignments keep the value, and that a
+///        cleared one equals an empty repeat.
+///
 ECF_TEST_CASE(construction) {
     Repeat empty;
     {
@@ -759,6 +810,10 @@ ECF_TEST_CASE(construction) {
     }
 }
 
+///
+/// @brief Verifies that a repeat holding a date repeat can be copied and moved, by construction and by assignment, and
+///        that the result is not empty.
+///
 ECF_TEST_CASE(move_semantics) {
     {
         Repeat x;
@@ -783,6 +838,10 @@ ECF_TEST_CASE(move_semantics) {
     }
 }
 
+///
+/// @brief Verifies that setting a date repeat to its last value selects the end date in either direction and changes
+///        the generated Julian day for an ascending repeat.
+///
 ECF_TEST_CASE(last_value) {
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090930, 1));
@@ -816,6 +875,10 @@ ECF_TEST_CASE(last_value) {
     }
 }
 
+///
+/// @brief Verifies that a date repeat incremented until invalid is one step past the end, keeps the end as last valid
+///        value, and restores its generated variables on reset.
+///
 ECF_TEST_CASE(increment) {
     {
         Repeat rep(RepeatDate("YMD", 20090916, 20090920, 1));
@@ -864,6 +927,10 @@ ECF_TEST_CASE(increment) {
     }
 }
 
+///
+/// @brief Verifies that a date repeat refuses an empty name, invalid dates, a zero step or a step in the wrong
+///        direction, and a new value out of range or off the step.
+///
 ECF_TEST_CASE(handling_errors) {
     ECF_REQUIRE_THROW(RepeatDate("", 20090916, 20090920, 1), std::runtime_error);
     ECF_REQUIRE_THROW(RepeatDate("YMD", 200909161, 20090920, 1), std::runtime_error); // start > 8
@@ -906,6 +973,10 @@ ECF_TEST_CASE(handling_errors) {
     ECF_REQUIRE_THROW(date.changeValue(20150515), std::runtime_error); // not a valid step
 }
 
+///
+/// @brief Verifies that a date repeat with a step of seven days, ascending or descending, can be changed to each of its
+///        own dates.
+///
 ECF_TEST_CASE(change_value) {
     {
         Repeat rep2(RepeatDate("YMD", 20150514, 20150730, 7));
@@ -933,6 +1004,10 @@ ECF_TEST_CASE(change_value) {
     }
 }
 
+///
+/// @brief Verifies that a date repeat generates its value, year, month, day, day of the week and Julian day for the
+///        start date.
+///
 ECF_TEST_CASE(generated_variables) {
     Repeat rep(RepeatDate("YMD", 20090916, 20090930, 1));
     ECF_CHECKM(!rep.empty(), " Repeat should not be empty");
@@ -986,6 +1061,10 @@ ECF_TEST_CASE(generated_variables) {
     }
 }
 
+///
+/// @brief Verifies that the generated variables of a date repeat follow each increment, from the last day of a year
+///        into the first week of the next.
+///
 ECF_TEST_CASE(more_generated_variables) {
     int start = 20161231;
     int end   = 20170106;
@@ -1106,6 +1185,10 @@ ECF_TEST_CASE(more_generated_variables) {
     }
 }
 
+///
+/// @brief Verifies that the index and the integer value of a date repeat with a step of three days follow each
+///        increment within a month.
+///
 ECF_TEST_CASE(iterate_over_date_current_index_current_value_within_month) {
     using namespace ecf::repeat;
 
@@ -1155,6 +1238,10 @@ ECF_TEST_CASE(iterate_over_date_current_index_current_value_within_month) {
     }
 }
 
+///
+/// @brief Verifies that the index of a date repeat increases by one for each step when the dates cross the end of a
+///        month.
+///
 ECF_TEST_CASE(iterate_over_date_current_index_current_value_over_month_boundary) {
     using namespace ecf::repeat;
 
@@ -1181,6 +1268,10 @@ ECF_TEST_CASE(iterate_over_date_current_index_current_value_over_month_boundary)
     }
 }
 
+///
+/// @brief Verifies that the index of a date repeat increases by one for each step when the dates cross the end of a
+///        year.
+///
 ECF_TEST_CASE(iterate_over_date_current_index_current_value_over_year_boundary) {
     using namespace ecf::repeat;
 
@@ -1208,6 +1299,10 @@ ECF_TEST_CASE(iterate_over_date_current_index_current_value_over_year_boundary) 
     }
 }
 
+///
+/// @brief Verifies that the index of a date repeat with a negative step increases by one for each step while the date
+///        goes back.
+///
 ECF_TEST_CASE(iterate_over_date_current_index_negative_delta) {
     RepeatDate r("YMD", 20240103, 20231230, -2);
     ECF_CHECK_EQUAL(r.current_index(), 0L);
@@ -1232,6 +1327,10 @@ ECF_TEST_CASE(iterate_over_date_current_index_negative_delta) {
     }
 }
 
+///
+/// @brief Verifies that date repeat values match dates computed by Boost from 1980 to 2062 for forward daily steps and
+///        weekly steps in both directions.
+///
 ECF_TEST_CASE(convert_xref_to_boost_date) {
     auto check_date = [](int start, int end, int delta) {
         auto bdate = boost::gregorian::from_undelimited_string(ecf::convert_to<std::string>(start));
@@ -1270,6 +1369,10 @@ ECF_TEST_SUITE_END() // test_repeat_date
 
 ECF_TEST_SUITE(test_repeat_datetime)
 
+///
+/// @brief Verifies that a date-time repeat gives its limits and value in seconds since 1970, its signed step in
+///        seconds, and its end as the last valid value after expiry.
+///
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDateTime("DT", "19700101T000001", "19700102T000001", "24:00:00"));
@@ -1359,6 +1462,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that the generated date and time variables of a date-time repeat follow each increment across a
+///        year, ascending or descending.
+///
 ECF_TEST_CASE(generated_variables) {
     struct expected_value
     {
@@ -1518,6 +1625,10 @@ ECF_TEST_CASE(generated_variables) {
     }
 }
 
+///
+/// @brief Verifies that the index and the text value of a date-time repeat with a step of twelve hours follow each
+///        increment.
+///
 ECF_TEST_CASE(iterate_over_datetime_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -1564,6 +1675,10 @@ ECF_TEST_SUITE_END() // test_repeat_datetime
 
 ECF_TEST_SUITE(test_repeat_enumerated)
 
+///
+/// @brief Verifies that an enumerated repeat starts at its first member, that a copy equals the original, and that a
+///        default-constructed one has empty values.
+///
 ECF_TEST_CASE(invariants) {
     const std::vector<std::string> stringList = {std::string("a"), std::string("b"), std::string("c")};
 
@@ -1599,6 +1714,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that equal enumerated repeats compare equal, that copies and assignments keep the value, and that a
+///        cleared one equals an empty repeat.
+///
 ECF_TEST_CASE(construction) {
     Repeat empty;
     {
@@ -1628,6 +1747,10 @@ ECF_TEST_CASE(construction) {
     }
 }
 
+///
+/// @brief Verifies that setting an enumerated repeat to its last value selects the last member, and that members can be
+///        read by index.
+///
 ECF_TEST_CASE(last_value) {
     Repeat rep(RepeatEnumerated("AEnum", stringList));
     rep.setToLastValue();
@@ -1643,6 +1766,10 @@ ECF_TEST_CASE(last_value) {
                {"prev_value_as_string() did not work, expected b but found ", rep.prev_value_as_string()});
 }
 
+///
+/// @brief Verifies that an expired enumerated repeat with non-numeric members has a value one past the last index and
+///        returns the last index as its last valid value.
+///
 ECF_TEST_CASE(increment) {
     Repeat rep(RepeatEnumerated("AEnum", stringList));
     while (rep.valid()) {
@@ -1652,6 +1779,10 @@ ECF_TEST_CASE(increment) {
     ECF_CHECKM(rep.last_valid_value() == 2, {" Expected 2 but found ", rep.last_valid_value()});
 }
 
+///
+/// @brief Verifies that an enumerated repeat with integer members uses them as its value, and that its text stays at
+///        the last member once expired.
+///
 ECF_TEST_CASE(more_increment) {
     using namespace std::string_literals;
 
@@ -1704,6 +1835,9 @@ ECF_TEST_CASE(more_increment) {
     }
 }
 
+///
+/// @brief Verifies that an enumerated repeat with an empty or invalid name, or without members, is refused.
+///
 ECF_TEST_CASE(handling_errors) {
     const std::vector<std::string> empty;
     const std::vector<std::string> stringList = {"a", "b"};
@@ -1714,6 +1848,9 @@ ECF_TEST_CASE(handling_errors) {
     ECF_REQUIRE_THROW(RepeatEnumerated("AEnum", empty), std::runtime_error);  // empty enumerations
 }
 
+///
+/// @brief Verifies that the index and the text value of an enumerated repeat follow each increment through its members.
+///
 ECF_TEST_CASE(iterate_over_enumerated_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -1761,6 +1898,10 @@ ECF_TEST_SUITE_END() // test_repeat_enumerated
 
 ECF_TEST_SUITE(test_repeat_integer)
 
+///
+/// @brief Verifies that an integer repeat starts at its first value, that a copy keeps the limits and the step, and
+///        that a default-constructed one has only zero values.
+///
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatInteger("rep", 0, 100, 1));
@@ -1795,6 +1936,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that equal integer repeats compare equal, that copies and assignments keep the value, and that a
+///        cleared one equals an empty repeat.
+///
 ECF_TEST_CASE(construction) {
     Repeat empty;
 
@@ -1827,6 +1972,10 @@ ECF_TEST_CASE(construction) {
     }
 }
 
+///
+/// @brief Verifies that setting an integer repeat to its last value gives the end of the range, ascending or
+///        descending, with the expected neighbouring values.
+///
 ECF_TEST_CASE(last_value) {
     {
         Repeat rep(RepeatInteger("integer", 0, 10, 1));
@@ -1854,6 +2003,10 @@ ECF_TEST_CASE(last_value) {
     }
 }
 
+///
+/// @brief Verifies that an integer repeat incremented until invalid is one step past the end and keeps the end as last
+///        valid value.
+///
 ECF_TEST_CASE(increment) {
     Repeat rep(RepeatInteger("integer", 0, 10, 1));
     while (rep.valid()) {
@@ -1863,6 +2016,9 @@ ECF_TEST_CASE(increment) {
     ECF_CHECKM(rep.last_valid_value() == 10, {" Expected 10 but found ", rep.last_valid_value()});
 }
 
+///
+/// @brief Verifies that the index and the integer value of an integer repeat with a step of two follow each increment.
+///
 ECF_TEST_CASE(iterate_over_integer_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -1909,6 +2065,10 @@ ECF_TEST_SUITE_END() // test_repeat_integer
 
 ECF_TEST_SUITE(test_repeat_day)
 
+///
+/// @brief Verifies that a day repeat is always named day, that a copy keeps the step, and that a default-constructed
+///        one has a step of one and empty text values.
+///
 ECF_TEST_CASE(invariants) {
     {
         Repeat rep(RepeatDay(2));
@@ -1933,6 +2093,10 @@ ECF_TEST_CASE(invariants) {
     }
 }
 
+///
+/// @brief Verifies that a day repeat gives its step as both index and value, and that incrementing it does not change
+///        them.
+///
 ECF_TEST_CASE(iterate_over_day_current_index_current_value) {
     using namespace ecf::repeat;
 
@@ -1969,6 +2133,10 @@ ECF_TEST_SUITE_END() // test_repeat_day
 
 ECF_TEST_SUITE(test_repeat_string)
 
+///
+/// @brief Verifies that equal string repeats compare equal, that copies and assignments keep the value, and that a
+///        cleared one equals an empty repeat.
+///
 ECF_TEST_CASE(construction) {
     Repeat empty;
 
@@ -2001,6 +2169,10 @@ ECF_TEST_CASE(construction) {
     }
 }
 
+///
+/// @brief Verifies that setting a string repeat to its last value selects the last string, and that strings can be read
+///        by index.
+///
 ECF_TEST_CASE(last_value) {
     {
         Repeat rep(RepeatString("Str", stringList));
@@ -2018,6 +2190,10 @@ ECF_TEST_CASE(last_value) {
     }
 }
 
+///
+/// @brief Verifies that an expired string repeat has a value one past the last index and returns the last index as its
+///        last valid value.
+///
 ECF_TEST_CASE(increment) {
     Repeat rep(RepeatString("Str", stringList));
     while (rep.valid()) {
@@ -2027,6 +2203,9 @@ ECF_TEST_CASE(increment) {
     ECF_CHECKM(rep.last_valid_value() == 2, {" Expected 2 but found ", rep.last_valid_value()});
 }
 
+///
+/// @brief Verifies that a string repeat with an empty or invalid name, or without strings, is refused.
+///
 ECF_TEST_CASE(handling_errors) {
     const std::vector<std::string> empty;
     const std::vector<std::string> stringList = {"a", "b"};
@@ -2037,6 +2216,9 @@ ECF_TEST_CASE(handling_errors) {
     ECF_REQUIRE_THROW(RepeatString("AEnum", empty), std::runtime_error);          // empty string list
 }
 
+///
+/// @brief Verifies that the index and the text value of a string repeat follow each increment through its strings.
+///
 ECF_TEST_CASE(iterate_over_string_current_index_current_value) {
     using namespace ecf::repeat;
     using namespace std::string_literals;

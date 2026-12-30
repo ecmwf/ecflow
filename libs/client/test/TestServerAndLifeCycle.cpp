@@ -27,6 +27,10 @@ ECF_TEST_SUITE(T_ServerAndLifeCycle)
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
+///
+/// @brief Verifies that a suite runs from begin to complete as child commands set an event, a meter and the completion
+///        of its tasks, each releasing the tasks that depend on it.
+///
 ECF_TEST_CASE(test_client_lifecyle) {
     // *******************************************************************************************
     // This test will *ONLY* work when testing with new server invocation, since it relies

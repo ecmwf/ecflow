@@ -162,6 +162,10 @@ void check_group_refused(ClientInvoker& client,
 
 } // namespace
 
+///
+/// @brief Verifies the results of --persona, alone and in a group, and that the server refuses it for wrong credentials
+///        or users without the access needed in the white list.
+///
 ECF_TEST_CASE(test_persona_operations_with_the_white_list) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_operations_with_the_white_list ignored when HOST specified\n";
@@ -256,6 +260,10 @@ ECF_TEST_CASE(test_persona_operations_with_the_white_list) {
     client.set_user_name(login);
 }
 
+///
+/// @brief Verifies that each change of a Persona is logged with its requester and recorded in the edit history of its
+///        node, and that reads and refused requests add nothing to that history.
+///
 ECF_TEST_CASE(test_persona_log_and_edit_history) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_log_and_edit_history ignored when HOST specified\n";
@@ -328,6 +336,10 @@ ECF_TEST_CASE(test_persona_log_and_edit_history) {
     client.set_user_name(login);
 }
 
+///
+/// @brief Verifies that a change of a Persona, alone or in a group that fails later, is written by the next periodic
+///        checkpoint.
+///
 ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_change_is_written_by_the_next_checkpoint ignored when HOST "

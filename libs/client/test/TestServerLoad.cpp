@@ -16,6 +16,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ServerLoad)
 
+///
+/// @brief Verifies that the server load command creates a non-empty gnuplot data file, script and PNG image from the
+///        server log, when gnuplot is installed.
+///
 ECF_TEST_CASE(test_server_load) {
     // Check if gnuplot is found on the path, on the RPM machines gnuplot not always installed
     std::string path_to_gnuplot = File::which("gnuplot");

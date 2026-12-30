@@ -21,6 +21,10 @@ static std::string dump(const std::vector<std::string>& vec) {
     return ss.str();
 }
 
+///
+/// @brief Verifies that a history without separators is split into its messages at each log type, such as MSG, LOG or
+///        ERR.
+///
 ECF_TEST_CASE(test_defs_history_parser) {
     {
         std::string str1("MSG:[12:03:55 21.8.2013] --shutdown=yes :map");

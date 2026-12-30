@@ -37,6 +37,10 @@ static void findParentVariableValue(task_ptr t, const std::string& name, const s
     }
 }
 
+///
+/// @brief Verifies that a task finds the generated variables of itself, its families, its suite and their repeats,
+///        checking the values that do not depend on the date or the process.
+///
 ECF_TEST_CASE(test_generated_variables) {
     task_ptr t;
 

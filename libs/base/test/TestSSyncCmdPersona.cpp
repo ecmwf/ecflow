@@ -172,6 +172,9 @@ bool has(const std::vector<ecf::Aspect::Type>& aspects, ecf::Aspect::Type a) {
 
 } // namespace
 
+///
+/// @brief Verifies that a Persona added to a family reaches the client incrementally, and notifies its observers.
+///
 ECF_TEST_CASE(test_persona_added_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_added_reaches_client.log");
 
@@ -185,6 +188,9 @@ ECF_TEST_CASE(test_persona_added_reaches_client) {
     ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
+///
+/// @brief Verifies that a changed Persona reaches the client incrementally, and notifies its observers.
+///
 ECF_TEST_CASE(test_persona_changed_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_changed_reaches_client.log");
 
@@ -199,6 +205,10 @@ ECF_TEST_CASE(test_persona_changed_reaches_client) {
     ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
+///
+/// @brief Verifies that the removal of the only Persona of a definition reaches the client incrementally, and notifies
+///        its observers.
+///
 ECF_TEST_CASE(test_persona_deleted_reaches_client) {
     ecf::test::scaffold::TestLog test_log("test_persona_deleted_reaches_client.log");
 
@@ -211,6 +221,10 @@ ECF_TEST_CASE(test_persona_deleted_reaches_client) {
     ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
+///
+/// @brief Verifies that the client keeps the Persona of a family when another attribute is added to it, and that the
+///        Persona is notified again.
+///
 ECF_TEST_CASE(test_persona_survives_resend_of_other_attributes) {
     ecf::test::scaffold::TestLog test_log("test_persona_survives_resend_of_other_attributes.log");
 
@@ -225,6 +239,9 @@ ECF_TEST_CASE(test_persona_survives_resend_of_other_attributes) {
     ECF_CHECK(has(aspects, ecf::Aspect::PERSONA));
 }
 
+///
+/// @brief Verifies that adding an event to a family without a Persona sends no Persona change to the client.
+///
 ECF_TEST_CASE(test_no_persona_memento_without_persona) {
     ecf::test::scaffold::TestLog test_log("test_no_persona_memento_without_persona.log");
 
@@ -237,6 +254,10 @@ ECF_TEST_CASE(test_no_persona_memento_without_persona) {
     ECF_CHECK(!has(aspects, ecf::Aspect::PERSONA));
 }
 
+///
+/// @brief Verifies that assigning a new task over one whose Persona was removed leaves no Persona removal to send to
+///        the client.
+///
 ECF_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
     ecf::test::scaffold::TestLog test_log("test_assignment_leaves_no_persona_removal_to_send.log");
 
@@ -269,6 +290,10 @@ ECF_TEST_CASE(test_assignment_leaves_no_persona_removal_to_send) {
     ECF_CHECKM(!on_t.has(ecf::Aspect::PERSONA), "A Persona removal was sent after the assignment");
 }
 
+///
+/// @brief Verifies that the removal of a Persona is notified once to a client already up to date, and still reaches a
+///        client that synchronises later.
+///
 ECF_TEST_CASE(test_persona_removal_reaches_each_client_once) {
     ecf::test::scaffold::TestLog test_log("test_persona_removal_reaches_each_client_once.log");
 

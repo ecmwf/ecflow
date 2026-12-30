@@ -24,6 +24,10 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_AutoCancel)
 
+///
+/// @brief Verifies that the automatic cancellation of suites clears the references to their nodes held by the
+///        expressions of another suite.
+///
 ECF_TEST_CASE(test_autocancel_ast_node_reset) {
     std::cout << "Simulator:: ...test_autocancel_ast_node_reset\n";
 
@@ -95,6 +99,10 @@ ECF_TEST_CASE(test_autocancel_ast_node_reset) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that completed suites are deleted by autocancel after a relative time, a real time or a number of
+///        days.
+///
 ECF_TEST_CASE(test_autocancel_suite) {
     std::cout << "Simulator:: ...test_autocancel_suite\n";
 
@@ -141,6 +149,10 @@ ECF_TEST_CASE(test_autocancel_suite) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that families are deleted when both they and their tasks have an autocancel attribute, with a
+///        shorter delay on the task.
+///
 ECF_TEST_CASE(test_autocancel_family_and_task) {
     std::cout << "Simulator:: ...test_autocancel_family_and_task\n";
 
@@ -204,6 +216,9 @@ ECF_TEST_CASE(test_autocancel_family_and_task) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that autocancel on a task deletes only that task, and keeps its family.
+///
 ECF_TEST_CASE(test_autocancel_task) {
     std::cout << "Simulator:: ...test_autocancel_task\n";
 
@@ -257,6 +272,10 @@ ECF_TEST_CASE(test_autocancel_task) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a family and its task are both deleted when their autocancel attributes expire at the same
+///        time.
+///
 ECF_TEST_CASE(test_two_autocancel_in_hierarchy) {
     std::cout << "Simulator:: ...test_two_autocancel_in_hierarchy\n"; // ECFLOW-556
 

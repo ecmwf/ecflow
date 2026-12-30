@@ -47,6 +47,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_PlugCmd)
 
+///
+/// @brief Verifies that --plug moves tasks and families within a server, and fails for a missing source or destination,
+///        the same node or a server locked by another user.
+///
 ECF_TEST_CASE(test_plug_cmd) {
     TestLog test_log("test_plug_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -119,6 +123,9 @@ ECF_TEST_CASE(test_plug_cmd) {
     }
 }
 
+///
+/// @brief Verifies that the server keeps its state, whether shut down, halted or running, after --plug.
+///
 ECF_TEST_CASE(test_plug_cmd_preserves_server_state) {
     TestLog test_log("test_plug_cmd_preserves_server_state.log"); // will create log file, and destroy log and remove
                                                                   // file at end of scope
@@ -164,6 +171,10 @@ ECF_TEST_CASE(test_plug_cmd_preserves_server_state) {
     }
 }
 
+///
+/// @brief Verifies that --plug alters the state or modify change number of the suite when the server has a client
+///        handle.
+///
 ECF_TEST_CASE(test_plug_cmd_with_handles) {
     TestLog test_log(
         "test_plug_cmd_with_handles.log"); // will create log file, and destroy log and remove file at end of scope
@@ -315,6 +326,10 @@ static void test_plug_on_multiple_server(const std::string& host1,
     ECF_REQUIREM(server2Client.defs()->suites().size() == 1, " Expected server2 to have one suite");
 }
 
+///
+/// @brief Verifies that --plug moves a suite to another server, and fails when the destination is missing, already has
+///        the node or cannot hold it.
+///
 ECF_TEST_CASE(test_server_plug_cmd) {
     if (ClientEnvironment::hostSpecified().empty()) {
 

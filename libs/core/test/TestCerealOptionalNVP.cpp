@@ -44,6 +44,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_CerealOptionalNVP)
 
+///
+/// @brief Verifies that a member saved with CEREAL_OPTIONAL_NVP is restored correctly, both when it was written and
+///        when it was omitted.
+///
 ECF_TEST_CASE(test_cereal_optional) {
     Base original;
     Base original1(true);

@@ -49,6 +49,9 @@ void check_resolved(const Node& node, const std::string& expected_user, const No
 
 } // namespace
 
+///
+/// @brief Verifies that no persona is resolved for a suite, family, task or alias when none is defined.
+///
 ECF_TEST_CASE(test_resolve_without_any_persona) {
     Tree tree;
     for (const Node* node : {static_cast<const Node*>(tree.s.get()),
@@ -59,6 +62,10 @@ ECF_TEST_CASE(test_resolve_without_any_persona) {
     }
 }
 
+///
+/// @brief Verifies that a node resolves to its own persona or to that of its closest ancestor, and inherits again once
+///        its own is deleted.
+///
 ECF_TEST_CASE(test_resolve_own_and_inherited_persona) {
     Tree tree;
     tree.s->addPersona(PersonaAttr::create("alice"));
@@ -82,6 +89,9 @@ ECF_TEST_CASE(test_resolve_own_and_inherited_persona) {
     check_resolved(*tree.t, "alice", *tree.s);
 }
 
+///
+/// @brief Verifies that the persona of a family does not apply to a sibling family or to the task below it.
+///
 ECF_TEST_CASE(test_resolve_on_a_sibling_branch) {
     // A Persona applies to its own subtree only
     Tree tree;
@@ -92,6 +102,9 @@ ECF_TEST_CASE(test_resolve_on_a_sibling_branch) {
     ECF_CHECK(!persona::resolve(*g).has_value());
 }
 
+///
+/// @brief Verifies that an alias resolves to the persona of its task, or otherwise to that inherited from the family.
+///
 ECF_TEST_CASE(test_resolve_alias_through_its_task) {
     Tree tree;
     tree.f->addPersona(PersonaAttr::create("charlie"));

@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_TodayAttr)
 
+///
+/// @brief Verifies that a today attribute is built from text with a relative or absolute time or a range with an
+///        increment, and that empty or malformed text is refused.
+///
 ECF_TEST_CASE(test_today_string_constrcutor) {
     {
         TodayAttr time("+00:30");
@@ -46,6 +50,10 @@ ECF_TEST_CASE(test_today_string_constrcutor) {
     }
 }
 
+///
+/// @brief Verifies that today ranges are free at their slots, after their end and after midnight, and that ordinary
+///        requeue checks succeed from the first slot until just before the last.
+///
 ECF_TEST_CASE(test_today_attr) {
     // See TodayAttr.hpp for rules concerning isFree() and checkForReque()
     // test today attr isFree(), and checkForRequeue

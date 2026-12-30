@@ -8,6 +8,9 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_VariableMap)
 
+///
+/// @brief Verifies that a default-constructed variable map is empty and has size zero.
+///
 ECF_TEST_CASE(test_variablemap_is_able_to_create_empty_variable_map) {
     VariableMap empty;
 
@@ -15,6 +18,9 @@ ECF_TEST_CASE(test_variablemap_is_able_to_create_empty_variable_map) {
     ECF_CHECK(empty.size() == 0);
 }
 
+///
+/// @brief Verifies that a variable map built from three variables is not empty and has size three.
+///
 ECF_TEST_CASE(test_variablemap_is_able_to_create_variable_map) {
     VariableMap variables{
         Variable::new_variable("n1", "v1"), Variable::new_variable("n2", "v2"), Variable::new_variable("n3", "v3")};
@@ -23,6 +29,9 @@ ECF_TEST_CASE(test_variablemap_is_able_to_create_variable_map) {
     ECF_CHECK(variables.size() == 3);
 }
 
+///
+/// @brief Verifies that set_value on a variable map gives the same value to every variable.
+///
 ECF_TEST_CASE(test_variablemap_is_able_set_value_to_all_variables_in_variable_map) {
     VariableMap variables{
         Variable::new_variable("n1", "v1"), Variable::new_variable("n2", "v2"), Variable::new_variable("n3", "v3")};
@@ -36,6 +45,9 @@ ECF_TEST_CASE(test_variablemap_is_able_set_value_to_all_variables_in_variable_ma
     }
 }
 
+///
+/// @brief Verifies that looking up a name in a variable map returns the variable with that name and its value.
+///
 ECF_TEST_CASE(test_variablemap_is_able_to_access_variable_in_variable_map) {
     VariableMap variables{
         Variable::new_variable("n1", "v1"), Variable::new_variable("n2", "v2"), Variable::new_variable("n3", "v3")};
@@ -46,6 +58,9 @@ ECF_TEST_CASE(test_variablemap_is_able_to_access_variable_in_variable_map) {
     ECF_CHECK(variable.value() == "v1");
 }
 
+///
+/// @brief Verifies that looking up a name that is not in a variable map throws a runtime error.
+///
 ECF_TEST_CASE(test_variablemap_throws_when_accessing_inexistent_variable_in_variable_map) {
     VariableMap variables{
         Variable::new_variable("n1", "v1"), Variable::new_variable("n2", "v2"), Variable::new_variable("n3", "v3")};

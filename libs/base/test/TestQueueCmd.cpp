@@ -22,6 +22,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_QueueCmd)
 
+///
+/// @brief Verifies that QueueCmd returns the steps of a queue in order and then the text for no step, for queues of the
+///        task itself, of its family by path, and of its suite.
+///
 ECF_TEST_CASE(test_queue_cmd) {
     TestLog test_log("test_queue_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 

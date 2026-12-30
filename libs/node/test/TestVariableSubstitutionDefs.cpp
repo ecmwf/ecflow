@@ -15,6 +15,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_VariableSubstitutionDefs)
 
+///
+/// @brief Verifies the substitution of server variables in a definition for plain, nested, default and undefined
+///        references, and that recursive references fail.
+///
 ECF_TEST_CASE(test_defs_variable_substitution) {
     Defs defs;
     {
@@ -140,6 +144,10 @@ ECF_TEST_CASE(test_defs_variable_substitution) {
     ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
+///
+/// @brief Verifies that a doubled substitution character in a definition command becomes a single one, also next to a
+///        reference with a default value.
+///
 ECF_TEST_CASE(test_defs_variable_substitution_double_micro) {
     Defs defs;
 

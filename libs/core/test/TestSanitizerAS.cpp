@@ -42,6 +42,11 @@ int integer_returning_function() {
 #endif
 
 // *** This test does not seem work with address sanitiser ****
+
+///
+/// @brief Reads and writes a variable out of its scope, for the address sanitizer to report, only when
+///        ECF_TEST_SANITIZER_AS is defined; checks no result.
+///
 ECF_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     if (!is_sanitizer_available()) {
         return;
@@ -67,6 +72,10 @@ ECF_TEST_CASE(test_sanitizer_use_of_out_of_scope_stack_memory) {
     #pragma GCC diagnostic ignored "-Warray-bounds"
 #endif
 
+///
+/// @brief Reads past the end of a vector, for the address sanitizer to report, only when ECF_TEST_SANITIZER_AS is
+///        defined; checks no result.
+///
 ECF_TEST_CASE(test_sanitizer_vector_overflow) {
     if (!is_sanitizer_available()) {
         return;

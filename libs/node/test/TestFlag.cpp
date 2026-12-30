@@ -12,6 +12,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Flag)
 
+///
+/// @brief Verifies that each flag can be set, cleared and reset, and that the names of all the flags are printed in a
+///        fixed order.
+///
 ECF_TEST_CASE(test_node_flags) {
     Flag flag;
     std::string expected_flags =
@@ -52,6 +56,9 @@ ECF_TEST_CASE(test_node_flags) {
     }
 }
 
+///
+/// @brief Verifies that parsing the printed names of all the flags gives the same flags.
+///
 ECF_TEST_CASE(test_node_flags_parsing) {
     /// Set the flags
     Flag flag;

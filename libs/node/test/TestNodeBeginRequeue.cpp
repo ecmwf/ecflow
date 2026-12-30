@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_NodeBeginRequeue)
 
+///
+/// @brief Verifies that under a hybrid clock tasks with a non-matching day or date, or a cron that relies on day
+///        changes, become complete both at begin and at requeue.
+///
 ECF_TEST_CASE(test_node_begin_requeue_hybrid) {
     // Create a suite with a *HYBRID* clock, and tasks with day,date and cron time attributes
     defs_ptr the_defs = Defs::create();
@@ -65,6 +69,10 @@ ECF_TEST_CASE(test_node_begin_requeue_hybrid) {
     ECF_CHECKM(t3->state() == NState::COMPLETE, "Expected node to be complete");
 }
 
+///
+/// @brief Verifies that a task with a cron and a default status of complete stays complete after begin and after
+///        requeue.
+///
 ECF_TEST_CASE(test_node_already_complete_is_not_requeued_by_its_cron) {
     defs_ptr the_defs = Defs::create();
     suite_ptr suite   = the_defs->add_suite("s");

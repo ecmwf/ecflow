@@ -13,6 +13,9 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_Rtt)
 
+///
+/// @brief Verifies that the analysis of the round trip times of a log file matches the reference file.
+///
 ECF_TEST_CASE(test_client_invoker_round_trip_times) {
     std::string root_path = File::test_data("libs/client/test/data/", "libs/client");
 

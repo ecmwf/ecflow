@@ -17,6 +17,11 @@ ECF_TEST_SUITE(S_Client)
 ECF_TEST_SUITE(T_JobGenOnly)
 
 //  Tests the Job generation against the OLD sms
+
+///
+/// @brief Verifies that the job files of all the tasks of a definition are created from their scripts, without errors,
+///        when no node is selected.
+///
 ECF_TEST_CASE(test_jobgenonly) {
     // Define paths to ECF_HOME and location of the defs file
 

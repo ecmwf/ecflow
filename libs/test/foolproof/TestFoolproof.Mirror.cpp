@@ -21,6 +21,10 @@ ECF_TEST_SUITE(S_Foolproof)
 
 ECF_TEST_SUITE(T_Mirror)
 
+///
+/// @brief Verifies that a server refuses to load a suite with a mirror attribute that points to the host and port of
+///        that same server.
+///
 ECF_TEST_CASE(test_e2e_disallows_loading_mirror_to_own_server) {
     /*
      * Description
@@ -155,6 +159,10 @@ std::string describe(const std::optional<std::vector<std::vector<std::string>>>&
 
 } // namespace
 
+///
+/// @brief Verifies that replacing a mirrored task, directly or through its family, stops the polling of the old remote
+///        node and starts the polling of the new one.
+///
 ECF_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
     /*
      * Description
@@ -290,6 +298,10 @@ ECF_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
                {"Expected only the poller of /rs1/t on the remote server, found ", describe(last)});
 }
 
+///
+/// @brief Verifies that a mirror synchronises although the default password file under HOME holds an unexpected
+///        password for the remote server.
+///
 ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test) {
     /*
      * Description

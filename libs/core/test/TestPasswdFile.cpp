@@ -93,6 +93,9 @@ void test_passwd_files(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that every file in the directory of valid password files is loaded without an error.
+///
 ECF_TEST_CASE(test_parsing_for_good_passwd_files) {
     std::string path = File::test_data("libs/core/test/data/goodPasswdFiles", "libs/core");
 
@@ -100,6 +103,9 @@ ECF_TEST_CASE(test_parsing_for_good_passwd_files) {
     test_passwd_files(path, true);
 }
 
+///
+/// @brief Verifies that every file in the directory of invalid password files is refused.
+///
 ECF_TEST_CASE(test_parsing_for_bad_passwd_files) {
     std::string path = File::test_data("libs/core/test/data/badPasswdFiles", "libs/core");
 
@@ -107,6 +113,10 @@ ECF_TEST_CASE(test_parsing_for_bad_passwd_files) {
     test_passwd_files(path, false);
 }
 
+///
+/// @brief Verifies that an empty password file authenticates a named user only without a password, and never an empty
+///        user name.
+///
 ECF_TEST_CASE(test_passwd_empty_file) {
     std::string path = File::test_data("libs/core/test/data/goodPasswdFiles/empty.passwd", "libs/core");
 
@@ -122,6 +132,10 @@ ECF_TEST_CASE(test_passwd_empty_file) {
     ECF_REQUIREM(!theFile.authenticate("", ""), "expected not to authenticate");
 }
 
+///
+/// @brief Verifies that a password file is loaded with its users, hosts, ports and encrypted passwords, and that an
+///        unknown host or port is not found.
+///
 ECF_TEST_CASE(test_passwd) {
     std::string path = File::test_data("libs/core/test/data/goodPasswdFiles/ecf.passwd", "libs/core");
 

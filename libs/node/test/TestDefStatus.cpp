@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_DefsStatus)
 
+///
+/// @brief Verifies that begin and requeue complete the suite or families with a complete default status and all nodes
+///        below them, while a suspended default status on the suite leaves all nodes queued.
+///
 ECF_TEST_CASE(test_defstatus) {
     // Create a defs file corresponding to:
     // suite suite1
@@ -107,6 +111,10 @@ ECF_TEST_CASE(test_defstatus) {
     }
 }
 
+///
+/// @brief Verifies that tasks with a suspended default status are queued, and are shown as suspended, after both begin
+///        and requeue.
+///
 ECF_TEST_CASE(test_ECFLOW_139) {
     // Create a defs file corresponding to:
     // suite suite1

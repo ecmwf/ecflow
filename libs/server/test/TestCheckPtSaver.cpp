@@ -59,6 +59,9 @@ ECF_TEST_SUITE(U_Server)
 
 ECF_TEST_SUITE(T_CheckPtSaver)
 
+///
+/// @brief Verifies that storing a checkpoint creates the current file, and no backup, when neither exists.
+///
 ECF_TEST_CASE(test_checkpt_store_successful_case0) {
     // Case 0: neither current and backup exist
 
@@ -71,6 +74,10 @@ ECF_TEST_CASE(test_checkpt_store_successful_case0) {
     ECF_CHECK(!fs::exists(backup.path()));
 }
 
+///
+/// @brief Verifies that storing a checkpoint replaces the current file, and that its previous content replaces the
+///        backup.
+///
 ECF_TEST_CASE(test_checkpt_store_successful_case1) {
     // Case 1: current and backup both exist and are non-empty
 
@@ -83,6 +90,9 @@ ECF_TEST_CASE(test_checkpt_store_successful_case1) {
     ECF_CHECK_EQUAL(backup.load(), "1");
 }
 
+///
+/// @brief Verifies that storing a checkpoint replaces an empty current file without overwriting the existing backup.
+///
 ECF_TEST_CASE(test_checkpt_store_successful_case2) {
     // Case 2: current and backup both exist, and current is empty
 
@@ -95,6 +105,10 @@ ECF_TEST_CASE(test_checkpt_store_successful_case2) {
     ECF_CHECK_EQUAL(backup.load(), "X");
 }
 
+///
+/// @brief Verifies that storing a checkpoint creates the backup from the previous content of the current file when no
+///        backup exists.
+///
 ECF_TEST_CASE(test_checkpt_store_successful_case3) {
     // Case 3: current exists, but no backup is available
 

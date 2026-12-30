@@ -22,6 +22,10 @@ ECF_TEST_SUITE(S_Client)
 ///
 ECF_TEST_SUITE(T_ClientRefusedRequests)
 
+///
+/// @brief Verifies that a request refused by the client for its arguments reports no transport failure, even after a
+///        previous request was refused by the network.
+///
 ECF_TEST_CASE(test_requests_refused_by_the_client_report_no_transport_failure) {
     // Every ping goes to the port, over TCP, whatever the environment of the test: NO_ECF would make every request a
     // no-op, ECF_USER would refuse every request, and ECF_HOST_PROTOCOL would select another transport

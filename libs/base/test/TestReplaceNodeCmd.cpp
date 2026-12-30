@@ -34,6 +34,10 @@ ECF_TEST_SUITE(U_Base)
 ///
 ECF_TEST_SUITE_WITH(T_ReplaceNodeCmd, ReplaceNodeCmdLogFixture)
 
+///
+/// @brief Verifies that a forced replace of the path of an active alias is refused, and leaves the alias active without
+///        creating a zombie.
+///
 ECF_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombies) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
@@ -57,6 +61,10 @@ ECF_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombies) {
     }
 }
 
+///
+/// @brief Verifies that a forced replace whose definition lacks the requested path is refused, and leaves the active
+///        alias in place without creating a zombie.
+///
 ECF_TEST_CASE(test_forced_replace_missing_from_client_definitions_is_refused_without_zombies) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");

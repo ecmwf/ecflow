@@ -18,6 +18,11 @@ ECF_TEST_SUITE(T_UrlCmd)
 
 //=============================================================================
 // This will test the UrlCmd.
+
+///
+/// @brief Verifies that UrlCmd builds a task's browser command from inherited suite variables and throws for an unknown
+///        path or a missing definition.
+///
 ECF_TEST_CASE(test_url_cmd) {
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
 

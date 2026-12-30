@@ -10,6 +10,10 @@ ECF_TEST_SUITE(U_Mirror)
 
 ECF_TEST_SUITE(T_MirrorController)
 
+///
+/// @brief Verifies that a mirror controller with one subscription to an unreachable host can be started, stopped and
+///        terminated without throwing.
+///
 ECF_TEST_CASE(can_create_start_and_stop_mirror_controller) {
     using namespace ecf::service::mirror;
 

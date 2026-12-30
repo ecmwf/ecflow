@@ -136,6 +136,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientRetryAgainstServer)
 
+///
+/// @brief Verifies that a request sent before the server starts is retried after the retry period, and succeeds once
+///        the server listens.
+///
 ECF_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_retries) {
     const auto port = SCPort::next();
 
@@ -177,6 +181,10 @@ ECF_TEST_CASE(test_a_request_succeeds_when_the_server_starts_during_the_retries)
                 "ms"});
 }
 
+///
+/// @brief Verifies that a request to a port without a server fails with a connection error, after waiting for the retry
+///        period between the configured attempts.
+///
 ECF_TEST_CASE(test_a_request_fails_after_the_configured_attempts_when_no_server_listens) {
     // The port is reserved (and released) by MakePort, so that no other test starts a server on it meanwhile.
     const auto reserved = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{}).create();

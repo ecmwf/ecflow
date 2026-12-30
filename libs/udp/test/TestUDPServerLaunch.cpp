@@ -146,6 +146,10 @@ ECF_TEST_SUITE(S_UDP)
 
 ECF_TEST_SUITE(T_UDPServerLaunch)
 
+///
+/// @brief Verifies that ecflow_udp launched without options, and with the port taken from ECF_UDP_PORT, reports no
+///        error.
+///
 ECF_TEST_CASE(can_launch_udp_server_default_parameters) {
     using namespace ecf::test::scaffold;
 
@@ -163,6 +167,10 @@ ECF_TEST_CASE(can_launch_udp_server_default_parameters) {
     ECF_CHECK(out.find("(fatal): ") == std::string::npos);
 }
 
+///
+/// @brief Verifies that ecflow_udp launched with only --verbose, and with the port taken from ECF_UDP_PORT, reports no
+///        error.
+///
 ECF_TEST_CASE(can_launch_udp_server_default_parameters_verbose) {
     using namespace ecf::test::scaffold;
 
@@ -180,6 +188,10 @@ ECF_TEST_CASE(can_launch_udp_server_default_parameters_verbose) {
     ECF_CHECK(out.find("(fatal): ") == std::string::npos);
 }
 
+///
+/// @brief Verifies that ecflow_udp reports the host and ports given by its options, and uses TCP to contact ecFlow by
+///        default.
+///
 ECF_TEST_CASE(can_launch_udp_server_custom_parameters_with_tcp_verbose) {
     auto udp_port = reserve_udp_port();
     auto server   = ecf::test::scaffold::Process(
@@ -199,6 +211,10 @@ ECF_TEST_CASE(can_launch_udp_server_custom_parameters_with_tcp_verbose) {
     ECF_CHECK(out.find("using UDP port: " + std::to_string(udp_port.value())) != std::string::npos);
 }
 
+///
+/// @brief Verifies that ecflow_udp reports the host and ports given by its options, and uses HTTP to contact ecFlow
+///        when --http is given.
+///
 ECF_TEST_CASE(can_launch_udp_server_custom_parameters_with_http_verbose) {
     auto udp_port = reserve_udp_port();
     auto server   = ecf::test::scaffold::Process(ecf::File::root_build_dir() + "/bin/ecflow_udp",
@@ -224,6 +240,9 @@ ECF_TEST_CASE(can_launch_udp_server_custom_parameters_with_http_verbose) {
     ECF_CHECK(out.find("using UDP port: " + std::to_string(udp_port.value())) != std::string::npos);
 }
 
+///
+/// @brief Verifies that ecflow_udp reports a fatal error when launched with the unknown option --httpx.
+///
 ECF_TEST_CASE(can_detect_invalid_httpx_option) {
     auto server = ecf::test::scaffold::Process(ecf::File::root_build_dir() + "/bin/ecflow_udp", {"--httpx"});
     std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -234,6 +253,10 @@ ECF_TEST_CASE(can_detect_invalid_httpx_option) {
     ECF_CHECK(out.find("(fatal): ") != std::string::npos);
 }
 
+///
+/// @brief Verifies that ecflow_udp takes its host and ports from ECF_HOST, ECF_PORT and ECF_UDP_PORT when no option
+///        provides them.
+///
 ECF_TEST_CASE(launch_udp_server_based_on_envvar_custom_parameters) {
     using namespace ecf::test::scaffold;
 
@@ -258,6 +281,10 @@ ECF_TEST_CASE(launch_udp_server_based_on_envvar_custom_parameters) {
     ECF_CHECK(out.find("using UDP port: " + std::to_string(udp_port.value())) != std::string::npos);
 }
 
+///
+/// @brief Verifies that the host and port options of ecflow_udp take precedence over ECF_HOST, ECF_PORT and
+///        ECF_UDP_PORT.
+///
 ECF_TEST_CASE(launch_udp_server_based_on_cli_options_overridden_envvar_custom_parameters) {
     using namespace ecf::test::scaffold;
 

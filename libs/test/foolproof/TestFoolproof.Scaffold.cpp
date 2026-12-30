@@ -518,6 +518,10 @@ ECF_TEST_CASE(test_process_terminate_with_pending_wait) {
     }
 }
 
+///
+/// @brief Verifies that a scaffold host defaults to the resolved host name, accepts a custom name, and throws when the
+///        name is empty.
+///
 ECF_TEST_CASE(test_creating_host) {
     using namespace ecf::test::scaffold;
 
@@ -542,6 +546,9 @@ ECF_TEST_CASE(test_creating_host) {
     }
 }
 
+///
+/// @brief Verifies that specific TCP ports can be reserved together, each with its own existing lock file.
+///
 ECF_TEST_CASE(test_locking_known_tcp_ports) {
     using namespace ecf;
     using namespace ecf::test::scaffold;
@@ -562,6 +569,10 @@ ECF_TEST_CASE(test_locking_known_tcp_ports) {
     ECF_CHECK(fs::exists(port_c.lock_location()));
 }
 
+///
+/// @brief Verifies that automatic port reservations return distinct ports with existing lock files, even when they
+///        start from the same candidate.
+///
 ECF_TEST_CASE(test_locking_automatic_ports) {
     using namespace ecf;
     using namespace ecf::test::scaffold;
@@ -604,6 +615,10 @@ ECF_TEST_CASE(test_locking_releases_only_owned_port) {
     ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(foreign.lock_location()), foreign_contents);
 }
 
+///
+/// @brief Verifies that a UDP reservation skips or refuses a UDP port in use, while the TCP port of the same number can
+///        still be reserved.
+///
 ECF_TEST_CASE(test_locking_known_udp_ports) {
     using namespace ecf;
     using namespace ecf::test::scaffold;
@@ -936,6 +951,9 @@ ECF_TEST_CASE(test_process_concurrent_launches_share_no_output) {
     check_passes_in_supervised_process("scenario_concurrent_launches");
 }
 
+///
+/// @brief Verifies that the scaffold creates a working directory that exists and has an absolute path.
+///
 ECF_TEST_CASE(test_creating_working_directory) {
     using namespace ecf::test::scaffold;
 

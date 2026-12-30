@@ -37,6 +37,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_NodeChangeRepeat)
 
+///
+/// @brief Verifies that changing the current value of a repeat keeps its range and step, and increases the change
+///        number of the repeat but not that of the node.
+///
 ECF_TEST_CASE(change_repeat_updates_the_value_only) {
     Defs defs;
     suite_ptr s  = defs.add_suite("s");
@@ -59,6 +63,10 @@ ECF_TEST_CASE(change_repeat_updates_the_value_only) {
     ECF_CHECK_EQUAL(f->state_change_no(), node_change_no);
 }
 
+///
+/// @brief Verifies that changing the value of a repeat leaves a queued task queued and a complete task complete, even
+///        when the repeat becomes valid again.
+///
 ECF_TEST_CASE(change_repeat_leaves_the_node_state_unchanged) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -87,6 +95,10 @@ ECF_TEST_CASE(change_repeat_leaves_the_node_state_unchanged) {
     ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
 }
 
+///
+/// @brief Verifies that variable lookup, substitution and triggers see a changed repeat value at once, although the
+///        generated variable named after the repeat keeps its old value.
+///
 ECF_TEST_CASE(change_repeat_is_seen_at_once_by_variables_and_triggers) {
     Defs defs;
     suite_ptr s  = defs.add_suite("s");
@@ -120,6 +132,10 @@ ECF_TEST_CASE(change_repeat_is_seen_at_once_by_variables_and_triggers) {
     ECF_CHECK(t2->triggerAst()->evaluate());
 }
 
+///
+/// @brief Verifies that changing the begin, end or step of a repeat increases the change number of the node and
+///        refreshes the generated variables, unlike a change of the current value.
+///
 ECF_TEST_CASE(change_of_the_range_marks_the_node_changed) {
     Defs defs;
     family_ptr f = defs.add_suite("s")->add_family("f");
@@ -157,6 +173,10 @@ ECF_TEST_CASE(change_of_the_range_marks_the_node_changed) {
     }
 }
 
+///
+/// @brief Verifies that a change of the range refused for a zero step leaves the end, the step and the change numbers
+///        of the task and its repeat unchanged.
+///
 ECF_TEST_CASE(refused_change_of_the_range_leaves_the_node_unchanged) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -172,6 +192,10 @@ ECF_TEST_CASE(refused_change_of_the_range_leaves_the_node_unchanged) {
     ECF_CHECK_EQUAL(t->repeat().state_change_no(), repeat_change_no);
 }
 
+///
+/// @brief Verifies that changing the range of a repeat keeps an active task active and a complete task complete, while
+///        the current value follows the new begin.
+///
 ECF_TEST_CASE(change_of_the_range_leaves_the_node_state_unchanged) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -204,6 +228,9 @@ ECF_TEST_CASE(change_of_the_range_leaves_the_node_state_unchanged) {
     ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
 }
 
+///
+/// @brief Verifies that changing the repeat of a task without one throws an error naming the task, and adds no repeat.
+///
 ECF_TEST_CASE(change_repeat_without_repeat_is_refused) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -220,6 +247,10 @@ ECF_TEST_CASE(change_repeat_without_repeat_is_refused) {
     ECF_CHECK(t->repeat().empty());
 }
 
+///
+/// @brief Verifies that a repeat value outside the range, or that is not a number, is refused and leaves the current
+///        value unchanged.
+///
 ECF_TEST_CASE(change_repeat_with_invalid_value_is_refused) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");

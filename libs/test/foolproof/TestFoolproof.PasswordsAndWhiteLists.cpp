@@ -41,6 +41,10 @@ ECF_TEST_SUITE(S_Foolproof)
 
 ECF_TEST_SUITE(T_PasswordsAndWhitelists)
 
+///
+/// @brief Verifies that the server accepts users with the password held in the password file, and refuses users with a
+///        wrong password or missing from the file.
+///
 ECF_TEST_CASE(test_e2e_update_label_with_authentication_based_on_passwd_file) {
     /*
      * Description
@@ -143,6 +147,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that the whitelist grants reads and label updates to "rw" users and only reads to "r" users, and
+///        that users failing authentication are refused.
+///
 ECF_TEST_CASE(test_e2e_update_label_with_authorisation_based_on_whitelist_file) {
     /*
      * Description
@@ -332,6 +340,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that --reloadwsfile applies the modified whitelist, by swapping the read and write permissions of
+///        two users.
+///
 ECF_TEST_CASE(test_e2e_reload_whitelist) {
     /*
      * Description
@@ -459,6 +471,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that every authenticated user can write while the whitelist file is missing, and that --reloadwsfile
+///        applies a file created after the server start.
+///
 ECF_TEST_CASE(test_e2e_reload_whitelist_created_after_server_is_launched) {
     /*
      * Description
@@ -580,6 +596,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that the message for a request refused by authorisation or authentication includes the command, the
+///        user name and the client host.
+///
 ECF_TEST_CASE(test_e2e_rejection_message_includes_username) {
     /*
      * Description
@@ -684,6 +704,10 @@ endsuite;
     }
 }
 
+///
+/// @brief Verifies that refused --news requests leave one record per line in the server log, with each refusal naming
+///        the command, the user and the host.
+///
 ECF_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
     /*
      * Description
@@ -830,6 +854,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_PasswordFile)
 
+///
+/// @brief Verifies that the server loads the password files named after its host and port, when neither ECF_PASSWD nor
+///        ECF_CUSTOM_PASSWD is configured.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
     /*
      * Description
@@ -888,6 +916,10 @@ ECF_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
     ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
+///
+/// @brief Verifies that the server adds the host and port prefix to the password file names, when the environment
+///        variables hold the default names.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_value) {
     /*
      * Description
@@ -948,6 +980,10 @@ ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_value) 
     ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
+///
+/// @brief Verifies that the server adds the host and port prefix to the password file names, when
+///        server_environment.cfg holds the default names.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_default_value) {
     /*
      * Description
@@ -1013,6 +1049,10 @@ ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_default_value) {
     ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
+///
+/// @brief Verifies that the server loads the password files with exactly the names given by the environment variables,
+///        when these are not the default names.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific_value) {
     /*
      * Description
@@ -1073,6 +1113,10 @@ ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific_value)
     ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
 }
 
+///
+/// @brief Verifies that the server loads the password files with exactly the names given in server_environment.cfg,
+///        when these are not the default names.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value) {
     /*
      * Description
@@ -1136,6 +1180,10 @@ ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value) {
     ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
 }
 
+///
+/// @brief Verifies that the password file names given by the environment variables take precedence over those in
+///        server_environment.cfg.
+///
 ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value_and_then_overriden_by_envvar) {
     /*
      * Description

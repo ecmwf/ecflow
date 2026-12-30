@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Str)
 
+///
+/// @brief Verifies that join places the delimiter only between elements, and that a delimiter given as a literal adds
+///        no null character to the result.
+///
 ECF_TEST_CASE(test_algorithm_join) {
     struct tc
     {
@@ -52,6 +56,10 @@ ECF_TEST_CASE(test_algorithm_join) {
     }
 }
 
+///
+/// @brief Verifies that replace_first replaces only the first occurrence of the search string, and removes it when the
+///        replacement is empty.
+///
 ECF_TEST_CASE(test_algorithm_replace_first) {
     struct tc
     {
@@ -77,6 +85,10 @@ ECF_TEST_CASE(test_algorithm_replace_first) {
     }
 }
 
+///
+/// @brief Verifies that split_at splits on spaces and tabs by default, drops empty tokens, keeps newlines, and returns
+///        the vector that it fills.
+///
 ECF_TEST_CASE(test_algorithm_split_at) {
     struct tc
     {
@@ -130,6 +142,10 @@ ECF_TEST_CASE(test_algorithm_split_at) {
     }
 }
 
+///
+/// @brief Verifies that split_at splits on any character of the given separators, drops empty tokens, and discards the
+///        previous content of the vector.
+///
 ECF_TEST_CASE(test_algorithm_split_at_with_separators) {
     struct tc
     {
@@ -165,6 +181,10 @@ ECF_TEST_CASE(test_algorithm_split_at_with_separators) {
     }
 }
 
+///
+/// @brief Verifies that split_by splits on a whole pattern rather than on its characters, drops empty tokens, and keeps
+///        the input whole when the pattern is absent.
+///
 ECF_TEST_CASE(test_algorithm_split_by_with_separators) {
 
     struct TestCase
@@ -207,6 +227,10 @@ ECF_TEST_CASE(test_algorithm_split_by_with_separators) {
     }
 }
 
+///
+/// @brief Verifies that split_fields_at keeps an empty field between adjacent separators and at both ends, and gives no
+///        field for an empty input.
+///
 ECF_TEST_CASE(test_algorithm_split_fields_at_with_separators) {
     struct tc
     {
@@ -248,6 +272,10 @@ ECF_TEST_CASE(test_algorithm_split_fields_at_with_separators) {
     }
 }
 
+///
+/// @brief Verifies that split_within_quotes keeps each quoted part whole, with its quotes, for single, double and mixed
+///        quotes, including unbalanced ones.
+///
 ECF_TEST_CASE(test_algorithm_split_within_quotes) {
     struct tc
     {
@@ -280,6 +308,10 @@ ECF_TEST_CASE(test_algorithm_split_within_quotes) {
     }
 }
 
+///
+/// @brief Verifies that starts_with accepts an empty or matching prefix, and rejects one that differs, is longer than
+///        the input, or occurs only later.
+///
 ECF_TEST_CASE(test_algorithm_starts_with) {
     struct tc
     {
@@ -305,6 +337,10 @@ ECF_TEST_CASE(test_algorithm_starts_with) {
     }
 }
 
+///
+/// @brief Verifies that ends_with accepts an empty or matching suffix, and rejects one that differs, is longer than the
+///        input, or occurs only earlier.
+///
 ECF_TEST_CASE(test_algorithm_ends_with) {
     struct tc
     {
@@ -330,6 +366,10 @@ ECF_TEST_CASE(test_algorithm_ends_with) {
     }
 }
 
+///
+/// @brief Verifies that the trim functions remove spaces, tabs and newlines from both ends in place, or only the
+///        leading or trailing ones, in place and as a copy.
+///
 ECF_TEST_CASE(test_algorithm_trim) {
     struct tc
     {
@@ -387,6 +427,10 @@ ECF_TEST_CASE(test_algorithm_trim) {
     }
 }
 
+///
+/// @brief Verifies that contains finds an empty pattern or one at any position, and rejects a pattern that is absent or
+///        longer than the input.
+///
 ECF_TEST_CASE(test_algorithm_contains) {
     struct tc
     {
@@ -412,6 +456,10 @@ ECF_TEST_CASE(test_algorithm_contains) {
     }
 }
 
+///
+/// @brief Verifies that remove_all removes every occurrence of a pattern, and leaves the input unchanged when the
+///        pattern is empty or absent.
+///
 ECF_TEST_CASE(test_algorithm_remove_all) {
     struct tc
     {
@@ -442,6 +490,10 @@ ECF_TEST_CASE(test_algorithm_remove_all) {
     }
 }
 
+///
+/// @brief Verifies that transform_to_vector applies a function to each element in order, also when the type of the
+///        elements changes.
+///
 ECF_TEST_CASE(test_algorithm_transform_to_vector) {
     using namespace ecf::algorithm;
 
@@ -476,6 +528,9 @@ ECF_TEST_CASE(test_algorithm_transform_to_vector) {
     }
 }
 
+///
+/// @brief Verifies that tolower converts only the upper case letters, and leaves digits and symbols unchanged.
+///
 ECF_TEST_CASE(test_algorithm_tolower) {
     struct tc
     {
@@ -505,6 +560,10 @@ ECF_TEST_CASE(test_algorithm_tolower) {
     }
 }
 
+///
+/// @brief Verifies that a valid name is not empty, has no hyphen and does not start with a dot, and that an error
+///        message is given only for an invalid name.
+///
 ECF_TEST_CASE(test_algorithm_is_valid_name) {
     struct tc
     {
@@ -548,6 +607,10 @@ ECF_TEST_CASE(test_algorithm_is_valid_name) {
     }
 }
 
+///
+/// @brief Verifies that double quotes are removed only as a surrounding pair, in place and as a copy, while a lone
+///        double quote and single quotes are kept.
+///
 ECF_TEST_CASE(test_algorithm_remove_double_quotes) {
     struct tc
     {
@@ -583,6 +646,10 @@ ECF_TEST_CASE(test_algorithm_remove_double_quotes) {
     }
 }
 
+///
+/// @brief Verifies that single quotes are removed only as a surrounding pair, in place and as a copy, while a lone
+///        single quote and double quotes are kept.
+///
 ECF_TEST_CASE(test_algorithm_remove_single_quotes) {
     struct tc
     {
@@ -618,6 +685,10 @@ ECF_TEST_CASE(test_algorithm_remove_single_quotes) {
     }
 }
 
+///
+/// @brief Verifies that case_insensitive_compare finds strings equal when they differ only in case, and different when
+///        their lengths differ.
+///
 ECF_TEST_CASE(test_algorithm_case_insensitive_compare) {
     struct tc
     {
@@ -645,6 +716,10 @@ ECF_TEST_CASE(test_algorithm_case_insensitive_compare) {
     }
 }
 
+///
+/// @brief Verifies that case_insensitive_less orders strings regardless of case, with lower case first between equal
+///        letters, and a prefix before the longer string.
+///
 ECF_TEST_CASE(test_algorithm_case_insensitive_less) {
     struct tc
     {
@@ -675,6 +750,10 @@ ECF_TEST_CASE(test_algorithm_case_insensitive_less) {
     }
 }
 
+///
+/// @brief Verifies that case_insensitive_greater orders strings in reverse regardless of case, with upper case first
+///        between equal letters, but a prefix before the longer string.
+///
 ECF_TEST_CASE(test_algorithm_case_insensitive_greater) {
     struct tc
     {
@@ -705,6 +784,10 @@ ECF_TEST_CASE(test_algorithm_case_insensitive_greater) {
     }
 }
 
+///
+/// @brief Verifies that is_int accepts digits with an optional minus sign, and rejects empty text, a lone sign, letters
+///        and embedded blanks.
+///
 ECF_TEST_CASE(test_algorithm_is_int) {
     struct test_case
     {
@@ -730,6 +813,10 @@ ECF_TEST_CASE(test_algorithm_is_int) {
     }
 }
 
+///
+/// @brief Verifies that to_int converts signed integers, and returns the largest int for any text that is not an
+///        integer.
+///
 ECF_TEST_CASE(test_algorithm_to_int) {
     struct test_case
     {
@@ -755,6 +842,10 @@ ECF_TEST_CASE(test_algorithm_to_int) {
     }
 }
 
+///
+/// @brief Verifies that tail keeps the last lines of a text, and returns false without changing it when it has no more
+///        lines than requested.
+///
 ECF_TEST_CASE(test_algorithm_tail) {
     std::string test;
     ECF_CHECKM(!ecf::algorithm::tail(test, 7), "Empty sring should return false");
@@ -772,6 +863,10 @@ ECF_TEST_CASE(test_algorithm_tail) {
     ECF_CHECKM(!ecf::algorithm::tail(test, 9) && test == expected, {"Expected:\n", expected, "\nbut found:\n", test});
 }
 
+///
+/// @brief Verifies that head keeps the first lines of a text, and returns false without changing it when it has no more
+///        lines than requested.
+///
 ECF_TEST_CASE(test_algorithm_head) {
     std::string test;
     ECF_CHECKM(!ecf::algorithm::head(test, 7), "Empty string should return false");
@@ -793,6 +888,9 @@ ECF_TEST_CASE(test_algorithm_head) {
     ECF_CHECKM(!ecf::algorithm::head(test, 9) && test == expected, {"Expected:\n", expected, "\nbut found:\n", test});
 }
 
+///
+/// @brief Verifies that as_string gives the words true and false for a boolean.
+///
 ECF_TEST_CASE(test_algorithm_as_string_for_bool) {
     struct tc
     {
@@ -808,6 +906,10 @@ ECF_TEST_CASE(test_algorithm_as_string_for_bool) {
     };
 }
 
+///
+/// @brief Verifies that as_string lists a vector of integers between square brackets, separated by commas, also when it
+///        is empty.
+///
 ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_arithmetic) {
     struct tc
     {
@@ -824,6 +926,10 @@ ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_arithmetic) {
     };
 }
 
+///
+/// @brief Verifies that as_string lists a vector of strings between square brackets, separated by commas and without
+///        quotes.
+///
 ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_strings) {
     struct tc
     {
@@ -840,6 +946,10 @@ ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_strings) {
     };
 }
 
+///
+/// @brief Verifies that as_string lists a vector of string views between square brackets, separated by commas and
+///        without quotes.
+///
 ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_string_views) {
     struct tc
     {
@@ -856,6 +966,10 @@ ECF_TEST_CASE(test_algorithm_as_string_for_vector_of_string_views) {
     };
 }
 
+///
+/// @brief Verifies that replace substitutes a found string and returns true, and returns false without any change when
+///        the string is empty or absent.
+///
 ECF_TEST_CASE(test_algortihm_replace) {
     struct tc
     {
@@ -884,6 +998,10 @@ ECF_TEST_CASE(test_algortihm_replace) {
     }
 }
 
+///
+/// @brief Verifies that replace_all substitutes every occurrence and returns true, and returns false without any change
+///        when no occurrence is left.
+///
 ECF_TEST_CASE(test_algorithm_replace_all) {
     struct tc
     {
@@ -934,6 +1052,10 @@ ECF_TEST_CASE(test_algorithm_replace_all) {
     }
 }
 
+///
+/// @brief Verifies the order given by std::sort with case_insensitive_less and case_insensitive_greater, for lists of
+///        names that differ in case, letters or digits.
+///
 ECF_TEST_CASE(test_algorithm_sort_using_case_insensitive_order) {
     struct tc
     {
@@ -986,6 +1108,10 @@ ECF_TEST_CASE(test_algorithm_sort_using_case_insensitive_order) {
     }
 }
 
+///
+/// @brief Verifies that get_token returns the token at a given index, for one or several delimiters, and fails when the
+///        index is out of range.
+///
 ECF_TEST_CASE(test_algorithm_get_token) {
 
     struct TestCase
@@ -1059,6 +1185,9 @@ ECF_TEST_CASE(test_algorithm_get_token) {
     }
 }
 
+///
+/// @brief Prints the timings of four ways to iterate over a large vector, without checking them; disabled by default.
+///
 ECF_TEST_CASE(test_performance_loop, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest looping mechanism over an std::vector, by comparing:
@@ -1128,6 +1257,10 @@ ECF_TEST_CASE(test_performance_loop, *ecf::test::disabled()) {
     }
 }
 
+///
+/// @brief Verifies that four methods to convert strings to integers separate numbers from other text alike, and prints
+///        their timings; disabled by default.
+///
 ECF_TEST_CASE(test_performance_convert_string_to_int, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest mechanism to convert from string to int, by comparing:
@@ -1270,6 +1403,9 @@ ECF_TEST_CASE(test_performance_convert_string_to_int, *ecf::test::disabled()) {
     }
 }
 
+///
+/// @brief Prints the timings of two ways to convert integers to strings, without checking them; disabled by default.
+///
 ECF_TEST_CASE(test_performance_convert_int_to_string, *ecf::test::disabled()) {
     //
     // The goal of this test is to investigate the fastest mechanism to convert from string to int, by comparing:

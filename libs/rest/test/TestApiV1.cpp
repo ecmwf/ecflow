@@ -586,6 +586,10 @@ ECF_TEST_CASE(test_invoke_server_rejects_a_port_held_by_another_listener) {
                {"the listener received a connection: ", (error ? error.message() : "accepted")});
 }
 
+///
+/// @brief Verifies that the REST API reports a running server, answers a ping, and creates, updates and deletes a
+///        server variable.
+///
 ECF_TEST_CASE(test_server) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -606,6 +610,10 @@ ECF_TEST_CASE(test_server) {
         [] { return false == check_for_element("/v1/server/attributes?filter=variables", "value", "foo", "baz"); });
 }
 
+///
+/// @brief Verifies that a copy of the tree already obtained does not change when a refresh publishes a new copy with an
+///        added server variable.
+///
 ECF_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -632,6 +640,10 @@ ECF_TEST_CASE(test_copy_of_the_tree_is_not_changed_by_a_refresh) {
         HttpStatusCode::success_no_content);
 }
 
+///
+/// @brief Verifies that a node taken from a copy of the tree keeps that copy alive, and can still give its path, after
+///        a refresh publishes a new copy.
+///
 ECF_TEST_CASE(test_node_keeps_its_copy_of_the_tree_alive) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -697,6 +709,10 @@ std::string quiet_get(const std::string& resource) {
     return response->body;
 }
 
+///
+/// @brief Verifies that simultaneous requests for the attributes and the status of a task, on a fresh copy of the tree,
+///        all receive the same answers.
+///
 ECF_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -764,6 +780,10 @@ ECF_TEST_CASE(test_concurrent_reads_of_a_copy_of_the_tree_agree) {
                     HttpStatusCode::success_no_content);
 }
 
+///
+/// @brief Verifies that a suite created through the REST API appears in the list and the trees, returns its definition,
+///        and can be begun and suspended.
+///
 ECF_TEST_CASE(test_suite) {
     // remove test-suite if it exists; disregard any problems with the call
     request("delete", "/v1/suites/test/definition", "", API_KEY);
@@ -827,6 +847,10 @@ ECF_TEST_CASE(test_suite) {
     wait_until([] { return check_for_element("/v1/suites/test/status?filter=status", "", "", "suspended"); });
 }
 
+///
+/// @brief Verifies that the tree holds the nested names of the suites, families and tasks, by default and with
+///        content=basic, for all suites or one node.
+///
 ECF_TEST_CASE(test_node_basic_tree) {
     // Clean up -- in case there is any left-over from passed/failed tests
     request("delete", "/v1/suites/basic_suite/definition", "", API_KEY);
@@ -873,6 +897,10 @@ ECF_TEST_CASE(test_node_basic_tree) {
     wait_until([] { return false == check_for_path("/v1/suites/basic_suite/definition"); });
 }
 
+///
+/// @brief Verifies that content=full shows node states, nested children, three task attributes and an empty task alias
+///        list in both the complete tree and the family subtree.
+///
 ECF_TEST_CASE(test_node_full_tree) {
     // Clean up -- in case there is any left-over from passed/failed tests
     request("delete", "/v1/suites/full_suite/definition", "", API_KEY);
@@ -944,6 +972,10 @@ ECF_TEST_CASE(test_node_full_tree) {
     wait_until([] { return false == check_for_path("/v1/suites/full_suite/definition"); });
 }
 
+///
+/// @brief Verifies that the full tree with gen_vars=true also lists the generated variables of a family and a task,
+///        marked as generated.
+///
 ECF_TEST_CASE(test_node_full_tree_with_generated_variables) {
     std::cout << "======== " << ecf::test::current_test()->name << " =========" << std::endl;
 
@@ -1009,6 +1041,10 @@ ECF_TEST_CASE(test_node_full_tree_with_generated_variables) {
     wait_until([] { return false == check_for_path("/v1/suites/full_suite/definition"); });
 }
 
+///
+/// @brief Verifies that the info of a node can be recursive, filtered by type and state, sorted and limited, and that
+///        invalid parameters and unknown nodes are refused.
+///
 ECF_TEST_CASE(test_node_info) {
     // Clean up
     request("delete", "/v1/suites/suiteX/definition", "", API_KEY);
@@ -1406,6 +1442,10 @@ ECF_TEST_CASE(test_node_info) {
     wait_until([] { return false == check_for_path("/v1/suites/suiteX/definition"); });
 }
 
+///
+/// @brief Verifies that the info of all suites covers each suite, with its nodes when recursive, and follows the type,
+///        state, sortby and count parameters.
+///
 ECF_TEST_CASE(test_suites_info) {
     // Clean up
     //       |-- suite1
@@ -1551,6 +1591,10 @@ ECF_TEST_CASE(test_suites_info) {
     });
 }
 
+///
+/// @brief Verifies that recursive suite information includes the task alias, that type=alias selects it alone within
+///        the suite, and that it also appears in the filtered result for all suites.
+///
 ECF_TEST_CASE(test_node_info_aliases) {
     // Aliases are 'special' children of a Task.
     //
@@ -1672,6 +1716,10 @@ ECF_TEST_CASE(test_node_info_aliases) {
     wait_until([] { return false == check_for_path("/v1/suites/suiteY/definition"); });
 }
 
+///
+/// @brief Verifies that a valid token is accepted as a bearer token, in the X-API-Key header or as the key parameter,
+///        and that expired and revoked tokens are refused.
+///
 ECF_TEST_CASE(test_token_authentication) {
     handle_response(
         request("post", "/v1/server/attributes", R"({"type":"variable","name":"xfoo","value":"xbar"})", API_KEY),
@@ -1707,6 +1755,9 @@ ECF_TEST_CASE(test_token_authentication) {
         HttpStatusCode::client_error_unauthorized);
 }
 
+///
+/// @brief Verifies that a family can be added to an existing suite by updating the definition of the suite.
+///
 ECF_TEST_CASE(test_family_add, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite")) {
     handle_response(
         request("put", "/v1/suites/test/definition", R"({"definition": "family dynamic\nendfamily"})", API_KEY));
@@ -1715,6 +1766,10 @@ ECF_TEST_CASE(test_family_add, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite
 
 // REPEAT
 
+///
+/// @brief Verifies that a repeat can be changed through the REST API with options or a plain value, and that a refused
+///        change leaves it unchanged.
+///
 ECF_TEST_CASE(test_repeat, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite")) {
     handle_response(request("put",
                             "/v1/suites/test/definition",
@@ -1756,6 +1811,10 @@ ECF_TEST_CASE(test_repeat, *ecf::test::depends_on("S_Http/T_ApiV1/test_suite")) 
 
 // STATUS
 
+///
+/// @brief Verifies that the status actions abort, complete, requeue, suspend, defstatus, archive and restore take
+///        effect on a family.
+///
 ECF_TEST_CASE(test_status, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     const std::map<std::string, std::string> statuses{
         {"abort", "aborted"}, {"complete", "complete"}, {"requeue", "queued"}, {"suspend", "suspended"}};
@@ -1782,6 +1841,9 @@ ECF_TEST_CASE(test_status, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_ad
 
 // VARIABLE
 
+///
+/// @brief Verifies that a variable of a family can be created, updated and deleted through the REST API.
+///
 ECF_TEST_CASE(test_variable, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
@@ -1805,6 +1867,9 @@ ECF_TEST_CASE(test_variable, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_
 
 // METER
 
+///
+/// @brief Verifies that a meter of a family can be created, updated and deleted through the REST API.
+///
 ECF_TEST_CASE(test_meter, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
@@ -1829,6 +1894,9 @@ ECF_TEST_CASE(test_meter, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // LIMIT
 
+///
+/// @brief Verifies that a limit of a family can be created, updated and deleted through the REST API.
+///
 ECF_TEST_CASE(test_limit, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"limit","name":"foo","value":"0"})", API_KEY),
@@ -1851,6 +1919,10 @@ ECF_TEST_CASE(test_limit, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // EVENT
 
+///
+/// @brief Verifies that an event of a family can be created as set, cleared with a boolean value, and deleted through
+///        the REST API.
+///
 ECF_TEST_CASE(test_event, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
@@ -1874,6 +1946,9 @@ ECF_TEST_CASE(test_event, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // LABEL
 
+///
+/// @brief Verifies that a label of a family can be created, updated and deleted through the REST API.
+///
 ECF_TEST_CASE(test_label, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request(
@@ -1897,6 +1972,10 @@ ECF_TEST_CASE(test_label, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // TIME
 
+///
+/// @brief Verifies that a relative time attribute of a family can be created, replaced given its old value, and deleted
+///        through the REST API.
+///
 ECF_TEST_CASE(test_time, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"time","value":"+00:20"})", API_KEY),
@@ -1921,6 +2000,10 @@ ECF_TEST_CASE(test_time, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add"
 
 // DAY
 
+///
+/// @brief Verifies that a day attribute of a family can be created, replaced given its old value, and deleted through
+///        the REST API.
+///
 ECF_TEST_CASE(test_day, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"day","value":"monday"})", API_KEY),
@@ -1945,6 +2028,10 @@ ECF_TEST_CASE(test_day, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")
 
 // DATE
 
+///
+/// @brief Verifies that a date attribute with wildcards can be created, replaced given its old value, and deleted
+///        through the REST API.
+///
 ECF_TEST_CASE(test_date, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"date","value":"1.*.*"})", API_KEY),
@@ -1969,6 +2056,10 @@ ECF_TEST_CASE(test_date, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add"
 
 // TODAY
 
+///
+/// @brief Verifies that a today attribute can be created, replaced by a time series given its old value, and deleted
+///        through the REST API.
+///
 ECF_TEST_CASE(test_today, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"today","value":"03:00"})", API_KEY),
@@ -1996,6 +2087,10 @@ ECF_TEST_CASE(test_today, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // CRON
 
+///
+/// @brief Verifies that a cron attribute with week days can be created, replaced given its old value, and deleted
+///        through the REST API.
+///
 ECF_TEST_CASE(test_cron, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"cron","value":"-w 0,1 10:00"})", API_KEY),
@@ -2021,6 +2116,10 @@ ECF_TEST_CASE(test_cron, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add"
 
 // LATE
 
+///
+/// @brief Verifies that a late attribute can be created with all its options, replaced by one with fewer options, and
+///        deleted through the REST API.
+///
 ECF_TEST_CASE(test_late, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
@@ -2049,6 +2148,10 @@ ECF_TEST_CASE(test_late, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add"
 
 // COMPLETE
 
+///
+/// @brief Verifies that a complete expression can be created and replaced through the REST API, and that the request to
+///        delete it is accepted.
+///
 ECF_TEST_CASE(test_complete, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(request("post",
                             "/v1/suites/test/dynamic/attributes",
@@ -2079,6 +2182,10 @@ ECF_TEST_CASE(test_complete, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_
 
 // AUTOCANCEL
 
+///
+/// @brief Verifies that an autocancel attribute can be created with a relative time, updated to a number of days, and
+///        deleted through the REST API.
+///
 ECF_TEST_CASE(test_autocancel, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autocancel","value":"+01:00"})", API_KEY),
@@ -2110,6 +2217,10 @@ ECF_TEST_CASE(test_autocancel, *ecf::test::depends_on("S_Http/T_ApiV1/test_famil
 
 // AUTOARCHIVE
 
+///
+/// @brief Verifies that an autoarchive attribute can be created and updated through the REST API, and that the request
+///        to delete it is accepted.
+///
 ECF_TEST_CASE(test_autoarchive, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autoarchive","value":"+01:00"})", API_KEY),
@@ -2132,6 +2243,10 @@ ECF_TEST_CASE(test_autoarchive, *ecf::test::depends_on("S_Http/T_ApiV1/test_fami
 
 // AUTORESTORE
 
+///
+/// @brief Verifies that an autorestore attribute can be created, updated with another path, and deleted through the
+///        REST API.
+///
 ECF_TEST_CASE(test_autorestore, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     handle_response(
         request("post", "/v1/suites/test/dynamic/attributes", R"({"type":"autorestore","value":"/test/a"})", API_KEY),
@@ -2156,6 +2271,10 @@ ECF_TEST_CASE(test_autorestore, *ecf::test::depends_on("S_Http/T_ApiV1/test_fami
 
 // AVISO
 
+///
+/// @brief Verifies that an Aviso attribute of a task can be created, updated with another listener and the repeat
+///        option, and deleted through the REST API.
+///
 ECF_TEST_CASE(test_aviso, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     // An Aviso attribute is only allowed on a task
     handle_response(request(
@@ -2199,6 +2318,10 @@ ECF_TEST_CASE(test_aviso, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add
 
 // OUTPUT
 
+///
+/// @brief Verifies that a request for the output of a task without an output file gives 404 Not Found with the
+///        FILE_UNAVAILABLE error code.
+///
 ECF_TEST_CASE(test_output, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto response =
         handle_response(request("get", "/v1/suites/test/a/a/output"), HttpStatusCode::client_error_not_found);
@@ -2208,6 +2331,10 @@ ECF_TEST_CASE(test_output, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_ad
     ECF_CHECK_EQUAL(body["code"].get<int>(), 404);
 }
 
+///
+/// @brief Verifies that the output of a task is returned with empty kill and status outputs, and no error code, when
+///        only the job output exists.
+///
 ECF_TEST_CASE(test_output_keeps_optional_kill_and_status, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto jobout = fs::path(ecf::environment::get("ECF_HOME")) / "rest_optional.jobout";
     std::ofstream(jobout) << "job output\n";
@@ -2230,6 +2357,10 @@ ECF_TEST_CASE(test_output_keeps_optional_kill_and_status, *ecf::test::depends_on
 
 // SCRIPT
 
+///
+/// @brief Verifies that a request for a missing script or an unknown task gives 404 Not Found, with an error code only
+///        when the ecFlow server refuses it.
+///
 ECF_TEST_CASE(test_script, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_add")) {
     auto response =
         handle_response(request("get", "/v1/suites/test/a/a/script"), HttpStatusCode::client_error_not_found);
@@ -2251,6 +2382,10 @@ ECF_TEST_CASE(test_script, *ecf::test::depends_on("S_Http/T_ApiV1/test_family_ad
 
 // DELETE FAMILY
 
+///
+/// @brief Verifies that deleting a family preserves its suite, that the suite can then be deleted, and that deleting it
+///        again returns HTTP 404 with an error code.
+///
 ECF_TEST_CASE(test_suite_family_delete, *ecf::test::depends_on("S_Http/T_ApiV1/test_autorestore")) {
     handle_response(request("delete", "/v1/suites/test/dynamic/definition", "", API_KEY),
                     HttpStatusCode::success_no_content);
@@ -2266,6 +2401,10 @@ ECF_TEST_CASE(test_suite_family_delete, *ecf::test::depends_on("S_Http/T_ApiV1/t
     ECF_CHECK_EQUAL(missing_body["error_code"].get<int>(), static_cast<int>(ecf::ErrorCode::UNCLASSIFIED));
 }
 
+///
+/// @brief Verifies that persona_from_reply converts the reply of the server to JSON, with null for absent values, and
+///        refuses any other text as a bad gateway.
+///
 ECF_TEST_CASE(test_persona_from_reply) {
     // <n/a> is an absent value
     auto j = ecf::persona_from_reply("/s/f/t", "persona=<n/a>\neffective=alice\norigin=/s");
@@ -2300,6 +2439,10 @@ ECF_TEST_CASE(test_persona_from_reply) {
     }
 }
 
+///
+/// @brief Verifies that persona_after_change reads the persona after a change, passes on a refused change, and reports
+///        a failed read back as a bad gateway.
+///
 ECF_TEST_CASE(test_persona_after_change) {
     std::vector<std::string> calls;
     auto change = [&] { calls.emplace_back("change"); };
@@ -2347,6 +2490,10 @@ ECF_TEST_CASE(test_persona_after_change) {
                         });
 }
 
+///
+/// @brief Verifies that a persona can be read, created, updated and removed through its own route, that invalid
+///        requests change nothing, and that the full tree shows it.
+///
 ECF_TEST_CASE(test_persona) {
     request("delete", "/v1/suites/personas/definition", "", API_KEY);
     wait_until([] { return false == check_for_path("/v1/suites/personas/definition"); });
@@ -2520,6 +2667,10 @@ ECF_TEST_CASE(test_persona) {
     request("delete", "/v1/suites/personas/definition", "", API_KEY);
 }
 
+///
+/// @brief Verifies that a persona request reaches the server as the service account when made with a token, and as the
+///        given user when made with basic credentials.
+///
 ECF_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_service_account) {
     // The account the REST service uses for a request made with a token: ECF_USER, with ECF_PASS, else its own
     const auto user     = ecf::environment::fetch(ecf::environment::ECF_USER);
@@ -2575,6 +2726,10 @@ ECF_TEST_CASE(test_persona_requested_with_a_token_reaches_the_server_as_the_serv
     request("delete", "/v1/suites/requester/definition", "", API_KEY);
 }
 
+///
+/// @brief Verifies that basic credentials are split at the first colon, so that a password can hold a colon, and that
+///        malformed credentials give no result.
+///
 ECF_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
     using ecf::http::BasicAuth;
     auto encoded = [](const std::string& text) { return httplib::detail::base64_encode(text); };
@@ -2603,6 +2758,10 @@ ECF_TEST_CASE(test_basic_credentials_are_split_at_the_first_colon) {
     }
 }
 
+///
+/// @brief Verifies that the REST service refuses a write as unauthorised when the Authorization header is incomplete,
+///        malformed or followed by extra text.
+///
 ECF_TEST_CASE(test_malformed_authorization_is_unauthorized) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -2780,6 +2939,10 @@ void check_definition_without_node_is_refused(const std::string& method,
     }
 }
 
+///
+/// @brief Verifies that a creation request containing an invalid line or no suite returns HTTP 400 with the reason and
+///        creates none of the requested suites.
+///
 ECF_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -2821,6 +2984,10 @@ ECF_TEST_CASE(test_create_suite_with_invalid_line_is_refused) {
                     HttpStatusCode::success_no_content);
 }
 
+///
+/// @brief Verifies that suites with comments, continued expressions, joined statements and externs are created as
+///        expected, and that several can be created at once.
+///
 ECF_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -2882,6 +3049,10 @@ ECF_TEST_CASE(test_create_suite_with_valid_lines_is_accepted) {
     wait_until([&] { return !check_for_path("/v1/suites/" + suites.back() + "/definition"); });
 }
 
+///
+/// @brief Verifies that an update containing an invalid line, no node or multiple top-level nodes is rejected without
+///        changing the family, while valid updates are applied.
+///
 ECF_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
     wait_until([] { return check_for_element("/v1/server/status?filter=status", "", "", "RUNNING"); });
 
@@ -2954,6 +3125,10 @@ ECF_TEST_CASE(test_update_node_with_invalid_line_is_refused) {
     handle_response(request("delete", resource, "", API_KEY), HttpStatusCode::success_no_content);
 }
 
+///
+/// @brief Verifies that a definition with a line made only of semicolons, sent without credentials, is refused as
+///        unauthorised and does not stop the service.
+///
 ECF_TEST_CASE(test_definition_line_without_any_statement) {
     // The request is refused for the lack of credentials, and the service answers the next one
     for (const std::string line : {";", ";;", ";# note"}) {
@@ -2965,6 +3140,10 @@ ECF_TEST_CASE(test_definition_line_without_any_statement) {
     }
 }
 
+///
+/// @brief Verifies that a definition with a trigger continued onto a blank line, sent without credentials, is refused
+///        as unauthorised and does not stop the service.
+///
 ECF_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
     // The request is refused for the lack of credentials, and the service answers the next one
     for (const std::string rest : {"", "   \nendsuite", ";\nendsuite"}) {
@@ -2977,6 +3156,10 @@ ECF_TEST_CASE(test_definition_expression_continued_onto_blank_line) {
     }
 }
 
+///
+/// @brief Verifies that the server statistics in JSON give the protocol by its short name, and as null when the server
+///        does not report it.
+///
 ECF_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
     // A server predating the reporting of the protocol leaves the field empty, and the JSON must not
     // present that as a protocol whose designation is the empty string.
@@ -2999,6 +3182,10 @@ ECF_TEST_CASE(test_server_status_reports_an_absent_protocol_as_null) {
     }
 }
 
+///
+/// @brief Verifies that is_authentication_failure recognises a rejection by the server or the client only at the start
+///        of the message, and not when quoted in it.
+///
 ECF_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start_of_its_message) {
     using ecf::http::is_authentication_failure;
     const auto unclassified = static_cast<int>(ecf::ErrorCode::UNCLASSIFIED);
@@ -3027,6 +3214,10 @@ ECF_TEST_CASE(test_authentication_failure_is_recognised_only_at_the_start_of_its
     ECF_CHECK(!is_authentication_failure(coded_refusal, &coded_refusal));
 }
 
+///
+/// @brief Verifies that the statistics of the REST API count at least one request and one error after the previous
+///        tests.
+///
 ECF_TEST_CASE(test_statistics, *ecf::test::depends_on("S_Http/T_ApiV1/test_server")) {
     auto response = handle_response(request("get", "/v1/statistics"));
     auto j        = ojson::parse(response.body);

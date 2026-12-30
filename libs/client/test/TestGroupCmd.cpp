@@ -17,6 +17,9 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_GroupCmd)
 
+///
+/// @brief Verifies that a server accepts a --group request that shuts down, halts and restarts it.
+///
 ECF_TEST_CASE(test_group_cmd) {
     // The previous test's has created/destroyed a server process
     // If two different process both try to use the same port number, you
@@ -36,6 +39,10 @@ ECF_TEST_CASE(test_group_cmd) {
                  {"--group should return 0\n", theClient.errorMsg()});
 }
 
+///
+/// @brief Verifies that a suite can be loaded, altered, begun and run to completion with --group requests, which
+///        resolve its event, meter and state triggers.
+///
 ECF_TEST_CASE(test_client_group_lifecyle) {
     /// *** This test is the same as in file TestServerAndLifeCyle.cpp only this time
     /// *** we use the group command where ever possible

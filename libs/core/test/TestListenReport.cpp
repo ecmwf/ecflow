@@ -49,6 +49,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_ListenReport)
 
+///
+/// @brief Verifies that a listen report holds the process identifier and the port, and that no temporary file is left
+///        beside it.
+///
 ECF_TEST_CASE(test_listen_report_names_the_process_and_the_port) {
     const auto directory = MakeDirectory{}.create();
     const auto file      = directory.path() / "listen";
@@ -60,6 +64,9 @@ ECF_TEST_CASE(test_listen_report_names_the_process_and_the_port) {
     ECF_CHECK_EQUAL(entries(directory.path()), 1U);
 }
 
+///
+/// @brief Verifies that a listen report replaces the content of a file left by an earlier run.
+///
 ECF_TEST_CASE(test_listen_report_replaces_an_earlier_file) {
     const auto directory = MakeDirectory{}.create();
     const auto file      = directory.path() / "listen";
@@ -69,6 +76,10 @@ ECF_TEST_CASE(test_listen_report_replaces_an_earlier_file) {
     ECF_CHECK_EQUAL(read(file), own_report(13000));
 }
 
+///
+/// @brief Verifies that a listen report replaces a symbolic link with a regular file, and leaves the target of the link
+///        unchanged.
+///
 ECF_TEST_CASE(test_listen_report_replaces_a_symbolic_link_without_following_it) {
     const auto directory = MakeDirectory{}.create();
     const auto target    = directory.path() / "target";
@@ -82,6 +93,9 @@ ECF_TEST_CASE(test_listen_report_replaces_a_symbolic_link_without_following_it) 
     ECF_CHECK_EQUAL(read(target), "untouched\n");
 }
 
+///
+/// @brief Verifies that a listen report in a missing directory throws, and that nothing is created.
+///
 ECF_TEST_CASE(test_listen_report_write_failure) {
     const auto directory = MakeDirectory{}.create();
     const auto file      = directory.path() / "missing" / "listen";
@@ -91,6 +105,10 @@ ECF_TEST_CASE(test_listen_report_write_failure) {
     ECF_CHECK_EQUAL(entries(directory.path()), 0U);
 }
 
+///
+/// @brief Verifies that a listen report is written even if a temporary file of the same process identifier exists, and
+///        that this file is left unchanged.
+///
 ECF_TEST_CASE(test_listen_report_is_written_despite_a_temporary_file_left_behind) {
     // A temporary file left by an earlier process with the same id, killed before renaming it
     const auto directory = MakeDirectory{}.create();
@@ -104,11 +122,17 @@ ECF_TEST_CASE(test_listen_report_is_written_despite_a_temporary_file_left_behind
     ECF_CHECK_EQUAL(entries(directory.path()), 2U);
 }
 
+///
+/// @brief Verifies that a listen report with an empty path throws as a failure to write.
+///
 ECF_TEST_CASE(test_listen_report_without_a_file) {
     ECF_CHECK_EXCEPTION(
         ListenReport(fs::path{}, 13000), std::runtime_error, starts_with("Failed to write the listen report"));
 }
 
+///
+/// @brief Verifies that a listen report throws when a directory has its name, and that its temporary file is removed.
+///
 ECF_TEST_CASE(test_listen_report_rename_failure) {
     // A directory takes the place of the report
     const auto directory = MakeDirectory{}.create();
@@ -122,6 +146,9 @@ ECF_TEST_CASE(test_listen_report_rename_failure) {
     ECF_CHECK_EQUAL(entries(directory.path()), 1U);
 }
 
+///
+/// @brief Verifies that the file of a listen report is removed when the report is destroyed.
+///
 ECF_TEST_CASE(test_listen_report_is_removed_with_the_report) {
     const auto directory = MakeDirectory{}.create();
     const auto file      = directory.path() / "listen";
@@ -133,6 +160,10 @@ ECF_TEST_CASE(test_listen_report_is_removed_with_the_report) {
     ECF_CHECK(!fs::exists(file));
 }
 
+///
+/// @brief Verifies that a listen report created with a relative path is removed even if the current directory has
+///        changed since.
+///
 ECF_TEST_CASE(test_listen_report_given_by_a_relative_path_is_removed_after_a_change_of_directory) {
     const auto directory = MakeDirectory{}.create();
     const auto elsewhere = directory.path() / "elsewhere";
@@ -154,6 +185,9 @@ ECF_TEST_CASE(test_listen_report_given_by_a_relative_path_is_removed_after_a_cha
     ECF_CHECK(!fs::exists(directory.path() / "listen"));
 }
 
+///
+/// @brief Verifies that destroying a listen report leaves the file in place when it now names another process or port.
+///
 ECF_TEST_CASE(test_listen_report_of_another_process_is_left_in_place) {
     const auto directory            = MakeDirectory{}.create();
     const auto file                 = directory.path() / "listen";
@@ -171,6 +205,10 @@ ECF_TEST_CASE(test_listen_report_of_another_process_is_left_in_place) {
     }
 }
 
+///
+/// @brief Verifies that a file counts as a listen report only if it is a regular file whose whole content matches the
+///        process and the port.
+///
 ECF_TEST_CASE(test_listen_report_is_recognised_only_in_full) {
     const auto directory = MakeDirectory{}.create();
     const auto file      = directory.path() / "listen";

@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_AssignmentOperator)
 
+///
+/// @brief Verifies that definitions are equal to their source after an assignment, both for a full definition and for
+///        an empty one.
+///
 ECF_TEST_CASE(test_defs_assignment_operator) {
     MyDefsFixture theDefsFixture;
 
@@ -34,6 +38,10 @@ ECF_TEST_CASE(test_defs_assignment_operator) {
     ECF_CHECKM(theDefsFixture.defsfile_ == empty, "assignment failed");
 }
 
+///
+/// @brief Verifies that a suite with attributes and children is equal to its source after a copy and after an
+///        assignment.
+///
 ECF_TEST_CASE(test_suite_assignment_operator) {
     Suite empty("empty");
 
@@ -96,6 +104,10 @@ ECF_TEST_CASE(test_suite_assignment_operator) {
     ECF_CHECKM(s1 == s2, "assignment failed");
 }
 
+///
+/// @brief Verifies that a task with attributes of most kinds is equal to its source after a copy and after an
+///        assignment.
+///
 ECF_TEST_CASE(test_task_assignment_operator) {
     Task empty("empty");
 

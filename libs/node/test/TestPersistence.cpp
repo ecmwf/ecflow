@@ -41,11 +41,19 @@ static void testPersistence(const Defs& fixtureDefs) {
     fs::remove(check_pt_file);
 }
 
+///
+/// @brief Verifies that the fixture definition is restored unchanged from a cereal checkpoint file, and satisfies its
+///        invariants before and after.
+///
 ECF_TEST_CASE(test_node_tree_persistence_text) {
     ECF_CHECKM(true, ""); // stop boost complaining about no assertions
     testPersistence(fixtureDefsFile());
 }
 
+///
+/// @brief Verifies that every node of the fixture definition is recreated unchanged from its own text, written in the
+///        MIGRATE and NET styles.
+///
 ECF_TEST_CASE(test_node_defs_persistence) {
     const Defs& defs = fixtureDefsFile();
     auto nodes       = ecf::get_all_nodes(defs);

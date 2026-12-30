@@ -24,6 +24,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_JobProfiler)
 
+///
+/// @brief Verifies that a job generation slower than the task threshold, forced here by a negative submit interval, is
+///        reported in the log as exceeding ECF_TASK_THRESHOLD.
+///
 ECF_TEST_CASE(test_job_profiler) {
     // delete the log file if it exists.
     std::string log_path = File::test_data("libs/node/test/logfile.txt", "libs/node");

@@ -15,6 +15,11 @@ ECF_TEST_SUITE(T_Versioning)
 // This class is then reloaded, with different kinds of version changes, to base version 0;
 // Note: we simulate different release of class X, by using name spaces
 //       This is possible since the name space is not written.
+
+///
+/// @brief Verifies that a class saved in its first version is restored after a data member is added, renamed, or
+///        changed from integer to string.
+///
 ECF_TEST_CASE(test_versioning) {
     {
         // write out version 0; This will be reloaded with different version of X

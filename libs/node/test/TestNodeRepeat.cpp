@@ -59,6 +59,9 @@ ECF_TEST_SUITE(T_NodeRepeat)
 
 ECF_TEST_SUITE(add_delete)
 
+///
+/// @brief Verifies that adding a second repeat to a task is refused with an error naming the first, which is kept.
+///
 ECF_TEST_CASE(add_repeat_twice_is_refused) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -69,6 +72,10 @@ ECF_TEST_CASE(add_repeat_twice_is_refused) {
     ECF_CHECK(t->repeat().repeatBase()->isInteger());
 }
 
+///
+/// @brief Verifies that a repeat is refused after a cron, whereas after a repeat a cron with a single time is accepted
+///        and a cron with a time series is refused.
+///
 ECF_TEST_CASE(repeat_and_cron_conflict_depends_on_the_order) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -97,6 +104,10 @@ ECF_TEST_CASE(repeat_and_cron_conflict_depends_on_the_order) {
     }
 }
 
+///
+/// @brief Verifies that deleting the repeat of a task without one does not throw, and leaves the state change number
+///        unchanged.
+///
 ECF_TEST_CASE(delete_repeat_without_repeat_changes_nothing) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -108,6 +119,9 @@ ECF_TEST_CASE(delete_repeat_without_repeat_changes_nothing) {
     ECF_CHECK_EQUAL(t->state_change_no(), change_no);
 }
 
+///
+/// @brief Verifies that deleting a repeat removes its generated variables and allows another repeat to be added.
+///
 ECF_TEST_CASE(delete_repeat_removes_the_generated_variables) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -122,6 +136,10 @@ ECF_TEST_CASE(delete_repeat_removes_the_generated_variables) {
     ECF_CHECK_NO_THROW(t->addRepeat(RepeatInteger("N", 0, 10, 1)));
 }
 
+///
+/// @brief Verifies that adding a repeat without a name throws, but leaves that repeat on the task, so that a later
+///        valid repeat is refused as well.
+///
 ECF_TEST_CASE(refused_add_repeat_leaves_the_repeat_on_the_node) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -145,6 +163,10 @@ ECF_TEST_SUITE_END() // add_delete
 
 ECF_TEST_SUITE(memento)
 
+///
+/// @brief Verifies that a repeat memento applied to a task that has a repeat copies the value only, even from another
+///        range or another kind of repeat.
+///
 ECF_TEST_CASE(repeat_memento_onto_existing_repeat_copies_the_value_only) {
     std::vector<ecf::Aspect::Type> aspects;
     {
@@ -179,6 +201,10 @@ ECF_TEST_CASE(repeat_memento_onto_existing_repeat_copies_the_value_only) {
     }
 }
 
+///
+/// @brief Verifies that a repeat memento applied to a task without a repeat adds the whole repeat and its generated
+///        variables.
+///
 ECF_TEST_CASE(repeat_memento_onto_node_without_repeat_adds_it) {
     std::vector<ecf::Aspect::Type> aspects;
     Defs defs;
@@ -193,6 +219,10 @@ ECF_TEST_CASE(repeat_memento_onto_node_without_repeat_adds_it) {
     ECF_CHECK_EQUAL(t->findGenVariable("YMD_DD").value(), "15");
 }
 
+///
+/// @brief Verifies that a repeat memento applied for the aspects only reports the REPEAT aspect without changing the
+///        value.
+///
 ECF_TEST_CASE(repeat_memento_aspect_only_changes_nothing) {
     std::vector<ecf::Aspect::Type> aspects;
     Defs defs;
@@ -209,6 +239,10 @@ ECF_TEST_CASE(repeat_memento_aspect_only_changes_nothing) {
     ECF_CHECK_EQUAL(aspects[0], ecf::Aspect::REPEAT);
 }
 
+///
+/// @brief Verifies that a repeat index memento copies its value even past the end of the repeat, and is ignored by a
+///        task without a repeat and by a repeat day.
+///
 ECF_TEST_CASE(repeat_index_memento_copies_the_value_verbatim) {
     std::vector<ecf::Aspect::Type> aspects;
 
@@ -265,6 +299,10 @@ ECF_TEST_SUITE_END() // memento
 
 ECF_TEST_SUITE(variables)
 
+///
+/// @brief Verifies that user variables take precedence over the repeat of the same task and over its generated
+///        variables of the same name.
+///
 ECF_TEST_CASE(user_variable_shadows_the_repeat_of_the_same_node) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -281,6 +319,9 @@ ECF_TEST_CASE(user_variable_shadows_the_repeat_of_the_same_node) {
     ECF_CHECK_EQUAL(value, "01");
 }
 
+///
+/// @brief Verifies that a repeat named ECF_TRYNO takes precedence over the generated variable of the same name.
+///
 ECF_TEST_CASE(repeat_shadows_a_generated_variable_of_the_same_name) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");

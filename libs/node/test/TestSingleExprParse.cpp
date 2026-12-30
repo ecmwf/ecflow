@@ -19,6 +19,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_SingleExprParse)
 
+///
+/// @brief Verifies that comparisons with an undefined variable of the same node are parsed to the expected type of root
+///        and evaluate as if the variable were zero.
+///
 ECF_TEST_CASE(test_single_expression) {
     // Duplicate AST are held in a static map. Delete them, to avoid ASAN complaining
     ExprDuplicate reclaim_cloned_ast_memory;

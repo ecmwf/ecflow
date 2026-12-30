@@ -108,6 +108,11 @@ bool render_expression(const std::string& expr, std::string& bracketed, std::str
 //
 // It effectively iterates over all valid expressions and records the fully-bracketed flat rendering of its AST.
 //
+
+///
+/// @brief Rewrites the golden corpus of expressions with the results of the current parser, only when ECF_GOLDEN_CORPUS
+///        is set, without checking them.
+///
 ECF_TEST_CASE(regenerate_golden_corpus) {
     auto regenerate_requested = []() {
         const char* flag = ::getenv("ECF_GOLDEN_CORPUS");
@@ -217,6 +222,11 @@ ECF_TEST_CASE(regenerate_golden_corpus) {
 // The "golden" assertion.
 // Every expression in the corpus must parse and reproduce the expected/golden value.
 //
+
+///
+/// @brief Verifies that every valid expression of the golden corpus is parsed, and that its syntax tree is written
+///        exactly as recorded.
+///
 ECF_TEST_CASE(test_golden_corpus) {
     const std::string path = corpus_path();
     json corpus            = load_corpus(path);
@@ -265,6 +275,10 @@ ECF_TEST_CASE(test_golden_corpus) {
 // Every expression in the rejection corpus is invalid and must be rejected by the parser.
 // A change that starts accepting one of them signals a parser that became too permissive.
 //
+
+///
+/// @brief Verifies that the parser rejects every invalid expression of the golden corpus.
+///
 ECF_TEST_CASE(test_rejected_corpus) {
     const std::string path = corpus_path();
     json corpus            = load_corpus(path);

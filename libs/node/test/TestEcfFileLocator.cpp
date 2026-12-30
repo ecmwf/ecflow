@@ -83,6 +83,10 @@ void create_ecf_file(const std::string& ecf_file_location) {
     ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 }
 
+///
+/// @brief Verifies that a script is searched in ECF_FILES and ECF_HOME, and that a prune_leaf ECF_FILES_LOOKUP finds it
+///        in the parent directories of the task.
+///
 ECF_TEST_CASE(test_ecf_file_search) {
     // Do test which fails first, i.e does not find the ecf file, then add variable ECF_FILES_LOOKUP(PRUNE_LEAF)
     // The test should then succeed
@@ -237,6 +241,10 @@ ECF_TEST_CASE(test_ecf_file_search) {
     }
 }
 
+///
+/// @brief Verifies that a script is located through ECF_SCRIPT, ECF_HOME, ECF_FETCH or ECF_SCRIPT_CMD, according to the
+///        files and variables of each suite.
+///
 ECF_TEST_CASE(test_ecf_file_locator) {
     // SET ECF_HOME
     std::string smshome = File::test_data("libs/node/test/data/SMSHOME", "libs/node");
@@ -354,6 +362,9 @@ ECF_TEST_CASE(test_ecf_file_locator) {
     }
 }
 
+///
+/// @brief Verifies that scripts are located in ECF_FILES when ECF_HOME does not contain them.
+///
 ECF_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
     // This test will check we can locate the ecf files in ECF_FILES directory
 
@@ -415,6 +426,9 @@ ECF_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
     }
 }
 
+///
+/// @brief Verifies that scripts are located in ECF_FILES when its path contains a variable to substitute.
+///
 ECF_TEST_CASE(test_ecf_file_locator_using_ECF_FILES_variable_substitution) {
     // ECFLOW-788
     // This test will check we can locate the ecf files in ECF_FILES directory

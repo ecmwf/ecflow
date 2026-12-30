@@ -18,6 +18,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_DeleteNodeCmd)
 
+///
+/// @brief Verifies that DeleteCmd deletes aliases, tasks, families and suites, and adds one entry per deleted path to
+///        the edit history of the root, up to its maximum size.
+///
 ECF_TEST_CASE(test_delete_node_cmd) {
     TestLog test_log(
         "test_delete_node_cmd.log"); // will create log file, and destroy log and remove file at end of scope
@@ -179,6 +183,10 @@ ECF_TEST_CASE(test_delete_node_cmd) {
     }
 }
 
+///
+/// @brief Verifies that deleting the suites also removes the edit history of their nodes, leaving only the deletions
+///        recorded on the root.
+///
 ECF_TEST_CASE(test_delete_node_edit_history_ECFLOW_1684) {
     // This test will ensure that if a suite/family node is deleted, we *remove* any *OLD* edit history associated
     // with the node, AND all of its children

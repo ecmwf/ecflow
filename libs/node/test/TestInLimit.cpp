@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_InLimit)
 
+///
+/// @brief Verifies that inlimits are equal only with the same tokens, and that copies are equal to the original with
+///        each combination of options.
+///
 ECF_TEST_CASE(test_inlimit_basics) {
     {
         InLimit empty;
@@ -68,6 +72,10 @@ ECF_TEST_CASE(test_inlimit_basics) {
     }
 }
 
+///
+/// @brief Verifies that a task refuses a second inlimit with the same name and path, even when its other options
+///        differ.
+///
 ECF_TEST_CASE(test_inlimit_duplicates) {
     InLimit inlim("fred", "/path/to/node", 1, true);
 
@@ -84,6 +92,11 @@ ECF_TEST_CASE(test_inlimit_duplicates) {
 
 // Globals used throughout the test
 static std::string fileName = "test_InLimit_serialisation.txt";
+
+///
+/// @brief Verifies that an inlimit survives a save and restore, when it is default constructed or has tokens and
+///        options.
+///
 ECF_TEST_CASE(test_InLimit_serialisation) {
     {
         // save and restore the default constructor

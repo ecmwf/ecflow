@@ -100,6 +100,9 @@ void test_white_list_files(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that every file in the directory of good white lists is loaded without error.
+///
 ECF_TEST_CASE(test_parsing_for_good_white_list_files) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles", "libs/core");
 
@@ -107,6 +110,10 @@ ECF_TEST_CASE(test_parsing_for_good_white_list_files) {
     test_white_list_files(path, true);
 }
 
+///
+/// @brief Verifies that every file in the directory of bad white lists is rejected, for example for a missing or
+///        invalid version, or several users on one line.
+///
 ECF_TEST_CASE(test_parsing_for_bad_white_list_files) {
     std::string path = File::test_data("libs/core/test/data/badWhiteListFiles", "libs/core");
 
@@ -114,6 +121,10 @@ ECF_TEST_CASE(test_parsing_for_bad_white_list_files) {
     test_white_list_files(path, false);
 }
 
+///
+/// @brief Verifies that a white list that has not been loaded names no user, and gives read and write access to
+///        everyone.
+///
 ECF_TEST_CASE(test_white_list_default) {
     WhiteListFile theFile;
 
@@ -136,6 +147,9 @@ ECF_TEST_CASE(test_white_list_default) {
     ECF_REQUIREM(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
 }
 
+///
+/// @brief Verifies that a white list loaded from a file without users gives read and write access to everyone.
+///
 ECF_TEST_CASE(test_white_list_empty_file) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles/empty.lists", "libs/core");
 
@@ -162,6 +176,10 @@ ECF_TEST_CASE(test_white_list_empty_file) {
     ECF_REQUIREM(theFile.verify_write_access("zzzz", paths), "Expected user zzzz to have write access ");
 }
 
+///
+/// @brief Verifies that a white list gives each user only the listed access, limits a user with paths to the nodes
+///        below them, and refuses unknown users.
+///
 ECF_TEST_CASE(test_white_list) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles/good1.lists", "libs/core");
 
@@ -281,6 +299,10 @@ ECF_TEST_CASE(test_white_list) {
     ECF_REQUIREM(!theFile.verify_write_access("zzzz", paths), "Expected user zzzz  to NOT have write access ");
 }
 
+///
+/// @brief Verifies that a read-only entry for all users gives everyone read access, while only the listed users have
+///        write access.
+///
 ECF_TEST_CASE(test_white_list_all_users_have_read_access) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles/all_read_access.lists", "libs/core");
 
@@ -341,6 +363,10 @@ ECF_TEST_CASE(test_white_list_all_users_have_read_access) {
     ECF_REQUIREM(!theFile.verify_write_access("zzzz"), "Expected user zzzz  to NOT have write access ");
 }
 
+///
+/// @brief Verifies that an entry for all users gives read and write access to everyone, and replaces the entries of
+///        single users.
+///
 ECF_TEST_CASE(test_white_list_all_users_have_write_access) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles/all_write_access.lists", "libs/core");
 
@@ -384,6 +410,10 @@ ECF_TEST_CASE(test_white_list_all_users_have_write_access) {
     ECF_REQUIREM(theFile.verify_write_access("zzzzzz", paths), "Expected user zzzzzz  to have read/write access ");
 }
 
+///
+/// @brief Verifies that an entry for all users on the root path is the same as one without a path, giving read and
+///        write access to everyone.
+///
 ECF_TEST_CASE(test_white_list_all_path_users_have_write_access) {
     std::string path =
         File::test_data("libs/core/test/data/goodWhiteListFiles/all_path_write_access.lists", "libs/core");
@@ -417,6 +447,10 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_write_access) {
     ECF_REQUIREM(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
 }
 
+///
+/// @brief Verifies that a read-only entry for all users on the root path, with no write entry in the file, gives
+///        everyone both read and write access.
+///
 ECF_TEST_CASE(test_white_list_all_path_users_have_read_access) {
     std::string path =
         File::test_data("libs/core/test/data/goodWhiteListFiles/all_path_read_access.lists", "libs/core");
@@ -450,6 +484,10 @@ ECF_TEST_CASE(test_white_list_all_path_users_have_read_access) {
     ECF_REQUIREM(theFile.verify_write_access("fred", paths1), "Expected user fred  to have read/write access ");
 }
 
+///
+/// @brief Verifies that path limits follow each notation of the white list, and refuse an unlisted path or an empty
+///        path or path list, while read access asked without a path argument is granted.
+///
 ECF_TEST_CASE(test_white_list_path_access_list) {
     std::string path = File::test_data("libs/core/test/data/goodWhiteListFiles/path_access.lists", "libs/core");
 

@@ -18,6 +18,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Result)
 
+///
+/// @brief Verifies that a successful result is ok and holds the given value, for an integer and a string.
+///
 ECF_TEST_CASE(test_create_successful_result) {
     {
         const auto result = ecf::Result<int, some_error_t>::success(42);
@@ -31,6 +34,9 @@ ECF_TEST_CASE(test_create_successful_result) {
     }
 }
 
+///
+/// @brief Verifies that a failed result is not ok and holds the given reason, either an enumerator or a string.
+///
 ECF_TEST_CASE(test_create_unsuccessful_result) {
     {
         const auto result = ecf::Result<int, some_error_t>::failure(some_error_t::io_error);

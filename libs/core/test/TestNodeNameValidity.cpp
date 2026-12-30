@@ -93,6 +93,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_NodeNameValidity)
 
+///
+/// @brief Verifies that valid names are non-empty, contain only letters, digits, underscores or dots, and never start
+///        with a dot, and that errors quote invalid names.
+///
 ECF_TEST_CASE(test_node_name_validity) {
     struct tc
     {
@@ -228,6 +232,10 @@ ECF_TEST_CASE(test_node_name_validity) {
     }
 }
 
+///
+/// @brief Verifies that the current and the former validation agree on 1000 random valid names; a slower current one
+///        gives only a warning.
+///
 ECF_TEST_CASE(test_node_name_validity_random) {
     struct timer
     {

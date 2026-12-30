@@ -37,6 +37,10 @@ ECF_TEST_SUITE(T_ConnectionDiagnosis)
 
 // Value semantics
 
+///
+/// @brief Verifies that a default diagnosis is successful, with no peer protocol, no suspected mismatch, and empty
+///        host, port and detail.
+///
 ECF_TEST_CASE(test_default_diagnosis_records_no_failure) {
     ConnectionDiagnosis diagnosis;
 
@@ -49,6 +53,10 @@ ECF_TEST_CASE(test_default_diagnosis_records_no_failure) {
     ECF_CHECK(diagnosis.detail.empty());
 }
 
+///
+/// @brief Verifies that clearing a diagnosis of a failure resets every field, including the client protocol, to its
+///        default.
+///
 ECF_TEST_CASE(test_clear_restores_the_default_state) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol             = Protocol::Https;
@@ -72,6 +80,9 @@ ECF_TEST_CASE(test_clear_restores_the_default_state) {
 
 // The distinction between a suspected and an established mismatch
 
+///
+/// @brief Verifies that a suspected mismatch counts as a protocol mismatch while the protocol of the peer is unknown.
+///
 ECF_TEST_CASE(test_mismatch_is_suspected_when_the_peer_protocol_is_unknown) {
     ConnectionDiagnosis diagnosis;
     diagnosis.failure                     = ConnectionFailure::ClosedWithoutReply;
@@ -80,6 +91,10 @@ ECF_TEST_CASE(test_mismatch_is_suspected_when_the_peer_protocol_is_unknown) {
     ECF_CHECK(diagnosis.is_protocol_mismatch());
 }
 
+///
+/// @brief Verifies that a known peer protocol decides whether there is a mismatch, whatever was suspected at the time
+///        of the failure.
+///
 ECF_TEST_CASE(test_a_determined_peer_protocol_settles_the_question) {
     // The peer was determined to speak what the client speaks: whatever the transport suspected,
     // the failure is not a protocol mismatch.
@@ -104,6 +119,10 @@ ECF_TEST_CASE(test_a_determined_peer_protocol_settles_the_question) {
 
 // Error classification: connect
 
+///
+/// @brief Verifies that connect errors are classified as host resolution, refused, unanswered or other failures, and
+///        success as no failure.
+///
 ECF_TEST_CASE(test_connect_errors_are_classified) {
     using namespace boost::asio;
 
@@ -134,6 +153,10 @@ ECF_TEST_CASE(test_connect_errors_are_classified) {
 
 // Error classification: read
 
+///
+/// @brief Verifies that read errors are classified as closed without reply, undecodable reply, timeout or other
+///        failures, and success as no failure.
+///
 ECF_TEST_CASE(test_read_errors_are_classified) {
     using namespace boost::asio;
 
@@ -155,6 +178,10 @@ ECF_TEST_CASE(test_read_errors_are_classified) {
     ECF_CHECK_EQUAL(ecf::classify_read_error(boost::system::error_code{}), ConnectionFailure::None);
 }
 
+///
+/// @brief Verifies that a connect failure replaces the recorded one only when none is recorded, or when a specific
+///        failure follows an unspecific one.
+///
 ECF_TEST_CASE(test_the_reported_connect_failure_does_not_depend_on_the_endpoint_order) {
     using ecf::supersedes;
 
@@ -180,6 +207,10 @@ ECF_TEST_CASE(test_the_reported_connect_failure_does_not_depend_on_the_endpoint_
     ECF_CHECK(!supersedes(ConnectionFailure::ConnectionRefused, ConnectionFailure::Timeout));
 }
 
+///
+/// @brief Verifies that only a close without reply, an undecodable reply and a failed handshake suggest a protocol
+///        mismatch.
+///
 ECF_TEST_CASE(test_only_failures_after_a_successful_connect_suggest_a_mismatch) {
     // A peer that is listening, and then fails to speak the expected protocol
     ECF_CHECK(ecf::suggests_protocol_mismatch(ConnectionFailure::ClosedWithoutReply));
@@ -201,6 +232,10 @@ ECF_TEST_CASE(test_only_failures_after_a_successful_connect_suggest_a_mismatch) 
 
 // Error classification: HTTP
 
+///
+/// @brief Verifies the mapping of the httplib errors to connection failures, including a failed read or write as a
+///        close without reply.
+///
 ECF_TEST_CASE(test_httplib_errors_are_classified) {
     using ecf::http::classify_httplib_error;
 
@@ -231,6 +266,10 @@ ECF_TEST_CASE(test_httplib_errors_are_classified) {
 
 #ifdef ECF_OPENSSL
 
+///
+/// @brief Verifies that TLS verification and unknown authority errors are classified as a rejected certificate, and
+///        other handshake errors as a failed handshake.
+///
 ECF_TEST_CASE(test_a_rejected_certificate_is_told_apart_from_a_peer_that_does_not_speak_tls) {
     // A peer that closes the connection, or answers in plaintext, during the handshake
     ECF_CHECK_EQUAL(ecf::classify_handshake_error(boost::asio::error::eof), ConnectionFailure::HandshakeFailed);
@@ -259,10 +298,17 @@ ECF_TEST_CASE(test_a_rejected_certificate_is_told_apart_from_a_peer_that_does_no
 
 // The explanation
 
+///
+/// @brief Verifies that the explanation of a diagnosis without failure is empty.
+///
 ECF_TEST_CASE(test_a_successful_exchange_has_nothing_to_explain) {
     ECF_CHECK(ecf::explain(ConnectionDiagnosis{}).empty());
 }
 
+///
+/// @brief Verifies that the explanation of a mismatch with a known peer protocol names the SSL protocol of the peer,
+///        the endpoint and the close without a reply.
+///
 ECF_TEST_CASE(test_the_explanation_names_both_protocols_and_the_endpoint) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol = Protocol::Plain;
@@ -282,6 +328,10 @@ ECF_TEST_CASE(test_the_explanation_names_both_protocols_and_the_endpoint) {
                explanation);
 }
 
+///
+/// @brief Verifies that the explanation of a suspected mismatch advises using the same protocol, without stating which
+///        protocol the peer uses.
+///
 ECF_TEST_CASE(test_the_explanation_does_not_claim_a_peer_protocol_it_does_not_know) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol             = Protocol::Http;
@@ -297,6 +347,10 @@ ECF_TEST_CASE(test_the_explanation_does_not_claim_a_peer_protocol_it_does_not_kn
     ECF_CHECKM(explanation.find("same protocol") != std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that a refused connection is explained as nothing listening at the endpoint, without mentioning a
+///        protocol mismatch.
+///
 ECF_TEST_CASE(test_a_failure_that_is_not_a_mismatch_is_not_reported_as_one) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol = Protocol::Plain;
@@ -312,6 +366,10 @@ ECF_TEST_CASE(test_a_failure_that_is_not_a_mismatch_is_not_reported_as_one) {
     ECF_CHECKM(explanation.find("server is running") != std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that an unanswered connection is explained by the lack of an answer and a possible firewall, not as
+///        a refusal.
+///
 ECF_TEST_CASE(test_an_unanswered_connection_is_not_reported_as_refused) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol = Protocol::Https;
@@ -328,6 +386,9 @@ ECF_TEST_CASE(test_an_unanswered_connection_is_not_reported_as_refused) {
     ECF_CHECKM(explanation.find("nothing is listening") == std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that the explanation of a rejected certificate mentions the certificate, and no protocol mismatch.
+///
 ECF_TEST_CASE(test_a_rejected_certificate_advises_about_certificates_not_about_protocols) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol = Protocol::Ssl;
@@ -342,6 +403,10 @@ ECF_TEST_CASE(test_a_rejected_certificate_advises_about_certificates_not_about_p
     ECF_CHECKM(explanation.find("certificate") != std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that a request rejected by the server is explained as refused, not as a mismatch or a failure to
+///        communicate.
+///
 ECF_TEST_CASE(test_a_refused_request_is_not_reported_as_a_failure_to_communicate) {
     // The server answered; it simply declined the request. Saying that communication failed would
     // send a user looking at the network instead of at the request.
@@ -359,6 +424,10 @@ ECF_TEST_CASE(test_a_refused_request_is_not_reported_as_a_failure_to_communicate
     ECF_CHECKM(explanation.find("Cannot communicate") == std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that the explanation of a denied request opens with "Permission denied: ", and does not mention a
+///        failure to communicate.
+///
 ECF_TEST_CASE(test_a_denied_request_is_not_reported_as_a_failure_to_communicate) {
     ConnectionDiagnosis diagnosis;
     diagnosis.client_protocol = Protocol::Plain;
@@ -373,6 +442,9 @@ ECF_TEST_CASE(test_a_denied_request_is_not_reported_as_a_failure_to_communicate)
     ECF_CHECKM(explanation.find("denying the request") != std::string::npos, explanation);
 }
 
+///
+/// @brief Verifies that the detail recorded by the transport appears in the explanation of the failure.
+///
 ECF_TEST_CASE(test_the_low_level_detail_is_carried_into_the_explanation) {
     ConnectionDiagnosis diagnosis;
     diagnosis.failure = ConnectionFailure::Other;
@@ -381,6 +453,9 @@ ECF_TEST_CASE(test_the_low_level_detail_is_carried_into_the_explanation) {
     ECF_CHECK(ecf::explain(diagnosis).find("a very specific transport message") != std::string::npos);
 }
 
+///
+/// @brief Verifies that every connection failure has an explanation, except the value that stands for no failure.
+///
 ECF_TEST_CASE(test_every_failure_class_produces_an_explanation) {
     for (auto failure : ecf::Enumerate<ConnectionFailure>::enums()) {
         ConnectionDiagnosis diagnosis;
@@ -401,12 +476,19 @@ ECF_TEST_CASE(test_every_failure_class_produces_an_explanation) {
 
 // The shape of a reported failure
 
+///
+/// @brief Verifies that the prefix of a failure report names the failed request, here --stats.
+///
 ECF_TEST_CASE(test_every_failure_report_opens_with_the_same_prefix) {
     CtsCmd request(CtsCmd::STATS);
 
     ECF_CHECK_EQUAL(failed_request_prefix(request), "Error: request( --stats ) failed! ");
 }
 
+///
+/// @brief Verifies that an error reply made by the client after a failed SSL handshake is reported as a protocol
+///        mismatch, not as a reply of the server.
+///
 ECF_TEST_CASE(test_a_client_side_error_reply_is_explained_not_quoted_as_a_server_reply) {
     // The SSL transport reports a failed handshake by manufacturing an error reply, rather than by
     // throwing. Without consulting the diagnosis, that reply quoted the raw handshake message, so
@@ -437,6 +519,10 @@ ECF_TEST_CASE(test_a_client_side_error_reply_is_explained_not_quoted_as_a_server
     ECF_CHECKM(message.find("possibly non-ssl server") == std::string::npos, message);
 }
 
+///
+/// @brief Verifies that an error sent by the server is reported as a server reply when the diagnosis records no
+///        failure.
+///
 ECF_TEST_CASE(test_a_genuine_server_error_is_still_reported_as_a_server_reply) {
     // The exchange succeeded; the server itself refused the request. Its message is what the user
     // needs to see, and the diagnosis records no failure.
@@ -457,6 +543,10 @@ ECF_TEST_CASE(test_a_genuine_server_error_is_still_reported_as_a_server_reply) {
 
 // Integration with ServerReply
 
+///
+/// @brief Verifies that a server reply keeps the diagnosis set on it, and that preparing for the next invocation clears
+///        it.
+///
 ECF_TEST_CASE(test_the_server_reply_carries_and_clears_the_diagnosis) {
     ServerReply reply;
     ECF_CHECK(reply.diagnosis().ok());

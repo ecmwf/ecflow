@@ -56,6 +56,10 @@ void check_refused(const PersonaEligibility& eligibility,
 
 } // namespace
 
+///
+/// @brief Verifies that the system account database finds the account running the tests with its identifiers and home
+///        directory, and lists its primary group first.
+///
 ECF_TEST_CASE(test_system_lookup_of_current_login) {
     auto expected = current_account();
     if (!expected) {
@@ -77,6 +81,10 @@ ECF_TEST_CASE(test_system_lookup_of_current_login) {
     ECF_CHECK_EQUAL(groups.front(), account.gid);
 }
 
+///
+/// @brief Verifies that the system account database finds root with the user identifier 0, and finds nothing for a user
+///        that does not exist.
+///
 ECF_TEST_CASE(test_system_lookup_of_root_and_unknown) {
     SystemAccountDatabase db;
     const auto root = db.find_user("root");
@@ -101,6 +109,10 @@ ECF_TEST_CASE(test_system_groups_of_a_high_group_id) {
     ECF_CHECK_EQUAL(groups.front(), nobody->gid);
 }
 
+///
+/// @brief Verifies that root, an unknown user and the account of the server are refused as a Persona, while the current
+///        account is accepted when the server runs under another account.
+///
 ECF_TEST_CASE(test_eligibility_with_system_accounts) {
     SystemAccountDatabase db;
     check_refused(PersonaEligibility(db, some_other_server_uid), "root", "superuser");
@@ -128,6 +140,10 @@ ECF_TEST_CASE(test_eligibility_with_system_accounts) {
     }
 }
 
+///
+/// @brief Verifies that an eligible user resolves to its identifiers, home, shell and groups, with the primary group
+///        first and no duplicates, and that an unknown user is refused.
+///
 ECF_TEST_CASE(test_eligibility_resolves_the_identity) {
     // R-EXE-0570: the identity holds the primary group and the supplementary groups of the account
     FakeAccountDatabase db;
@@ -147,6 +163,10 @@ ECF_TEST_CASE(test_eligibility_resolves_the_identity) {
     check_refused(eligibility, "bob", "unknown");
 }
 
+///
+/// @brief Verifies that every account with the user identifier 0, or with the one of the server, is refused as a
+///        Persona whatever its name.
+///
 ECF_TEST_CASE(test_eligibility_refuses_superuser_and_server_account) {
     // R-EXE-0600 and R-EXE-0610
     FakeAccountDatabase db;
@@ -199,6 +219,10 @@ ECF_TEST_CASE(test_default_persona_is_checked_with_the_groups_of_the_server) {
     ECF_CHECK_THROW(check_default_persona("ecflow-default", db, privileges), std::runtime_error);
 }
 
+///
+/// @brief Verifies that an account lookup doubles its buffer after each ERANGE until the entry fits, and then returns
+///        the entry.
+///
 ECF_TEST_CASE(test_lookup_grows_the_buffer) {
     // A lookup reporting ERANGE until the buffer holds 4096 bytes
     std::vector<std::size_t> sizes;
@@ -219,6 +243,10 @@ ECF_TEST_CASE(test_lookup_grows_the_buffer) {
     ECF_CHECK(sizes == (std::vector<std::size_t>{1024, 2048, 4096}));
 }
 
+///
+/// @brief Verifies that an account lookup always reporting ERANGE throws once the largest permitted buffer has been
+///        tried.
+///
 ECF_TEST_CASE(test_lookup_buffer_is_bounded) {
     // A lookup always reporting ERANGE fails once the largest buffer was tried
     std::size_t largest = 0;
@@ -233,6 +261,10 @@ ECF_TEST_CASE(test_lookup_buffer_is_bounded) {
     ECF_CHECK_EQUAL(largest, detail::max_lookup_buffer_size);
 }
 
+///
+/// @brief Verifies that 0 and ENOENT indicate a missing account, that EIO, EMFILE and ENOMEM do not, and that a failed
+///        lookup returns EIO unchanged.
+///
 ECF_TEST_CASE(test_lookup_errors_are_classified) {
     ECF_CHECK(detail::is_not_found(0));
     ECF_CHECK(detail::is_not_found(ENOENT));
@@ -296,6 +328,10 @@ ECF_TEST_CASE(test_system_database_reports_failed_lookups) {
     ECF_CHECK(!SystemAccountDatabase(missing).find_user("alice").has_value());
 }
 
+///
+/// @brief Verifies that the listing of groups is retried with a larger capacity until it fits, and gives the primary
+///        group first and each other group once.
+///
 ECF_TEST_CASE(test_group_list_grows) {
     // A listing that fails until it can hold 100 groups, without reporting the size needed; it lists the primary group
     // among the others, and a supplementary group twice
@@ -356,6 +392,10 @@ ECF_TEST_CASE(test_group_list_honours_the_size_reported) {
     ECF_CHECK(groups == expected);
 }
 
+///
+/// @brief Verifies that the listing of groups throws when it still fails at the largest capacity, and at once when the
+///        size reported exceeds that capacity.
+///
 ECF_TEST_CASE(test_group_list_is_bounded) {
     // A listing that always fails stops at the bound
     std::vector<int> capacities;

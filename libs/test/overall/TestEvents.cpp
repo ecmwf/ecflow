@@ -27,6 +27,10 @@ ECF_TEST_SUITE(T_Events)
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
 
+///
+/// @brief Verifies that triggers follow the events and meters changed by jobs, and that the query command returns
+///        event, meter, label, variable, trigger and limit values.
+///
 ECF_TEST_CASE(test_event_and_query) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

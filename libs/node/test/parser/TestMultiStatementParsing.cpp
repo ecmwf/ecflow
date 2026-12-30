@@ -98,6 +98,10 @@ void check_single_line_suite(const Defs& defs) {
 
 } // namespace
 
+///
+/// @brief Verifies that every statement of a last line joined by semicolons is parsed, from a file and from a string,
+///        with and without a final newline.
+///
 ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements) {
     // The final newline determines whether the underlying stream is still good once the last line has been
     // read; the statements queued from that line must be parsed in either case.
@@ -117,6 +121,10 @@ ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements) {
     }
 }
 
+///
+/// @brief Verifies that a comment after the statements joined by semicolons on the last line of a file does not prevent
+///        any of them from being parsed.
+///
 ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements_and_comment) {
     std::string content = two_suites() + " # a trailing comment";
 
@@ -126,6 +134,10 @@ ECF_TEST_CASE(test_parsing_last_line_with_multiple_statements_and_comment) {
     check_single_line_suite(defs);
 }
 
+///
+/// @brief Verifies that a semicolon ending the last line of a file does not prevent the statements of that line from
+///        being parsed.
+///
 ECF_TEST_CASE(test_parsing_last_line_with_trailing_semicolon) {
     std::string content = two_suites() + ";";
 
@@ -135,6 +147,10 @@ ECF_TEST_CASE(test_parsing_last_line_with_trailing_semicolon) {
     check_single_line_suite(defs);
 }
 
+///
+/// @brief Verifies that a line made only of semicolons, with or without a comment, is ignored as an empty line,
+///        wherever it appears in the definition.
+///
 ECF_TEST_CASE(test_parsing_line_without_any_statement) {
     // A line made only of ';', possibly followed by a comment, holds no statement, and is ignored as an empty line.
     // The preceding line matters: once several statements were read from one line, the (now empty) list of pending
@@ -167,6 +183,10 @@ ECF_TEST_CASE(test_parsing_line_without_any_statement) {
     }
 }
 
+///
+/// @brief Verifies that a trigger or complete expression continued onto a blank line, a comment or the end of the
+///        definition is parsed as if it were not continued.
+///
 ECF_TEST_CASE(test_parsing_expression_continued_onto_blank_line) {
     // A trailing '\' joins the next line to the expression. A blank line, or the end of the definition, adds nothing.
     for (const std::string keyword : {"trigger", "complete"}) {
@@ -206,6 +226,10 @@ ECF_TEST_CASE(test_parsing_expression_continued_onto_blank_line) {
     }
 }
 
+///
+/// @brief Verifies that a blank or comment line ends a continued trigger or complete expression, so that the next line
+///        is parsed as a statement of its own.
+///
 ECF_TEST_CASE(test_parsing_statement_after_expression_continued_onto_blank_line) {
     // The blank or comment line ends the expression, so that the next line is a statement of its own
     for (const std::string keyword : {"trigger", "complete"}) {
@@ -233,6 +257,10 @@ ECF_TEST_CASE(test_parsing_statement_after_expression_continued_onto_blank_line)
     }
 }
 
+///
+/// @brief Verifies that a line holding only a continuation character adds nothing to a trigger or complete expression,
+///        which goes on in the next line.
+///
 ECF_TEST_CASE(test_parsing_expression_continued_over_line_with_only_continuation) {
     // A line made only of '\' adds nothing to the expression, and continues it on the next line
     for (const std::string keyword : {"trigger", "complete"}) {
@@ -266,6 +294,10 @@ ECF_TEST_CASE(test_parsing_expression_continued_over_line_with_only_continuation
     }
 }
 
+///
+/// @brief Verifies that the rest of a trigger or complete expression is refused as an invalid statement when a blank or
+///        comment line separates it from its start.
+///
 ECF_TEST_CASE(test_parsing_expression_detached_by_blank_line_fails) {
     // The blank or comment line ends the expression, so that the rest of it is a statement of its own, which is not
     // valid
@@ -292,6 +324,10 @@ ECF_TEST_CASE(test_parsing_expression_detached_by_blank_line_fails) {
     }
 }
 
+///
+/// @brief Verifies that the line number reported for a parsing error counts the empty lines before it, for a file and
+///        for a string.
+///
 ECF_TEST_CASE(test_parsing_error_reports_line_number_counting_empty_lines) {
     const std::string content = "\nsuite s1\n\n\n  task t\n    unknown\nendsuite\n";
     for (auto parse : {parse_as_file, parse_as_string}) {
@@ -302,6 +338,10 @@ ECF_TEST_CASE(test_parsing_error_reports_line_number_counting_empty_lines) {
     }
 }
 
+///
+/// @brief Verifies that a trigger or complete expression that is empty or ends with an operator is refused, with a
+///        reason, when only a blank line continues it.
+///
 ECF_TEST_CASE(test_parsing_incomplete_expression_continued_onto_blank_line_fails) {
     for (const std::string keyword : {"trigger", "complete"}) {
         for (const auto& [continued, reason] : std::vector<std::pair<std::string, std::string>>{
@@ -324,6 +364,10 @@ ECF_TEST_CASE(test_parsing_incomplete_expression_continued_onto_blank_line_fails
     }
 }
 
+///
+/// @brief Verifies that a file holding a whole suite on a single line, with statements joined by semicolons and no
+///        final newline, is parsed in full.
+///
 ECF_TEST_CASE(test_parsing_definition_made_of_a_single_line) {
     Defs defs;
     std::string errorMsg;
@@ -332,6 +376,10 @@ ECF_TEST_CASE(test_parsing_definition_made_of_a_single_line) {
     ECF_CHECK_EQUAL(defs.suites().size(), static_cast<size_t>(1));
 }
 
+///
+/// @brief Verifies that a suite written on a single line is refused when its end clock precedes its start clock, from a
+///        file and from a string.
+///
 ECF_TEST_CASE(test_parsing_invalid_statement_in_last_line_fails) {
     // The end clock precedes the start clock, which is only detected once the whole line is parsed.
     std::string content = "suite s1; clock real +02:00; endclock +01:00; task t1; endsuite";
@@ -348,6 +396,10 @@ ECF_TEST_CASE(test_parsing_invalid_statement_in_last_line_fails) {
     }
 }
 
+///
+/// @brief Verifies that DefsString provides every line of a definition, empty ones included, and that a final newline
+///        does not add another line.
+///
 ECF_TEST_CASE(test_defs_string_provides_every_line) {
     // A definition string is traversed line by line, independently of a final newline being present.
     for (const std::string ending : {"", "\n", "\n\n"}) {
@@ -368,6 +420,10 @@ ECF_TEST_CASE(test_defs_string_provides_every_line) {
     }
 }
 
+///
+/// @brief Verifies that empty statements, made by repeated, leading or trailing semicolons, and commented statements do
+///        not change the definition parsed.
+///
 ECF_TEST_CASE(test_parsing_ignores_empty_statements) {
     Defs expected;
     std::string errorMsg;
@@ -389,6 +445,10 @@ ECF_TEST_CASE(test_parsing_ignores_empty_statements) {
     }
 }
 
+///
+/// @brief Verifies that a semicolon inside a quoted variable value belongs to the value, while it separates the
+///        statements of a line made only of edit statements.
+///
 ECF_TEST_CASE(test_parsing_separator_in_variable_value) {
     // The separator belongs to the value, unless every statement of the line is an 'edit'
     Defs defs;

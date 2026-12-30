@@ -49,6 +49,9 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_SizeOf)
 
+///
+/// @brief Compares the size of each standard and ecFlow type with itself, without checking any expected size.
+///
 ECF_TEST_CASE(test_size_of) {
     inspect_size_of<std::ofstream>();
     inspect_size_of<std::string>();

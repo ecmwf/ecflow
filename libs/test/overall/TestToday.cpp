@@ -25,6 +25,10 @@ ECF_TEST_SUITE(T_Today)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
+
+///
+/// @brief Verifies that a task whose today attribute is already in the past when the suite begins is free to run.
+///
 ECF_TEST_CASE(test_today_single_slot) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -79,6 +83,9 @@ ECF_TEST_CASE(test_today_single_slot) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a today series relative to the start of the suite runs the task once per time slot.
+///
 ECF_TEST_CASE(test_today_relative_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -125,6 +132,10 @@ ECF_TEST_CASE(test_today_relative_time_series) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a today series given in absolute times runs the task once per time slot, and the suite then
+///        completes.
+///
 ECF_TEST_CASE(test_today_real_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

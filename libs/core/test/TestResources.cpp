@@ -12,6 +12,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Resources)
 
+///
+/// @brief Verifies the name, the unit and the printed form of named values that are empty, signed, unsigned or
+///        floating-point.
+///
 ECF_TEST_CASE(can_create_named_values) {
     using namespace ecf::resources;
 
@@ -66,6 +70,10 @@ ECF_TEST_CASE(can_create_named_values) {
     }
 }
 
+///
+/// @brief Verifies that a process meter returns by name each measure given to its builder, with memory in MB, and page
+///        and allocator sizes in kB.
+///
 ECF_TEST_CASE(can_create_process_meter) {
     using namespace ecf::resources;
 
@@ -123,6 +131,10 @@ ECF_TEST_CASE(can_create_process_meter) {
     ECF_CHECK(meter.get("n_threads").value() == ProcessMeter::n_threads_t{16});
 }
 
+///
+/// @brief Verifies that the meter of the running process gives plausible values, has the allocator measures only where
+///        mallinfo exists, and has no unknown measure.
+///
 ECF_TEST_CASE(can_measure_process_resources) {
     using namespace ecf::resources;
 

@@ -26,6 +26,10 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_AutoRestore)
 
+///
+/// @brief Verifies that an archived suite is restored, and its archive file removed, when a task with autorestore
+///        completes.
+///
 ECF_TEST_CASE(test_autorestore_suite) {
     std::cout << "Simulator:: ...test_autorestore_suite\n";
     // ****: Since we have no time dependencies the simulator calendar increment
@@ -76,6 +80,10 @@ ECF_TEST_CASE(test_autorestore_suite) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that several archived families are restored, and their archive files removed, by the autorestore of
+///        a single task.
+///
 ECF_TEST_CASE(test_autorestore_family) {
     std::cout << "Simulator:: ...test_autorestore_family\n";
 

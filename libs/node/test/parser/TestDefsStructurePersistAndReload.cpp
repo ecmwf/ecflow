@@ -22,6 +22,11 @@ ECF_TEST_SUITE(T_DefsStructurePersisteAndReload)
 // we can automatically check that what we save can be parsed back in.
 // Specifically written to test the parser.
 // Note: Aliases are *NOT* written in the defs file BUT are when in MIGRATE
+
+///
+/// @brief Verifies that the fixture definition survives a cereal checkpoint and, once its aliases are removed, a
+///        definition file.
+///
 ECF_TEST_CASE(test_defs_structure_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
@@ -37,6 +42,10 @@ ECF_TEST_CASE(test_defs_structure_persistence_and_reload) {
     ECF_CHECKM(helper.test_persist_and_reload(theDefsFixture.defsfile_, PrintStyle::DEFS), helper.errorMsg());
 }
 
+///
+/// @brief Verifies that the complete fixture definition, aliases included, survives both a cereal checkpoint and a
+///        checkpoint in the definition format.
+///
 ECF_TEST_CASE(test_defs_checkpt_persistence_and_reload) {
     MyDefsFixture theDefsFixture;
     PersistHelper helper;
@@ -61,6 +70,9 @@ void test_find_task_using_path(NodeContainer* f, const Defs& defs) {
     }
 }
 
+///
+/// @brief Verifies that every suite, family and task of the fixture definition is found by its absolute path.
+///
 ECF_TEST_CASE(test_find_task_using_paths) {
     MyDefsFixture theDefsFixture;
 

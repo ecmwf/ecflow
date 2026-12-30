@@ -454,6 +454,10 @@ static void test_persistence(const Defs& theFixtureDefs) {
     }
 }
 
+///
+/// @brief Verifies that every testable client command is handled without error, and that all requests and responses are
+///        equal to the original after being saved and restored.
+///
 ECF_TEST_CASE(test_all_request_persistence_text) {
     TestLog test_log("test_all_request_persistence_text.log"); // will create log file, and destroy log and remove file
                                                                // at end of scope
@@ -461,6 +465,10 @@ ECF_TEST_CASE(test_all_request_persistence_text) {
     test_persistence(fixtureDefsFile());
 }
 
+///
+/// @brief Verifies that the evaluate flag of a query survives serialisation, is written only when set, and makes
+///        otherwise identical requests differ.
+///
 ECF_TEST_CASE(test_query_evaluate_request_persistence) {
     TestLog test_log("test_query_evaluate_request_persistence.log");
 
@@ -495,6 +503,9 @@ ECF_TEST_CASE(test_query_evaluate_request_persistence) {
     ECF_CHECKM(!(restored_raw == evaluated), "expected requests differing only in evaluate to differ");
 }
 
+///
+/// @brief Verifies that an InitCmd with the path of an existing task and the dummy password is accepted by the server.
+///
 ECF_TEST_CASE(test_request_authenticate) {
     TestLog test_log(
         "test_request_authenticate.log"); // will create log file, and destroy log and remove file at end of scope

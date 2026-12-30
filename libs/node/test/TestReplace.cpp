@@ -70,6 +70,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Replace)
 
+///
+/// @brief Verifies that mirrored tasks and aliases, active or submitted, are replaced without force, whether the path
+///        names the suite, the family or the task.
+///
 ECF_TEST_CASE(test_replace_direct_mirrors_without_force) {
     for (const auto state : {NState::ACTIVE, NState::SUBMITTED}) {
         for (const std::string path : {"/s", "/s/f", "/s/f/t"}) {
@@ -105,6 +109,10 @@ ECF_TEST_CASE(test_replace_direct_mirrors_without_force) {
     }
 }
 
+///
+/// @brief Verifies that replacing the path of an alias is refused whatever the options, and leaves both the server and
+///        the client definitions unchanged.
+///
 ECF_TEST_CASE(test_replace_rejects_alias_path) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
@@ -126,6 +134,10 @@ ECF_TEST_CASE(test_replace_rejects_alias_path) {
     }
 }
 
+///
+/// @brief Verifies that a replace is refused when its path is an alias on the server but a task on the client, whatever
+///        the options.
+///
 ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
@@ -147,6 +159,10 @@ ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
     }
 }
 
+///
+/// @brief Verifies that a replace is refused when its path is an alias on the client but a task on the server, whatever
+///        the options.
+///
 ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
@@ -167,6 +183,10 @@ ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
     }
 }
 
+///
+/// @brief Verifies that a replace that would create a node beneath an alias of the server is refused, with or without
+///        force.
+///
 ECF_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
     for (bool force : {false, true}) {
         Defs server;
@@ -186,6 +206,10 @@ ECF_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
     }
 }
 
+///
+/// @brief Verifies that replacing a suite without force is refused because of its active local task and submitted local
+///        alias, and that its active and submitted mirrored tasks are not counted.
+///
 ECF_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     Defs server;
     auto suite  = server.add_suite("s");
@@ -209,6 +233,10 @@ ECF_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     ECF_CHECK(server.findAbsNode("/s/f/local"));
 }
 
+///
+/// @brief Verifies that a mirror on a suite or family does not allow its active local task and submitted alias to be
+///        replaced without force.
+///
 ECF_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
     for (bool mirror_suite : {false, true}) {
         Defs server;
@@ -231,6 +259,9 @@ ECF_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
     }
 }
 
+///
+/// @brief Verifies that replacing a task without force is refused while one of its local aliases is active.
+///
 ECF_TEST_CASE(test_replace_active_local_alias_requires_force) {
     Defs server;
     auto alias = server.add_suite("s")->add_task("t")->add_alias_only();
@@ -243,6 +274,10 @@ ECF_TEST_CASE(test_replace_active_local_alias_requires_force) {
     ECF_CHECK(server.findAbsNode("/s/t/alias0"));
 }
 
+///
+/// @brief Verifies that an active mirrored task is replaced without force by a task without a mirror, whose state is
+///        then unknown.
+///
 ECF_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
     Defs server;
     auto old = server.add_suite("s")->add_task("t");
@@ -259,6 +294,10 @@ ECF_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
     ECF_CHECK_NE(replacement.get(), old.get());
 }
 
+///
+/// @brief Verifies that a task replacing an active mirrored task in a begun suite is queued with a try number of zero,
+///        and that the suite stays begun.
+///
 ECF_TEST_CASE(test_replace_mirror_in_begun_suite) {
     Defs server;
     auto suite = server.add_suite("s");
@@ -278,6 +317,10 @@ ECF_TEST_CASE(test_replace_mirror_in_begun_suite) {
     ECF_CHECK_EQUAL(replacement->isSubmittable()->try_no(), 0);
 }
 
+///
+/// @brief Verifies that a task missing on the server is added by a replace, at the position it has in the client
+///        definition.
+///
 ECF_TEST_CASE(test_replace_add_task) {
     defs_ptr clientDef = Defs::create();
     {
@@ -313,6 +356,10 @@ ECF_TEST_CASE(test_replace_add_task) {
     ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that a replace on an empty server adds the whole client suite, whether the path names the suite, a
+///        family or a task.
+///
 ECF_TEST_CASE(test_replace_add_suite) {
     // In this test the server defs is *EMPTY* hence we should copy/move over the whole suite
     // provided the a/ Path to node exists in the client def, b/ create nodes as needed is TRUE
@@ -385,6 +432,9 @@ ECF_TEST_CASE(test_replace_add_suite) {
     }
 }
 
+///
+/// @brief Verifies that replacing a suite path on an empty server gives a definition equal to that of the client.
+///
 ECF_TEST_CASE(test_replace_child) {
     defs_ptr clientDef = Defs::create();
     {
@@ -413,6 +463,10 @@ ECF_TEST_CASE(test_replace_child) {
     ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that adding a task by a replace keeps the states of its siblings, queues the new task and leaves the
+///        family, suite and definition aborted.
+///
 ECF_TEST_CASE(test_replace_add_preserves_states) {
     defs_ptr clientDef = Defs::create();
     {
@@ -466,6 +520,10 @@ ECF_TEST_CASE(test_replace_add_preserves_states) {
     ECF_REQUIREM(serverDefs.state() == NState::ABORTED, "Aborted should have propagated to Defs");
 }
 
+///
+/// @brief Verifies that replacing a whole suite preserves the suspended state of its family and tasks, and the begun
+///        status of the suite.
+///
 ECF_TEST_CASE(test_replace_preserves_suspend) {
     // ECFLOW-1520
 
@@ -527,6 +585,10 @@ ECF_TEST_CASE(test_replace_preserves_suspend) {
     ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that adding a task by a replace below suspended nested families keeps these families suspended and
+///        the suite begun.
+///
 ECF_TEST_CASE(test_replace_preserves_suspend2) {
     // ECFLOW-1520
 
@@ -576,6 +638,9 @@ ECF_TEST_CASE(test_replace_preserves_suspend2) {
     ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that replacing an existing task leaves the states of its sibling tasks unchanged.
+///
 ECF_TEST_CASE(test_replace_preserves_sibling_states) {
     defs_ptr clientDef = Defs::create();
     {
@@ -610,6 +675,9 @@ ECF_TEST_CASE(test_replace_preserves_sibling_states) {
     ECF_REQUIREM(t3->state() == NState::ACTIVE, " state on task t3 not preserved after replace");
 }
 
+///
+/// @brief Verifies that a begun suite is still begun after being replaced by a client suite that is not.
+///
 ECF_TEST_CASE(test_replace_preserves_begun_status) {
     defs_ptr clientDef = Defs::create();
     {
@@ -645,6 +713,10 @@ ECF_TEST_CASE(test_replace_preserves_begun_status) {
     ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that a task with a time series, taken from a client suite that is not begun, is added to a begun
+///        server suite and begun there.
+///
 ECF_TEST_CASE(test_replace_preserves_begun_where_client_not_begun) {
     // ECFLOW-1612
 
@@ -690,6 +762,9 @@ ECF_TEST_CASE(test_replace_preserves_begun_where_client_not_begun) {
     ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that a replace adds a task missing directly below an existing server suite.
+///
 ECF_TEST_CASE(test_replace_add_node) {
     defs_ptr clientDef = Defs::create();
     {
@@ -729,6 +804,9 @@ ECF_TEST_CASE(test_replace_add_node) {
     ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that a replace creates all the missing families that lead to the added task.
+///
 ECF_TEST_CASE(test_replace_add_hierarchy) {
     defs_ptr clientDef = Defs::create();
     {
@@ -776,6 +854,9 @@ ECF_TEST_CASE(test_replace_add_hierarchy) {
     ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
+///
+/// @brief Verifies that replacing each of three suites keeps their order.
+///
 ECF_TEST_CASE(test_replace_order_preserved_for_suite) {
     // Test that when we replace a suite, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
@@ -826,6 +907,9 @@ ECF_TEST_CASE(test_replace_order_preserved_for_suite) {
     }
 }
 
+///
+/// @brief Verifies that replacing each of three families of a suite keeps their order.
+///
 ECF_TEST_CASE(test_replace_order_preserved_for_family) {
     // Test that when we replace a family, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
@@ -880,6 +964,9 @@ ECF_TEST_CASE(test_replace_order_preserved_for_family) {
     }
 }
 
+///
+/// @brief Verifies that replacing each of three tasks of a family keeps their order.
+///
 ECF_TEST_CASE(test_replace_order_preserved_for_task) {
     // Test that when we replace a family, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
@@ -937,6 +1024,10 @@ ECF_TEST_CASE(test_replace_order_preserved_for_task) {
     }
 }
 
+///
+/// @brief Verifies that a replace with a path missing from the client definition fails and changes nothing on the
+///        server.
+///
 ECF_TEST_CASE(test_replace_child_errors) {
     defs_ptr clientDef = Defs::create();
     {
@@ -956,6 +1047,10 @@ ECF_TEST_CASE(test_replace_child_errors) {
                  "Expected failure");
 }
 
+///
+/// @brief Verifies that a replace of a task missing on the server fails without the option to create nodes, and
+///        succeeds with it.
+///
 ECF_TEST_CASE(test_replace_child_errors_2) {
     defs_ptr clientDef = Defs::create();
     {
@@ -994,6 +1089,10 @@ ECF_TEST_CASE(test_replace_child_errors_2) {
     }
 }
 
+///
+/// @brief Verifies that a replace of an active local task fails without force, changing nothing, and succeeds with
+///        force.
+///
 ECF_TEST_CASE(test_replace_child_errors_3) {
     // test force option
 
@@ -1036,6 +1135,10 @@ ECF_TEST_CASE(test_replace_child_errors_3) {
     }
 }
 
+///
+/// @brief Verifies that a task with a trigger on an unknown node is still added by a replace, and that the check of its
+///        suite then fails.
+///
 ECF_TEST_CASE(test_replace_add_task_with_bad_trigger) {
     defs_ptr clientDef = Defs::create();
     {
@@ -1068,6 +1171,10 @@ ECF_TEST_CASE(test_replace_add_task_with_bad_trigger) {
     ECF_REQUIREM(!replaced_node->suite()->check(errorMsg, warning_msg), {"Expected failure ", errorMsg});
 }
 
+///
+/// @brief Verifies that a suite holding a trigger on an unknown node is still added to an empty server by a replace,
+///        and that its check then fails.
+///
 ECF_TEST_CASE(test_replace_add_suite_with_bad_triggers) {
     // The whole suite should get *MOVED* from clientDef to the *EMPTY* server def. i.e add
     defs_ptr clientDef = Defs::create();
@@ -1102,6 +1209,10 @@ ECF_TEST_CASE(test_replace_add_suite_with_bad_triggers) {
     Ecf::set_modify_change_no(0);
 }
 
+///
+/// @brief Verifies that a replace fails with an error, changing nothing, when a family of its path is a task on the
+///        server, with or without creating nodes.
+///
 ECF_TEST_CASE(test_replace_task_ECFLOW_1135) {
     // The whole suite should get *MOVED* from clientDef to the *EMPTY* server def. i.e add
     defs_ptr clientDef = Defs::create();
@@ -1137,6 +1248,10 @@ ECF_TEST_CASE(test_replace_task_ECFLOW_1135) {
     }
 }
 
+///
+/// @brief Verifies that after a family is replaced, the triggers of another suite refer to the new nodes, and no longer
+///        to the replaced ones.
+///
 ECF_TEST_CASE(test_trigger_references_during_replace) {
     // ECFLOW-1319
 

@@ -71,6 +71,10 @@ struct ValuePair
 
 } // namespace
 
+///
+/// @brief Verifies that label values with hashes, quotes, blanks, tabs, line breaks and non-ASCII text survive a write
+///        and restore in every print style.
+///
 ECF_TEST_CASE(test_label_values_survive_write_and_restore) {
     const ValuePair cases[] = {
         {"abc", "some value"},
@@ -111,6 +115,10 @@ ECF_TEST_CASE(test_label_values_survive_write_and_restore) {
     }
 }
 
+///
+/// @brief Verifies that a definition file gives the expected default label values, telling hashes and quotes inside a
+///        value from trailing comments.
+///
 ECF_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs/label/hash.def", "parser");
 
@@ -147,6 +155,10 @@ ECF_TEST_CASE(test_label_definition_file_with_hash_and_quotes) {
     check("unquoted", "0");
 }
 
+///
+/// @brief Verifies that a file with state gives the expected default and current label values when these hold hashes,
+///        quotes, blanks or line breaks.
+///
 ECF_TEST_CASE(test_label_state_file_with_hash_and_quotes) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs_state/label/hash.def", "parser");
 

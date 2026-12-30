@@ -49,6 +49,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_PersonaParsing)
 
+///
+/// @brief Verifies that a persona is parsed on a suite, a family and a task, and that the nodes without one do not take
+///        that of their parent.
+///
 ECF_TEST_CASE(test_persona_is_parsed_on_suites_families_and_tasks) {
     Defs defs;
     std::string error;
@@ -68,6 +72,10 @@ ECF_TEST_CASE(test_persona_is_parsed_on_suites_families_and_tasks) {
     ECF_CHECK_EQUAL(persona_of("/unowned/t"), "<none>");
 }
 
+///
+/// @brief Verifies that definitions with personas are unchanged when written and parsed again in the DEFS, STATE,
+///        MIGRATE and NET styles.
+///
 ECF_TEST_CASE(test_persona_survives_every_print_style) {
     Defs defs;
     std::string error;
@@ -80,6 +88,9 @@ ECF_TEST_CASE(test_persona_survives_every_print_style) {
     }
 }
 
+///
+/// @brief Verifies that definitions with personas are unchanged when saved to a text checkpoint and restored from it.
+///
 ECF_TEST_CASE(test_persona_survives_the_text_checkpoint) {
     Defs defs;
     std::string error;
@@ -89,6 +100,10 @@ ECF_TEST_CASE(test_persona_survives_the_text_checkpoint) {
     ECF_CHECKM(helper.test_defs_checkpt_and_reload(defs), helper.errorMsg());
 }
 
+///
+/// @brief Verifies that a persona is refused with a reason when it is repeated, invalid, missing a value, followed by
+///        an extra value, given with a group, or set on an alias.
+///
 ECF_TEST_CASE(test_invalid_personas_are_rejected_by_the_parser) {
     for (const std::string file : {"persona/bad/persona_twice.def",
                                    "persona/bad/persona_invalid_value.def",
@@ -103,6 +118,10 @@ ECF_TEST_CASE(test_invalid_personas_are_rejected_by_the_parser) {
     }
 }
 
+///
+/// @brief Verifies that a persona on an alias in a MIGRATE file does not fail the parsing, and is set on neither the
+///        alias nor its task.
+///
 ECF_TEST_CASE(test_persona_on_alias_is_ignored_in_a_persisted_style) {
     // In the persisted styles (MIGRATE, NET), the parser tolerates an unexpected keyword and records a fault
     // instead of failing, as for any other keyword an alias does not accept; the alias still holds no Persona.

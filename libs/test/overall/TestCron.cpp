@@ -60,6 +60,10 @@ static void wait_for_cron(int max_time_to_wait, const std::string& path) {
     }
 }
 
+///
+/// @brief Verifies that a cron with a time series runs its task repeatedly, even when each job outlasts the interval
+///        between two calendar updates.
+///
 ECF_TEST_CASE(test_cron_time_series) {
     // Each poll of the test server (every TestFixture::job_submission_interval() seconds) advances the calendar by
     // one minute, and a cron time slot is taken only when the task is queued at that minute: a run still going at

@@ -165,6 +165,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientEnvironment)
 
+///
+/// @brief Verifies that cycling through a hosts file gives its hosts in order, starting from the home host and
+///        returning to it after the last one.
+///
 ECF_TEST_CASE(test_client_environment_host_file_parsing) {
     std::string good_host_file = File::test_data("libs/client/test/data/good_hostfile", "libs/client");
 
@@ -207,6 +211,10 @@ ECF_TEST_CASE(test_client_environment_host_file_parsing) {
     ECF_CHECKM(home_host_fnd, "Cycling through host file, should lead to home host");
 }
 
+///
+/// @brief Verifies that a host listed without a port in the hosts file takes the port given to the client, while the
+///        other hosts keep their own.
+///
 ECF_TEST_CASE(test_client_environment_host_file_defaults) {
     // When the HOST file does *NOT* indicate the port, it should be taken
     // from the config/environment.
@@ -261,6 +269,9 @@ ECF_TEST_CASE(test_client_environment_host_file_defaults) {
     ECF_CHECKM(home_host_fnd, "Cycling through host file, should lead to home host");
 }
 
+///
+/// @brief Verifies that asking repeatedly for the next host succeeds when the hosts file is empty.
+///
 ECF_TEST_CASE(test_client_environment_empty_host_file) {
     std::string empty_host_file = File::test_data("libs/client/test/data/empty_hostfile", "libs/client");
 
@@ -275,6 +286,10 @@ ECF_TEST_CASE(test_client_environment_empty_host_file) {
     fs::remove(empty_host_file);
 }
 
+///
+/// @brief Verifies that the hosts file policy is all only when ECF_HOSTFILE_POLICY is all, and task when the variable
+///        is unset, empty or unknown.
+///
 ECF_TEST_CASE(test_client_environment_host_file_policy) {
     using namespace ecf::test::scaffold;
 
@@ -319,6 +334,10 @@ ECF_TEST_CASE(test_client_environment_host_file_policy) {
     }
 }
 
+///
+/// @brief Verifies that the default timeouts lie within the minimum and maximum, and that clamp_timeout adjusts values
+///        outside that range to the nearest bound.
+///
 ECF_TEST_CASE(test_client_environment_timeout_bounds) {
     // The bounds must hold in every build configuration (i.e. both DEBUG and release constants)
     ECF_CHECK_LT(ClientEnvironment::MIN_TIMEOUT, ClientEnvironment::MAX_TIMEOUT);
@@ -336,6 +355,10 @@ ECF_TEST_CASE(test_client_environment_timeout_bounds) {
                     ClientEnvironment::MAX_TIMEOUT);
 }
 
+///
+/// @brief Verifies that ECF_TIMEOUT and ECF_ZOMBIE_TIMEOUT are used when within range, adjusted to the nearest bound
+///        otherwise, and replaced by the defaults when unset.
+///
 ECF_TEST_CASE(test_client_environment_timeout_from_environment) {
     using namespace ecf::test::scaffold;
 
@@ -387,6 +410,11 @@ ECF_TEST_CASE(test_client_environment_timeout_from_environment) {
 }
 
 #ifndef DEBUG
+
+///
+/// @brief Verifies that the default, minimum, maximum and unit documented in the help for ECF_TIMEOUT and
+///        ECF_ZOMBIE_TIMEOUT match the constants of the client.
+///
 ECF_TEST_CASE(test_client_environment_timeout_matches_help_manifest) {
     // The help manifest documents the release defaults; both must be updated together.
     // (DEBUG builds use shorter, test-only values that are deliberately not documented.)
@@ -422,6 +450,10 @@ ECF_TEST_CASE(test_client_environment_timeout_matches_help_manifest) {
 // Password files of the client
 //
 
+///
+/// @brief Verifies that the client reads the password from the default file under HOME when neither ECF_PASSWD nor
+///        ECF_CUSTOM_PASSWD is set.
+///
 ECF_TEST_CASE(test_client_environment_password_default_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -434,6 +466,10 @@ ECF_TEST_CASE(test_client_environment_password_default_file) {
     }
 }
 
+///
+/// @brief Verifies that the file named by ECF_PASSWD or ECF_CUSTOM_PASSWD takes precedence over the default password
+///        file.
+///
 ECF_TEST_CASE(test_client_environment_password_explicit_file_over_default_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -449,6 +485,10 @@ ECF_TEST_CASE(test_client_environment_password_explicit_file_over_default_file) 
     }
 }
 
+///
+/// @brief Verifies that an empty ECF_PASSWD or ECF_CUSTOM_PASSWD disables the default password file, giving an empty
+///        password.
+///
 ECF_TEST_CASE(test_client_environment_password_empty_variable) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -462,6 +502,10 @@ ECF_TEST_CASE(test_client_environment_password_empty_variable) {
     }
 }
 
+///
+/// @brief Verifies that a missing file named by ECF_PASSWD or ECF_CUSTOM_PASSWD gives an empty password, without
+///        falling back to the default file.
+///
 ECF_TEST_CASE(test_client_environment_password_missing_explicit_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -475,6 +519,10 @@ ECF_TEST_CASE(test_client_environment_password_missing_explicit_file) {
     }
 }
 
+///
+/// @brief Verifies that the password is empty, without an error, when no password file is named and the default file
+///        does not exist.
+///
 ECF_TEST_CASE(test_client_environment_password_missing_default_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -486,6 +534,9 @@ ECF_TEST_CASE(test_client_environment_password_missing_default_file) {
     }
 }
 
+///
+/// @brief Verifies that the default password file is found under HOME, and never under the working directory.
+///
 ECF_TEST_CASE(test_client_environment_password_default_file_independent_of_working_directory) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -503,6 +554,9 @@ ECF_TEST_CASE(test_client_environment_password_default_file_independent_of_worki
     }
 }
 
+///
+/// @brief Verifies that no default password file is read when HOME is unset, empty or relative.
+///
 ECF_TEST_CASE(test_client_environment_password_without_home) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name << ", HOME unset") {
@@ -536,6 +590,10 @@ ECF_TEST_CASE(test_client_environment_password_without_home) {
     }
 }
 
+///
+/// @brief Verifies that the test helper PasswordEnvironment restores the original value of HOME after several changes
+///        to it.
+///
 ECF_TEST_CASE(test_client_environment_password_restores_home) {
     const auto original = ecf::environment::fetch("HOME");
     {
@@ -547,6 +605,10 @@ ECF_TEST_CASE(test_client_environment_password_restores_home) {
     ECF_CHECK(ecf::environment::fetch("HOME") == original);
 }
 
+///
+/// @brief Verifies that a directory in place of the default password file is reported by an error naming the variable
+///        and the file.
+///
 ECF_TEST_CASE(test_client_environment_password_file_not_regular) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -570,6 +632,9 @@ ECF_TEST_CASE(test_client_environment_password_file_not_regular) {
     }
 }
 
+///
+/// @brief Verifies that the null device is accepted as an explicit password file, and gives an empty password.
+///
 ECF_TEST_CASE(test_client_environment_password_file_null_device) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -583,6 +648,9 @@ ECF_TEST_CASE(test_client_environment_password_file_null_device) {
     }
 }
 
+///
+/// @brief Verifies that a default password file that is a symbolic link to the null device gives an empty password.
+///
 ECF_TEST_CASE(test_client_environment_password_file_link_to_null_device) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -598,6 +666,10 @@ ECF_TEST_CASE(test_client_environment_password_file_link_to_null_device) {
     }
 }
 
+///
+/// @brief Verifies that a request made with an invalid password file fails with an error naming the variable and the
+///        file, and not with a connection error.
+///
 ECF_TEST_CASE(test_client_invoker_password_file_error_not_reported_as_connection_error) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -622,6 +694,10 @@ ECF_TEST_CASE(test_client_invoker_password_file_error_not_reported_as_connection
     }
 }
 
+///
+/// @brief Verifies that the first line of the error on an invalid password file, default or explicit, names the file
+///        and the variable concerned, and not the other variable.
+///
 ECF_TEST_CASE(test_client_environment_password_invalid_file) {
     for (const auto& variable : password_variables) {
         for (const bool is_default : {true, false}) {
@@ -655,6 +731,10 @@ ECF_TEST_CASE(test_client_environment_password_invalid_file) {
     }
 }
 
+///
+/// @brief Verifies that the password is empty when the password file has an entry for the user and host, but for
+///        another port.
+///
 ECF_TEST_CASE(test_client_environment_password_no_entry_for_host_and_port) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -667,6 +747,9 @@ ECF_TEST_CASE(test_client_environment_password_no_entry_for_host_and_port) {
     }
 }
 
+///
+/// @brief Verifies that a password set with set_password takes precedence over the one of the default password file.
+///
 ECF_TEST_CASE(test_client_environment_password_explicit_over_default_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -680,6 +763,9 @@ ECF_TEST_CASE(test_client_environment_password_explicit_over_default_file) {
     }
 }
 
+///
+/// @brief Verifies that a password set with set_password is kept when the client changes to another host and port.
+///
 ECF_TEST_CASE(test_client_environment_password_explicit_kept_on_change_of_server) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -695,6 +781,10 @@ ECF_TEST_CASE(test_client_environment_password_explicit_kept_on_change_of_server
     }
 }
 
+///
+/// @brief Verifies that a password set with set_password replaces the one already read from a file, and is kept on a
+///        change of server.
+///
 ECF_TEST_CASE(test_client_environment_password_explicit_after_file_kept_on_change_of_server) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -712,6 +802,10 @@ ECF_TEST_CASE(test_client_environment_password_explicit_after_file_kept_on_chang
     }
 }
 
+///
+/// @brief Verifies that the password read from a file for the login user is not used for the custom user selected
+///        afterwards, who gets the password of the custom file.
+///
 ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_change_of_user) {
     PasswordEnvironment environment;
     const std::string login = get_login_name();
@@ -727,6 +821,10 @@ ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_change_of_
     ECF_CHECK_EQUAL(client.get_custom_user_password(password_user), encrypted("custom-secret"));
 }
 
+///
+/// @brief Verifies that the password read from a file is discarded when the client changes to a port without an entry,
+///        and read again on return to the first port.
+///
 ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_change_of_server) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -747,6 +845,10 @@ ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_change_of_
     }
 }
 
+///
+/// @brief Verifies that a change of ECF_PASSWD or ECF_CUSTOM_PASSWD after a password was read takes effect, including
+///        the empty value that disables the files.
+///
 ECF_TEST_CASE(test_client_environment_password_from_file_follows_the_selected_file) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -769,6 +871,10 @@ ECF_TEST_CASE(test_client_environment_password_from_file_follows_the_selected_fi
     }
 }
 
+///
+/// @brief Verifies that a relative path in ECF_PASSWD or ECF_CUSTOM_PASSWD is resolved again when the working directory
+///        changes.
+///
 ECF_TEST_CASE(test_client_environment_password_from_relative_file_follows_the_working_directory) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -802,6 +908,10 @@ ECF_TEST_CASE(test_client_environment_password_from_relative_file_follows_the_wo
     }
 }
 
+///
+/// @brief Verifies that a default password file that is a symbolic link to itself is reported by an error naming the
+///        variable and the file.
+///
 ECF_TEST_CASE(test_client_environment_password_file_link_loop) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {
@@ -821,6 +931,10 @@ ECF_TEST_CASE(test_client_environment_password_file_link_loop) {
     }
 }
 
+///
+/// @brief Verifies that the password read from a file for the first server is not used after the client moves on to a
+///        host of the hosts file.
+///
 ECF_TEST_CASE(test_client_environment_password_from_file_discarded_on_hosts_file_failover) {
     for (const auto& variable : password_variables) {
         ECF_TEST_CONTEXT(variable.name) {

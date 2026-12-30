@@ -30,6 +30,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_ClientSuiteMgr)
 
+///
+/// @brief Verifies that removing the client suites of a user drops all the handles of that user only, and throws when
+///        the user has none.
+///
 ECF_TEST_CASE(test_client_suite_mgr_remove_user) {
     Defs theDefs;
     {
@@ -81,6 +85,10 @@ ECF_TEST_CASE(test_client_suite_mgr_remove_user) {
     ECF_CHECK_THROW(mgr.remove_client_suites("fred"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that removing a client suite by handle drops only that handle, and throws when the handle no longer
+///        exists.
+///
 ECF_TEST_CASE(test_client_suite_mgr_remove_handle) {
     Defs theDefs;
     {
@@ -171,6 +179,10 @@ auto suites = std::vector<std::string>{"aa", "bb"};
 
 std::string errormsg;
 
+///
+/// @brief Verifies that, with auto-add, replacing a suite that is not registered leaves two suites visible to the
+///        client.
+///
 ECF_TEST_CASE(test_suite_filter_replace_filtered_suite_with_auto_add) {
     auto defs = load_defs(path);
     ECF_CHECK_EQUAL(defs->suites().size(), std::size_t{3});
@@ -193,6 +205,9 @@ ECF_TEST_CASE(test_suite_filter_replace_filtered_suite_with_auto_add) {
     }
 }
 
+///
+/// @brief Verifies that, with auto-add, replacing a registered suite leaves two suites visible to the client.
+///
 ECF_TEST_CASE(test_suite_filter_replace_selected_suite_with_auto_add) {
     auto defs = load_defs(path);
     ECF_CHECK_EQUAL(defs->suites().size(), std::size_t{3});
@@ -216,6 +231,10 @@ ECF_TEST_CASE(test_suite_filter_replace_selected_suite_with_auto_add) {
     }
 }
 
+///
+/// @brief Verifies that, without auto-add, replacing a suite that is not registered leaves two suites visible to the
+///        client.
+///
 ECF_TEST_CASE(test_suite_filter_replace_filtered_suite_without_auto_add) {
     auto defs = load_defs(path);
     ECF_CHECK_EQUAL(defs->suites().size(), std::size_t{3});
@@ -238,6 +257,9 @@ ECF_TEST_CASE(test_suite_filter_replace_filtered_suite_without_auto_add) {
     }
 }
 
+///
+/// @brief Verifies that, without auto-add, replacing a registered suite leaves two suites visible to the client.
+///
 ECF_TEST_CASE(test_suite_filter_replace_selected_suite_without_auto_add) {
     auto defs = load_defs(path);
     ECF_CHECK_EQUAL(defs->suites().size(), std::size_t{3});
@@ -261,6 +283,10 @@ ECF_TEST_CASE(test_suite_filter_replace_selected_suite_without_auto_add) {
     }
 }
 
+///
+/// @brief Verifies that, with auto-add, a suite that is deleted and added again becomes visible to the client, although
+///        it was not registered.
+///
 ECF_TEST_CASE(test_suite_filter_delete_and_add_filtered_suite_with_auto_add) {
     auto defs = load_defs(path);
     ECF_CHECK_EQUAL(defs->suites().size(), std::size_t{3});

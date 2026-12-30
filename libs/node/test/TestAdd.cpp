@@ -16,6 +16,9 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Add)
 
+///
+/// @brief Verifies that a suite, family or task that already has a parent cannot be added to another one.
+///
 ECF_TEST_CASE(test_add) {
     defs_ptr defs = Defs::create();
     task_ptr t1   = Task::create("t1");
@@ -37,6 +40,10 @@ ECF_TEST_CASE(test_add) {
     ECF_CHECK_THROW(defs2->addSuite(s1), std::runtime_error);
 }
 
+///
+/// @brief Verifies that a suite cannot be added twice, and that a task and a family cannot have the same name under one
+///        parent.
+///
 ECF_TEST_CASE(test_add_error) {
     defs_ptr defs = Defs::create();
     suite_ptr s1  = defs->add_suite("s1");
@@ -48,6 +55,10 @@ ECF_TEST_CASE(test_add_error) {
     ECF_CHECK_THROW(s1->add_task("f1"), std::runtime_error);    // duplicate name
 }
 
+///
+/// @brief Verifies that a task has time dependencies after a cron, date, day, time or today is added, and none after it
+///        is deleted.
+///
 ECF_TEST_CASE(test_add_delete_time) {
     // ECFLOW-1260
 

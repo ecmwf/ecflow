@@ -61,6 +61,10 @@ double get_seconds(const std::chrono::nanoseconds& elapsed) {
     return std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count() / 1000000.0;
 }
 
+///
+/// @brief Verifies that a large definition can be parsed, searched, persisted, validated and cleared within the
+///        applicable limits, and that the processing of its dependencies meets its time limit.
+///
 ECF_TEST_CASE(test_single_defs) {
     ScopedPerformanceTimer auto_cpu_timer;
     std::string path      = File::test_data("libs/node/test/parser/data/single_defs/mega.def", "parser");

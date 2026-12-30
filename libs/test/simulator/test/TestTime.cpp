@@ -26,6 +26,9 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_Time)
 
+///
+/// @brief Verifies that a task with a time one minute after the start of the suite completes once in the simulation.
+///
 ECF_TEST_CASE(test_time) {
     std::cout << "Simulator:: ...test_time\n";
 
@@ -65,6 +68,9 @@ ECF_TEST_CASE(test_time) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a time series with a hybrid clock runs its task once per time slot of the single simulated day.
+///
 ECF_TEST_CASE(test_time_series) {
     std::cout << "Simulator:: ...test_time_series\n";
 
@@ -103,6 +109,9 @@ ECF_TEST_CASE(test_time_series) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with the current date and a time one minute ahead completes once.
+///
 ECF_TEST_CASE(test_time_and_date) {
     std::cout << "Simulator:: ...test_time_and_date\n";
 
@@ -145,6 +154,10 @@ ECF_TEST_CASE(test_time_and_date) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with the date of tomorrow and a time one minute after the suite start completes only
+///        once.
+///
 ECF_TEST_CASE(test_time_and_tomorrows_date) {
     std::cout << "Simulator:: ...test_time_and_tomorrows_date\n";
 
@@ -188,6 +201,9 @@ ECF_TEST_CASE(test_time_and_tomorrows_date) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with two dates and two times runs at each time on each date with a real clock.
+///
 ECF_TEST_CASE(test_multiple_times_and_dates) {
     std::cout << "Simulator:: ...test_multiple_times_and_dates\n";
 
@@ -238,6 +254,10 @@ ECF_TEST_CASE(test_multiple_times_and_dates) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with two dates and two times runs only on the first date with a hybrid clock, whose date
+///        does not change.
+///
 ECF_TEST_CASE(test_multiple_times_and_dates_hybrid) {
     std::cout << "Simulator:: ...test_multiple_times_and_dates_hybrid\n";
 
@@ -286,6 +306,10 @@ ECF_TEST_CASE(test_multiple_times_and_dates_hybrid) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a task with two week days and two times runs at each time on each of the days with a real
+///        clock.
+///
 ECF_TEST_CASE(test_multiple_times_and_days) {
     std::cout << "Simulator:: ...test_multiple_times_and_days\n";
 
@@ -329,6 +353,10 @@ ECF_TEST_CASE(test_multiple_times_and_days) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that a time series with a day attribute runs in all its slots on that day, when the suite begins the
+///        day before at a later time of day.
+///
 ECF_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
@@ -367,6 +395,10 @@ ECF_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
                {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
+///
+/// @brief Verifies that a time series with a date attribute runs in all its slots on that date, when the suite begins
+///        the day before at a later time of day.
+///
 ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
@@ -404,6 +436,10 @@ ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
                {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
+///
+/// @brief Verifies that a time series runs in all its slots on the next day, when the suite begins after the last slot
+///        of the current day.
+///
 ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
@@ -439,6 +475,10 @@ ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
         {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
+///
+/// @brief Verifies that a task with two week days and three times runs only on the first day with a hybrid clock, whose
+///        date does not change.
+///
 ECF_TEST_CASE(test_multiple_times_and_days_hybrid) {
     std::cout << "Simulator:: ...test_multiple_times_and_days_hybrid\n";
 

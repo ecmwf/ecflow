@@ -15,6 +15,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientHandleCmd)
 
+///
+/// @brief Verifies that registering suites gives the client handle 1, and that deleting all nodes resets it to 0, with
+///        and without automatic synchronisation.
+///
 ECF_TEST_CASE(test_client_handle_cmd) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_client_handle_cmd ", SCPort::next());

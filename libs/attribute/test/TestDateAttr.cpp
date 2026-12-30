@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_DateAttr)
 
+///
+/// @brief Verifies that a default date attribute has day, month and year zero, and that a date built from numbers
+///        equals the one parsed from text, wildcards included.
+///
 ECF_TEST_CASE(test_date) {
     {
         DateAttr empty;
@@ -73,6 +77,9 @@ static DateAttr print_and_parse_attr(DateAttr& date) {
     return DateAttr::create(tokens, true /*read state*/);
 }
 
+///
+/// @brief Verifies that a date attribute, free or not, is unchanged after being written with its state and parsed back.
+///
 ECF_TEST_CASE(test_date_parsing) {
     {
         DateAttr date("12.12.2019");
@@ -96,6 +103,9 @@ ECF_TEST_CASE(test_date_parsing) {
     }
 }
 
+///
+/// @brief Verifies that a date with a day or month outside the valid range is refused.
+///
 ECF_TEST_CASE(test_date_errors) {
     {
         ECF_REQUIRE_THROW(DateAttr("-1.2.*"), std::runtime_error);

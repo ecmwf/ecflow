@@ -102,6 +102,10 @@ ECF_TEST_SUITE(T_RepeatChange)
 
 ECF_TEST_SUITE(repeat_date)
 
+///
+/// @brief Verifies that a date repeat, ascending or descending, can be changed to its start, its end or a date on the
+///        step in between.
+///
 ECF_TEST_CASE(change_within_range_and_on_grid_is_accepted) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     check_changed(rep, "20150730", 20150730, "20150730"); // end
@@ -114,6 +118,10 @@ ECF_TEST_CASE(change_within_range_and_on_grid_is_accepted) {
     check_changed(descending, "20150709", 20150709, "20150709"); // 3 steps from start
 }
 
+///
+/// @brief Verifies that a date repeat with a single date accepts only that date, for either sign of the step, and
+///        expires after one increment.
+///
 ECF_TEST_CASE(change_with_start_equal_to_end) {
     for (int step : {1, -1}) {
         Repeat rep(RepeatDate("YMD", 20200101, 20200101, step));
@@ -126,6 +134,10 @@ ECF_TEST_CASE(change_with_start_equal_to_end) {
     }
 }
 
+///
+/// @brief Verifies that changing a date repeat to a text of the wrong length, with a letter, or that is not a calendar
+///        date is refused.
+///
 ECF_TEST_CASE(change_with_malformed_value_is_refused) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     check_refused(rep, "", "expected 8 characters");
@@ -136,6 +148,10 @@ ECF_TEST_CASE(change_with_malformed_value_is_refused) {
     check_refused(rep, "20151301", "is not valid"); // no 13th month
 }
 
+///
+/// @brief Verifies that changing a date repeat to a date one step before its start or after its end is refused, in
+///        either direction.
+///
 ECF_TEST_CASE(change_outside_range_is_refused) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     check_refused(rep, "20150507", "should be in the range"); // one step before start
@@ -146,6 +162,9 @@ ECF_TEST_CASE(change_outside_range_is_refused) {
     check_refused(descending, "20150507", "should be in the range");
 }
 
+///
+/// @brief Verifies that changing a date repeat to a date in the range but off the step is refused, in either direction.
+///
 ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     check_refused(rep, "20150515", "is not in line with the delta/step");
@@ -156,6 +175,10 @@ ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     check_refused(descending, "20150515", "is not in line with the delta/step");
 }
 
+///
+/// @brief Verifies that set_value accepts dates off the step or beyond the end, and that a date beyond the end makes
+///        the repeat invalid with the end as its last valid value.
+///
 ECF_TEST_CASE(set_value_bypasses_validation) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     rep.set_value(20150515); // off the grid
@@ -166,6 +189,10 @@ ECF_TEST_CASE(set_value_bypasses_validation) {
     ECF_CHECK_EQUAL(rep.last_valid_value(), 20150730);
 }
 
+///
+/// @brief Verifies that changing a date repeat updates its derived variables at once, but the variable with its own
+///        name only on update_repeat_genvar.
+///
 ECF_TEST_CASE(change_updates_generated_variables) {
     Repeat rep(RepeatDate("YMD", 20150514, 20150730, 7));
     rep.update_repeat_genvar();
@@ -193,6 +220,10 @@ ECF_TEST_SUITE_END() // repeat_date
 
 ECF_TEST_SUITE(repeat_datetime)
 
+///
+/// @brief Verifies that a date-time repeat, ascending or descending, can be changed to its start, its end or an instant
+///        on the step in between.
+///
 ECF_TEST_CASE(change_within_range_and_on_grid_is_accepted) {
     using ecf::Instant;
     auto seconds = [](const char* s) { return ecf::coerce_from_instant_into_seconds(Instant::parse(s)); };
@@ -208,6 +239,9 @@ ECF_TEST_CASE(change_within_range_and_on_grid_is_accepted) {
     check_changed(descending, "20240101T060000", seconds("20240101T060000"), "20240101T060000");
 }
 
+///
+/// @brief Verifies that a date-time repeat with a single instant accepts that instant and refuses the next step.
+///
 ECF_TEST_CASE(change_with_start_equal_to_end) {
     Repeat rep(RepeatDateTime("DT", "20240101T120000", "20240101T120000", "01:00:00"));
     check_changed(rep,
@@ -217,12 +251,19 @@ ECF_TEST_CASE(change_with_start_equal_to_end) {
     check_refused(rep, "20240101T130000", "should be in the range");
 }
 
+///
+/// @brief Verifies that changing a date-time repeat to an empty or malformed instant is refused.
+///
 ECF_TEST_CASE(change_with_malformed_value_is_refused) {
     Repeat rep(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00"));
     check_refused(rep, "", "is not valid");
     check_refused(rep, "garbage", "is not valid");
 }
 
+///
+/// @brief Verifies that changing a date-time repeat to an instant one step before its start or after its end is
+///        refused, in either direction.
+///
 ECF_TEST_CASE(change_outside_range_is_refused) {
     Repeat rep(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00"));
     check_refused(rep, "20231231T180000", "should be in the range");
@@ -233,6 +274,10 @@ ECF_TEST_CASE(change_outside_range_is_refused) {
     check_refused(descending, "20231231T180000", "should be in the range");
 }
 
+///
+/// @brief Verifies that changing a date-time repeat to an instant in the range but off the step is refused, in either
+///        direction.
+///
 ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     Repeat rep(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00"));
     check_refused(rep, "20240101T030000", "is not in line with the delta/step");
@@ -242,6 +287,10 @@ ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     check_refused(descending, "20240101T210000", "is not in line with the delta/step");
 }
 
+///
+/// @brief Verifies that changing a date-time repeat updates its derived variables at once, but the variable with its
+///        own name only on update_repeat_genvar.
+///
 ECF_TEST_CASE(change_updates_generated_variables) {
     Repeat rep(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00"));
     rep.update_repeat_genvar();
@@ -272,6 +321,9 @@ ECF_TEST_SUITE_END() // repeat_datetime
 
 ECF_TEST_SUITE(repeat_datelist)
 
+///
+/// @brief Verifies that a date list repeat can be changed to any of its dates, and then has the index of that date.
+///
 ECF_TEST_CASE(change_to_a_member_is_accepted) {
     Repeat rep(RepeatDateList("DL", {20240101, 20240215, 20240301}));
     check_changed(rep, "20240301", 2, "20240301"); // last
@@ -279,6 +331,10 @@ ECF_TEST_CASE(change_to_a_member_is_accepted) {
     check_changed(rep, "20240215", 1, "20240215");
 }
 
+///
+/// @brief Verifies that a date list repeat refuses an empty text, a text that is not a number, a date not in the list
+///        and an index.
+///
 ECF_TEST_CASE(change_to_a_non_member_is_refused) {
     Repeat rep(RepeatDateList("DL", {20240101, 20240215, 20240301}));
     check_refused(rep, "", "must be convertible to integer");
@@ -287,6 +343,10 @@ ECF_TEST_CASE(change_to_a_non_member_is_refused) {
     check_refused(rep, "1", "is not a valid member of the date list"); // an index is not a member
 }
 
+///
+/// @brief Verifies that changeValue selects a date of a date list repeat by index, and that an index out of range is
+///        refused and leaves the value unchanged.
+///
 ECF_TEST_CASE(change_value_by_index) {
     Repeat rep(RepeatDateList("DL", {20240101, 20240215, 20240301}));
     rep.changeValue(2);
@@ -296,6 +356,10 @@ ECF_TEST_CASE(change_value_by_index) {
     ECF_CHECK_EQUAL(rep.index_or_value(), 2);
 }
 
+///
+/// @brief Verifies that changing a date list repeat updates its generated year, month, day, day of the week and Julian
+///        day.
+///
 ECF_TEST_CASE(change_updates_generated_variables) {
     Repeat rep(RepeatDateList("DL", {20240101, 20240215, 20240301}));
     rep.update_repeat_genvar();
@@ -317,6 +381,10 @@ ECF_TEST_SUITE_END() // repeat_datelist
 
 ECF_TEST_SUITE(repeat_datetimelist)
 
+///
+/// @brief Verifies that a date-time list repeat can be changed to its first and last members, and then has the index of
+///        that member.
+///
 ECF_TEST_CASE(change_to_a_member_is_accepted) {
     using ecf::Instant;
     Repeat rep(RepeatDateTimeList(
@@ -326,6 +394,10 @@ ECF_TEST_CASE(change_to_a_member_is_accepted) {
     check_changed(rep, "20240101T000000", 0, "20240101T000000"); // first
 }
 
+///
+/// @brief Verifies that a date-time list repeat refuses a malformed instant, an index and an instant that is not in the
+///        list.
+///
 ECF_TEST_CASE(change_to_a_non_member_is_refused) {
     using ecf::Instant;
     Repeat rep(RepeatDateTimeList("DTL", {Instant::parse("20240101T000000"), Instant::parse("20240102T120000")}));
@@ -342,6 +414,10 @@ ECF_TEST_SUITE_END() // repeat_datetimelist
 
 ECF_TEST_SUITE(repeat_integer)
 
+///
+/// @brief Verifies that an integer repeat, ascending or descending, can be changed to its start, its end or a value on
+///        the step in between.
+///
 ECF_TEST_CASE(change_within_range_is_accepted) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     check_changed(rep, "10", 10, "10"); // end
@@ -354,6 +430,10 @@ ECF_TEST_CASE(change_within_range_is_accepted) {
     check_changed(descending, "6", 6, "6");
 }
 
+///
+/// @brief Verifies that changing an integer repeat to a value off the step counted from its start is refused, even when
+///        that value is the end.
+///
 ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     // As for date and datetime, the value must lie on the step grid anchored at the start
     Repeat rep(RepeatInteger("N", 0, 10, 3));
@@ -366,6 +446,9 @@ ECF_TEST_CASE(change_off_the_step_grid_is_refused) {
     check_changed(descending, "4", 4, "4");
 }
 
+///
+/// @brief Verifies that an integer repeat with a single value accepts only that value, for either sign of the step.
+///
 ECF_TEST_CASE(change_with_start_equal_to_end) {
     for (int step : {1, -1}) {
         Repeat rep(RepeatInteger("N", 5, 5, step));
@@ -375,6 +458,9 @@ ECF_TEST_CASE(change_with_start_equal_to_end) {
     }
 }
 
+///
+/// @brief Verifies that changing an integer repeat to an empty text, a word or a decimal number is refused.
+///
 ECF_TEST_CASE(change_with_malformed_value_is_refused) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     check_refused(rep, "", "is not convertible to an long");
@@ -382,6 +468,10 @@ ECF_TEST_CASE(change_with_malformed_value_is_refused) {
     check_refused(rep, "1.5", "is not convertible to an long");
 }
 
+///
+/// @brief Verifies that changing an integer repeat to a value one step before its start or after its end is refused, in
+///        either direction.
+///
 ECF_TEST_CASE(change_outside_range_is_refused) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     check_refused(rep, "-2", "should be in the range");
@@ -392,6 +482,10 @@ ECF_TEST_CASE(change_outside_range_is_refused) {
     check_refused(descending, "-2", "should be in the range");
 }
 
+///
+/// @brief Verifies that a descending integer repeat visits every value from start to end, completes one step past the
+///        end, and returns to the start on reset.
+///
 ECF_TEST_CASE(descending_iterates_to_completion) {
     Repeat rep(RepeatInteger("N", 10, 1, -1));
     std::vector<long> visited;
@@ -409,6 +503,10 @@ ECF_TEST_CASE(descending_iterates_to_completion) {
     ECF_CHECK_EQUAL(rep.value(), 10);
 }
 
+///
+/// @brief Verifies that an integer repeat whose step has the wrong sign for its limits can be constructed, but is
+///        complete from the start and refuses any value.
+///
 ECF_TEST_CASE(inconsistent_ordering_is_accepted_at_construction) {
     // The sign of the step disagrees with the order of start and end:
     // the Repeat is complete from the start, and no value is accepted
@@ -426,6 +524,10 @@ ECF_TEST_CASE(inconsistent_ordering_is_accepted_at_construction) {
     }
 }
 
+///
+/// @brief Verifies that a zero-step integer repeat is initially complete when the start is below the end, while a
+///        descending repeat remains valid at its start through repeated increments.
+///
 ECF_TEST_CASE(zero_step_is_accepted_at_construction) {
     {
         // start < end: complete from the start
@@ -443,6 +545,9 @@ ECF_TEST_CASE(zero_step_is_accepted_at_construction) {
     }
 }
 
+///
+/// @brief Verifies that an integer repeat with a zero step accepts a value within its range and refuses one outside it.
+///
 ECF_TEST_CASE(zero_step_defines_no_step_grid) {
     // A Repeat with a zero step (only possible when restored from a checkpoint) accepts any value in its range
     Repeat rep(RepeatInteger("N", 10, 0, 0));
@@ -450,6 +555,10 @@ ECF_TEST_CASE(zero_step_defines_no_step_grid) {
     check_refused(rep, "11", "should be in the range");
 }
 
+///
+/// @brief Verifies that validate refuses an integer repeat with a zero step or a step of the wrong sign, with a clear
+///        error, and accepts consistent repeats.
+///
 ECF_TEST_CASE(validate_refuses_zero_step_and_inconsistent_ordering) {
     auto error_of = [](int start, int end, int delta) -> std::string {
         try {
@@ -482,6 +591,10 @@ ECF_TEST_CASE(validate_refuses_zero_step_and_inconsistent_ordering) {
     ECF_CHECK_NO_THROW(Repeat().validate());
 }
 
+///
+/// @brief Verifies that set_value accepts an integer beyond the end, making the repeat invalid with the end as its last
+///        valid value.
+///
 ECF_TEST_CASE(set_value_bypasses_validation) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     rep.set_value(11);
@@ -490,6 +603,10 @@ ECF_TEST_CASE(set_value_bypasses_validation) {
     ECF_CHECK_EQUAL(rep.last_valid_value(), 10);
 }
 
+///
+/// @brief Verifies that changing an integer repeat updates its generated variable only when update_repeat_genvar is
+///        called.
+///
 ECF_TEST_CASE(change_does_not_refresh_the_generated_variable) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     rep.update_repeat_genvar();
@@ -508,6 +625,9 @@ ECF_TEST_SUITE_END() // repeat_integer
 
 ECF_TEST_SUITE(repeat_enumerated)
 
+///
+/// @brief Verifies that an enumerated repeat can be changed to a member by its name or by its index.
+///
 ECF_TEST_CASE(change_by_name_or_index_is_accepted) {
     Repeat rep(RepeatEnumerated("E", {"a", "b", "c"}));
     check_changed(rep, "c", 2, "c"); // last, by name
@@ -517,6 +637,10 @@ ECF_TEST_CASE(change_by_name_or_index_is_accepted) {
     check_changed(rep, "0", 0, "a"); // first, by index
 }
 
+///
+/// @brief Verifies that a number given to an enumerated repeat selects the member with that text, and is used as an
+///        index only when there is no such member.
+///
 ECF_TEST_CASE(change_prefers_a_member_over_an_index) {
     Repeat rep(RepeatEnumerated("E", {"10", "20", "1"}));
     check_changed(rep, "1", 2, "1"); // the member "1", not the index 1
@@ -525,6 +649,9 @@ ECF_TEST_CASE(change_prefers_a_member_over_an_index) {
     ECF_CHECK_EQUAL(rep.value(), 10);
 }
 
+///
+/// @brief Verifies that an enumerated repeat refuses an unknown name, an empty text and an index out of range.
+///
 ECF_TEST_CASE(change_to_unknown_name_or_index_is_refused) {
     Repeat rep(RepeatEnumerated("E", {"a", "b", "c"}));
     check_refused(rep, "z", "is not a valid index or a member of the enumerated list");
@@ -541,6 +668,9 @@ ECF_TEST_SUITE_END() // repeat_enumerated
 
 ECF_TEST_SUITE(repeat_string)
 
+///
+/// @brief Verifies that a string repeat can be changed to a string by its text or by its index.
+///
 ECF_TEST_CASE(change_by_name_or_index_is_accepted) {
     Repeat rep(RepeatString("S", {"a", "b", "c"}));
     check_changed(rep, "c", 2, "c"); // last, by name
@@ -550,12 +680,19 @@ ECF_TEST_CASE(change_by_name_or_index_is_accepted) {
     check_changed(rep, "0", 0, "a"); // first, by index
 }
 
+///
+/// @brief Verifies that a number given to a string repeat selects the string with that text, and is used as an index
+///        only when there is no such string.
+///
 ECF_TEST_CASE(change_prefers_a_member_over_an_index) {
     Repeat rep(RepeatString("S", {"x", "y", "0"}));
     check_changed(rep, "0", 2, "0"); // the member "0", not the index 0
     check_changed(rep, "1", 1, "y"); // no member "1": the index 1
 }
 
+///
+/// @brief Verifies that a string repeat refuses an unknown string, an empty text and an index out of range.
+///
 ECF_TEST_CASE(change_to_unknown_name_or_index_is_refused) {
     Repeat rep(RepeatString("S", {"a", "b", "c"}));
     check_refused(rep, "z", "is not a valid index or member of the string list");
@@ -572,6 +709,10 @@ ECF_TEST_SUITE_END() // repeat_string
 
 ECF_TEST_SUITE(repeat_day)
 
+///
+/// @brief Verifies that a day repeat ignores plain text and numeric changes without an error and retains its step,
+///        value, validity and change number.
+///
 ECF_TEST_CASE(change_is_ignored) {
     ServerScope server;
     Repeat rep(RepeatDay(2));

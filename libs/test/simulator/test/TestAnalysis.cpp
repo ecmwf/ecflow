@@ -22,6 +22,9 @@ ECF_TEST_SUITE(T_Analysis)
 /// Use this class to test single simulation of definition file that we want to add
 /// to Test Simulator. This is a separate exe
 
+///
+/// @brief Verifies that the simulation of two tasks that wait for each other to complete fails.
+///
 ECF_TEST_CASE(test_analysys) {
     std::cout << "Simulator:: ...test_analysys\n";
     // suite suite

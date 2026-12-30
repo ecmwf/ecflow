@@ -40,6 +40,9 @@ struct PersonaDefs
 
 } // namespace
 
+///
+/// @brief Verifies that a persona can be added to, changed on and deleted from a suite, a family and a task.
+///
 ECF_TEST_CASE(test_persona_add_change_delete) {
     PersonaDefs d;
     for (Node* node : {static_cast<Node*>(d.s.get()), static_cast<Node*>(d.f.get()), static_cast<Node*>(d.t.get())}) {
@@ -58,6 +61,9 @@ ECF_TEST_CASE(test_persona_add_change_delete) {
     }
 }
 
+///
+/// @brief Verifies that adding a second persona to a family throws and keeps the first.
+///
 ECF_TEST_CASE(test_persona_add_twice_is_rejected) {
     PersonaDefs d;
     d.f->addPersona(PersonaAttr::create("alice"));
@@ -65,6 +71,9 @@ ECF_TEST_CASE(test_persona_add_twice_is_rejected) {
     ECF_CHECK_EQUAL(d.f->get_persona()->user(), "alice");
 }
 
+///
+/// @brief Verifies that changing or deleting the persona of a task without one throws and adds none.
+///
 ECF_TEST_CASE(test_persona_change_and_delete_without_persona) {
     PersonaDefs d;
     ECF_CHECK_THROW(d.t->changePersona(PersonaAttr::create("bob")), std::runtime_error);
@@ -72,6 +81,10 @@ ECF_TEST_CASE(test_persona_change_and_delete_without_persona) {
     ECF_CHECK_THROW(d.t->deletePersona(), std::runtime_error);
 }
 
+///
+/// @brief Verifies that an empty persona is refused, both when added to a task and when replacing an existing persona,
+///        which is kept.
+///
 ECF_TEST_CASE(test_empty_persona_is_rejected) {
     PersonaDefs d;
     ECF_CHECK_THROW(d.t->addPersona(PersonaAttr{}), std::runtime_error);
@@ -82,6 +95,9 @@ ECF_TEST_CASE(test_empty_persona_is_rejected) {
     ECF_CHECK_EQUAL(d.t->get_persona()->user(), "alice");
 }
 
+///
+/// @brief Verifies that a persona cannot be added to an alias.
+///
 ECF_TEST_CASE(test_persona_on_alias_is_rejected) {
     PersonaDefs d;
     alias_ptr alias = d.t->add_alias_only();
@@ -89,6 +105,9 @@ ECF_TEST_CASE(test_persona_on_alias_is_rejected) {
     ECF_CHECK(alias->get_persona() == nullptr);
 }
 
+///
+/// @brief Verifies that adding, changing and deleting a persona each increase the state change number of the task.
+///
 ECF_TEST_CASE(test_persona_state_change_is_recorded) {
     // State change numbers are only incremented in the server
     struct ServerScope
@@ -109,6 +128,10 @@ ECF_TEST_CASE(test_persona_state_change_is_recorded) {
     ECF_CHECK_GT(d.t->state_change_no(), after_change);
 }
 
+///
+/// @brief Verifies that copying and assigning definitions preserve the personas, and that a different, missing or extra
+///        persona makes definitions unequal.
+///
 ECF_TEST_CASE(test_persona_copy_assignment_and_equality) {
     PersonaDefs d;
     d.s->addPersona(PersonaAttr::create("alice"));
@@ -132,6 +155,10 @@ ECF_TEST_CASE(test_persona_copy_assignment_and_equality) {
     ECF_CHECKM(!(assigned == d.defs), "An extra Persona must make the definitions differ");
 }
 
+///
+/// @brief Verifies that assigning one task to another copies its persona, or removes that of the target when the source
+///        has none.
+///
 ECF_TEST_CASE(test_persona_node_assignment) {
     Task with("with");
     with.addPersona(PersonaAttr::create("alice"));
@@ -148,6 +175,9 @@ ECF_TEST_CASE(test_persona_node_assignment) {
     ECF_CHECK(target.get_persona() == nullptr);
 }
 
+///
+/// @brief Verifies that a persona is written exactly once, after the default status, in every print style.
+///
 ECF_TEST_CASE(test_persona_written_in_every_style) {
     PersonaDefs d;
     d.f->addDefStatus(DState::COMPLETE);
@@ -165,6 +195,10 @@ ECF_TEST_CASE(test_persona_written_in_every_style) {
     }
 }
 
+///
+/// @brief Verifies that no persona is written in any print style when no node has one, and that the text of the
+///        definition is as expected.
+///
 ECF_TEST_CASE(test_no_persona_written_without_persona) {
     PersonaDefs d;
     ECF_CHECK_EQUAL(ecf::as_string(d.defs, PrintStyle::DEFS),

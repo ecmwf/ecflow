@@ -28,6 +28,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_Server)
 
+///
+/// @brief Verifies that replacing a suite with an active local task requires the force option, which then creates a
+///        zombie for the local task but none for the mirrored task.
+///
 ECF_TEST_CASE(test_replace_mirrored_and_local_tasks) {
     InvokeServer server("Client:: ...test_replace_mirrored_and_local_tasks:", SCPort::next());
     ECF_REQUIRE(server.server_started());
@@ -73,6 +77,10 @@ ECF_TEST_CASE(test_replace_mirrored_and_local_tasks) {
         0);
 }
 
+///
+/// @brief Verifies that deleting the mirror attribute of an active task sets the task and its suite to unknown, and
+///        that an incremental sync brings the change to the client.
+///
 ECF_TEST_CASE(test_mirror_removal_incrementally_syncs_unknown_state) {
     InvokeServer server("Client:: ...test_mirror_removal_incrementally_syncs_unknown_state:", SCPort::next());
     ECF_REQUIRE(server.server_started());
@@ -98,6 +106,10 @@ ECF_TEST_CASE(test_mirror_removal_incrementally_syncs_unknown_state) {
     ECF_CHECK_EQUAL(snapshot->findAbsNode("/mirror_sync")->state(), NState::UNKNOWN);
 }
 
+///
+/// @brief Verifies that the reply holds the error code of a failed file request, without keeping it for the following
+///        requests, and that a missing job output raises FileHandlingError.
+///
 ECF_TEST_CASE(test_file_error_code_state_across_requests) {
     InvokeServer server("Client:: ...test_file_error_code_state_across_requests:", SCPort::next());
     ECF_REQUIRE(server.server_started());
@@ -141,6 +153,10 @@ ECF_TEST_CASE(test_file_error_code_state_across_requests) {
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
+///
+/// @brief Verifies that the version reported by a local server is the version of the client; a mismatch with a remote
+///        server is only a warning.
+///
 ECF_TEST_CASE(test_server_version) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_server_version:", SCPort::next());
@@ -167,6 +183,10 @@ ECF_TEST_CASE(test_server_version) {
     }
 }
 
+///
+/// @brief Verifies that shutdown, halt and restart change the state of the server seen by the client, through both a
+///        full get and a sync, and that the edit history records them until it is cleared.
+///
 ECF_TEST_CASE(test_server_state_changes) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_server_state_changes:", SCPort::next());
@@ -253,6 +273,10 @@ ECF_TEST_CASE(test_server_state_changes) {
     }
 }
 
+///
+/// @brief Verifies that, with auto sync enabled, the client sees each change of the server state without an explicit
+///        sync, and that the edit history is not part of the downloaded definition.
+///
 ECF_TEST_CASE(test_server_state_changes_with_auto_sync) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_server_state_changes_with_auto_sync:", SCPort::next());
@@ -311,6 +335,10 @@ ECF_TEST_CASE(test_server_state_changes_with_auto_sync) {
     }
 }
 
+///
+/// @brief Verifies that a server handles repeated cycles of delete, load, suspend, resume, state change and force
+///        requests without an error, with explicit syncs and then with auto sync.
+///
 ECF_TEST_CASE(test_server_stress_test) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
     InvokeServer invokeServer("Client:: ...test_server_stress_test:", SCPort::next());
@@ -394,6 +422,10 @@ ECF_TEST_CASE(test_server_stress_test) {
     }
 }
 
+///
+/// @brief Verifies that a server handles many group requests, each combining delete, load, state changes, checkpoint
+///        and get, and returns a definition with a suite every time.
+///
 ECF_TEST_CASE(test_server_group_stress_test) {
     /// This is exactly the same test as above, but uses the group command
     /// This should be faster as the network traffic should be a lot less
@@ -444,6 +476,10 @@ ECF_TEST_CASE(test_server_group_stress_test) {
               << std::endl;
 }
 
+///
+/// @brief Verifies that a server handles repeated rounds of most user commands without an error, including zombie,
+///        replace, checkpoint, free dependency, client handle and order commands.
+///
 ECF_TEST_CASE(test_server_stress_test_2) {
     /// More extensive stress test, using as many user based command as possible.
     ///

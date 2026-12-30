@@ -28,6 +28,10 @@ using namespace ecf;
 
 ECF_TEST_SUITE(TestSingleSuite)
 
+///
+/// @brief Verifies that the server still answers after 250 repeating tasks have run for 240 seconds, and that no task
+///        remains submitted or active once the suite is suspended.
+///
 ECF_TEST_CASE(test_stress) {
     // at 4000 : limit reached os cannot create more than 3946 process
     //   Job creation failed for task /test_stress/family/t3996 could not create child process

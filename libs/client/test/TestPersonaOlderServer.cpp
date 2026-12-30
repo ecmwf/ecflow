@@ -376,6 +376,10 @@ private:
 
 } // namespace
 
+///
+/// @brief Verifies that, when a server older than --persona closes an HTTP connection, the client asks its version once
+///        and explains the failure, for a request alone, in command line mode or in a group.
+///
 ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
     PlainTcp plain_tcp; // the transport is chosen below
 
@@ -431,6 +435,10 @@ ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
     ECF_CHECK_EQUAL(server.version_requests(), 3);
 }
 
+///
+/// @brief Verifies that a connection closed over HTTP is reported unchanged when the server supports --persona, or when
+///        its version cannot be obtained.
+///
 ECF_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_reported_as_it_is) {
     PlainTcp plain_tcp; // the transport is chosen below
 
@@ -471,6 +479,10 @@ ECF_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_reported_a
     }
 }
 
+///
+/// @brief Verifies that a decoding error of an older server is explained as a lack of support for --persona, alone or
+///        in a group, but not for a ping.
+///
 ECF_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 
@@ -495,6 +507,10 @@ ECF_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
     ECF_CHECKM(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
 }
 
+///
+/// @brief Verifies that invalid arguments of a Persona request are refused by the client, by return value or exception,
+///        without a connection to the server.
+///
 ECF_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 
@@ -533,6 +549,10 @@ ECF_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server)
     ECF_CHECK_EQUAL(server.stop_and_count_connections(), 0);
 }
 
+///
+/// @brief Verifies that a Persona request refused by the client reports no transport failure, although the ping before
+///        it was refused by the network.
+///
 ECF_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_failure) {
     // Nothing listens on the port: the ping is refused
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
@@ -550,6 +570,10 @@ ECF_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_
     ECF_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
 }
 
+///
+/// @brief Verifies that a decoding error of a server that supports --persona is reported unchanged, without blaming its
+///        version.
+///
 ECF_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_is) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 

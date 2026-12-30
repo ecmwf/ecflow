@@ -70,6 +70,11 @@ static void waitForTimeDependenciesToBeFree(int max_time_to_wait) {
 // test:: suspend/shutdown. During suspend the time dependencies should still
 // be handled. When the server/node is restarted/resumed the task should
 // be submitted straight away.(i.e providing no trigger/complete dependencies)
+
+///
+/// @brief Verifies that time dependencies expire while the server is shut down, and that the tasks run after the server
+///        is restarted.
+///
 ECF_TEST_CASE(test_shutdown) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -147,6 +152,11 @@ ECF_TEST_CASE(test_shutdown) {
 // test:: suspend/shutdown. During suspend the time dependencies should still
 // be handled. When the server/node is restarted/resumed the task should
 // be submitted straight away.(i.e providing no trigger/complete dependencies)
+
+///
+/// @brief Verifies that time dependencies expire while a family is suspended, and that its tasks run after the family
+///        is resumed.
+///
 ECF_TEST_CASE(test_suspend_node) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

@@ -65,6 +65,9 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_StatsCmd)
 
+///
+/// @brief Verifies that the report of the --stats command gives the number of suites in the definition.
+///
 ECF_TEST_CASE(is_able_to_report_number_of_suites) {
 
     TestLog test_log("test_stats_cmd__reports_number_of_suites.log");
@@ -99,6 +102,10 @@ ECF_TEST_CASE(is_able_to_report_number_of_suites) {
     }
 }
 
+///
+/// @brief Verifies that the report of the --stats command gives the request rates over the last 1, 5, 15, 30 and 60
+///        minutes, computed from the samples in the correct order.
+///
 ECF_TEST_CASE(is_able_to_report_requests_per_second) {
 
     TestLog test_log("test_stats_cmd__reports_requests_per_second.log");
@@ -140,6 +147,10 @@ ECF_TEST_CASE(is_able_to_report_requests_per_second) {
     }
 }
 
+///
+/// @brief Verifies that the report of the --stats command shows the designation of the protocol (TCP/IP with SSL)
+///        instead of its stored form.
+///
 ECF_TEST_CASE(is_able_to_report_protocol) {
 
     TestLog test_log("test_stats_cmd__reports_protocol.log");
@@ -174,6 +185,10 @@ ECF_TEST_CASE(is_able_to_report_protocol) {
     }
 }
 
+///
+/// @brief Verifies that the protocol held by the server statistics survives serialisation, as needed to send it to the
+///        client.
+///
 ECF_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
 
     // The `protocol_` member must survive a serialise/deserialise round trip,
@@ -196,6 +211,10 @@ ECF_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
                   "'"});
 }
 
+///
+/// @brief Verifies that the statistics report shows SSL as disabled by default, and otherwise the requested lookup
+///        order and the certificate found on two ECF_SSL lines.
+///
 ECF_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
     // Returns the values of every report line labelled ECF_SSL, in order
     auto ssl_lines = [](const Stats& stats) {
@@ -223,6 +242,10 @@ ECF_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
     ECF_CHECK_EQUAL(lines[1], stats.ECF_SSL_CERTIFICATE_);
 }
 
+///
+/// @brief Verifies that the SSL request and the selected certificate held by the server statistics survive
+///        serialisation.
+///
 ECF_TEST_CASE(is_able_to_preserve_selected_certificate_when_serialised) {
     Stats saved;
     saved.ECF_SSL_             = "1 (shared certificate first, server-specific certificate as fallback)";
@@ -353,6 +376,10 @@ ECF_TEST_CASE(is_able_to_reply_personas_with_the_server_statistics) {
     }
 }
 
+///
+/// @brief Verifies that the statistics report has a section with the authorisation mode, the denials and audits per
+///        command and the filtering costs, absent when no mode is set.
+///
 ECF_TEST_CASE(is_able_to_report_authorisation) {
     // the mode, the denials per command, and the cost of per-requester content
     Stats stats;
@@ -383,6 +410,10 @@ ECF_TEST_CASE(is_able_to_report_authorisation) {
     ECF_CHECK(none.str().find("Authorisation\n") == std::string::npos);
 }
 
+///
+/// @brief Verifies that the authorisation statistics survive serialisation and copying, and that a reset clears the
+///        counters but keeps the mode.
+///
 ECF_TEST_CASE(is_able_to_preserve_authorisation_when_serialised_and_reset) {
     Stats saved;
     saved.authorisation_mode_ = "permissions (audit only)";
@@ -414,6 +445,10 @@ ECF_TEST_CASE(is_able_to_preserve_authorisation_when_serialised_and_reset) {
     ECF_CHECK_EQUAL(copy.authorisation_mode_, saved.authorisation_mode_);
 }
 
+///
+/// @brief Verifies that statistics of version 3, without the authorisation members, are read with those members empty
+///        and reported without an Authorisation section.
+///
 ECF_TEST_CASE(is_able_to_read_statistics_of_an_older_server) {
     // A server predating version 4 sends version 3, without the authorisation members, which are then left empty
     Stats saved;

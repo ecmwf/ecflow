@@ -158,6 +158,9 @@ ECF_TEST_SUITE(T_State)
 // Scope: --query state
 //
 
+///
+/// @brief Verifies that querying the state of a node that does not exist fails.
+///
 ECF_TEST_CASE(test_query_state_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -169,6 +172,9 @@ ECF_TEST_CASE(test_query_state_fails_for_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "state", "/suite/f/t11"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the state query returns queued for a suite that has begun but has no active task.
+///
 ECF_TEST_CASE(test_query_state_returns_current_state) {
     TestLog test_log("test_query_cmd.log");
 
@@ -181,6 +187,9 @@ ECF_TEST_CASE(test_query_state_returns_current_state) {
     ECF_CHECKM(res == "queued", {"expected query state to return queued but found: ", res});
 }
 
+///
+/// @brief Verifies that the state query returns the name of the state of a task, for every possible node state.
+///
 ECF_TEST_CASE(test_query_state_reflects_all_possible_states) {
     TestLog test_log("test_query_cmd.log");
 
@@ -203,6 +212,9 @@ ECF_TEST_CASE(test_query_state_reflects_all_possible_states) {
     }
 }
 
+///
+/// @brief Verifies that the state query on the path / returns the state of the whole definition.
+///
 ECF_TEST_CASE(test_query_state_returns_server_state) {
     TestLog test_log("test_query_cmd.log");
 
@@ -224,6 +236,9 @@ ECF_TEST_SUITE(T_DState)
 // Scope: --query dstate
 //
 
+///
+/// @brief Verifies that querying the dstate of a node that does not exist fails.
+///
 ECF_TEST_CASE(test_query_dstate_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -235,6 +250,9 @@ ECF_TEST_CASE(test_query_dstate_fails_for_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "dstate", "/suite/f/t11"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the dstate query returns the state of a node that is not suspended.
+///
 ECF_TEST_CASE(test_query_dstate_returns_current_state) {
     TestLog test_log("test_query_cmd.log");
 
@@ -247,6 +265,9 @@ ECF_TEST_CASE(test_query_dstate_returns_current_state) {
     ECF_CHECKM(res == "queued", {"expected query dstate to return queued but found: ", res});
 }
 
+///
+/// @brief Verifies that the dstate query returns suspended for a suspended task.
+///
 ECF_TEST_CASE(test_query_dstate_returns_suspended) {
     TestLog test_log("test_query_cmd.log");
 
@@ -269,6 +290,9 @@ ECF_TEST_SUITE(T_Repeat)
 // Scope: --query repeat
 //
 
+///
+/// @brief Verifies that the repeat query fails on a task without a repeat of its own, although its suite has one.
+///
 ECF_TEST_CASE(test_query_repeat_fails_when_node_has_no_repeat) {
     TestLog test_log("test_query_cmd.log");
 
@@ -280,6 +304,9 @@ ECF_TEST_CASE(test_query_repeat_fails_when_node_has_no_repeat) {
     ECF_CHECK_THROW(invoke_query(defs, "repeat", "/suite/f/t1", ""), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the repeat query fails when its attribute is neither empty, prev nor next.
+///
 ECF_TEST_CASE(test_query_repeat_fails_for_invalid_attribute) {
     TestLog test_log("test_query_cmd.log");
 
@@ -291,6 +318,9 @@ ECF_TEST_CASE(test_query_repeat_fails_for_invalid_attribute) {
     ECF_CHECK_THROW(invoke_query(defs, "repeat", "/suite", "fred", "/suite"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the repeat query without an attribute returns the current date of the repeat.
+///
 ECF_TEST_CASE(test_query_repeat_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -303,6 +333,9 @@ ECF_TEST_CASE(test_query_repeat_returns_current_value) {
     ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
+///
+/// @brief Verifies that the repeat query with prev returns the first date when the repeat is already at its first date.
+///
 ECF_TEST_CASE(test_query_repeat_returns_previous_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -316,6 +349,9 @@ ECF_TEST_CASE(test_query_repeat_returns_previous_value) {
     ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
+///
+/// @brief Verifies that the repeat query with next returns the date that follows the current one.
+///
 ECF_TEST_CASE(test_query_repeat_returns_next_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -337,6 +373,9 @@ ECF_TEST_SUITE(T_Event)
 // Scope: --query event
 //
 
+///
+/// @brief Verifies that the event query fails for an event name that the task does not have.
+///
 ECF_TEST_CASE(test_query_event_fails_for_unknown_event_name) {
     TestLog test_log("test_query_cmd.log");
 
@@ -348,6 +387,9 @@ ECF_TEST_CASE(test_query_event_fails_for_unknown_event_name) {
     ECF_CHECK_THROW(invoke_query(defs, "event", "/suite/f/t1", "eventxx"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the event query fails on a suite without events, although a task below it has the event.
+///
 ECF_TEST_CASE(test_query_event_fails_when_node_has_no_event) {
     TestLog test_log("test_query_cmd.log");
 
@@ -359,6 +401,9 @@ ECF_TEST_CASE(test_query_event_fails_when_node_has_no_event) {
     ECF_CHECK_THROW(invoke_query(defs, "event", "/suite", k_event_name), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the event query fails when the path names no node.
+///
 ECF_TEST_CASE(test_query_event_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -370,6 +415,9 @@ ECF_TEST_CASE(test_query_event_fails_for_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "event", "xxxx/f/t1", k_event_name), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the event query returns clear for an event that has not been set.
+///
 ECF_TEST_CASE(test_query_event_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -382,6 +430,9 @@ ECF_TEST_CASE(test_query_event_returns_current_value) {
     ECF_CHECKM(res == "clear", {"expected query event to return clear but found: ", res});
 }
 
+///
+/// @brief Verifies that the event query returns set once the event is set.
+///
 ECF_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
     TestLog test_log("test_query_cmd.log");
 
@@ -404,6 +455,9 @@ ECF_TEST_SUITE(T_Meter)
 // Scope: --query meter
 //
 
+///
+/// @brief Verifies that the meter query fails for a meter name that the task does not have.
+///
 ECF_TEST_CASE(test_query_meter_fails_for_unknown_meter_name) {
     TestLog test_log("test_query_cmd.log");
 
@@ -415,6 +469,9 @@ ECF_TEST_CASE(test_query_meter_fails_for_unknown_meter_name) {
     ECF_CHECK_THROW(invoke_query(defs, "meter", "/suite/f/t1", "meterxx"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the meter query fails on a suite without meters, although a task below it has the meter.
+///
 ECF_TEST_CASE(test_query_meter_fails_when_node_has_no_meter) {
     TestLog test_log("test_query_cmd.log");
 
@@ -426,6 +483,9 @@ ECF_TEST_CASE(test_query_meter_fails_when_node_has_no_meter) {
     ECF_CHECK_THROW(invoke_query(defs, "meter", "/suite", k_meter_name), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the meter query returns the minimum of a meter that has not been changed.
+///
 ECF_TEST_CASE(test_query_meter_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -438,6 +498,9 @@ ECF_TEST_CASE(test_query_meter_returns_current_value) {
     ECF_CHECKM(res == "0", {"expected query meter to return 0 but found: ", res});
 }
 
+///
+/// @brief Verifies that the meter query returns the new value after the meter is changed.
+///
 ECF_TEST_CASE(test_query_meter_returns_updated_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -460,6 +523,9 @@ ECF_TEST_SUITE(T_Limit)
 // Scope: --query limit / --query limit_max
 //
 
+///
+/// @brief Verifies that the limit query fails when the path names no node.
+///
 ECF_TEST_CASE(test_query_limit_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -471,6 +537,9 @@ ECF_TEST_CASE(test_query_limit_fails_for_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "limit", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the limit_max query fails when the path names no node.
+///
 ECF_TEST_CASE(test_query_limit_max_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -482,6 +551,9 @@ ECF_TEST_CASE(test_query_limit_max_fails_for_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "limit_max", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the limit query returns 0 for a limit without consumed tokens.
+///
 ECF_TEST_CASE(test_query_limit_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -494,6 +566,9 @@ ECF_TEST_CASE(test_query_limit_returns_current_value) {
     ECF_CHECKM(res == "0", {"expected query limit to return 0 but found: ", res});
 }
 
+///
+/// @brief Verifies that the limit_max query returns the maximum of the limit, not its current value.
+///
 ECF_TEST_CASE(test_query_limit_max_returns_maximum_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -506,6 +581,9 @@ ECF_TEST_CASE(test_query_limit_max_returns_maximum_value) {
     ECF_CHECKM(res == "12", {"expected query limit_max to return 12 but found: ", res});
 }
 
+///
+/// @brief Verifies that the limit query returns the number of tokens consumed.
+///
 ECF_TEST_CASE(test_query_limit_returns_updated_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -529,6 +607,9 @@ ECF_TEST_SUITE(T_Label)
 // Scope: --query label
 //
 
+///
+/// @brief Verifies that the label query fails on a task without labels.
+///
 ECF_TEST_CASE(test_query_label_fails_when_node_has_no_label) {
     TestLog test_log("test_query_cmd.log");
 
@@ -540,6 +621,9 @@ ECF_TEST_CASE(test_query_label_fails_when_node_has_no_label) {
     ECF_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t1", k_label_name), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the label query fails for a label name that the task does not have.
+///
 ECF_TEST_CASE(test_query_label_fails_for_unknown_label_name) {
     TestLog test_log("test_query_cmd.log");
 
@@ -551,6 +635,9 @@ ECF_TEST_CASE(test_query_label_fails_for_unknown_label_name) {
     ECF_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t2", "fred", "/suite/f/t2"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the label query returns the original value of a label that has not been updated.
+///
 ECF_TEST_CASE(test_query_label_returns_initial_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -563,6 +650,9 @@ ECF_TEST_CASE(test_query_label_returns_initial_value) {
     ECF_CHECKM(res == "value", {"expected query label to return 'value' but found: ", res});
 }
 
+///
+/// @brief Verifies that the label query returns the new value set by a LabelCmd.
+///
 ECF_TEST_CASE(test_query_label_returns_new_value_after_update) {
     TestLog test_log("test_query_cmd.log");
 
@@ -591,6 +681,10 @@ ECF_TEST_SUITE(T_Trigger)
 // Scope: --query trigger
 //
 
+///
+/// @brief Verifies that the trigger query fails for an incomplete expression, whether evaluated on a suite or on a
+///        task.
+///
 ECF_TEST_CASE(test_query_trigger_fails_to_parse) {
     TestLog test_log("test_query_cmd.log");
 
@@ -604,6 +698,9 @@ ECF_TEST_CASE(test_query_trigger_fails_to_parse) {
     ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "1 == "), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the trigger query fails for an expression that refers to a node that does not exist.
+///
 ECF_TEST_CASE(test_query_trigger_fails_for_reference_to_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -615,6 +712,9 @@ ECF_TEST_CASE(test_query_trigger_fails_for_reference_to_unknown_node) {
     ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "t3 == complete"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the trigger query returns false when the state of the other node does not match the expression.
+///
 ECF_TEST_CASE(test_query_trigger_evaluates_to_false) {
     TestLog test_log("test_query_cmd.log");
 
@@ -627,6 +727,9 @@ ECF_TEST_CASE(test_query_trigger_evaluates_to_false) {
     ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
+///
+/// @brief Verifies that the trigger query returns true for an expression that always holds.
+///
 ECF_TEST_CASE(test_query_trigger_evaluates_to_true) {
     TestLog test_log("test_query_cmd.log");
 
@@ -639,6 +742,9 @@ ECF_TEST_CASE(test_query_trigger_evaluates_to_true) {
     ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
+///
+/// @brief Verifies that a trigger query can refer to a variable of the node itself, whose text value counts as 0.
+///
 ECF_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -651,6 +757,9 @@ ECF_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
     ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
+///
+/// @brief Verifies that a trigger query can refer to a variable of the parent family, whose text value counts as 0.
+///
 ECF_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -663,6 +772,9 @@ ECF_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
     ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
+///
+/// @brief Verifies that a trigger query can compare the value of a meter.
+///
 ECF_TEST_CASE(test_query_trigger_supports_meter_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -675,6 +787,9 @@ ECF_TEST_CASE(test_query_trigger_supports_meter_reference) {
     ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
+///
+/// @brief Verifies that a trigger query on an event alone returns false while the event is clear.
+///
 ECF_TEST_CASE(test_query_trigger_supports_event_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -687,6 +802,9 @@ ECF_TEST_CASE(test_query_trigger_supports_event_reference) {
     ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
+///
+/// @brief Verifies that a trigger query can compare the current value of a date repeat.
+///
 ECF_TEST_CASE(test_query_trigger_supports_repeat_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -707,6 +825,9 @@ ECF_TEST_SUITE(T_Variable)
 // Scope: --query variable (node-scoped)
 //
 
+///
+/// @brief Verifies that the variable query fails for a name found neither on the node nor above it.
+///
 ECF_TEST_CASE(test_query_variable_fails_for_unknown_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -718,6 +839,9 @@ ECF_TEST_CASE(test_query_variable_fails_for_unknown_variable) {
     ECF_CHECK_THROW(invoke_query(defs, "variable", "/suite/f/t1", "XXXX"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that the variable query returns the value of a variable defined on the node itself.
+///
 ECF_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
     TestLog test_log("test_query_cmd.log");
 
@@ -730,6 +854,9 @@ ECF_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
     ECF_CHECKM(res == "var1", {"expected query variable to return var1 but found: ", res});
 }
 
+///
+/// @brief Verifies that the variable query on a task returns the value of a variable defined on its family.
+///
 ECF_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
     TestLog test_log("test_query_cmd.log");
 
@@ -743,6 +870,9 @@ ECF_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
     ECF_CHECKM(res == "var2", {"expected query variable to return var2 but found: ", res});
 }
 
+///
+/// @brief Verifies that the variable query on a task returns the value of the repeat of its suite.
+///
 ECF_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_suite) {
     TestLog test_log("test_query_cmd.log");
 
@@ -764,6 +894,9 @@ ECF_TEST_SUITE(T_ServerVariable)
 // Scope: --query variable /:name (path '/' represents the server itself)
 //
 
+///
+/// @brief Verifies that the variable query on the path / returns a user variable of the server.
+///
 ECF_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -779,6 +912,9 @@ ECF_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
     ECF_CHECKM(res == "server_var_value", {"expected query variable to return server_var_value but found: ", res});
 }
 
+///
+/// @brief Verifies that the variable query on the path / returns a variable generated by the server, such as ECF_PORT.
+///
 ECF_TEST_CASE(test_query_variable_returns_generated_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -794,6 +930,9 @@ ECF_TEST_CASE(test_query_variable_returns_generated_server_variable) {
     ECF_CHECKM(res == "3141", {"expected query variable to return 3141 but found: ", res});
 }
 
+///
+/// @brief Verifies that the variable query on the path / prefers a user variable to a generated one of the same name.
+///
 ECF_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -813,6 +952,10 @@ ECF_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_var
                 res});
 }
 
+///
+/// @brief Verifies that the variable query returns an empty text for a server variable with an empty value, instead of
+///        failing.
+///
 ECF_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -832,6 +975,9 @@ ECF_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
     ECF_CHECKM(res.empty(), {"expected query variable to return an empty string but found: ", res});
 }
 
+///
+/// @brief Verifies that the variable query on the path / fails for a variable that the server does not have.
+///
 ECF_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -843,6 +989,9 @@ ECF_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
     ECF_CHECK_THROW(invoke_query(defs, "variable", "/", "XXXX_SERVER_VAR"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that an event query on the path / fails.
+///
 ECF_TEST_CASE(test_query_fails_for_unsupported_query_type_against_server) {
     TestLog test_log("test_query_cmd.log");
 
@@ -863,6 +1012,9 @@ ECF_TEST_SUITE(T_EvaluatedVariable)
 // Scope: --query variable <path>:name --evaluate
 //
 
+///
+/// @brief Verifies that a variable without references has the same value with and without --evaluate.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_returns_value_without_references_unchanged) {
     TestLog test_log("test_query_cmd.log");
 
@@ -875,6 +1027,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_returns_value_without_references_unch
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "var1"), "var1");
 }
 
+///
+/// @brief Verifies that --evaluate replaces the references to variables of the task, its family and its suite, and that
+///        the raw value is returned without it.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_parent_variables) {
     TestLog test_log("test_query_cmd.log");
 
@@ -893,6 +1049,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_parent_variabl
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "YMD"), "20000102");
 }
 
+///
+/// @brief Verifies that --evaluate replaces a reference to the repeat of the suite with its current value.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_repeat) {
     TestLog test_log("test_query_cmd.log");
 
@@ -907,6 +1066,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_repeat) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "date=20090916");
 }
 
+///
+/// @brief Verifies that --evaluate follows a chain of references between variables of a task down to the final value.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_references) {
     TestLog test_log("test_query_cmd.log");
 
@@ -922,6 +1084,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_references) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "A"), "value");
 }
 
+///
+/// @brief Verifies that --evaluate replaces a reference to the generated variable ECF_NAME with the path of the task.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_generated_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -935,6 +1100,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_generated_variable) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "ME"), "/suite/f/t1");
 }
 
+///
+/// @brief Verifies that --evaluate uses the character given by ECF_MICRO on the suite, and leaves references written
+///        with the usual % unchanged.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro) {
     TestLog test_log("test_query_cmd.log");
 
@@ -949,6 +1118,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "var2-%var2%");
 }
 
+///
+/// @brief Verifies that --evaluate uses the default given within a reference when the variable is not defined.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -962,6 +1134,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_reference) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "fallback");
 }
 
+///
+/// @brief Verifies that --evaluate turns a double % in a node variable into a single one.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro) {
     TestLog test_log("test_query_cmd.log");
 
@@ -975,6 +1150,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "100%");
 }
 
+///
+/// @brief Verifies that --evaluate resolves the references of a node variable, and leaves a final % without a partner
+///        and the text after it unchanged.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched) {
     TestLog test_log("test_query_cmd.log");
 
@@ -998,6 +1177,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouc
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "UNPAIRED_AT_END"), "value%");
 }
 
+///
+/// @brief Verifies that an unpaired % in the middle of a value pairs with the next one, so that --evaluate fails,
+///        unless it is doubled.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_pairs_micro_characters_left_to_right) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1016,6 +1199,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_pairs_micro_characters_left_to_right)
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "MID_DOUBLED"), "a % c var1 e");
 }
 
+///
+/// @brief Verifies that --evaluate fails when one of the references of a node variable is undefined, whereas the raw
+///        value can still be queried.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1030,6 +1217,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_reference) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that --evaluate fails for a node variable that refers to itself.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_self_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1043,6 +1233,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_self_reference) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "LOOP"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that an empty node variable is returned as empty text, with and without --evaluate, and that a
+///        reference to it is replaced by nothing.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1067,6 +1261,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "[]");
 }
 
+///
+/// @brief Verifies that a variable query with --evaluate fails for a name that does not exist.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unknown_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1078,6 +1275,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unknown_variable) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "XXXX"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that --evaluate replaces the references between server variables on the path /, and that the raw
+///        value is returned without it.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_server_variable_references) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1093,6 +1294,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_server_variable_references) 
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), "port=3141");
 }
 
+///
+/// @brief Verifies that --evaluate resolves the references of a server variable, and leaves a final % without a partner
+///        and the text after it unchanged.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1110,6 +1315,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouc
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "AFTER_REFERENCE"), "port 3141 then %MALFORMED");
 }
 
+///
+/// @brief Verifies that --evaluate fails for a server variable that refers to an undefined variable.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_server_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1123,6 +1331,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_server_variable_
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that an empty server variable can be queried through a task, and that a reference to it in a task
+///        variable is replaced by nothing.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1145,6 +1357,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_server_va
     ECF_CHECKM(res.empty(), {"expected an empty value but found: ", res});
 }
 
+///
+/// @brief Verifies that --evaluate returns empty text for an empty server variable, replaces a reference to it by
+///        nothing, and fails for an unknown one.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1166,6 +1382,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "XXXX_SERVER_VAR"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that --evaluate follows a chain of references between server variables, both user and generated
+///        ones.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_server_variable_references) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1183,6 +1403,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_server_variable_refer
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "A"), "value:3141");
 }
 
+///
+/// @brief Verifies that a default within a reference of a server variable is used only when the variable referred to is
+///        not defined.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_server_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1200,6 +1424,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_server_varia
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "DEFINED_WINS"), "defined");
 }
 
+///
+/// @brief Verifies that --evaluate turns each double % in a server variable into a single one.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1215,6 +1442,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro_in_server_vari
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "FORMAT"), "date +%Y%m%d");
 }
 
+///
+/// @brief Verifies that --evaluate uses the character given by the server variable ECF_MICRO, and leaves references
+///        written with the usual % unchanged.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1231,6 +1462,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro_in_server_variable)
     ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "target-%TARGET%");
 }
 
+///
+/// @brief Verifies that --evaluate fails for a server variable that refers to itself, and for two that refer to each
+///        other.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_server_variable_cycle) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1248,6 +1483,9 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_server_variable_cycle) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "PING"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that --evaluate fails for two node variables that refer to each other.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_fails_for_node_variable_cycle) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1264,6 +1502,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_fails_for_node_variable_cycle) {
     ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "PING"), std::runtime_error);
 }
 
+///
+/// @brief Verifies that --evaluate is rejected with every query type other than variable, even when the query is
+///        otherwise valid.
+///
 ECF_TEST_CASE(test_query_evaluate_fails_for_non_variable_query_type) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1285,6 +1527,9 @@ ECF_TEST_CASE(test_query_evaluate_fails_for_non_variable_query_type) {
                     std::runtime_error);
 }
 
+///
+/// @brief Verifies that the printed form of a variable query includes --evaluate only when it was requested.
+///
 ECF_TEST_CASE(test_query_variable_evaluate_print_includes_evaluate_option) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1306,6 +1551,10 @@ ECF_TEST_CASE(test_query_variable_evaluate_print_includes_evaluate_option) {
     }
 }
 
+///
+/// @brief Verifies that query commands that differ only in the evaluate flag are not equal, and that the flag is false
+///        by default.
+///
 ECF_TEST_CASE(test_query_evaluate_equality) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1330,6 +1579,10 @@ ECF_TEST_CASE(test_query_evaluate_equality) {
     ECF_CHECK(!defaulted.equals(&evaluated));
 }
 
+///
+/// @brief Verifies that CtsApi::query adds --evaluate as a separate last argument only when requested, and not by
+///        default.
+///
 ECF_TEST_CASE(test_query_evaluate_cts_api_argument_vector) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1358,6 +1611,10 @@ ECF_TEST_CASE(test_query_evaluate_cts_api_argument_vector) {
 
 ECF_TEST_SUITE_END() // T_EvaluatedVariable
 
+///
+/// @brief Verifies that a printed query ends with the path of the calling task, and has no such path when there is no
+///        calling task.
+///
 ECF_TEST_CASE(test_query_print_includes_calling_task_path) {
     //
     // Test: when a QueryCmd is constructed with a non-empty path_to_task (as when invoked from a
@@ -1383,6 +1640,9 @@ ECF_TEST_CASE(test_query_print_includes_calling_task_path) {
     ECF_CHECK_EQUAL(only, "--query=state /suite/f/t1");
 }
 
+///
+/// @brief Verifies that handling one query increases the query counter of the server statistics from 0 to 1.
+///
 ECF_TEST_CASE(test_query_increments_server_query_stats_counter) {
     TestLog test_log("test_query_cmd.log");
 
@@ -1403,6 +1663,9 @@ ECF_TEST_CASE(test_query_increments_server_query_stats_counter) {
     ECF_CHECK_EQUAL(server.stats().query_, 1u);
 }
 
+///
+/// @brief Verifies that a query with an unknown query type fails.
+///
 ECF_TEST_CASE(test_query_fails_for_unrecognised_query_type) {
     TestLog test_log("test_query_cmd.log");
 

@@ -422,6 +422,10 @@ void set_defs_state(defs_ptr defs) {
     defs->set_state(NState::ABORTED);
 }
 
+///
+/// @brief Verifies that a client equals the server after synchronising each kind of change, with a full synchronisation
+///        only for begin, clock changes and the deletion of a suite.
+///
 ECF_TEST_CASE(test_ssync_cmd) {
     // To DEBUG: enable the defines in Memento.hpp
     TestLog test_log("test_ssync_cmd.log"); // will create log file, and destroy log and remove file at end of scope

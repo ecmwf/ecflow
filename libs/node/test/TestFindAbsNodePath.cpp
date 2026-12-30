@@ -17,6 +17,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_FindAbsNodePath)
 
+///
+/// @brief Verifies that all nodes and aliases of nested definitions are listed, and that each node is found by its
+///        absolute path.
+///
 ECF_TEST_CASE(test_find_abs_node_path) {
     size_t no_of_nodes = 0;
     size_t no_of_alias = 0;

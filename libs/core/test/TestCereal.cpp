@@ -65,6 +65,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Cereal)
 
+///
+/// @brief Verifies that cereal writes three objects of a derived class to a JSON file and reads them back without an
+///        error, without comparing the values.
+///
 ECF_TEST_CASE(test_cereal_json) {
     std::string path = "test_cereal_json";
     {
@@ -88,6 +92,10 @@ ECF_TEST_CASE(test_cereal_json) {
     }
 }
 
+///
+/// @brief Verifies that objects of a derived class, with default and with modified values, are equal to the originals
+///        after being saved to a file and restored.
+///
 ECF_TEST_CASE(test_cereal_json2) {
     MyTop m1;
     m1.set(10, 10, 10);

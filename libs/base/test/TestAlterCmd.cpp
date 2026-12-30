@@ -101,6 +101,10 @@ ECF_TEST_CASE(test_alter_delete_limit_path_targets_only_the_nodes_of_the_limit) 
     ECF_CHECK(s->find_limit("L")->paths().empty());
 }
 
+///
+/// @brief Verifies that a mirror cannot be added to a task or alias that is active, submitted or has a zombie, while a
+///        suite accepts one even with an active task below.
+///
 ECF_TEST_CASE(test_mirror_admission_rejects_local_job_and_zombie) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
@@ -143,6 +147,9 @@ ECF_TEST_CASE(test_mirror_admission_rejects_local_job_and_zombie) {
     ECF_CHECK_EQUAL(task->state(), NState::ACTIVE);
 }
 
+///
+/// @brief Verifies that a mirror cannot be added to a task whose alias is active, submitted or has a zombie.
+///
 ECF_TEST_CASE(test_mirror_admission_protects_local_aliases) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
@@ -167,6 +174,10 @@ ECF_TEST_CASE(test_mirror_admission_protects_local_aliases) {
     ECF_CHECK(!task->isMirror());
 }
 
+///
+/// @brief Verifies that removing the mirror of a task or alias sets its state to unknown and clears the remote error,
+///        while a failed removal or a change of the mirror keeps the state.
+///
 ECF_TEST_CASE(test_delete_mirror_resets_remote_state_only_on_removal) {
     for (auto state : {NState::QUEUED, NState::SUBMITTED, NState::ACTIVE, NState::COMPLETE, NState::ABORTED}) {
         for (bool alias_node : {false, true}) {
@@ -215,6 +226,10 @@ ECF_TEST_CASE(test_delete_mirror_resets_remote_state_only_on_removal) {
     ECF_CHECK_EQUAL(task->state(), NState::ACTIVE);
 }
 
+///
+/// @brief Verifies that removing the mirror of a task sets the task and its suite to unknown, even when an alias of the
+///        task is complete.
+///
 ECF_TEST_CASE(test_delete_mirror_does_not_complete_task_from_aliases) {
     Defs defs;
     auto suite = defs.add_suite("s");
@@ -230,6 +245,10 @@ ECF_TEST_CASE(test_delete_mirror_does_not_complete_task_from_aliases) {
     ECF_CHECK_EQUAL(suite->state(), NState::UNKNOWN);
 }
 
+///
+/// @brief Verifies that removing the mirror of a suite or family keeps its state and clears the remote error, until a
+///        change of a child computes the state again.
+///
 ECF_TEST_CASE(test_delete_container_mirror_keeps_container_state) {
     // Removing the mirror of a suite or family keeps its current state, unlike that of a task or alias;
     // a later change of a child computes the state of the container again
@@ -310,6 +329,10 @@ private:
     unsigned int initial_state_change_no_;
 };
 
+///
+/// @brief Verifies that changing the clock type to hybrid on a suite without a clock adds a hybrid clock and sets the
+///        calendar to the current date.
+///
 ECF_TEST_CASE(test_alter_cmd_for_clock_type_hybrid) {
     // In this test the suite has NO Clock attribute. It should get added automatically
     // when a new clock is added, we should sync with the computer clock
@@ -349,6 +372,10 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_type_hybrid) {
     }
 }
 
+///
+/// @brief Verifies that changing the clock type to real on a suite without a clock adds a real clock and sets the
+///        calendar to the current date.
+///
 ECF_TEST_CASE(test_alter_cmd_for_clock_type_real) {
     // In this test the suite has NO Clock attribute. It should get added automatically
     // when a new clock is added, we should sync with the computer clock
@@ -387,6 +414,10 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_type_real) {
     }
 }
 
+///
+/// @brief Verifies that a suite clock with a fixed date keeps that date when its type is changed and the suite
+///        requeued, and takes the current date only after a clock sync.
+///
 ECF_TEST_CASE(test_alter_cmd_for_clock_sync) {
     // Add a suite with a hybrid clock set to the past, on switch to real time, should have todays date
     // Since the clock exists on the suite, with another date, we must explicitly sync with computer
@@ -451,6 +482,10 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_sync) {
     }
 }
 
+///
+/// @brief Verifies that changing the clock date on a suite without a clock adds one, that the calendar keeps the date
+///        after a requeue, and that a clock sync restores the current date.
+///
 ECF_TEST_CASE(test_alter_cmd_for_clock_date) {
     // In this test the suite has NO Clock attribute. It should get added automatically
     Defs defs;
@@ -500,6 +535,10 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_date) {
     }
 }
 
+///
+/// @brief Verifies that a clock gain of one day on a suite without a clock adds one, moves the calendar to the next
+///        day, also after a requeue, and is undone by a clock sync.
+///
 ECF_TEST_CASE(test_alter_cmd_for_clock_gain) {
     // In this test the suite has NO Clock attribute. It should get added automatically
     Defs defs;
@@ -575,6 +614,10 @@ ECF_TEST_CASE(test_alter_cmd_for_clock_gain) {
     }
 }
 
+///
+/// @brief Verifies that --alter adds, changes or deletes supported attributes, sets and clears flags, updates change
+///        numbers and limits the edit history to ten entries per node.
+///
 ECF_TEST_CASE(test_alter_cmd) {
     Defs defs;
     suite_ptr s   = defs.add_suite("suite");
@@ -1422,6 +1465,10 @@ void add_sorted_attributes(Node* node) {
     node->addLimit(Limit("zlimit", 10));
 }
 
+///
+/// @brief Verifies that sorting each kind of attribute recursively from the root sorts the attributes of every node and
+///        the server variables.
+///
 ECF_TEST_CASE(test_alter_sort_attributes) {
     Defs defs;
     defs.server_state().add_or_update_user_variables("z", "z");
@@ -1464,6 +1511,10 @@ ECF_TEST_CASE(test_alter_sort_attributes) {
     }
 }
 
+///
+/// @brief Verifies that sorting the attributes of a task leaves the attributes of its suite and family in their
+///        original order.
+///
 ECF_TEST_CASE(test_alter_sort_attributes_for_task) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1497,6 +1548,10 @@ ECF_TEST_CASE(test_alter_sort_attributes_for_task) {
     }
 }
 
+///
+/// @brief Verifies that --alter refuses an unknown path, attempts to add read-only server variables, invalid limits and
+///        inlimits, and duplicate labels.
+///
 ECF_TEST_CASE(test_alter_cmd_errors) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1558,6 +1613,10 @@ ECF_TEST_CASE(test_alter_cmd_errors) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that --alter change defstatus accepts every valid state, and refuses an unknown one with an error
+///        that lists all valid states.
+///
 ECF_TEST_CASE(test_alter_cmd_defstatus_validation) {
     // Note: this exercises the string based constructor, which is the one that validates the given state.
     // The enumeration based constructor used elsewhere in this file bypasses the validation.
@@ -1589,6 +1648,9 @@ ECF_TEST_CASE(test_alter_cmd_defstatus_validation) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that an Aviso attribute can be added with --alter to a task, but not to a family or a suite.
+///
 ECF_TEST_CASE(test_alter_cmd_add_aviso_only_on_task) {
     Defs defs;
     suite_ptr s  = defs.add_suite("suite");
@@ -1607,6 +1669,10 @@ ECF_TEST_CASE(test_alter_cmd_add_aviso_only_on_task) {
     ECF_CHECK(s->avisos().empty());
 }
 
+///
+/// @brief Verifies that --alter refuses to add an Aviso attribute to a task with a mirror, and a mirror to a task with
+///        an Aviso attribute.
+///
 ECF_TEST_CASE(test_alter_cmd_add_aviso_and_mirror_not_on_the_same_node) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1629,6 +1695,9 @@ ECF_TEST_CASE(test_alter_cmd_add_aviso_and_mirror_not_on_the_same_node) {
     ECF_CHECK(t2->mirrors().empty());
 }
 
+///
+/// @brief Verifies that an Aviso attribute added to a queued task is started at once, without waiting for a requeue.
+///
 ECF_TEST_CASE(test_alter_cmd_add_aviso_starts_attribute_of_queued_task) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1648,6 +1717,10 @@ ECF_TEST_CASE(test_alter_cmd_add_aviso_starts_attribute_of_queued_task) {
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that changing an Aviso attribute with --alter sets the repeat option when --repeat is given, and
+///        clears it otherwise.
+///
 ECF_TEST_CASE(test_alter_cmd_change_aviso_sets_and_clears_repeat) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1667,6 +1740,10 @@ ECF_TEST_CASE(test_alter_cmd_change_aviso_sets_and_clears_repeat) {
     ECF_CHECK(!t->avisos()[0].repeat());
 }
 
+///
+/// @brief Verifies that the --repeat option of an Aviso attribute, set or cleared while the task is active, decides
+///        whether the task is queued again on completion.
+///
 ECF_TEST_CASE(test_alter_cmd_change_aviso_repeat_of_active_task_applies_on_completion) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1697,6 +1774,10 @@ ECF_TEST_CASE(test_alter_cmd_change_aviso_repeat_of_active_task_applies_on_compl
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that setting --repeat on the Aviso attribute of a complete task keeps the task complete, and applies
+///        from the next completion.
+///
 ECF_TEST_CASE(test_alter_cmd_change_aviso_repeat_of_complete_task_keeps_it_complete) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
@@ -1730,6 +1811,9 @@ ECF_TEST_CASE(test_alter_cmd_change_aviso_repeat_of_complete_task_keeps_it_compl
     t->avisos()[0].finish();
 }
 
+///
+/// @brief Verifies that reloading an Aviso attribute with --alter keeps its repeat option and its revision.
+///
 ECF_TEST_CASE(test_alter_cmd_reload_aviso_keeps_repeat_and_revision) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");

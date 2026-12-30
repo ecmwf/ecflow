@@ -30,6 +30,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_Handle)
 
+///
+/// @brief Verifies that client handles can be registered, extended, reduced and dropped, and that registering, adding
+///        or removing suites of a handle leads to a full sync.
+///
 ECF_TEST_CASE(test_handle) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -175,6 +179,10 @@ ECF_TEST_CASE(test_handle) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a client handle gets no news of an unregistered suite without state propagation, incremental
+///        syncs for state and order changes, and a full sync after a registered suite is deleted.
+///
 ECF_TEST_CASE(test_handle_sync) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -305,6 +313,10 @@ ECF_TEST_CASE(test_handle_sync) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that deleted suites stay registered in a client handle, which gives access to them again once they
+///        are reloaded.
+///
 ECF_TEST_CASE(test_handle_add_remove_add) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

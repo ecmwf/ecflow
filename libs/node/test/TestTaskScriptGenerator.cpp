@@ -24,6 +24,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_TaskScriptGenerator)
 
+///
+/// @brief Verifies that checking the job creation leaves a definition as it was, for a task with a relative time series
+///        and for the fixture definition.
+///
 ECF_TEST_CASE(test_reset_after_job_generation_checking) {
     {
         Defs defs   = Defs();
@@ -59,6 +63,10 @@ ECF_TEST_CASE(test_reset_after_job_generation_checking) {
     }
 }
 
+///
+/// @brief Verifies that generate_scripts creates the head and tail files and a script for every task, from which jobs
+///        can be created without error.
+///
 ECF_TEST_CASE(test_task_script_generator) {
     // SET ECF_HOME
     std::string ecf_home = File::test_data("libs/node/test/data/TaskScriptGenerator", "libs/node");
@@ -142,6 +150,10 @@ ECF_TEST_CASE(test_task_script_generator) {
     }
 }
 
+///
+/// @brief Verifies that generate_scripts creates no script for the tasks that inherit ECF_DUMMY_TASK, and that the
+///        check of the job creation accepts them.
+///
 ECF_TEST_CASE(test_task_script_generator_with_dummy_tasks) {
     // SET ECF_HOME
     std::string ecf_home = File::test_data("libs/node/test/data/TaskScriptGenerator", "libs/node");

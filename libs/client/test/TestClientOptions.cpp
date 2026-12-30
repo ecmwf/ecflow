@@ -71,6 +71,9 @@ ECF_TEST_SUITE(T_ClientOptions)
 
 ECF_TEST_SUITE(T_Generic) // test generic options
 
+///
+/// @brief Verifies that --user and --password set the user name and the password, which is held encrypted.
+///
 ECF_TEST_CASE(test_is_able_to_process_username_and_password) {
     const char* expected_username = "username";
     const char* plain_password    = "password";
@@ -95,6 +98,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Abort) // --abort (AbortCmd)
 
+///
+/// @brief Verifies that --abort takes an optional reason as a single argument, kept as given even when it contains
+///        spaces or starts with dashes.
+///
 ECF_TEST_CASE(test_is_able_to_handle_abort) {
     {
         auto cl = CommandLine::make_command_line("ecflow_client", "--abort");
@@ -155,6 +162,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Alter) // --alter (AlterCmd)
 
+///
+/// @brief Verifies that --alter change is parsed for variables, labels, events, meters, clocks and late, with one or
+///        more paths and values with spaces, dashes or slashes.
+///
 ECF_TEST_CASE(test_is_able_handle_alter_change) {
     /*
      * --alter change <type> <name> <value> <path> [<path>...]
@@ -522,6 +533,10 @@ ECF_TEST_CASE(test_is_able_handle_alter_change) {
     } // paths
 }
 
+///
+/// @brief Verifies that --alter change repeat takes a single value, including a negative number or quoted options,
+///        followed by one or more paths.
+///
 ECF_TEST_CASE(test_is_able_handle_alter_change_repeat) {
     /*
      * --alter change repeat <value> <path> [<path>...]
@@ -546,6 +561,10 @@ ECF_TEST_CASE(test_is_able_handle_alter_change_repeat) {
     }
 }
 
+///
+/// @brief Verifies that --alter change repeat is refused when the value is missing, starts with a slash, or has options
+///        that are not quoted.
+///
 ECF_TEST_CASE(test_is_able_to_refuse_alter_change_repeat_with_wrong_arguments) {
     auto error_of = [](const CommandLine& cl) -> std::string {
         ClientOptions options;
@@ -579,6 +598,10 @@ ECF_TEST_CASE(test_is_able_to_refuse_alter_change_repeat_with_wrong_arguments) {
     }
 }
 
+///
+/// @brief Verifies that --alter add is parsed for variables, events and meters, with one or more paths and values with
+///        spaces, dashes or slashes.
+///
 ECF_TEST_CASE(test_is_able_handle_alter_add) {
     /*
      * --alter add <type> <name> <value> <path> [<path>...]
@@ -694,6 +717,10 @@ ECF_TEST_CASE(test_is_able_handle_alter_add) {
     } // paths
 }
 
+///
+/// @brief Verifies that --alter delete is parsed for variables, labels and events, with or without a name, and with
+///        other options before or after it.
+///
 ECF_TEST_CASE(test_is_able_handle_alter_delete) {
     /*
      * --alter delete <type> <name> <path> [<path>...]
@@ -930,6 +957,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Begin) // --begin (BeginCmd)
 
+///
+/// @brief Verifies that --begin takes an optional suite name, and that force is set only when --force is part of the
+///        same argument.
+///
 ECF_TEST_CASE(test_is_able_to_handle_begin) {
     using Command = BeginCmd;
     {
@@ -984,6 +1015,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Check) // --check (PathsCmd)
 
+///
+/// @brief Verifies that --check takes a list of paths, and that _all_ and / both give an empty list, standing for the
+///        whole definition.
+///
 ECF_TEST_CASE(test_is_able_to_handle_check) {
     using Command = PathsCmd;
     {
@@ -1047,6 +1082,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Complete) // --complete (CompleteCmd)
 
+///
+/// @brief Verifies that --complete takes the names of the variables to delete from --remove, and none without it.
+///
 ECF_TEST_CASE(test_is_able_to_handle_complete) {
     using Command = CompleteCmd;
     {
@@ -1076,6 +1114,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Event) // --event (EventCmd)
 
+///
+/// @brief Verifies that --event takes a name and an optional value, where set is the default and clear gives false.
+///
 ECF_TEST_CASE(test_is_able_to_handle_event) {
     using Command = EventCmd;
     {
@@ -1126,6 +1167,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Init) // --init (InitCmd)
 
+///
+/// @brief Verifies that --init takes the process identifier and, from --add, the variables to add, whose values can
+///        start with dashes.
+///
 ECF_TEST_CASE(test_is_able_to_handle_init) {
     using Command = InitCmd;
     {
@@ -1169,6 +1214,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Label) // --label (LabelCmd)
 
+///
+/// @brief Verifies that --label takes the argument after the name as the value, even when it has quotes or looks like
+///        an option such as --debug or --port.
+///
 ECF_TEST_CASE(test_is_able_to_handle_label) {
     using Command = LabelCmd;
     {
@@ -1240,6 +1289,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Meter) // --meter (MeterCmd)
 
+///
+/// @brief Verifies that --meter takes a name and an integer value, negative values included, also when other options
+///        come before or after it.
+///
 ECF_TEST_CASE(test_is_able_to_handle_meter) {
     using Command = MeterCmd;
     {
@@ -1328,6 +1381,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Queue) // --queue (QueueCmd)
 
+///
+/// @brief Verifies that --queue accepts the actions active, complete, aborted, no_of_aborted and reset, with the step
+///        or the path of the node when given.
+///
 ECF_TEST_CASE(test_is_able_to_handle_queue) {
     using Command = QueueCmd;
     {
@@ -1427,6 +1484,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Query) // --query (QueryCmd)
 
+///
+/// @brief Verifies that --query is parsed for every query type, splitting the path from the attribute name, and that
+///        --evaluate is accepted before or after it.
+///
 ECF_TEST_CASE(test_is_able_to_handle_query) {
     using Command = QueryCmd;
     {
@@ -1775,6 +1836,10 @@ void check_persona_rejected(const std::vector<std::string>& args, const std::str
 
 } // namespace
 
+///
+/// @brief Verifies that --persona is parsed for the operations create, read, update and remove, and that every
+///        operation except read is a write.
+///
 ECF_TEST_CASE(test_is_able_to_handle_persona) {
     using Command = PersonaCmd;
     struct Expected
@@ -1801,6 +1866,10 @@ ECF_TEST_CASE(test_is_able_to_handle_persona) {
     }
 }
 
+///
+/// @brief Verifies that the client rejects --persona with an unknown operation, a missing or relative path, a missing
+///        or superfluous user, or an invalid user name.
+///
 ECF_TEST_CASE(test_persona_rejects_invalid_arguments) {
     // An unknown operation (R-CMD-0190), the names of the other commands included
     check_persona_rejected({"--persona", "delete", "/s"}, "expected an operation");
@@ -1828,6 +1897,9 @@ ECF_TEST_CASE(test_persona_rejects_invalid_arguments) {
     check_persona_rejected({"--persona", "create", "/s", "alice:ops"}, "Invalid Persona");
 }
 
+///
+/// @brief Verifies that --persona is accepted as a sub-command of --group, where a relative path is still rejected.
+///
 ECF_TEST_CASE(test_persona_within_group) {
     // R-CMD-0350: --persona is a command of --group
     auto cl = CommandLine::make_command_line("ecflow_client", "--group=persona create /s alice; persona read /s; ping");
@@ -1854,6 +1926,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Wait) // --wait (WaitCmd)
 
+///
+/// @brief Verifies that --wait takes the whole expression as one argument, given after an equals sign or a space.
+///
 ECF_TEST_CASE(test_is_able_to_handle_wait) {
     using Command = CtsWaitCmd;
     {

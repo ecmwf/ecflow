@@ -8,6 +8,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Extract)
 
+///
+/// @brief Verifies that a token is split at the colon into path and name, and that a token without a colon is a path if
+///        it starts with a slash and a name otherwise.
+///
 ECF_TEST_CASE(can_extract_path_and_name) {
     using namespace std::string_literals;
     {
@@ -36,6 +40,9 @@ ECF_TEST_CASE(can_extract_path_and_name) {
     }
 }
 
+///
+/// @brief Verifies that the text after the colon of a token is extracted, both for a plain token and for a node path.
+///
 ECF_TEST_CASE(can_extract_second_token) {
     using namespace std::string_literals;
     {
@@ -117,6 +124,10 @@ ECF_TEST_CASE(can_extract_integer_return_result) {
     }
 }
 
+///
+/// @brief Verifies that an optional integer is read from a list of tokens, with the default when a comment is found
+///        instead, and an error for any other token.
+///
 ECF_TEST_CASE(can_extract_optional_integer) {
     using namespace std::string_literals;
     {

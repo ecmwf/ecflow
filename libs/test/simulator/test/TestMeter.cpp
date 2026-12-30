@@ -22,6 +22,10 @@ using namespace ecf;
 
 ECF_TEST_SUITE(SimulatorTestSuite)
 
+///
+/// @brief Verifies that the simulator raises a meter used in a trigger up to its maximum, which releases the dependent
+///        task.
+///
 ECF_TEST_CASE(test_meter) {
     std::cout << "Simulator:: ...test_meter\n";
 

@@ -52,6 +52,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_AvisoAttr)
 
+///
+/// @brief Verifies that an Aviso attribute with only a name and a listener is parsed, with the default URL,
+///        authentication, revision and reason.
+///
 ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_default_parameters) {
     using namespace ecf;
 
@@ -91,6 +95,9 @@ ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_default_parameters) {
     ECF_CHECK_EQUAL(aviso.reason(), "''");
 }
 
+///
+/// @brief Verifies that the URL, authentication, revision and reason given to an Aviso attribute are parsed.
+///
 ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_all_parameters) {
     using namespace ecf;
 
@@ -130,6 +137,10 @@ ECF_TEST_CASE(can_parse_aviso_attribute_on_task_with_all_parameters) {
     ECF_CHECK_EQUAL(aviso.reason(), "'this is a reason'");
 }
 
+///
+/// @brief Verifies that the Aviso v1 options --schema and --polling are refused in a definition, with an error naming
+///        the last release that supports them.
+///
 ECF_TEST_CASE(cannot_parse_aviso_attribute_with_aviso_v1_options) {
     using namespace ecf;
 
@@ -154,6 +165,10 @@ ECF_TEST_CASE(cannot_parse_aviso_attribute_with_aviso_v1_options) {
     }
 }
 
+///
+/// @brief Verifies that a checkpoint holding the Aviso v1 options --schema and --polling is still parsed, and that its
+///        other options are restored.
+///
 ECF_TEST_CASE(can_parse_checkpoint_with_aviso_v1_options) {
     using namespace ecf;
 
@@ -182,6 +197,10 @@ endsuite
     ECF_CHECK_EQUAL(aviso.revision(), 7u);
 }
 
+///
+/// @brief Verifies that an Aviso attribute serialised by ecFlow 5.19 is restored with all its fields, apart from those
+///        of Aviso v1.
+///
 ECF_TEST_CASE(can_deserialise_aviso_written_by_ecflow_5_19) {
     using namespace ecf;
 
@@ -211,6 +230,9 @@ ECF_TEST_CASE(can_deserialise_aviso_written_by_ecflow_5_19) {
     ECF_CHECK_EQUAL(restored.revision(), 42u);
 }
 
+///
+/// @brief Verifies that a serialised Aviso attribute can be read by ecFlow 5.19, which finds the Aviso v1 fields empty.
+///
 ECF_TEST_CASE(can_serialise_aviso_readable_by_ecflow_5_19) {
     using namespace ecf;
 
@@ -233,6 +255,10 @@ ECF_TEST_CASE(can_serialise_aviso_readable_by_ecflow_5_19) {
     ECF_CHECK_EQUAL(restored.revision, 42u);
 }
 
+///
+/// @brief Verifies that the --collapse option of an Aviso attribute is parsed, printed only when set, and kept when
+///        parsed again.
+///
 ECF_TEST_CASE(can_parse_and_print_collapse_option) {
     using namespace ecf;
 
@@ -267,6 +293,9 @@ ECF_TEST_CASE(can_parse_and_print_collapse_option) {
     ECF_CHECK(!reparsed.suites()[0]->taskVec()[1]->avisos()[0].collapse());
 }
 
+///
+/// @brief Verifies that an Aviso attribute with the collapse option survives serialisation.
+///
 ECF_TEST_CASE(can_serialise_collapse_option) {
     using namespace ecf;
 
@@ -282,6 +311,10 @@ ECF_TEST_CASE(can_serialise_collapse_option) {
     ECF_CHECK(restored == original);
 }
 
+///
+/// @brief Verifies that the --repeat option of an Aviso attribute is parsed, printed only when set, and kept when
+///        parsed again.
+///
 ECF_TEST_CASE(can_parse_and_print_repeat_option) {
     using namespace ecf;
 
@@ -316,6 +349,10 @@ ECF_TEST_CASE(can_parse_and_print_repeat_option) {
     ECF_CHECK(!reparsed.suites()[0]->taskVec()[1]->avisos()[0].repeat());
 }
 
+///
+/// @brief Verifies that the repeat option and the revision of Aviso attributes survive a checkpoint in text form and
+///        its restore.
+///
 ECF_TEST_CASE(writes_repeat_option_in_checkpoints) {
     using namespace ecf;
 
@@ -347,6 +384,9 @@ ECF_TEST_CASE(writes_repeat_option_in_checkpoints) {
     ECF_CHECK_EQUAL(without.revision(), 7u);
 }
 
+///
+/// @brief Verifies that an Aviso attribute with the repeat option survives serialisation.
+///
 ECF_TEST_CASE(can_serialise_repeat_option) {
     using namespace ecf;
 
@@ -363,6 +403,9 @@ ECF_TEST_CASE(can_serialise_repeat_option) {
     ECF_CHECK(restored == original);
 }
 
+///
+/// @brief Verifies that two Aviso attributes that differ only in the repeat option are not equal.
+///
 ECF_TEST_CASE(attributes_differing_in_repeat_are_not_equal) {
     using namespace ecf;
 
@@ -372,6 +415,10 @@ ECF_TEST_CASE(attributes_differing_in_repeat_are_not_equal) {
     ECF_CHECK(!(with == without));
 }
 
+///
+/// @brief Verifies that an Aviso attribute serialised by ecFlow 5.19 is restored without the collapse and repeat
+///        options and without an event.
+///
 ECF_TEST_CASE(deserialises_aviso_written_by_ecflow_5_19_without_collapse) {
     using namespace ecf;
 
@@ -392,6 +439,10 @@ ECF_TEST_CASE(deserialises_aviso_written_by_ecflow_5_19_without_collapse) {
     ECF_CHECK(restored.event().empty());
 }
 
+///
+/// @brief Verifies that the event of an Aviso attribute is written in checkpoints but not in definitions, and is
+///        restored with its quotes and percent signs.
+///
 ECF_TEST_CASE(writes_event_in_checkpoints_only) {
     using namespace ecf;
 
@@ -426,6 +477,10 @@ ECF_TEST_CASE(writes_event_in_checkpoints_only) {
     ECF_CHECK(restored_aviso.event() == event);
 }
 
+///
+/// @brief Verifies that the free state of an Aviso attribute is written in checkpoints but not in definitions, and is
+///        restored.
+///
 ECF_TEST_CASE(writes_free_in_checkpoints_only) {
     using namespace ecf;
 
@@ -456,6 +511,9 @@ ECF_TEST_CASE(writes_free_in_checkpoints_only) {
     ECF_CHECK(restored.suites()[0]->taskVec()[0]->avisos()[0].isSetFree());
 }
 
+///
+/// @brief Verifies that the free state of an Aviso attribute survives serialisation.
+///
 ECF_TEST_CASE(can_serialise_free) {
     using namespace ecf;
 
@@ -472,6 +530,10 @@ ECF_TEST_CASE(can_serialise_free) {
     ECF_CHECK(restored.isSetFree());
 }
 
+///
+/// @brief Verifies that an Aviso event is written as one quoted option without inner single quotes, and is read back
+///        with or without the surrounding quotes.
+///
 ECF_TEST_CASE(event_option_round_trips) {
     using namespace ecf;
 
@@ -487,6 +549,10 @@ ECF_TEST_CASE(event_option_round_trips) {
     ECF_CHECK(AvisoEvent::from_option(option.substr(1, option.size() - 2)) == event);
 }
 
+///
+/// @brief Verifies that an Aviso event takes the type, sequence, identifier and payload of a notification, and that a
+///        default event is empty.
+///
 ECF_TEST_CASE(event_describes_notification) {
     using namespace ecf;
 
@@ -501,6 +567,10 @@ ECF_TEST_CASE(event_describes_notification) {
     ECF_CHECK(AvisoEvent{}.empty());
 }
 
+///
+/// @brief Verifies that an --event option that is not JSON, lacks its sequence or has a type that is not text is
+///        refused.
+///
 ECF_TEST_CASE(cannot_parse_invalid_event) {
     using namespace ecf;
 
@@ -516,6 +586,9 @@ ECF_TEST_CASE(cannot_parse_invalid_event) {
     }
 }
 
+///
+/// @brief Verifies that an Aviso attribute with an event survives serialisation, payload included.
+///
 ECF_TEST_CASE(can_serialise_event) {
     using namespace ecf;
 
@@ -532,6 +605,9 @@ ECF_TEST_CASE(can_serialise_event) {
     ECF_CHECK_EQUAL(restored.event().payload, R"({"location":"file:///x"})");
 }
 
+///
+/// @brief Verifies that an Aviso attribute on a suite or a family is refused, both in definitions and in checkpoints.
+///
 ECF_TEST_CASE(cannot_parse_aviso_on_family_or_suite) {
     using namespace ecf;
 
@@ -550,6 +626,10 @@ ECF_TEST_CASE(cannot_parse_aviso_on_family_or_suite) {
     }
 }
 
+///
+/// @brief Verifies that an Aviso attribute and a mirror on the same task are refused in either order, both in
+///        definitions and in checkpoints.
+///
 ECF_TEST_CASE(cannot_parse_aviso_and_mirror_on_the_same_node) {
     using namespace ecf;
 

@@ -15,6 +15,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Defs)
 
+///
+/// @brief Verifies that absorbing other definitions, one of whose suites has an existing name, leaves the other
+///        definitions without suites.
+///
 ECF_TEST_CASE(test_defs_absorb) {
     // Create a defs file corresponding to:
     // suite suite1
@@ -47,6 +51,9 @@ ECF_TEST_CASE(test_defs_absorb) {
     ECF_CHECKM(otherDefs.suites().empty(), "absorb failed");
 }
 
+///
+/// @brief Verifies that absorbing other definitions takes their suite and their server user variables.
+///
 ECF_TEST_CASE(test_defs_absorb_server_user_variables) {
     Defs theDefs;
     Defs otherDefs;
@@ -66,6 +73,10 @@ ECF_TEST_CASE(test_defs_absorb_server_user_variables) {
     ECF_CHECKM(theDefs.server_state().user_variables().size() == 3, "Expected 3 server user variables");
 }
 
+///
+/// @brief Verifies that handle_migration removes the edit history of paths that do not exist, and keeps the history of
+///        the root.
+///
 ECF_TEST_CASE(test_ECFLOW_1684) {
     Defs defs;
     defs.add_edit_history("/", "request");

@@ -17,6 +17,11 @@ ECF_TEST_SUITE(U_Parser)
 ECF_TEST_SUITE(T_AutoAddExterns)
 
 // Test that automatic add of externs
+
+///
+/// @brief Verifies that auto_add_externs adds no duplicate to the externs read from a file, and drops the redundant one
+///        when the existing externs are removed first.
+///
 ECF_TEST_CASE(test_auto_add_externs) {
     std::string path = File::test_data("libs/node/test/parser/data/single_defs/test_auto_add_extern.def", "parser");
     size_t mega_file_size = fs::file_size(path);

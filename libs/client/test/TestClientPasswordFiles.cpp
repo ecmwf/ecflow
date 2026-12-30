@@ -485,6 +485,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientPasswordFiles)
 
+///
+/// @brief Verifies, for a table of cases of user options, password files and variables, whether each client command is
+///        accepted, rejected, not sent or stopped by a parse error, with and without a server password file.
+///
 ECF_TEST_CASE(test_client_password_files_use_cases) {
     using namespace ecf::test::scaffold;
 

@@ -46,6 +46,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE_WITH(T_InLimitAndLimit, LogFixture)
 
+///
+/// @brief Verifies that a duplicate limit, a duplicate inlimit, and an inlimit restricted to both the node and
+///        submission are rejected.
+///
 ECF_TEST_CASE(test_add_limit) {
     suite_ptr suite = Suite::create("suite");
     suite->addLimit(Limit("fast", 1)); // " Adding limit first time should be ok");
@@ -62,6 +66,9 @@ ECF_TEST_CASE(test_add_limit) {
         std::runtime_error); // " Adding in-limit second time should fail");
 }
 
+///
+/// @brief Verifies that a task submitted twice consumes a single token of its limit.
+///
 ECF_TEST_CASE(test_limit_increment) {
     // Test than when a job is submitted multiple times, it should only consume 1 token
     //
@@ -147,6 +154,11 @@ ECF_TEST_CASE(test_limit_increment) {
 //===============================================================================
 // This TEST is used to test limit and inLimit.
 // Both examples taken from the documentation
+
+///
+/// @brief Verifies that a limit of 1 activates only one of the two tasks of a family, and that no other is submitted
+///        while it is active.
+///
 ECF_TEST_CASE(test_limit) {
     ///////////////////////////////////////////////////////////////////////////
     // Create the defs file
@@ -225,6 +237,9 @@ ECF_TEST_CASE(test_limit) {
     }
 }
 
+///
+/// @brief Verifies that an inlimit of 20 tokens on a limit of 50 activates only two of the three tasks of a family.
+///
 ECF_TEST_CASE(test_limit1) {
     ////////////////////////////////////////////////////////////////////////////////////////////////////
     // Create the defs file
@@ -314,6 +329,9 @@ ECF_TEST_CASE(test_limit1) {
     }
 }
 
+///
+/// @brief Verifies that inlimits no longer refer to their limits after the suite that holds the limits is deleted.
+///
 ECF_TEST_CASE(test_limit_references_after_delete) {
     /// In-limit have a reference to a limit. This limit can be on another node. If that node is deleted
     /// The limits are also deleted, hence we need to ensure in-limit reference to limits that are being
@@ -406,6 +424,9 @@ ECF_TEST_CASE(test_limit_references_after_delete) {
     ECF_REQUIREM(!f2->findLimitViaInLimit(in_limit3), "In-limit still references limit that has been deleted?");
 }
 
+///
+/// @brief Verifies that forcing a family complete releases the limit tokens consumed by its tasks.
+///
 ECF_TEST_CASE(test_limits_after_force_cmd) {
     // Create the following defs
     // suite s1
@@ -517,6 +538,9 @@ ECF_TEST_CASE(test_limits_after_force_cmd) {
     }
 }
 
+///
+/// @brief Verifies that a forced requeue of a family releases the limit tokens consumed by its tasks.
+///
 ECF_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
     // This test is used to ensure that, requeue causes node to release tokens held by the Limits
 
@@ -635,6 +659,10 @@ ECF_TEST_CASE(test_limits_after_requeue_family_ECFLOW_196) {
     }
 }
 
+///
+/// @brief Verifies that a forced requeue of a task releases one token on each of its limits, whether held by its own
+///        suite or another.
+///
 ECF_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
     // This test is used to ensure that, requeue causes node to release tokens held by the Limits
 
@@ -745,6 +773,10 @@ ECF_TEST_CASE(test_limits_after_requeue_task_ECFLOW_196) {
     }
 }
 
+///
+/// @brief Verifies that an inlimit restricted to the node on each of three families lets only one family run at a time,
+///        whatever its number of tasks.
+///
 ECF_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
     // This test places a limit on the families. Should ignore the tasks
     // With this test only 1 family can start at a time
@@ -961,6 +993,10 @@ ECF_TEST_CASE(test_inlimit_with_family_ECFLOW_878) {
     //   cout << defs;
 }
 
+///
+/// @brief Verifies that combining a node-only inlimit with an ordinary one lets one family run at a time, and one task
+///        within it.
+///
 ECF_TEST_CASE(test_inlimit_ECFLOW_878) {
     // This test places a limit on the families. Should ignore the tasks
     // With this test only 1 family can start at a time.
@@ -1156,6 +1192,10 @@ ECF_TEST_CASE(test_inlimit_ECFLOW_878) {
     // cout << defs;
 }
 
+///
+/// @brief Verifies that an inlimit restricted to submission releases its token once a task is active, so that a limit
+///        of 1 lets all the tasks start.
+///
 ECF_TEST_CASE(test_inlimit_submission_only) {
     // Create the following def. with inlimit -s, we limit submission
     // suite s0
@@ -1251,6 +1291,9 @@ ECF_TEST_CASE(test_inlimit_submission_only) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit whose value was set to 0 restores the tokens and paths of the active tasks.
+///
 ECF_TEST_CASE(test_limit_value_reset_restores_consumed_tokens) {
     // Create the following defs
     // suite s1
@@ -1311,6 +1354,9 @@ ECF_TEST_CASE(test_limit_value_reset_restores_consumed_tokens) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit counts only the active tasks, and not those forced complete.
+///
 ECF_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming) {
     // Create the following defs
     // suite s1
@@ -1363,6 +1409,10 @@ ECF_TEST_CASE(test_limit_value_reset_ignores_nodes_that_are_not_consuming) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit counts the tokens of each inlimit, with the inlimit of a task taking
+///        precedence over the one of its family.
+///
 ECF_TEST_CASE(test_limit_value_reset_honours_inlimit_tokens_and_precedence) {
     // Create the following defs
     // suite s1
@@ -1401,6 +1451,10 @@ ECF_TEST_CASE(test_limit_value_reset_honours_inlimit_tokens_and_precedence) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit restores one token and one path per family when the inlimits are restricted
+///        to the node.
+///
 ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_this_node_only) {
     // Create the following defs
     // suite s1
@@ -1448,6 +1502,10 @@ ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_this_node_only) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit leaves it empty when the inlimit is restricted to submission and the tasks
+///        are already active.
+///
 ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_submission_only) {
     // Create the following defs, with the limit and the inlimits held by different suites
     // suite s0
@@ -1490,6 +1548,10 @@ ECF_TEST_CASE(test_limit_value_reset_with_inlimit_limiting_submission_only) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit does not change another limit of the same suite, even when that limit has a
+///        wrong value.
+///
 ECF_TEST_CASE(test_limit_value_reset_leaves_the_other_limits_untouched) {
     // Create the following defs
     // suite s1
@@ -1529,6 +1591,10 @@ ECF_TEST_CASE(test_limit_value_reset_leaves_the_other_limits_untouched) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit reports the tokens really consumed, even above a maximum reduced in the
+///        meantime.
+///
 ECF_TEST_CASE(test_limit_value_reset_can_exceed_the_limit_maximum) {
     // Create the following defs
     // suite s1
@@ -1562,6 +1628,9 @@ ECF_TEST_CASE(test_limit_value_reset_can_exceed_the_limit_maximum) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting a limit several times in a row always gives the same value.
+///
 ECF_TEST_CASE(test_limit_value_reset_is_repeatable) {
     // Create the following defs
     // suite s1
@@ -1594,6 +1663,10 @@ ECF_TEST_CASE(test_limit_value_reset_is_repeatable) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that the value of a limit can be an integer or exactly reset, and that other text, including RESET,
+///        is rejected.
+///
 ECF_TEST_CASE(test_limit_value_reset_rejects_other_non_numeric_values) {
     // Only the special value 'reset' is accepted in place of an integer.
     Defs defs;
@@ -1606,6 +1679,9 @@ ECF_TEST_CASE(test_limit_value_reset_rejects_other_non_numeric_values) {
     ECF_CHECK_NO_THROW(s1->changeLimitValue("A", "3"));
 }
 
+///
+/// @brief Verifies that resetting a limit counts an active alias separately from its task.
+///
 ECF_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
     // Create the following defs
     // suite s1
@@ -1652,6 +1728,10 @@ ECF_TEST_CASE(test_limit_value_reset_accounts_for_aliases) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that resetting limits counts a submitted task on an ordinary and a submission-only inlimit, and an
+///        active task only on the first.
+///
 ECF_TEST_CASE(test_limit_value_reset_accounts_for_submitted_nodes) {
     // Create the following defs, with the limit and the inlimits held by different suites
     // suite s0
@@ -1770,6 +1850,10 @@ defs_ptr copy_through_checkpoint(const Defs& defs, const std::string& file) {
 
 } // namespace
 
+///
+/// @brief Verifies that an incremental synchronisation delivers the value and paths of a reset limit consumed by nodes
+///        of another suite.
+///
 ECF_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchronisation) {
     // A reset changes a limit held by one suite, based on the nodes consuming it in another suite,
     // and clears the 'incremented' flag of the referencing inlimits. This test checks that a client
@@ -1826,6 +1910,10 @@ ECF_TEST_CASE(test_limit_value_reset_is_delivered_by_incremental_synchronisation
     System::destroy();
 }
 
+///
+/// @brief Verifies that limits that were reset are restored from a checkpoint, and that completing the tasks then
+///        releases all their tokens.
+///
 ECF_TEST_CASE(test_limit_value_reset_survives_a_checkpoint) {
     // A reset changes a limit and the 'incremented' flag of the inlimits referencing it. The two are
     // stored separately, and a restart must restore them as a matching pair; otherwise the restored

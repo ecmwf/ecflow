@@ -25,6 +25,10 @@ ECF_TEST_SUITE(S_Simulator)
 
 ECF_TEST_SUITE(T_AutoArchive)
 
+///
+/// @brief Verifies that suites are archived to file after a relative time, a real time or a number of days, and can
+///        then be restored.
+///
 ECF_TEST_CASE(test_autoarchive_suite) {
     std::cout << "Simulator:: ...test_autoarchive_suite\n";
     // ****: Since we have no time dependencies the simulator calendar increment
@@ -101,6 +105,9 @@ ECF_TEST_CASE(test_autoarchive_suite) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that archiving suites clears the references to their nodes held by the triggers of another suite.
+///
 ECF_TEST_CASE(test_autoarchive_ast_node_reset) {
     std::cout << "Simulator:: ...test_autoarchive_ast_node_reset\n";
 
@@ -176,6 +183,10 @@ ECF_TEST_CASE(test_autoarchive_ast_node_reset) {
     fs::remove(suite_s3->archive_path()); // remove generated archive files
 }
 
+///
+/// @brief Verifies that families are archived to file after a relative time, a real time or a number of days, and that
+///        restoring them recovers their tasks.
+///
 ECF_TEST_CASE(test_autoarchive_family) {
     std::cout << "Simulator:: ...test_autoarchive_family\n";
     Defs theDefs;
@@ -245,6 +256,10 @@ ECF_TEST_CASE(test_autoarchive_family) {
     fs::remove(logFileName);
 }
 
+///
+/// @brief Verifies that only the suite is archived when both the suite and its family have an autoarchive attribute
+///        with the same delay.
+///
 ECF_TEST_CASE(test_two_autoarchive_in_hierarchy) {
     std::cout << "Simulator:: ...test_two_autoarchive_in_hierarchy\n";
     Defs theDefs;

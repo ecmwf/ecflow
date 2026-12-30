@@ -22,6 +22,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_PTree)
 
+///
+/// @brief Verifies that a default property tree is empty, and is not a leaf, an object or an array.
+///
 ECF_TEST_CASE(ctor_default_constructor_produces_null_empty_node) {
     using ecf::PTree;
 
@@ -32,6 +35,9 @@ ECF_TEST_CASE(ctor_default_constructor_produces_null_empty_node) {
     ECF_CHECK(!t.is_array());
 }
 
+///
+/// @brief Verifies that a property tree created from a text is a leaf without children, and gives back the text.
+///
 ECF_TEST_CASE(ctor_string_constructor_produces_leaf_node) {
     using ecf::PTree;
 
@@ -43,6 +49,10 @@ ECF_TEST_CASE(ctor_string_constructor_produces_leaf_node) {
     ECF_CHECK(t.get_value<std::string>() == "hello");
 }
 
+///
+/// @brief Verifies that a property tree created from an integer is a leaf, and gives its value as an integer or as
+///        text.
+///
 ECF_TEST_CASE(ctor_int_constructor_produces_leaf_node) {
     using ecf::PTree;
 
@@ -54,6 +64,9 @@ ECF_TEST_CASE(ctor_int_constructor_produces_leaf_node) {
     ECF_CHECK(t.get_value<std::string>() == "42");
 }
 
+///
+/// @brief Verifies that a property tree created from a string literal gives back the text.
+///
 ECF_TEST_CASE(ctor_cstring_constructor_produces_leaf_node) {
     using ecf::PTree;
 
@@ -61,6 +74,9 @@ ECF_TEST_CASE(ctor_cstring_constructor_produces_leaf_node) {
     ECF_CHECK(t.get_value<std::string>() == "literal");
 }
 
+///
+/// @brief Verifies that changing a copy of a property tree leaves the original unchanged.
+///
 ECF_TEST_CASE(ctor_copy_constructor_does_not_share_content) {
     using ecf::PTree;
 
@@ -75,6 +91,9 @@ ECF_TEST_CASE(ctor_copy_constructor_does_not_share_content) {
     ECF_CHECK(b.get<std::string>("x") == "99");
 }
 
+///
+/// @brief Verifies that a property tree created by a move has the content of the original.
+///
 ECF_TEST_CASE(ctor_move_constructor_transfers_content) {
     using ecf::PTree;
 
@@ -84,6 +103,9 @@ ECF_TEST_CASE(ctor_move_constructor_transfers_content) {
     ECF_CHECK(b.get<std::string>("k") == "v");
 }
 
+///
+/// @brief Verifies that clearing a property tree with one key leaves it empty and without that key.
+///
 ECF_TEST_CASE(clear_resets_to_null) {
     using ecf::PTree;
 
@@ -95,6 +117,9 @@ ECF_TEST_CASE(clear_resets_to_null) {
     ECF_CHECK(!t.contains("key"));
 }
 
+///
+/// @brief Verifies that a property tree with a child is an object, is not empty and is not a leaf.
+///
 ECF_TEST_CASE(object_node_is_not_a_leaf_and_not_empty_when_it_has_children) {
     using ecf::PTree;
 
@@ -105,6 +130,9 @@ ECF_TEST_CASE(object_node_is_not_a_leaf_and_not_empty_when_it_has_children) {
     ECF_CHECK(!t.is_leaf());
 }
 
+///
+/// @brief Verifies that a string stored in a property tree is returned unchanged.
+///
 ECF_TEST_CASE(put_and_get_string_round_trip) {
     using ecf::PTree;
 
@@ -113,6 +141,9 @@ ECF_TEST_CASE(put_and_get_string_round_trip) {
     ECF_CHECK(t.get<std::string>("name") == "Alice");
 }
 
+///
+/// @brief Verifies that an integer stored in a property tree is returned as the same integer.
+///
 ECF_TEST_CASE(put_and_get_int_round_trip) {
     using ecf::PTree;
 
@@ -121,6 +152,9 @@ ECF_TEST_CASE(put_and_get_int_round_trip) {
     ECF_CHECK(t.get<int>("count") == 7);
 }
 
+///
+/// @brief Verifies that a string literal stored in a property tree is returned as a string.
+///
 ECF_TEST_CASE(put_cstring_and_get_string) {
     using ecf::PTree;
 
@@ -129,6 +163,9 @@ ECF_TEST_CASE(put_cstring_and_get_string) {
     ECF_CHECK(t.get<std::string>("key") == "value");
 }
 
+///
+/// @brief Verifies that storing a second value at the same key of a property tree replaces the first.
+///
 ECF_TEST_CASE(put_overwrites_existing_value) {
     using ecf::PTree;
 
@@ -138,6 +175,9 @@ ECF_TEST_CASE(put_overwrites_existing_value) {
     ECF_CHECK(t.get<std::string>("x") == "second");
 }
 
+///
+/// @brief Verifies that values stored at a dotted path of two levels are returned from the same path.
+///
 ECF_TEST_CASE(put_and_get_with_2_level_dotted_path) {
     using ecf::PTree;
 
@@ -148,6 +188,9 @@ ECF_TEST_CASE(put_and_get_with_2_level_dotted_path) {
     ECF_CHECK(t.get<int>("server.port") == 3141);
 }
 
+///
+/// @brief Verifies that a value stored at a dotted path of four levels is returned from the same path.
+///
 ECF_TEST_CASE(put_and_get_with_4_level_dotted_path) {
     using ecf::PTree;
 
@@ -156,6 +199,9 @@ ECF_TEST_CASE(put_and_get_with_4_level_dotted_path) {
     ECF_CHECK(t.get<std::string>("server.notification.aborted.enabled") == "true");
 }
 
+///
+/// @brief Verifies that storing a value at a dotted path creates every node on the way to it.
+///
 ECF_TEST_CASE(intermediate_nodes_are_created_automatically) {
     using ecf::PTree;
 
@@ -167,6 +213,9 @@ ECF_TEST_CASE(intermediate_nodes_are_created_automatically) {
     ECF_CHECK(t.contains("a.b.c.d"));
 }
 
+///
+/// @brief Verifies that reading a missing key gives the default, for strings, integers and string literals.
+///
 ECF_TEST_CASE(get_with_default_returns_default_when_path_is_absent) {
     using ecf::PTree;
 
@@ -177,6 +226,9 @@ ECF_TEST_CASE(get_with_default_returns_default_when_path_is_absent) {
     ECF_CHECK(t.get("missing", std::string("fallback")) == "fallback");
 }
 
+///
+/// @brief Verifies that reading a missing key inside an existing node gives the default.
+///
 ECF_TEST_CASE(get_with_default_returns_default_when_intermediate_path_is_absent) {
     using ecf::PTree;
 
@@ -186,6 +238,9 @@ ECF_TEST_CASE(get_with_default_returns_default_when_intermediate_path_is_absent)
     ECF_CHECK(t.get<std::string>("a.c", "nope") == "nope");
 }
 
+///
+/// @brief Verifies that reading a missing path without a default throws PTreePathError.
+///
 ECF_TEST_CASE(get_without_default_throws_when_path_is_absent) {
     using ecf::PTree;
 
@@ -193,6 +248,9 @@ ECF_TEST_CASE(get_without_default_throws_when_path_is_absent) {
     ECF_CHECK_THROW(t.get<std::string>("no.such.path"), ecf::PTreePathError);
 }
 
+///
+/// @brief Verifies that the error for a missing path can be caught as std::runtime_error.
+///
 ECF_TEST_CASE(get_without_default_throws_via_JsonPathError_catchable_as_runtime_error) {
     using ecf::PTree;
 
@@ -207,6 +265,9 @@ ECF_TEST_CASE(get_without_default_throws_via_JsonPathError_catchable_as_runtime_
     ECF_CHECK(caught);
 }
 
+///
+/// @brief Verifies that reading an existing key gives its value, not the default, for a path without a dot.
+///
 ECF_TEST_CASE(get_works_with_single_segment_path_without_dot) {
     using ecf::PTree;
 
@@ -215,6 +276,9 @@ ECF_TEST_CASE(get_works_with_single_segment_path_without_dot) {
     ECF_CHECK(t.get<std::string>("key", "") == "val");
 }
 
+///
+/// @brief Verifies that an integer stored as text can be read as an integer.
+///
 ECF_TEST_CASE(get_int_coerces_string_encoded_integers) {
     using ecf::PTree;
 
@@ -223,6 +287,9 @@ ECF_TEST_CASE(get_int_coerces_string_encoded_integers) {
     ECF_CHECK(t.get<int>("x", 0) == 100);
 }
 
+///
+/// @brief Verifies that a value stored as an integer can be read as a string.
+///
 ECF_TEST_CASE(get_string_coerces_int_typed_json_values) {
     using ecf::PTree;
 
@@ -231,6 +298,9 @@ ECF_TEST_CASE(get_string_coerces_int_typed_json_values) {
     ECF_CHECK(t.get<std::string>("n", "") == "42");
 }
 
+///
+/// @brief Verifies that a leaf created from an integer gives its value as a string.
+///
 ECF_TEST_CASE(value_string_on_int_node_returns_string_representation) {
     using ecf::PTree;
 
@@ -238,6 +308,9 @@ ECF_TEST_CASE(value_string_on_int_node_returns_string_representation) {
     ECF_CHECK(leaf.get_value<std::string>() == "99");
 }
 
+///
+/// @brief Verifies that a leaf created from a string of digits gives its value as an integer.
+///
 ECF_TEST_CASE(value_int_on_string_with_int_node_works) {
     using ecf::PTree;
 
@@ -245,6 +318,9 @@ ECF_TEST_CASE(value_int_on_string_with_int_node_works) {
     ECF_CHECK(leaf.get_value<int>() == 42);
 }
 
+///
+/// @brief Verifies that reading a text that is not a number as an integer gives the default instead of throwing.
+///
 ECF_TEST_CASE(get_with_default_does_not_throw_on_type_mismatch_returns_default) {
     using ecf::PTree;
 
@@ -254,6 +330,9 @@ ECF_TEST_CASE(get_with_default_does_not_throw_on_type_mismatch_returns_default) 
     ECF_CHECK(t.get<int>("x", -99) == -99);
 }
 
+///
+/// @brief Verifies that a property tree contains a stored path and each of the nodes leading to it.
+///
 ECF_TEST_CASE(contains_returns_true_for_existing_paths) {
     using ecf::PTree;
 
@@ -264,6 +343,10 @@ ECF_TEST_CASE(contains_returns_true_for_existing_paths) {
     ECF_CHECK(t.contains("a.b.c"));
 }
 
+///
+/// @brief Verifies that a property tree does not contain unknown keys, unknown siblings, or paths that continue below a
+///        leaf.
+///
 ECF_TEST_CASE(contains_returns_false_for_absent_paths) {
     using ecf::PTree;
 
@@ -274,6 +357,9 @@ ECF_TEST_CASE(contains_returns_false_for_absent_paths) {
     ECF_CHECK(!t.contains("a.b.c.d"));
 }
 
+///
+/// @brief Verifies that an existing subtree is returned as a tree whose keys are relative to it.
+///
 ECF_TEST_CASE(get_child_optional_returns_value_for_existing_subtree) {
     using ecf::PTree;
 
@@ -287,6 +373,9 @@ ECF_TEST_CASE(get_child_optional_returns_value_for_existing_subtree) {
     ECF_CHECK(opt->get<int>("port") == 1234);
 }
 
+///
+/// @brief Verifies that asking an empty property tree for a subtree returns nothing instead of throwing.
+///
 ECF_TEST_CASE(get_child_optional_returns_nullopt_for_absent_path) {
     using ecf::PTree;
 
@@ -295,6 +384,9 @@ ECF_TEST_CASE(get_child_optional_returns_nullopt_for_absent_path) {
     ECF_CHECK(!opt.has_value());
 }
 
+///
+/// @brief Verifies that iterating over a returned subtree visits its keys in the order in which they were stored.
+///
 ECF_TEST_CASE(get_child_optional_can_iterate_the_returned_subtree) {
     using ecf::PTree;
 
@@ -315,6 +407,9 @@ ECF_TEST_CASE(get_child_optional_can_iterate_the_returned_subtree) {
     ECF_CHECK(keys[1] == "b");
 }
 
+///
+/// @brief Verifies that a property tree with an array element is an array, is not empty and is not a leaf.
+///
 ECF_TEST_CASE(array_node_is_not_empty_after_push_back) {
     using ecf::PTree;
 
@@ -325,6 +420,9 @@ ECF_TEST_CASE(array_node_is_not_empty_after_push_back) {
     ECF_CHECK(!arr.is_leaf());
 }
 
+///
+/// @brief Verifies that adding an array element to a default property tree turns the tree into an array.
+///
 ECF_TEST_CASE(push_back_array_element_converts_null_node_to_array) {
     using ecf::PTree;
 
@@ -333,6 +431,9 @@ ECF_TEST_CASE(push_back_array_element_converts_null_node_to_array) {
     ECF_CHECK(arr.is_array());
 }
 
+///
+/// @brief Verifies that array elements are visited in the order in which they were added, each with an empty key.
+///
 ECF_TEST_CASE(push_back_array_element_appends_elements_in_order) {
     using ecf::PTree;
 
@@ -352,6 +453,9 @@ ECF_TEST_CASE(push_back_array_element_appends_elements_in_order) {
     ECF_CHECK(result[2] == "third");
 }
 
+///
+/// @brief Verifies that integers added as array elements are read back as integers, in order.
+///
 ECF_TEST_CASE(push_back_array_element_with_int_leaves) {
     using ecf::PTree;
 
@@ -371,6 +475,10 @@ ECF_TEST_CASE(push_back_array_element_with_int_leaves) {
     ECF_CHECK(result[2] == 30);
 }
 
+///
+/// @brief Verifies that a list of strings stored as an array under a key is read back unchanged, as done by the
+///        settings of the viewer.
+///
 ECF_TEST_CASE(vsettings_style_build_vector_string_as_array_and_retrieve_it) {
     using ecf::PTree;
 
@@ -395,6 +503,10 @@ ECF_TEST_CASE(vsettings_style_build_vector_string_as_array_and_retrieve_it) {
     ECF_CHECK(retrieved == original);
 }
 
+///
+/// @brief Verifies that a list of integers stored as an array under a key is read back unchanged, as done by the
+///        settings of the viewer.
+///
 ECF_TEST_CASE(vsettings_style_build_vector_int_as_array_and_retrieve_it) {
     using ecf::PTree;
 
@@ -417,6 +529,10 @@ ECF_TEST_CASE(vsettings_style_build_vector_int_as_array_and_retrieve_it) {
     ECF_CHECK(retrieved == original);
 }
 
+///
+/// @brief Verifies that an array of objects with two text fields is read back in order, each object with its own
+///        values.
+///
 ECF_TEST_CASE(vsettings_style_build_array_of_object_subtrees) {
     using ecf::PTree;
 
@@ -456,6 +572,9 @@ ECF_TEST_CASE(vsettings_style_build_array_of_object_subtrees) {
     ECF_CHECK(retrieved[2].name == "Backup");
 }
 
+///
+/// @brief Verifies that a default property tree is empty, while an array with two elements is not.
+///
 ECF_TEST_CASE(empty_array_node_reports_empty_eq_true) {
     using ecf::PTree;
 
@@ -468,6 +587,9 @@ ECF_TEST_CASE(empty_array_node_reports_empty_eq_true) {
     ECF_CHECK(empty_arr.empty());
 }
 
+///
+/// @brief Verifies that an array with two elements stored under a key is read back with both elements.
+///
 ECF_TEST_CASE(put_child_with_empty_array_node_round_trips_correctly) {
     using ecf::PTree;
 
@@ -486,6 +608,9 @@ ECF_TEST_CASE(put_child_with_empty_array_node_round_trips_correctly) {
     ECF_CHECK(count == 2);
 }
 
+///
+/// @brief Verifies that the elements of an array of numbers stored as text can be read as integers.
+///
 ECF_TEST_CASE(iterate_array_of_string_encoded_ints_array_coercion) {
     using ecf::PTree;
 
@@ -507,6 +632,9 @@ ECF_TEST_CASE(iterate_array_of_string_encoded_ints_array_coercion) {
     ECF_CHECK(result == std::vector({1, 2, 3}));
 }
 
+///
+/// @brief Verifies that adding an array element to a property tree with named children throws PTreeInvalidStateError.
+///
 ECF_TEST_CASE(push_back_array_element_throws_if_node_already_has_named_children) {
     using ecf::PTree;
 
@@ -515,6 +643,9 @@ ECF_TEST_CASE(push_back_array_element_throws_if_node_already_has_named_children)
     ECF_CHECK_THROW(t.push_back_array_element(PTree("oops")), ecf::PTreeInvalidStateError);
 }
 
+///
+/// @brief Verifies that iterating over a property tree gives each key with its own value, in order.
+///
 ECF_TEST_CASE(object_iteration_yields_key_value_pairs) {
     ecf::PTree t;
     t.put("alpha", std::string("a"));
@@ -536,6 +667,9 @@ ECF_TEST_CASE(object_iteration_yields_key_value_pairs) {
     ECF_CHECK(values[2] == "c");
 }
 
+///
+/// @brief Verifies that the keys of a property tree keep the order in which they were stored, and are not sorted.
+///
 ECF_TEST_CASE(insertion_order_is_preserved_for_object_nodes) {
     ecf::PTree t;
     std::vector<std::string> inserted = {"zebra", "apple", "mango", "kiwi", "banana"};
@@ -551,6 +685,9 @@ ECF_TEST_CASE(insertion_order_is_preserved_for_object_nodes) {
     ECF_CHECK(observed == inserted);
 }
 
+///
+/// @brief Verifies that nested loops over a property tree visit every leaf with its outer and inner keys, in order.
+///
 ECF_TEST_CASE(nested_object_iteration_VConfig_MenuHandler_pattern) {
     ecf::PTree root;
     root.put("a.x", std::string("1"));
@@ -573,6 +710,10 @@ ECF_TEST_CASE(nested_object_iteration_VConfig_MenuHandler_pattern) {
     ECF_CHECK(leaves[2].second == "3");
 }
 
+///
+/// @brief Verifies that nested iteration yields four palette entries, with Window first in the active and inactive
+///        groups and the expected active Window colour.
+///
 ECF_TEST_CASE(two_level_iteration_Palette_pattern_outer_key_inner_key_leaf_value) {
     ecf::PTree palette;
     palette.put("active.Window", std::string("#f0f0f0"));
@@ -595,6 +736,9 @@ ECF_TEST_CASE(two_level_iteration_Palette_pattern_outer_key_inner_key_leaf_value
     ECF_CHECK(std::get<1>(entries[2]) == "Window");
 }
 
+///
+/// @brief Verifies that iterating over a default property tree visits nothing, since its begin and end are equal.
+///
 ECF_TEST_CASE(iterating_a_null_node_yields_nothing) {
     ecf::PTree t;
     int count = 0;
@@ -605,6 +749,9 @@ ECF_TEST_CASE(iterating_a_null_node_yields_nothing) {
     ECF_CHECK(t.begin() == t.end());
 }
 
+///
+/// @brief Verifies that iterating over an empty subtree stored under a key visits nothing.
+///
 ECF_TEST_CASE(iterating_an_empty_object_yields_nothing) {
     using ecf::PTree;
 
@@ -619,6 +766,9 @@ ECF_TEST_CASE(iterating_an_empty_object_yields_nothing) {
     ECF_CHECK(count == 0);
 }
 
+///
+/// @brief Verifies that finding an existing key gives an iterator to that key and its subtree.
+///
 ECF_TEST_CASE(find_returns_iterator_to_child_when_key_exists) {
     ecf::PTree t;
     t.put("rules.color", std::string("red"));
@@ -635,6 +785,9 @@ ECF_TEST_CASE(find_returns_iterator_to_child_when_key_exists) {
     ECF_CHECK(child_keys == std::vector<std::string>({"color", "bold"}));
 }
 
+///
+/// @brief Verifies that finding an unknown key gives the end iterator.
+///
 ECF_TEST_CASE(find_returns_end_when_key_is_absent) {
     ecf::PTree t;
     t.put("a", std::string("1"));
@@ -642,6 +795,9 @@ ECF_TEST_CASE(find_returns_end_when_key_is_absent) {
     ECF_CHECK(it == t.end());
 }
 
+///
+/// @brief Verifies that the patterns of a set of highlighting rules can be collected by finding a key inside each rule.
+///
 ECF_TEST_CASE(highlighter_style_pattern_find_nested_find_get_value) {
     ecf::PTree root;
     root.put("ecfscript.0.pattern", std::string("^%[A-Z]+%"));
@@ -664,6 +820,9 @@ ECF_TEST_CASE(highlighter_style_pattern_find_nested_find_get_value) {
     ECF_CHECK(patterns[1] == "#.*$");
 }
 
+///
+/// @brief Verifies that storing a subtree at an existing key replaces the old subtree completely.
+///
 ECF_TEST_CASE(put_child_replaces_existing_subtree) {
     using ecf::PTree;
 
@@ -678,6 +837,9 @@ ECF_TEST_CASE(put_child_replaces_existing_subtree) {
     ECF_CHECK(root.get<std::string>("sub.b") == "new");
 }
 
+///
+/// @brief Verifies that a subtree added under a new key can be read, and that the existing keys are kept.
+///
 ECF_TEST_CASE(add_child_appends_overwrites_a_direct_child) {
     using ecf::PTree;
 
@@ -692,6 +854,9 @@ ECF_TEST_CASE(add_child_appends_overwrites_a_direct_child) {
     ECF_CHECK(root.get<std::string>("extra.y") == "2");
 }
 
+///
+/// @brief Verifies that the children of one property tree can be added one by one to another, which keeps its own keys.
+///
 ECF_TEST_CASE(vconfig_savesettings_pattern_splice_subtree_children_into_parent) {
     using ecf::PTree;
 
@@ -712,6 +877,9 @@ ECF_TEST_CASE(vconfig_savesettings_pattern_splice_subtree_children_into_parent) 
     ECF_CHECK(global.get<int>("timeout") == 30);
 }
 
+///
+/// @brief Verifies that the post-increment of an iterator returns the old position and advances to the next key.
+///
 ECF_TEST_CASE(post_increment_iterator_works_correctly) {
     ecf::PTree t;
     t.put("a", std::string("1"));
@@ -723,6 +891,9 @@ ECF_TEST_CASE(post_increment_iterator_works_correctly) {
     ECF_CHECK(it->first == "b");
 }
 
+///
+/// @brief Verifies that an iterator advanced step by step gives each key and value, and then reaches the end.
+///
 ECF_TEST_CASE(iterator_with_view_has_correct_first_and_second) {
     using ecf::PTree;
 
@@ -744,6 +915,9 @@ ECF_TEST_CASE(iterator_with_view_has_correct_first_and_second) {
     ECF_CHECK(it == root.end());
 }
 
+///
+/// @brief Verifies that dereferencing an iterator repeatedly gives the same child object, and not a copy.
+///
 ECF_TEST_CASE(iterator_dereference_returns_stable_reference_not_copy) {
     // Verification:
     //   (a) Correct key and value are accessible on a large subtree.
@@ -780,6 +954,9 @@ ECF_TEST_CASE(iterator_dereference_returns_stable_reference_not_copy) {
     ECF_CHECK_EQUAL(&it->second, &(*it).second);
 }
 
+///
+/// @brief Verifies that an iterator gives another child object, with its own key and value, after being advanced.
+///
 ECF_TEST_CASE(iterator_cache_is_reset_and_reflects_new_position_after_increment) {
     using ecf::PTree;
 
@@ -798,6 +975,9 @@ ECF_TEST_CASE(iterator_cache_is_reset_and_reflects_new_position_after_increment)
     ECF_CHECK(it->second.get_value<std::string>() == "2");
 }
 
+///
+/// @brief Verifies that nested loops with structured bindings visit all 100 items of a tree with five groups.
+///
 ECF_TEST_CASE(iterator_structured_bindings_work_over_large_nested_tree) {
     using ecf::PTree;
 
@@ -825,6 +1005,10 @@ ECF_TEST_CASE(iterator_structured_bindings_work_over_large_nested_tree) {
     ECF_CHECK_EQUAL(total_items, 100);
 }
 
+///
+/// @brief Verifies that the copy returned by a post-increment still gives the key and value of the old position, for
+///        children that are leaves.
+///
 ECF_TEST_CASE(iterator_post_increment_copy_holds_correct_view_of_old_position) {
     using ecf::PTree;
 
@@ -841,6 +1025,9 @@ ECF_TEST_CASE(iterator_post_increment_copy_holds_correct_view_of_old_position) {
     ECF_CHECK(it->second.get_value<std::string>() == "second_val");
 }
 
+///
+/// @brief Verifies that integers stored under a common parent are read back as integers when a default is also given.
+///
 ECF_TEST_CASE(vsettings_put_int_get_int_round_trip_at_nested_path) {
     ecf::PTree pt;
     pt.put("geom.x", 100);
@@ -849,6 +1036,9 @@ ECF_TEST_CASE(vsettings_put_int_get_int_round_trip_at_nested_path) {
     ECF_CHECK(pt.get<int>("geom.y", 0) == 200);
 }
 
+///
+/// @brief Verifies that the texts true and false are read back as stored, and not replaced by the opposite default.
+///
 ECF_TEST_CASE(vsettings_booleans_stored_as_true_or_false_strings) {
     ecf::PTree pt;
     pt.put("notification.aborted.enabled", std::string("true"));
@@ -858,6 +1048,9 @@ ECF_TEST_CASE(vsettings_booleans_stored_as_true_or_false_strings) {
     ECF_CHECK(pt.get<std::string>("notification.submitted.enabled", "true") == "false");
 }
 
+///
+/// @brief Verifies that a string literal given as the default is used only when the key is missing.
+///
 ECF_TEST_CASE(vsettings_string_get_with_cstring_default) {
     ecf::PTree pt;
     pt.put("theme", std::string("dark"));
@@ -865,6 +1058,9 @@ ECF_TEST_CASE(vsettings_string_get_with_cstring_default) {
     ECF_CHECK(pt.get("missing", "light") == "light");
 }
 
+///
+/// @brief Verifies that a list of recent files stored as an array is read back in the same order.
+///
 ECF_TEST_CASE(vsettings_get_child_optional_iterate_array) {
     using ecf::PTree;
 
@@ -886,12 +1082,19 @@ ECF_TEST_CASE(vsettings_get_child_optional_iterate_array) {
     ECF_CHECK(result == expected);
 }
 
+///
+/// @brief Verifies that asking for the subtree of a setting that was never stored returns nothing.
+///
 ECF_TEST_CASE(vsettings_get_child_optional_is_nullopt_for_absent_key) {
     ecf::PTree pt;
     auto opt = pt.get_child_optional("nonexistent");
     ECF_CHECK(!opt.has_value());
 }
 
+///
+/// @brief Verifies that an array of sessions, each with text and integer fields, is read back in order with all its
+///        values.
+///
 ECF_TEST_CASE(vsettings_array_of_subtrees_with_vector_vsettings_pattern) {
     using ecf::PTree;
 
@@ -934,6 +1137,9 @@ ECF_TEST_CASE(vsettings_array_of_subtrees_with_vector_vsettings_pattern) {
     ECF_CHECK(retrieved[2].width == 640);
 }
 
+///
+/// @brief Verifies that clearing a property tree removes nested and top-level keys alike.
+///
 ECF_TEST_CASE(vsettings_clear_empties_the_whole_tree) {
     ecf::PTree pt;
     pt.put("a.b.c", std::string("deep"));
@@ -946,6 +1152,10 @@ ECF_TEST_CASE(vsettings_clear_empties_the_whole_tree) {
     ECF_CHECK(!pt.contains("x"));
 }
 
+///
+/// @brief Verifies that a leaf is reported as empty, since it has no children, while a node with children is neither
+///        empty nor a leaf.
+///
 ECF_TEST_CASE(vconfig_leaf_vs_subtree_empty_distinguishes_them) {
     ecf::PTree root;
     root.put("gui.default", std::string("10"));  // leaf
@@ -964,6 +1174,10 @@ ECF_TEST_CASE(vconfig_leaf_vs_subtree_empty_distinguishes_them) {
     ECF_CHECK(!opt_sec->is_leaf());
 }
 
+///
+/// @brief Verifies that settings read from a returned subtree give the stored values, and the default for a missing
+///        setting.
+///
 ECF_TEST_CASE(vconfig_loadimportedsettings_pattern) {
     ecf::PTree imported;
     imported.put("server.host", std::string("prod.ecflow.int"));
@@ -979,6 +1193,10 @@ ECF_TEST_CASE(vconfig_loadimportedsettings_pattern) {
     }
 }
 
+///
+/// @brief Verifies that server settings added key by key to a global configuration are found at its top level, beside
+///        the version.
+///
 ECF_TEST_CASE(vconfig_savesettings_splice_top_level_children_via_add_child) {
     using ecf::PTree;
 
@@ -1002,6 +1220,10 @@ ECF_TEST_CASE(vconfig_savesettings_splice_top_level_children_via_add_child) {
     ECF_CHECK(global.get<int>("timeout") == 30);
 }
 
+///
+/// @brief Verifies that a tree built from server fields and a list of suites gives them back, with the port stored as
+///        text read as an integer.
+///
 ECF_TEST_CASE(vconfig_readrcfile_pattern_build_tree_from_key_value_pairs_suite_list_array) {
     using ecf::PTree;
 
@@ -1030,6 +1252,10 @@ ECF_TEST_CASE(vconfig_readrcfile_pattern_build_tree_from_key_value_pairs_suite_l
     ECF_CHECK(result == suite_names);
 }
 
+///
+/// @brief Verifies that each field of a menu item is read as stored, and that a missing field gives the string literal
+///        used as default.
+///
 ECF_TEST_CASE(menuhandler_get_with_string_literal_default_on_each_field) {
     ecf::PTree item;
     item.put("command", std::string("execute"));
@@ -1043,6 +1269,9 @@ ECF_TEST_CASE(menuhandler_get_with_string_literal_default_on_each_field) {
     ECF_CHECK(item.get("enabled", "false") == "false"); // uses default
 }
 
+///
+/// @brief Verifies that two arrays of objects stored in one tree, for menus and menu items, each keep their own order.
+///
 ECF_TEST_CASE(menuhandler_top_level_plus_nested_iteration_order_preserved) {
     using ecf::PTree;
 
@@ -1084,6 +1313,10 @@ ECF_TEST_CASE(menuhandler_top_level_plus_nested_iteration_order_preserved) {
     ECF_CHECK(item_cmds == std::vector<std::string>({"execute", "suspend", "requeue"}));
 }
 
+///
+/// @brief Verifies that a JSON file yields the expected string, integer and nested address values and retains the key
+///        of an empty object.
+///
 ECF_TEST_CASE(read_json_parses_simple_json) {
     ecf::PTree t;
     ECF_REQUIRE_NO_THROW(read_json(test_data_file("simple.json"), t));
@@ -1095,6 +1328,10 @@ ECF_TEST_CASE(read_json_parses_simple_json) {
     ECF_CHECK(t.contains("empty_obj"));
 }
 
+///
+/// @brief Verifies that numbers and booleans written as strings in a JSON file are read as strings, and that a number
+///        can also be read as an integer.
+///
 ECF_TEST_CASE(read_json_parses_settings_json_with_string_encoded_scalars) {
     ecf::PTree t;
     ECF_REQUIRE_NO_THROW(read_json(test_data_file("settings.json"), t));
@@ -1113,6 +1350,9 @@ ECF_TEST_CASE(read_json_parses_settings_json_with_string_encoded_scalars) {
     ECF_CHECK(t.get<std::string>("geom.x") == "100");
 }
 
+///
+/// @brief Verifies that an array of strings in a JSON file is read in the order of the file, with empty keys.
+///
 ECF_TEST_CASE(read_json_parses_settings_json_with_favourites_array_in_order) {
     ecf::PTree t;
     read_json(test_data_file("settings.json"), t);
@@ -1131,6 +1371,10 @@ ECF_TEST_CASE(read_json_parses_settings_json_with_favourites_array_in_order) {
     ECF_CHECK(hosts[2] == "host3:3141");
 }
 
+///
+/// @brief Verifies that a JSON array of tabs retains its order and that each element has an empty key and the expected
+///        identifier and name.
+///
 ECF_TEST_CASE(read_json_parses_settings_json_tabs_array_of_objects) {
     ecf::PTree t;
     read_json(test_data_file("settings.json"), t);
@@ -1153,6 +1397,10 @@ ECF_TEST_CASE(read_json_parses_settings_json_tabs_array_of_objects) {
     ECF_CHECK(names[2] == "Backup");
 }
 
+///
+/// @brief Verifies that a JSON file of menus is read with its three menus, and that the first menu item has the
+///        expected fields.
+///
 ECF_TEST_CASE(read_json_parses_menu_json_following_menuhandler_infopanelhandler_pattern) {
     ecf::PTree t;
     ECF_REQUIRE_NO_THROW(read_json(test_data_file("menu.json"), t));
@@ -1178,6 +1426,10 @@ ECF_TEST_CASE(read_json_parses_menu_json_following_menuhandler_infopanelhandler_
     ECF_CHECK(it->second.get("missing_key", std::string("def")) == "def"); // default fallback
 }
 
+///
+/// @brief Verifies that a JSON file of palettes is read with its three groups in order, and with a value for every
+///        colour role.
+///
 ECF_TEST_CASE(read_json_parses_palette_json_with_2_level_iteration) {
     ecf::PTree t;
     ECF_REQUIRE_NO_THROW(read_json(test_data_file("palette.json"), t));
@@ -1195,6 +1447,10 @@ ECF_TEST_CASE(read_json_parses_palette_json_with_2_level_iteration) {
     ECF_CHECK(groups[2] == "disabled");
 }
 
+///
+/// @brief Verifies that a JSON file of highlighting rules gives the two patterns of a known group, and an empty node
+///        for a group without rules.
+///
 ECF_TEST_CASE(read_json_parses_highlighter_json_with_find_and_iterate_rules) {
     ecf::PTree t;
     ECF_REQUIRE_NO_THROW(read_json(test_data_file("highlighter.json"), t));
@@ -1222,6 +1478,10 @@ ECF_TEST_CASE(read_json_parses_highlighter_json_with_find_and_iterate_rules) {
     ECF_CHECK(count == 0);
 }
 
+///
+/// @brief Verifies that strings, an integer and an array are unchanged after being written to a JSON file and read
+///        back.
+///
 ECF_TEST_CASE(write_json_produces_a_readable_file_with_read_json_round_trip) {
     using ecf::PTree;
 
@@ -1260,6 +1520,9 @@ ECF_TEST_CASE(write_json_produces_a_readable_file_with_read_json_round_trip) {
     fs::remove(tmp);
 }
 
+///
+/// @brief Verifies that the JSON output for an object with two fields contains at least one newline.
+///
 ECF_TEST_CASE(write_json_produces_pretty_printed_output) {
     ecf::PTree t;
     t.put("a", std::string("1"));
@@ -1278,6 +1541,10 @@ ECF_TEST_CASE(write_json_produces_pretty_printed_output) {
     fs::remove(tmp);
 }
 
+///
+/// @brief Verifies that reading, writing and rereading a JSON settings file preserves the order of its top-level keys
+///        and the elements of its favourites array.
+///
 ECF_TEST_CASE(full_settings_json_round_trip_preserves_array_order) {
     ecf::PTree t;
     read_json(test_data_file("settings.json"), t);
@@ -1316,11 +1583,17 @@ ECF_TEST_CASE(full_settings_json_round_trip_preserves_array_order) {
     fs::remove(tmp);
 }
 
+///
+/// @brief Verifies that reading a JSON file that does not exist throws PTreeParseError.
+///
 ECF_TEST_CASE(read_json_throws_JsonParseError_for_nonexistent_file) {
     ecf::PTree t;
     ECF_CHECK_THROW(read_json("/no/such/file.json", t), ecf::PTreeParseError);
 }
 
+///
+/// @brief Verifies that reading a file with malformed JSON throws PTreeParseError.
+///
 ECF_TEST_CASE(read_json_throws_JsonParseError_for_malformed_json) {
     auto tmp = fs::temp_directory_path() / "pprop_bad.json";
     {
@@ -1332,6 +1605,9 @@ ECF_TEST_CASE(read_json_throws_JsonParseError_for_malformed_json) {
     fs::remove(tmp);
 }
 
+///
+/// @brief Verifies that the error for an unreadable JSON file can be caught as std::runtime_error.
+///
 ECF_TEST_CASE(JsonParseError_is_a_std_runtime_error) {
     ecf::PTree t;
     bool caught = false;
@@ -1344,12 +1620,18 @@ ECF_TEST_CASE(JsonParseError_is_a_std_runtime_error) {
     ECF_CHECK(caught);
 }
 
+///
+/// @brief Verifies that writing a JSON file to a directory that does not exist throws PTreeParseError.
+///
 ECF_TEST_CASE(write_json_throws_JsonParseError_for_unwritable_path) {
     ecf::PTree t;
     t.put("x", std::string("1"));
     ECF_CHECK_THROW(write_json("/no/such/directory/file.json", t), ecf::PTreeParseError);
 }
 
+///
+/// @brief Verifies that storing a string at a key of an array throws PTreeInvalidStateError.
+///
 ECF_TEST_CASE(get_or_create_child_on_array_via_put_string_throws) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("alpha")));
@@ -1358,6 +1640,9 @@ ECF_TEST_CASE(get_or_create_child_on_array_via_put_string_throws) {
     ECF_CHECK_THROW(arr.put("key", std::string("x")), ecf::PTreeInvalidStateError);
 }
 
+///
+/// @brief Verifies that storing an integer at a key of an array throws PTreeInvalidStateError.
+///
 ECF_TEST_CASE(get_or_create_child_on_array_via_put_int_throws) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("alpha")));
@@ -1365,6 +1650,9 @@ ECF_TEST_CASE(get_or_create_child_on_array_via_put_int_throws) {
     ECF_CHECK_THROW(arr.put("count", 42), ecf::PTreeInvalidStateError);
 }
 
+///
+/// @brief Verifies that storing a subtree at a key of an array throws PTreeInvalidStateError.
+///
 ECF_TEST_CASE(get_or_create_child_on_array_via_put_child_throws) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("alpha")));
@@ -1374,6 +1662,9 @@ ECF_TEST_CASE(get_or_create_child_on_array_via_put_child_throws) {
     ECF_CHECK_THROW(arr.put_child("sub", std::move(child)), ecf::PTreeInvalidStateError);
 }
 
+///
+/// @brief Verifies that the error for storing a value at a key of an array names the key.
+///
 ECF_TEST_CASE(get_or_create_child_error_message_contains_key_name) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("v")));
@@ -1387,6 +1678,10 @@ ECF_TEST_CASE(get_or_create_child_error_message_contains_key_name) {
     }
 }
 
+///
+/// @brief Verifies that a refused attempt to store a value at a key of an array leaves the array and its elements
+///        unchanged.
+///
 ECF_TEST_CASE(get_or_create_child_array_is_not_corrupted_after_throw) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("first")));
@@ -1412,6 +1707,10 @@ ECF_TEST_CASE(get_or_create_child_array_is_not_corrupted_after_throw) {
     ECF_CHECK_EQUAL(elems[1], "second");
 }
 
+///
+/// @brief Verifies that storing an integer or string through a dotted path into an array throws PTreeInvalidStateError
+///        and leaves an array of two elements.
+///
 ECF_TEST_CASE(get_or_create_child_intermediate_array_in_dotted_path_throws) {
     // Build: root → tabs (array of two strings)
     ecf::PTree tabs;
@@ -1435,6 +1734,9 @@ ECF_TEST_CASE(get_or_create_child_intermediate_array_in_dotted_path_throws) {
     ECF_CHECK_EQUAL(count, 2);
 }
 
+///
+/// @brief Verifies that an array stored under a key can be replaced by an object.
+///
 ECF_TEST_CASE(put_child_replacing_an_array_node_does_not_throw) {
     ecf::PTree old_arr;
     old_arr.push_back_array_element(ecf::PTree(std::string("old")));
@@ -1451,6 +1753,9 @@ ECF_TEST_CASE(put_child_replacing_an_array_node_does_not_throw) {
     ECF_CHECK(!root.get_child_optional("list")->is_array());
 }
 
+///
+/// @brief Verifies that the error for storing a value at a key of an array can be caught as std::runtime_error.
+///
 ECF_TEST_CASE(PTreeInvalidStateError_from_array_guard_is_catchable_as_std_runtime_error) {
     ecf::PTree arr;
     arr.push_back_array_element(ecf::PTree(std::string("v")));
@@ -1465,16 +1770,25 @@ ECF_TEST_CASE(PTreeInvalidStateError_from_array_guard_is_catchable_as_std_runtim
     ECF_CHECK(caught);
 }
 
+///
+/// @brief Verifies that the texts true and 1 are read as the boolean true.
+///
 ECF_TEST_CASE(get_value_bool_recognises_true_and_1_as_true) {
     ECF_CHECK(ecf::PTree(std::string("true")).get_value<bool>() == true);
     ECF_CHECK(ecf::PTree(std::string("1")).get_value<bool>() == true);
 }
 
+///
+/// @brief Verifies that the texts false and 0 are read as the boolean false.
+///
 ECF_TEST_CASE(get_value_bool_recognises_false_and_0_as_false) {
     ECF_CHECK(ecf::PTree(std::string("false")).get_value<bool>() == false);
     ECF_CHECK(ecf::PTree(std::string("0")).get_value<bool>() == false);
 }
 
+///
+/// @brief Verifies that reading the strings "yes", "no", "True" or an empty string as a boolean throws PTreeValueError.
+///
 ECF_TEST_CASE(get_value_bool_throws_PTreeValueError_for_unrecognised_string) {
     ECF_CHECK_THROW(ecf::PTree(std::string("yes")).get_value<bool>(), ecf::PTreeValueError);
     ECF_CHECK_THROW(ecf::PTree(std::string("no")).get_value<bool>(), ecf::PTreeValueError);
@@ -1482,15 +1796,25 @@ ECF_TEST_CASE(get_value_bool_throws_PTreeValueError_for_unrecognised_string) {
     ECF_CHECK_THROW(ecf::PTree(std::string("")).get_value<bool>(), ecf::PTreeValueError);
 }
 
+///
+/// @brief Verifies that a leaf created from an integer cannot be read as a boolean, even if it is 0 or 1.
+///
 ECF_TEST_CASE(get_value_bool_throws_PTreeValueError_for_int_node) {
     ECF_CHECK_THROW(ecf::PTree(1).get_value<bool>(), ecf::PTreeValueError);
     ECF_CHECK_THROW(ecf::PTree(0).get_value<bool>(), ecf::PTreeValueError);
 }
 
+///
+/// @brief Verifies that reading a default property tree as a boolean throws PTreeValueError.
+///
 ECF_TEST_CASE(get_value_bool_throws_PTreeValueError_for_null_node) {
     ECF_CHECK_THROW(ecf::PTree{}.get_value<bool>(), ecf::PTreeValueError);
 }
 
+///
+/// @brief Verifies that reading a JSON file with integers beyond the signed 64-bit range does not throw and keeps their
+///        keys, without checking the values.
+///
 ECF_TEST_CASE(read_json_number_large_unsigned_branch_is_exercised_without_crash) {
     auto tmp = fs::temp_directory_path() / "ptree_n6_unsigned.json";
     {

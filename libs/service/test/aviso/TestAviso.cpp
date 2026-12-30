@@ -37,6 +37,10 @@ ECF_TEST_SUITE(U_Aviso)
 
 ECF_TEST_SUITE(T_AvisoSubscribe)
 
+///
+/// @brief Verifies that an AvisoSubscribe request keeps the path, listener, URL, revision and credentials file given at
+///        construction.
+///
 ECF_TEST_CASE(can_create_subscribe_request) {
     using namespace ecf::service::aviso;
 
@@ -49,6 +53,10 @@ ECF_TEST_CASE(can_create_subscribe_request) {
     ECF_CHECK_EQUAL(request.auth(), "/path/to/auth");
 }
 
+///
+/// @brief Verifies that the text of an AvisoSubscribe request shows its path, listener, URL, revision and credentials
+///        file.
+///
 ECF_TEST_CASE(can_print_subscribe_request) {
     using namespace ecf::service::aviso;
 
@@ -63,6 +71,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_AvisoResponse)
 
+///
+/// @brief Verifies that an AvisoNotification keeps the event type, sequence, identifier and payload given at
+///        construction.
+///
 ECF_TEST_CASE(can_create_notification) {
     using namespace ecf::service::aviso;
 
@@ -74,6 +86,9 @@ ECF_TEST_CASE(can_create_notification) {
     ECF_CHECK_EQUAL(notification.payload_json(), R"({"location": "file:///x"})");
 }
 
+///
+/// @brief Verifies the text of an Aviso response holding a notification, and of one holding an error.
+///
 ECF_TEST_CASE(can_print_responses) {
     using namespace ecf::service::aviso;
 
@@ -89,6 +104,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_AvisoListener)
 
+///
+/// @brief Verifies that an Aviso listener with an event but no request is parsed with an empty filter.
+///
 ECF_TEST_CASE(can_parse_listener_with_event_only) {
     using namespace ecf::service::aviso;
 
@@ -98,6 +116,10 @@ ECF_TEST_CASE(can_parse_listener_with_event_only) {
     ECF_CHECK_EQUAL(listener.filter_json, "");
 }
 
+///
+/// @brief Verifies that the request of an Aviso listener becomes a filter in which a list of values is expressed with
+///        the in operator.
+///
 ECF_TEST_CASE(can_translate_listener_request_into_filter) {
     using namespace ecf::service::aviso;
 
@@ -108,6 +130,10 @@ ECF_TEST_CASE(can_translate_listener_request_into_filter) {
     ECF_CHECK_EQUAL(listener.filter_json, R"({"class":"od","expver":"0001","step":{"in":[0,6,12]},"time":0})");
 }
 
+///
+/// @brief Verifies that an Aviso listener is refused when it is not a JSON object, has no valid event name, or has a
+///        request that is not an object.
+///
 ECF_TEST_CASE(cannot_parse_invalid_listener) {
     using namespace ecf::service::aviso;
 
@@ -123,6 +149,9 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_AvisoAuth)
 
+///
+/// @brief Verifies that a credentials file with a user name and password gives basic Aviso credentials.
+///
 ECF_TEST_CASE(can_load_basic_credentials) {
     using namespace ecf::service::aviso;
 
@@ -135,6 +164,10 @@ ECF_TEST_CASE(can_load_basic_credentials) {
     ECF_CHECK_EQUAL(std::get<BasicAuth>(auth).password, "pass");
 }
 
+///
+/// @brief Verifies that an ECMWF API credentials file, with a URL, key and email, gives Aviso bearer credentials with
+///        the key as token.
+///
 ECF_TEST_CASE(can_load_ecmwf_api_credentials_as_bearer_token) {
     using namespace ecf::service::aviso;
 
@@ -147,6 +180,10 @@ ECF_TEST_CASE(can_load_ecmwf_api_credentials_as_bearer_token) {
     ECF_CHECK_EQUAL(std::get<BearerAuth>(auth).token, "0123456789abcdef");
 }
 
+///
+/// @brief Verifies that Aviso uses the key as a bearer token in preference to basic credentials when the file contains
+///        an email, key, user name and password.
+///
 ECF_TEST_CASE(prefers_key_over_basic_credentials) {
     using namespace ecf::service::aviso;
 
@@ -158,6 +195,10 @@ ECF_TEST_CASE(prefers_key_over_basic_credentials) {
     ECF_CHECK_EQUAL(std::get<BearerAuth>(auth).token, "abc");
 }
 
+///
+/// @brief Verifies that Aviso rejects an empty credentials file path, a nonexistent file and files containing only a
+///        token or only a key.
+///
 ECF_TEST_CASE(cannot_load_missing_or_unusable_credentials) {
     using namespace ecf::service::aviso;
 
@@ -186,6 +227,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_AvisoError)
 
+///
+/// @brief Verifies that the description of an HTTP 404 Aviso error gives the kind, status and request, and ends with
+///        the notice on unsupported Aviso v1.
+///
 ECF_TEST_CASE(can_describe_error_naming_aviso_v1) {
     using namespace ecf::service::aviso;
 
@@ -196,6 +241,10 @@ ECF_TEST_CASE(can_describe_error_naming_aviso_v1) {
                         std::string{ecf::service::aviso::unsupported_v1});
 }
 
+///
+/// @brief Verifies that the description of an Aviso error replaces single quotes with backquotes and line breaks with
+///        spaces.
+///
 ECF_TEST_CASE(can_describe_error_without_quotes_nor_line_breaks) {
     using namespace ecf::service::aviso;
 

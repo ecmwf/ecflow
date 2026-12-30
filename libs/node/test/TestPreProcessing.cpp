@@ -185,6 +185,10 @@ void test_sms_preprocessing(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that every script of the directory of good scripts is pre-processed and its variables substituted
+///        without error.
+///
 ECF_TEST_CASE(test_good_sms) {
     std::string path = File::test_data("libs/node/test/data/SMSHOME2/good", "libs/node");
 
@@ -192,6 +196,10 @@ ECF_TEST_CASE(test_good_sms) {
     test_sms_preprocessing(path, true);
 }
 
+///
+/// @brief Verifies that every script of the directory of bad scripts, which includes recursive includes, fails to be
+///        pre-processed.
+///
 ECF_TEST_CASE(test_bad_sms) {
     std::string path = File::test_data("libs/node/test/data/SMSHOME2/bad", "libs/node");
 

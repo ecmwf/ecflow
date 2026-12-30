@@ -29,6 +29,10 @@ ECF_TEST_SUITE(T_Repeat)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
+
+///
+/// @brief Verifies that nested integer repeats on a suite and its family run each task once per combination of values.
+///
 ECF_TEST_CASE(test_repeat_integer) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -83,6 +87,9 @@ ECF_TEST_CASE(test_repeat_integer) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a date repeat across the end of a month runs the tasks of the family once per day.
+///
 ECF_TEST_CASE(test_repeat_date) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -120,6 +127,9 @@ ECF_TEST_CASE(test_repeat_date) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a date list repeat runs the tasks of the family once per listed date.
+///
 ECF_TEST_CASE(test_repeat_date_list) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -157,6 +167,9 @@ ECF_TEST_CASE(test_repeat_date_list) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that an enumerated repeat on a nested family runs its task once per enumerated value.
+///
 ECF_TEST_CASE(test_repeat_enumerator) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -199,6 +212,10 @@ ECF_TEST_CASE(test_repeat_enumerator) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a suite with default status complete finishes at once, with a single completion of each node,
+///        in spite of its repeats.
+///
 ECF_TEST_CASE(test_repeat_defstatus) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -244,6 +261,11 @@ ECF_TEST_CASE(test_repeat_defstatus) {
 }
 
 // #define DEBUG_ME 1
+
+///
+/// @brief Verifies that the requeue caused by a repeat restores the time dependency of a task that the user has forced
+///        to complete.
+///
 ECF_TEST_CASE(test_repeat_clears_user_edit) {
     // Tests code:: Node::requeueOrSetMostSignificantStateUpNodeTree()
     // In *PARTICULAR* THE REQUE caused by the repeat, this ensures we clear NO_REQUE_IF_SINGLE_TIME_DEP

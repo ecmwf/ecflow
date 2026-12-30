@@ -23,6 +23,10 @@ auto values = std::array{
     std::make_pair(2451545, 20000101),
 };
 
+///
+/// @brief Verifies that Julian days and calendar dates convert to each other, on both sides of the change of year from
+///        1999 to 2000.
+///
 ECF_TEST_CASE(test_calendar_conversion_between_julian_day_and_calendar_date) {
     for (auto&& value : values) {
         ECF_CHECK_EQUAL(ecf::JulianDay(value.first).as_calendar_date().value(), value.second);
@@ -32,6 +36,10 @@ ECF_TEST_CASE(test_calendar_conversion_between_julian_day_and_calendar_date) {
     }
 }
 
+///
+/// @brief Verifies the comparison, day arithmetic and printing of calendar dates, across a change of year, and their
+///        comparison with Julian days.
+///
 ECF_TEST_CASE(test_calendar_date_ctor_and_operations) {
     auto a0 = ecf::CalendarDate(19991231);
     auto a  = ecf::CalendarDate(19991231);
@@ -81,6 +89,10 @@ ECF_TEST_CASE(test_calendar_date_ctor_and_operations) {
     ECF_CHECK_EQUAL(ss.str(), "19991231");
 }
 
+///
+/// @brief Verifies the comparison, day arithmetic and printing of Julian days, and their comparison with calendar
+///        dates.
+///
 ECF_TEST_CASE(test_julian_date_ctor_and_operations) {
     auto a0 = ecf::JulianDay(2451544);
     auto a  = ecf::JulianDay(2451544);
@@ -134,6 +146,10 @@ ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE(T_Calendar)
 
+///
+/// @brief Verifies that a default calendar is not hybrid, that initialisation sets its clock type and date, and that
+///        copy and assignment keep both.
+///
 ECF_TEST_CASE(test_calendar_ctor_and_operations) {
     auto a = ecf::Calendar();
     ECF_CHECK(!a.hybrid());
@@ -160,6 +176,10 @@ ECF_TEST_CASE(test_calendar_ctor_and_operations) {
     ECF_CHECK(c.day_of_month() == 1);
 }
 
+///
+/// @brief Verifies that two calendars differ when their clock type, initial time or duration differs, and after one of
+///        them is updated.
+///
 ECF_TEST_CASE(test_calendar_equality) {
     auto a     = ecf::Calendar();
     auto base0 = boost::posix_time::ptime(boost::gregorian::date(2000, 1, 1));
@@ -215,6 +235,10 @@ ECF_TEST_CASE(test_calendar_equality) {
     }
 }
 
+///
+/// @brief Verifies that an uninitialised calendar is special and returns -1 for the day of the week, day of the year,
+///        day of the month, month and year.
+///
 ECF_TEST_CASE(test_calendar_default_uninitiated_values) {
     {
         auto a = ecf::Calendar();
@@ -244,6 +268,9 @@ ECF_TEST_CASE(test_calendar_default_uninitiated_values) {
     }
 }
 
+///
+/// @brief Verifies that a calendar that was not initialised writes an empty state.
+///
 ECF_TEST_CASE(test_calendar_default_uninitiated_values_invariants) {
     auto a = ecf::Calendar();
     std::string buffer;
@@ -251,6 +278,9 @@ ECF_TEST_CASE(test_calendar_default_uninitiated_values_invariants) {
     ECF_CHECK(buffer.empty());
 }
 
+///
+/// @brief Verifies that a calendar that was not initialised satisfies its invariants, without an error message.
+///
 ECF_TEST_CASE(test_calendar_default_uninitiated_values_write_state) {
     auto a = ecf::Calendar();
     std::string message;
@@ -258,6 +288,9 @@ ECF_TEST_CASE(test_calendar_default_uninitiated_values_write_state) {
     ECF_CHECK(message.empty());
 }
 
+///
+/// @brief Verifies that the clock type of a calendar can be changed to hybrid and back to real.
+///
 ECF_TEST_CASE(test_calendar_setting_clock_type) {
     auto a = ecf::Calendar();
     a.set_clock_type(ecf::Calendar::HYBRID);
@@ -266,6 +299,9 @@ ECF_TEST_CASE(test_calendar_setting_clock_type) {
     ECF_CHECK(!a.hybrid());
 }
 
+///
+/// @brief Verifies that the texts of the suite time and of the calendar name the correct day, for each day of the week.
+///
 ECF_TEST_CASE(test_calendar_get_day_of_week) {
     auto generate = [](int year, int month, int day) {
         auto a    = ecf::Calendar();
@@ -311,6 +347,9 @@ ECF_TEST_CASE(test_calendar_get_day_of_week) {
     }
 }
 
+///
+/// @brief Verifies that a default Boost ptime is special and not a date time, but not an infinity.
+///
 ECF_TEST_CASE(test_calendar_default_ptime) {
     boost::posix_time::ptime time;
     ECF_CHECKM(time.is_special(), "Default ptime is special");
@@ -320,6 +359,10 @@ ECF_TEST_CASE(test_calendar_default_ptime) {
     ECF_CHECKM(!time.is_neg_infinity(), "Expected default ptime not is_neg_infinity");
 }
 
+///
+/// @brief Verifies that a calendar restored from its written state equals the original, both after initialisation and
+///        after an update.
+///
 ECF_TEST_CASE(test_calendar_state_parsing) {
     Calendar calendar;
     ECF_CHECKM(!calendar.hybrid(), "Default calendar type should be real");
@@ -354,6 +397,10 @@ ECF_TEST_CASE(test_calendar_state_parsing) {
     ECF_CHECKM(calendar == calendar2, "Calendar should be the same");
 }
 
+///
+/// @brief Verifies that initialisation can change a calendar from real to hybrid, and that an update past midnight then
+///        does not throw.
+///
 ECF_TEST_CASE(test_calendar_1) {
     Calendar calendar;
     ECF_CHECKM(!calendar.hybrid(), "Default calendar type should be real");
@@ -367,6 +414,10 @@ ECF_TEST_CASE(test_calendar_1) {
     calendar.update(boost::posix_time::minutes(2));
 }
 
+///
+/// @brief Verifies that updating a real calendar advances the suite time by the given duration, including into the next
+///        day.
+///
 ECF_TEST_CASE(test_calendar) {
     Calendar calendar;
     ECF_CHECKM(!calendar.hybrid(), "Default calendar type should be real");
@@ -394,6 +445,10 @@ ECF_TEST_CASE(test_calendar) {
     ECF_CHECKM(actualTime == expectedTime, {"Expected '", expectedTime, "' but found ", actualTime});
 }
 
+///
+/// @brief Verifies that a relative hourly time series is free from 10:00 to 20:00 inclusive and is blocked at every
+///        other whole hour from 01:00 to 23:00.
+///
 ECF_TEST_CASE(test_calendar_time_series_relative) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -426,6 +481,10 @@ ECF_TEST_CASE(test_calendar_time_series_relative) {
     }
 }
 
+///
+/// @brief Verifies that a relative time series with a 15 minute increment is free only on its slots, from start to
+///        finish, when a hybrid calendar advances minute by minute.
+///
 ECF_TEST_CASE(test_calendar_time_series_relative_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -497,6 +556,10 @@ ECF_TEST_CASE(test_calendar_time_series_relative_complex) {
     }
 }
 
+///
+/// @brief Verifies that an hourly time series that is not relative is free at each hour from its start to its finish,
+///        with a real calendar.
+///
 ECF_TEST_CASE(test_calendar_time_series_real) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -528,6 +591,10 @@ ECF_TEST_CASE(test_calendar_time_series_real) {
     }
 }
 
+///
+/// @brief Verifies that a time series with a 15 minute increment that is not relative is free only on its slots, when a
+///        real calendar advances minute by minute.
+///
 ECF_TEST_CASE(test_calendar_time_series_real_complex) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -598,6 +665,10 @@ ECF_TEST_CASE(test_calendar_time_series_real_complex) {
     }
 }
 
+///
+/// @brief Verifies that a hybrid calendar advances its time but keeps its date, and the cached day, month and year
+///        values, during 72 hourly updates.
+///
 ECF_TEST_CASE(test_calendar_hybrid) {
     // The hybrid calendar should not change the suite date.
     // Test by updating calendar by more than 24 hours
@@ -663,6 +734,10 @@ ECF_TEST_CASE(test_calendar_hybrid) {
     }
 }
 
+///
+/// @brief Verifies that a real calendar reports a day change only at midnight, when the cached days of the week, month
+///        and year advance by one.
+///
 ECF_TEST_CASE(test_day_changed_for_real) {
     // init the calendar to 2009, Feb, 10th,  0 minutes past midnight
     Calendar calendar;
@@ -707,6 +782,10 @@ ECF_TEST_CASE(test_day_changed_for_real) {
     }
 }
 
+///
+/// @brief Verifies that a hybrid calendar reports a day change every 24 hours, while its date and the cached days of
+///        the week, month and year stay the same.
+///
 ECF_TEST_CASE(test_day_changed_for_hybrid) {
     // init the calendar
     Calendar calendar; // default clock is real
@@ -755,6 +834,9 @@ ECF_TEST_CASE(test_day_changed_for_hybrid) {
     }
 }
 
+///
+/// @brief Verifies that CalendarDate and Boost give the same Julian day for each of the 365 days of 2017.
+///
 ECF_TEST_CASE(test_calendar_julian) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2017, 1, 1), boost::posix_time::minutes(0)),

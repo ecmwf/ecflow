@@ -14,6 +14,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_NodePath)
 
+///
+/// @brief Verifies that a node path is split into its names, ignoring leading, trailing and repeated slashes.
+///
 ECF_TEST_CASE(test_unix_path_extractor) {
     struct tc
     {
@@ -45,6 +48,10 @@ ECF_TEST_CASE(test_unix_path_extractor) {
     }
 }
 
+///
+/// @brief Verifies that the host and port are extracted from a path with or without slashes and node names, and that
+///        the extraction fails if either is missing.
+///
 ECF_TEST_CASE(test_extractHostPort) {
     struct tc
     {
@@ -79,6 +86,10 @@ ECF_TEST_CASE(test_extractHostPort) {
     }
 }
 
+///
+/// @brief Prints the time taken to split a long node path ten million times, without checking it; the test is disabled
+///        by default.
+///
 ECF_TEST_CASE(test_NodePath_perf, *ecf::test::disabled()) {
     // Timing using:
     //    StringSplitter : 6.35

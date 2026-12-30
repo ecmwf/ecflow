@@ -37,12 +37,19 @@ Defs make_defs(bool with_personas) {
 
 } // namespace
 
+///
+/// @brief Verifies that definitions with personas are unchanged when saved to a cereal checkpoint and restored from it.
+///
 ECF_TEST_CASE(test_persona_survives_the_cereal_checkpoint) {
     Defs defs = make_defs(true);
     PersistHelper helper;
     ECF_CHECKM(helper.test_cereal_checkpt_and_reload(defs), helper.errorMsg());
 }
 
+///
+/// @brief Verifies that definitions with personas are unchanged when serialised to a cereal string and restored from
+///        it, and that a task keeps its persona.
+///
 ECF_TEST_CASE(test_persona_survives_the_cereal_transfer) {
     Defs defs = make_defs(true);
     std::string json;
@@ -56,6 +63,9 @@ ECF_TEST_CASE(test_persona_survives_the_cereal_transfer) {
     ECF_CHECK_EQUAL(restored.findAbsNode("/s/f/t1")->get_persona()->user(), "bob");
 }
 
+///
+/// @brief Verifies that the cereal output of definitions without personas does not mention any persona.
+///
 ECF_TEST_CASE(test_no_persona_in_the_cereal_output_without_persona) {
     // A node without a Persona is serialised as before: the member is saved only when present
     std::string json;

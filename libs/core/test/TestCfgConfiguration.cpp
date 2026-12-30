@@ -73,6 +73,10 @@ ECF_TEST_SUITE(T_CfgConfiguration)
 // Keys
 //
 
+///
+/// @brief Verifies that the key of an option is not a variable, and that its components are the whole text and an empty
+///        name.
+///
 ECF_TEST_CASE(test_key_of_option) {
     for (const std::string text : {"protocol", "log.extras", "server.tcp_protocol"}) {
         ECF_TEST_CONTEXT("key: " << text) {
@@ -87,6 +91,10 @@ ECF_TEST_CASE(test_key_of_option) {
     }
 }
 
+///
+/// @brief Verifies that the key of a variable is the same when created from one text or from a path and a name, and
+///        gives back both components.
+///
 ECF_TEST_CASE(test_key_of_variable) {
     const std::string_view path_view("server.variables");
     const std::string_view name_view("ECF_PORT");
@@ -101,6 +109,10 @@ ECF_TEST_CASE(test_key_of_variable) {
     }
 }
 
+///
+/// @brief Verifies that keys are equal when their texts are equal, however created, differ by path or by name, and are
+///        ordered.
+///
 ECF_TEST_CASE(test_key_comparison) {
     ECF_CHECK(Key("log.extras") == Key::for_option("log.extras"));
     ECF_CHECK(Key("a@ECF_PORT") == Key::for_variable("a", "ECF_PORT"));
@@ -109,6 +121,10 @@ ECF_TEST_CASE(test_key_comparison) {
     ECF_CHECK(Key("a") < Key("b"));
 }
 
+///
+/// @brief Verifies that a key is refused when it is empty, has an empty part, an invalid character, upper case in its
+///        path, or more than one at sign.
+///
 ECF_TEST_CASE(test_key_rejects_malformed_text) {
     for (const std::string text : {"",
                                    "Protocol",
@@ -137,6 +153,9 @@ ECF_TEST_CASE(test_key_rejects_malformed_text) {
 // Construction
 //
 
+///
+/// @brief Verifies the names of the five configuration layers of ecFlow: defaults, env.cfg, ecf.cfg, env and cli.
+///
 ECF_TEST_CASE(test_layer_names_of_ecflow) {
     ECF_CHECK_EQUAL(layers::defaults, "defaults");
     ECF_CHECK_EQUAL(layers::env_cfg, "env.cfg");
@@ -145,6 +164,9 @@ ECF_TEST_CASE(test_layer_names_of_ecflow) {
     ECF_CHECK_EQUAL(layers::cli, "cli");
 }
 
+///
+/// @brief Verifies that a layer keeps its name and the entries it was created with, and has no entries by default.
+///
 ECF_TEST_CASE(test_layer_holds_name_and_entries) {
     const Layer empty(layers::env);
     ECF_CHECK_EQUAL(empty.name, "env");
@@ -156,6 +178,10 @@ ECF_TEST_CASE(test_layer_holds_name_and_entries) {
     ECF_CHECK_EQUAL(std::get<std::int64_t>(filled.entries.at(Key("server.variables@ECF_PORT"))), 3141);
 }
 
+///
+/// @brief Verifies that a configuration gives the values of the layers it was created with, until a higher layer sets
+///        the same key.
+///
 ECF_TEST_CASE(test_configuration_starts_from_given_layers) {
     const Key port("server.variables@ECF_PORT");
     Configuration configuration({Layer(layers::defaults, {{port, std::int64_t{3141}}}), Layer(layers::cli)});
@@ -167,12 +193,19 @@ ECF_TEST_CASE(test_configuration_starts_from_given_layers) {
     ECF_CHECK(configuration.source(port) == std::string(layers::cli));
 }
 
+///
+/// @brief Verifies that a configuration cannot be created without layers, with two layers of the same name, or with an
+///        unnamed layer.
+///
 ECF_TEST_CASE(test_configuration_rejects_invalid_layers) {
     check_error([] { Configuration({}); }, "layer");
     check_error([] { Configuration({Layer("default"), Layer("environment"), Layer("default")}); }, "default");
     check_error([] { Configuration({Layer("")}); }, "layer");
 }
 
+///
+/// @brief Verifies that a layer can have any non-empty name, including upper case, spaces and punctuation.
+///
 ECF_TEST_CASE(test_configuration_accepts_any_layer_name) {
     // No convention is imposed on the names of the layers: any non-empty, unique name is accepted
     for (const std::string_view name : {"Bad", "Env", "env..cfg", ".cfg", "env.", "env cfg", "env#cfg", "env@cfg"}) {
@@ -188,6 +221,10 @@ ECF_TEST_CASE(test_configuration_accepts_any_layer_name) {
 // Setting and getting values
 //
 
+///
+/// @brief Verifies that integer, boolean and text values set in different layers are returned with the same type and
+///        value.
+///
 ECF_TEST_CASE(test_set_and_get_typed_values) {
     auto configuration = make_configuration();
     configuration.set(layers::env, Key("server.variables@ECF_PORT"), std::int64_t{3143});
@@ -220,6 +257,10 @@ static_assert(!is_settable_v<std::size_t>);
 static_assert(!is_settable_v<double>);
 static_assert(!is_settable_v<std::vector<int>>);
 
+///
+/// @brief Verifies that supported integer arguments are stored as signed 64-bit integers, booleans remain booleans, and
+///        string literals, strings and string views are stored as text.
+///
 ECF_TEST_CASE(test_set_converts_each_argument_to_one_alternative) {
     auto configuration = make_configuration();
     const std::string text("text");
@@ -245,6 +286,9 @@ ECF_TEST_CASE(test_set_converts_each_argument_to_one_alternative) {
     ECF_CHECK(configuration.get(Key("value")) == expected<std::int64_t>(7));
 }
 
+///
+/// @brief Verifies that a string literal set as a value is stored as text, and is not converted to a boolean.
+///
 ECF_TEST_CASE(test_set_text_is_never_taken_as_boolean) {
     // A string literal converts to bool before std::string; the value must stay text
     auto configuration = make_configuration();
@@ -253,6 +297,9 @@ ECF_TEST_CASE(test_set_text_is_never_taken_as_boolean) {
     ECF_CHECK(configuration.get(Key("server.variables@ECF_MICRODEF")) == expected<std::string>("%"));
 }
 
+///
+/// @brief Verifies that setting a key a second time in the same layer is refused, and leaves the first value unchanged.
+///
 ECF_TEST_CASE(test_set_twice_in_layer_is_refused) {
     auto configuration = make_configuration();
     configuration.set(layers::ecf_cfg, Key("server.variables@ECF_PORT"), std::int64_t{3142});
@@ -261,11 +308,18 @@ ECF_TEST_CASE(test_set_twice_in_layer_is_refused) {
     ECF_CHECK(configuration.get(Key("server.variables@ECF_PORT")) == expected<std::int64_t>(3142));
 }
 
+///
+/// @brief Verifies that a value cannot be set in a layer that the configuration does not have.
+///
 ECF_TEST_CASE(test_set_in_unknown_layer_is_refused) {
     auto configuration = make_configuration();
     check_error([&] { configuration.set("unknown", Key("log.extras"), true); }, "unknown");
 }
 
+///
+/// @brief Verifies that the value and source of a key come from the highest layer that holds it, for every combination
+///        of the five layers.
+///
 ECF_TEST_CASE(test_effective_value_comes_from_highest_layer) {
     // For each combination of layers holding the key, the highest one wins, for variables and options alike
     const std::vector<std::string_view> names{
@@ -288,6 +342,10 @@ ECF_TEST_CASE(test_effective_value_comes_from_highest_layer) {
     }
 }
 
+///
+/// @brief Verifies that the value of a key can be read from a given layer, whatever the precedence, and that an unknown
+///        layer is an error.
+///
 ECF_TEST_CASE(test_value_of_selected_layer_ignores_precedence) {
     auto configuration = make_configuration();
     const Key key("server.variables@ECF_SSL");
@@ -302,6 +360,10 @@ ECF_TEST_CASE(test_value_of_selected_layer_ignores_precedence) {
     check_error([&] { (void)configuration.get(key, "unknown"); }, "unknown");
 }
 
+///
+/// @brief Verifies that a layer filled after the others still takes precedence according to its place, not to the order
+///        of filling.
+///
 ECF_TEST_CASE(test_layer_filled_later_takes_its_precedence) {
     // A layer filled after another layer keeps its own place in the precedence (R6/R7)
     auto configuration = make_configuration();
@@ -319,6 +381,10 @@ ECF_TEST_CASE(test_layer_filled_later_takes_its_precedence) {
     ECF_CHECK(configuration.source(port) == std::string(layers::env));
 }
 
+///
+/// @brief Verifies that a key that no layer holds has neither a value nor a source, and that reading it is not an
+///        error.
+///
 ECF_TEST_CASE(test_missing_key) {
     const auto configuration = make_configuration();
     const Key key("server.variables@ECF_PORT");
@@ -327,6 +393,9 @@ ECF_TEST_CASE(test_missing_key) {
     ECF_CHECK(!configuration.source(key).has_value());
 }
 
+///
+/// @brief Verifies that a text made of digits is returned as text, and is not converted to an integer.
+///
 ECF_TEST_CASE(test_text_holding_a_number_stays_text) {
     // No conversion takes place: text holding a number is not an integer
     auto configuration = make_configuration();
@@ -335,6 +404,9 @@ ECF_TEST_CASE(test_text_holding_a_number_stays_text) {
     ECF_CHECK(configuration.get(key) == expected<std::string>("3142"));
 }
 
+///
+/// @brief Verifies that the keys of all layers are listed in order, with a key held by several layers listed once.
+///
 ECF_TEST_CASE(test_keys_lists_every_key_once) {
     auto configuration = make_configuration();
     configuration.set(layers::defaults, Key("server.variables@ECF_PORT"), std::int64_t{3141});

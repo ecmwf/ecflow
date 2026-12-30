@@ -24,6 +24,9 @@ ECF_TEST_SUITE(T_RepeatRange)
 
 ECF_TEST_SUITE(test_repeat_datelist)
 
+///
+/// @brief Verifies that the range of a date list repeat starts at zero and has the size of the list.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     {
@@ -44,6 +47,9 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of a date list repeat gives its dates in the order of the list.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     {
@@ -58,6 +64,10 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of a date list repeat, also when
+///        a date occurs twice.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     {
@@ -88,6 +98,10 @@ ECF_TEST_SUITE_END() // test_repeat_datelist
 
 ECF_TEST_SUITE(test_repeat_date)
 
+///
+/// @brief Verifies that the size of the range of a date repeat is the number of dates reached by the step, whether or
+///        not the step reaches the end.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     { // range of a single value
@@ -164,6 +178,10 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of a date repeat gives every date reached by the step, across the end of a
+///        month.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     {
@@ -198,6 +216,10 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of a date repeat across the end
+///        of a month.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     {
@@ -228,6 +250,10 @@ ECF_TEST_SUITE_END() // test_repeat_date
 
 ECF_TEST_SUITE(test_repeat_datetime)
 
+///
+/// @brief Verifies that the size of the range of a date-time repeat is the number of instants reached by steps of a
+///        day, a minute or a second.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     {
@@ -288,6 +314,10 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of a date-time repeat gives every instant reached by the step, whether or
+///        not the step reaches the end.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     {
@@ -313,6 +343,9 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of a date-time repeat.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     {
@@ -343,6 +376,10 @@ ECF_TEST_SUITE_END() // test_repeat_datetime
 
 ECF_TEST_SUITE(test_repeat_enumerated)
 
+///
+/// @brief Verifies that the range of an enumerated repeat starts at zero and has as many elements as the repeat has
+///        members.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -357,6 +394,9 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of an enumerated repeat gives its members in order.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -372,6 +412,9 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of an enumerated repeat.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -404,6 +447,10 @@ ECF_TEST_SUITE_END() // test_repeat_enumerated
 
 ECF_TEST_SUITE(test_repeat_integer)
 
+///
+/// @brief Verifies that the size of the range of an integer repeat is the number of values from start to end, for steps
+///        of one, two and three.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
 
@@ -457,6 +504,10 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of an integer repeat gives every value reached by the step, whether or not
+///        the step reaches the end.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     {
@@ -501,6 +552,9 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of an integer repeat.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     {
@@ -531,6 +585,9 @@ ECF_TEST_SUITE_END() // test_repeat_integer
 
 ECF_TEST_SUITE(test_repeat_day)
 
+///
+/// @brief Verifies that the range of a day repeat is empty.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     {
@@ -551,6 +608,9 @@ ECF_TEST_SUITE_END() // test_repeat_day
 
 ECF_TEST_SUITE(test_repeat_string)
 
+///
+/// @brief Verifies that the range of a string repeat starts at zero and has as many elements as the repeat has strings.
+///
 ECF_TEST_CASE(can_construct) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -565,6 +625,9 @@ ECF_TEST_CASE(can_construct) {
     }
 }
 
+///
+/// @brief Verifies that iterating the range of a string repeat gives its strings in order.
+///
 ECF_TEST_CASE(can_access_iterating) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -580,6 +643,9 @@ ECF_TEST_CASE(can_access_iterating) {
     }
 }
 
+///
+/// @brief Verifies that the current value and index of the range follow the increments of a string repeat.
+///
 ECF_TEST_CASE(can_access_current) {
     using namespace ecf;
     using namespace std::string_literals;

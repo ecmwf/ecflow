@@ -17,6 +17,9 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_DayAttr)
 
+///
+/// @brief Verifies that a day attribute is free only on its day, and that checkForRequeue holds only before that day.
+///
 ECF_TEST_CASE(test_day_attr) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
@@ -61,6 +64,10 @@ ECF_TEST_CASE(test_day_attr) {
     }
 }
 
+///
+/// @brief Verifies that a day attribute is Sunday by default, takes the day given as a value or by name, and starts not
+///        free with state change number zero.
+///
 ECF_TEST_CASE(test_day_attr_constructor) {
     {
         DayAttr day;
@@ -94,6 +101,10 @@ static DayAttr print_and_parse_attr(DayAttr& day) {
     return DayAttr::create(tokens, true /*read state*/);
 }
 
+///
+/// @brief Verifies that a day attribute, free or not, built from a day of the week or from a date, is unchanged after
+///        being written with its state and parsed back.
+///
 ECF_TEST_CASE(test_day_parsing) {
     {
         DayAttr day(DayAttr::WEDNESDAY);

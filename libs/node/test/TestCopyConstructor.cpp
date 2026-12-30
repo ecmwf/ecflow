@@ -16,6 +16,9 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_CopyConstructor)
 
+///
+/// @brief Verifies that a copy of full definitions is equal to the original.
+///
 ECF_TEST_CASE(test_copy_constructors) {
     MyDefsFixture theDefsFixture;
 
@@ -24,6 +27,10 @@ ECF_TEST_CASE(test_copy_constructors) {
     ECF_CHECKM(copy == theDefsFixture.defsfile_, "copy constructor failed");
 }
 
+///
+/// @brief Verifies that tasks with the same autorestore still differ when only one of them has an autocancel or an
+///        autoarchive.
+///
 ECF_TEST_CASE(test_node_equality_continues_after_equal_autorestore) {
     Task original("task");
     original.add_autorestore(AutoRestoreAttr({"/suite/family"}));
@@ -42,6 +49,9 @@ ECF_TEST_CASE(test_node_equality_continues_after_equal_autorestore) {
     ECF_CHECK(!(with_autoarchive == original));
 }
 
+///
+/// @brief Verifies that a task, suite or family has default values when constructed with or without a name.
+///
 ECF_TEST_CASE(test_default_constructors) {
     Task t;
     ECF_CHECKM(t.check_defaults(), "constructor test for defaults failed");

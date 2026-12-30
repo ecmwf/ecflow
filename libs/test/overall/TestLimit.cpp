@@ -28,6 +28,11 @@ ECF_TEST_SUITE(T_Limit)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
+
+///
+/// @brief Verifies that every task of two families completes when their inlimits allow only one or two of the tasks to
+///        run at the same time.
+///
 ECF_TEST_CASE(test_limit) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

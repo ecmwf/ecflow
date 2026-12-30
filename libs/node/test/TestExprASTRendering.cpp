@@ -19,6 +19,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_ExprAST)
 
+///
+/// @brief Verifies the evaluation tree printed for triggers on node states, meters, variables and nested logical
+///        operators.
+///
 ECF_TEST_CASE(test_expression_ast_rendering) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -186,6 +190,10 @@ ECF_TEST_CASE(test_expression_shows_the_value_of_a_flag) {
     ECF_CHECK_EQUAL(trigger->why_expression(true), "trigger true");
 }
 
+///
+/// @brief Verifies that the indentation grows by two spaces for each of 1000 levels, and returns to zero when the
+///        levels are released.
+///
 ECF_TEST_CASE(test_format_indentation_does_not_overflow) {
     using namespace ecf;
 
@@ -211,6 +219,10 @@ ECF_TEST_CASE(test_format_indentation_does_not_overflow) {
     ECF_CHECK_EQUAL(ctx.format.indentation_spaces(), static_cast<uint32_t>(0));
 }
 
+///
+/// @brief Verifies that the tree of a trigger with 200 terms is printed in full, with an indentation bounded by the
+///        depth of the tree.
+///
 ECF_TEST_CASE(test_expression_ast_rendering_with_deep_tree) {
     using namespace ecf;
 

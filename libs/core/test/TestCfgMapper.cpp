@@ -121,6 +121,10 @@ ECF_TEST_SUITE(T_CfgMapper)
 // Mapping
 //
 
+///
+/// @brief Verifies that the settings of a JSON configuration are mapped to their keys, with values of the expected
+///        types.
+///
 ECF_TEST_CASE(test_map_settings_to_keys) {
     const auto layer = map(R"({
         "version": 1,
@@ -139,6 +143,9 @@ ECF_TEST_CASE(test_map_settings_to_keys) {
     ECF_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(true));
 }
 
+///
+/// @brief Verifies that mapping a JSON configuration adds only the settings it states, without the default values.
+///
 ECF_TEST_CASE(test_map_only_the_settings_present) {
     // Neither defaults nor anything else is added: the layer holds what the file states
     ECF_CHECK(map(R"({ "version": 1 })").entries.empty());
@@ -150,6 +157,10 @@ ECF_TEST_CASE(test_map_only_the_settings_present) {
     ECF_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(false));
 }
 
+///
+/// @brief Verifies that every setting of the server catalogue can be set in the JSON configuration file, except ECF_SSL
+///        in a build without SSL.
+///
 ECF_TEST_CASE(test_map_every_setting_of_the_server) {
     // Every setting of the server can be set in the file (R10); without SSL support, the file can only leave SSL
     // disabled, hence omits ECF_SSL
@@ -223,6 +234,10 @@ ECF_TEST_CASE(test_map_every_setting_of_the_server) {
 // Refusing
 //
 
+///
+/// @brief Verifies that a JSON configuration is refused when its version is missing, nested, or anything but the
+///        integer 1.
+///
 ECF_TEST_CASE(test_refuse_missing_or_unsupported_version) {
     check_refused(R"({})", {"missing the version"});
     check_refused(R"({ "ecflow": {} })", {"missing the version"});
@@ -232,12 +247,19 @@ ECF_TEST_CASE(test_refuse_missing_or_unsupported_version) {
     }
 }
 
+///
+/// @brief Verifies that a JSON configuration is refused when its root is null, a number, a text, an array or a boolean.
+///
 ECF_TEST_CASE(test_refuse_root_other_than_object) {
     for (const std::string text : {"null", "1", R"("text")", "[]", "true"}) {
         check_refused(text, {"expected an object"});
     }
 }
 
+///
+/// @brief Verifies that an unknown name in a JSON configuration is refused with its path, including a name in another
+///        case and one joining several segments.
+///
 ECF_TEST_CASE(test_refuse_unknown_settings) {
     check_refused(R"({ "version": 1, "unknown": 1 })", {"/unknown", "unknown setting"});
     check_refused(R"({ "version": 1, "ecflow": { "client": {} } })", {"/ecflow/client", "unknown setting"});
@@ -256,6 +278,10 @@ ECF_TEST_CASE(test_refuse_unknown_settings) {
     check_refused(R"({ "version": 1, "ecflow": { "": {} } })", {"/ecflow/", "unknown setting"});
 }
 
+///
+/// @brief Verifies that a value of the wrong JSON type is refused for integer, text and boolean settings, without any
+///        conversion.
+///
 ECF_TEST_CASE(test_refuse_values_of_another_type) {
     const std::string port = R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": %s } } } })";
     const std::string home = R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_HOME": %s } } } })";
@@ -273,6 +299,10 @@ ECF_TEST_CASE(test_refuse_values_of_another_type) {
     }
 }
 
+///
+/// @brief Verifies that a port out of range and an empty home in a JSON configuration are refused with their path and
+///        the reason.
+///
 ECF_TEST_CASE(test_refuse_values_failing_the_check) {
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": 80 } } } })",
                   {"/ecflow/server/variables/ECF_PORT", "[1024, 49151]"});
@@ -280,6 +310,10 @@ ECF_TEST_CASE(test_refuse_values_failing_the_check) {
                   {"/ecflow/server/variables/ECF_HOME", "empty"});
 }
 
+///
+/// @brief Verifies that a JSON configuration is refused when a value or an array stands where a group of settings is
+///        expected.
+///
 ECF_TEST_CASE(test_refuse_values_where_an_object_is_expected) {
     for (const std::string value : {"1", "true", "null", R"("server")", "[]"}) {
         check_refused(R"({ "version": 1, "ecflow": )" + value + " }", {"/ecflow", "expected an object"});
@@ -288,6 +322,10 @@ ECF_TEST_CASE(test_refuse_values_where_an_object_is_expected) {
     }
 }
 
+///
+/// @brief Verifies the exact message of each kind of refusal of a JSON configuration: wrong type, unknown setting,
+///        version and invalid value.
+///
 ECF_TEST_CASE(test_error_messages) {
     const std::vector<std::pair<std::string, std::string>> cases{
         {R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": "3141" } } } })",

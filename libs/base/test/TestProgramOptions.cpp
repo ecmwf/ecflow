@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_ProgramOptions)
 
+///
+/// @brief Verifies that a program option with an empty implicit value is empty when given without a value, and
+///        otherwise takes the value given.
+///
 ECF_TEST_CASE(test_program_options_implicit_value) {
     namespace po = boost::program_options;
 
@@ -45,6 +49,9 @@ ECF_TEST_CASE(test_program_options_implicit_value) {
     }
 }
 
+///
+/// @brief Verifies that a multitoken program option collects all the values that follow it.
+///
 ECF_TEST_CASE(test_program_options_multitoken) {
     namespace po = boost::program_options;
 
@@ -68,6 +75,10 @@ ECF_TEST_CASE(test_program_options_multitoken) {
     ECF_CHECKM(vm["arg1"].as<std::vector<std::string>>() == expected, "multi-token not as expected");
 }
 
+///
+/// @brief Verifies that a multitoken program option collects values starting with a dash, such as -1 and -w, when short
+///        options are disabled.
+///
 ECF_TEST_CASE(test_program_options_multitoken_with_negative_values) {
     namespace po = boost::program_options;
 

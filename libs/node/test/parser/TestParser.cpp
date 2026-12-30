@@ -199,6 +199,10 @@ void test_defs(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that good definitions parse, pass validation without unexpected warnings, retain all declared
+///        suites, families and tasks, and survive persistence, copying and parsing from a string.
+///
 ECF_TEST_CASE(test_parsing_for_good_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs", "parser");
 
@@ -206,6 +210,10 @@ ECF_TEST_CASE(test_parsing_for_good_defs) {
     test_defs(path, true);
 }
 
+///
+/// @brief Verifies that each bad definition file either fails to parse or is reported with errors or warnings by the
+///        check of its triggers and limits.
+///
 ECF_TEST_CASE(test_parsing_for_bad_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/bad_defs", "parser");
 
@@ -213,6 +221,10 @@ ECF_TEST_CASE(test_parsing_for_bad_defs) {
     test_defs(path, false);
 }
 
+///
+/// @brief Verifies that good definitions with state parse, pass validation without warnings, retain their declared
+///        nodes and survive persistence, copying and parsing from a string.
+///
 ECF_TEST_CASE(test_parsing_for_good_defs_state) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs_state", "parser");
 
@@ -268,6 +280,10 @@ void test_node_defs(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that an unknown statement in the text of a node is only a warning by default, but an error without a
+///        resulting node in the DEFS style.
+///
 ECF_TEST_CASE(test_parsing_node_with_unknown_statement) {
     for (const std::string content : {"task t\n  unknown x\n  label l ''\n",
                                       "unknown x\ntask t\n",
@@ -306,6 +322,10 @@ ECF_TEST_CASE(test_parsing_node_with_unknown_statement) {
     }
 }
 
+///
+/// @brief Verifies that the text of a node is refused in the DEFS style when it holds more than one top-level node,
+///        while the tolerant parse keeps the last one.
+///
 ECF_TEST_CASE(test_parsing_node_expects_only_one_node) {
     for (const std::string content : {"task a\ntask b\n",
                                       "task a; task b\n",
@@ -333,6 +353,10 @@ ECF_TEST_CASE(test_parsing_node_expects_only_one_node) {
     ECF_CHECK_EQUAL(tolerant.the_node_ptr()->name(), "b");
 }
 
+///
+/// @brief Verifies that semicolons, comments and quotes produce the same family definition or cause both parses to
+///        fail, whether the family is parsed alone or within a suite.
+///
 ECF_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) {
     auto text_of = [](const node_ptr& node) {
         return ecf::as_string(dynamic_cast<const Family&>(*node), PrintStyle::DEFS);
@@ -387,6 +411,10 @@ ECF_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) {
     }
 }
 
+///
+/// @brief Verifies that parsed_every_line distinguishes a line that cannot be parsed from a trigger that parses but
+///        refers to a missing node.
+///
 ECF_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
     auto parse = [](const std::string& statement) {
         Defs defs;
@@ -402,6 +430,9 @@ ECF_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
     ECF_CHECK(parse("unknown x") == std::make_pair(false, false));
 }
 
+///
+/// @brief Verifies that each file of the good node definitions parses as a standalone node.
+///
 ECF_TEST_CASE(test_parsing_node) {
     std::string path = File::test_data("libs/node/test/parser/data/good_node_defs", "parser");
 

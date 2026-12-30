@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Parser)
 
 ECF_TEST_SUITE(T_VariableParsing)
 
+///
+/// @brief Verifies that numeric variables of a definition file convert to their int value, and that a variable holding
+///        text converts to zero.
+///
 ECF_TEST_CASE(test_single_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs/edit/edit.def", "parser");
 
@@ -68,6 +72,9 @@ struct Expected
     VariableType variable_type = VariableType::User;
 };
 
+///
+/// @brief Verifies that a variable with an empty value, in single or double quotes, is parsed.
+///
 ECF_TEST_CASE(test_parsing_variable_empty_cases) {
     std::vector<Expected> expectations = {{"a", ""}, {"b", ""}};
 
@@ -92,6 +99,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that variable values without quotes, in single quotes and in double quotes are parsed, without the
+///        comment that follows them.
+///
 ECF_TEST_CASE(test_parsing_variable_basic_cases) {
     std::vector<Expected> expectations = {
         {"a", "value"},
@@ -133,6 +144,9 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a semicolon in a variable value is kept, whether the value is unquoted, quoted or quoted twice.
+///
 ECF_TEST_CASE(test_parsing_variable_cases_with_semicolon_in_value) {
     std::vector<Expected> expectations = {
         {"a", "a;a"},
@@ -170,6 +184,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that quotes and hashes inside a quoted variable value are kept, including quotes around the whole
+///        value, with or without a comment.
+///
 ECF_TEST_CASE(test_parsing_variable_with_tricky_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "single quote delimited value with '' single quotes"},
@@ -240,6 +258,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable value mixing quotes and a hash, a shell expression, and one with punctuation and
+///        non-ASCII characters are kept unchanged.
+///
 ECF_TEST_CASE(test_parsing_variable_with_even_trickier_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "a'b'c\"d'e'#"},
@@ -269,6 +291,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a comment after a quoted variable value is ignored, whether it is empty, attached to the hash
+///        or made of several words.
+///
 ECF_TEST_CASE(test_parsing_variable_with_basic_comment_handling) {
     std::vector<Expected> expectations = {
         {"a", "a"},
@@ -302,6 +328,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a hash followed by a closing quote belongs to the variable value, and that the comment starts
+///        at the next hash.
+///
 ECF_TEST_CASE(test_parsing_variable_with_special_comment_handling) {
     std::vector<Expected> expectations = {
         {"a", "a' # no "},
@@ -333,6 +363,9 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable defined twice in a suite is kept once, with the last value.
+///
 ECF_TEST_CASE(test_parsing_variable_with_duplications) {
     std::vector<Expected> expectations = {
         {"VAR1", "expected VAR1 value"},
@@ -362,6 +395,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable of an alias can have a colon and a default value, even with spaces, in its name,
+///        separately from its value.
+///
 ECF_TEST_CASE(test_parsing_variable_with_alias_format) {
     std::vector<Expected> expectations = {
         {"a:\"x\"", "'a'"},
@@ -414,6 +451,10 @@ ECF_TEST_CASE(test_parsing_variable_with_alias_format) {
     }
 }
 
+///
+/// @brief Verifies that spaces and tabs inside a quoted variable value are kept, whatever whitespace surrounds the
+///        statement and its comment.
+///
 ECF_TEST_CASE(test_parsing_variable_with_whitespace_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "   "},
@@ -461,6 +502,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a backslash followed by the letter n in a variable value is kept as two characters, and not
+///        converted to a newline.
+///
 ECF_TEST_CASE(test_parsing_variable_with_newline_characters_in_value_cases) {
     std::vector<Expected> expectations = {{"a", "a\\na"}};
 
@@ -484,6 +529,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable outside any suite is a server variable only when its comment is exactly the word
+///        server, and a user variable otherwise.
+///
 ECF_TEST_CASE(test_parsing_variable_at_server_level) {
     size_t nr_user_variables           = 8;
     std::vector<Expected> expectations = {
@@ -556,6 +605,10 @@ edit k valuek # not a server variable
     }
 }
 
+///
+/// @brief Checks nothing at present: the parsing of several variables with a semicolon and a hash in their values, on
+///        one line, is disabled by the preprocessor.
+///
 ECF_TEST_CASE(test_parsing_multiple_variables_from_single_line) {
     //
     // TODO: This is as a reminder that ecFlow currently does not correctly handle multiple statements on a single line.
@@ -609,6 +662,9 @@ endsuite
 #endif
 }
 
+///
+/// @brief Verifies that text after a quoted variable value is refused when it does not start with a hash.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker) {
     auto content = R"--(
 suite x
@@ -627,6 +683,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a single-quoted variable is rejected when a quote in its comment extends the value and leaves
+///        trailing text without a leading hash.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_comment_marker_included_in_value) {
     auto content = R"--(
 suite x
@@ -645,6 +705,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable value with an opening quote but no closing quote is refused, reporting a mismatched
+///        quote.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_single_quotation_marker) {
     auto content = R"--(
 suite x
@@ -664,6 +728,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a variable with nested quotes is rejected when a matching quote in its comment leaves trailing
+///        text that does not start with a hash.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker_with_multilevel_quotes) {
     auto content = R"--(
 suite x
@@ -682,6 +750,9 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a colon in the name of a variable is refused outside an alias.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_invalid_variable_name) {
     auto content = R"--(
 suite x
@@ -700,6 +771,9 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a quoted variable value spanning two lines is refused, reporting a mismatched quote.
+///
 ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_multiline_value) {
     auto content = R"--(
 suite x
@@ -720,6 +794,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a comment following an unquoted alias variable value is rejected when its first non-blank
+///        character is not a hash.
+///
 ECF_TEST_CASE(test_parsing_alias_unquoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
     auto content = R"--(
 suite x
@@ -744,6 +822,10 @@ endsuite
     }
 }
 
+///
+/// @brief Verifies that a comment following a quoted alias variable value is rejected when its first non-blank
+///        character is not a hash.
+///
 ECF_TEST_CASE(test_parsing_alias_quoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
     auto content = R"--(
 suite x

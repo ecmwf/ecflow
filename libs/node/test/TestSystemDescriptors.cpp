@@ -322,6 +322,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_SystemDescriptors)
 
+///
+/// @brief Verifies that a command spawned by System holds none of the pipes, files and sockets open in the server,
+///        unlike a command started with std::system.
+///
 ECF_TEST_CASE(test_spawned_command_holds_no_inherited_descriptor) {
     InheritableDescriptors descriptors;
     const std::string file = "test_system_descriptors.held";
@@ -344,6 +348,9 @@ ECF_TEST_CASE(test_spawned_command_holds_no_inherited_descriptor) {
     fs::remove(file);
 }
 
+///
+/// @brief Verifies that the standard input, output and error of a spawned command all refer to /dev/null.
+///
 ECF_TEST_CASE(test_spawned_command_standard_descriptors_are_dev_null) {
     const std::string file = "test_system_descriptors.standard";
     spawn_and_wait(report_standard_descriptors(file));
@@ -419,6 +426,10 @@ ECF_TEST_CASE(test_spawned_command_standard_descriptors_when_the_server_lacks_on
     }
 }
 
+///
+/// @brief Verifies that without the close_range system call every descriptor from 3 up is closed, and that the standard
+///        descriptors stay open.
+///
 ECF_TEST_CASE(test_close_descriptors_with_the_loop) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), false);
@@ -428,6 +439,10 @@ ECF_TEST_CASE(test_close_descriptors_with_the_loop) {
     ECF_CHECKM(!(observed & closed_by_syscall), "The close_range system call was used");
 }
 
+///
+/// @brief Verifies that by default every descriptor from 3 up is closed, and that close_range is used exactly where the
+///        kernel offers it.
+///
 ECF_TEST_CASE(test_close_descriptors_by_default) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), true);

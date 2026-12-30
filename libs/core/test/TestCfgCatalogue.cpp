@@ -75,6 +75,9 @@ ECF_TEST_SUITE(T_CfgCatalogue)
 // Setting
 //
 
+///
+/// @brief Verifies that a setting keeps the key, type, default value and name in each source that it was created with.
+///
 ECF_TEST_CASE(test_setting_describes_an_input) {
     const auto setting = port_setting();
     ECF_CHECK(setting.key() == port_key);
@@ -87,6 +90,9 @@ ECF_TEST_CASE(test_setting_describes_an_input) {
     ECF_CHECK(setting.names().cli == std::optional<std::string>("port"));
 }
 
+///
+/// @brief Verifies that a setting can be created without a default value and without a name in any source.
+///
 ECF_TEST_CASE(test_setting_without_default_or_names) {
     const Setting setting(Key("ecflow.server.http"), Type::Boolean, std::nullopt, Names{});
     ECF_CHECK(!setting.default_value().has_value());
@@ -96,6 +102,10 @@ ECF_TEST_CASE(test_setting_without_default_or_names) {
     ECF_CHECK(!setting.names().cli.has_value());
 }
 
+///
+/// @brief Verifies that a setting cannot be created with a default value of another type, or with one that fails its
+///        check.
+///
 ECF_TEST_CASE(test_setting_refuses_invalid_default) {
     // The default must hold the type of the setting, and pass its check
     check_error([] { Setting(port_key, Type::Integer, value_of<std::string>("3141"), Names{}); }, "ECF_PORT");
@@ -108,6 +118,9 @@ ECF_TEST_CASE(test_setting_refuses_invalid_default) {
 // Parsing text
 //
 
+///
+/// @brief Verifies that positive, negative, zero and the largest 64-bit integers are parsed from text.
+///
 ECF_TEST_CASE(test_parse_integer) {
     const auto setting = Setting(port_key, Type::Integer, std::nullopt, Names{});
     ECF_CHECK(setting.parse("3141") == value_of<std::int64_t>(3141));
@@ -116,6 +129,10 @@ ECF_TEST_CASE(test_parse_integer) {
     ECF_CHECK(setting.parse("9223372036854775807") == value_of<std::int64_t>(INT64_MAX));
 }
 
+///
+/// @brief Verifies that an integer setting refuses text with spaces, a plus sign, trailing characters, another
+///        notation, or a value out of range.
+///
 ECF_TEST_CASE(test_parse_integer_refuses_ambiguous_text) {
     const auto setting = Setting(port_key, Type::Integer, std::nullopt, Names{});
     for (const std::string text :
@@ -126,6 +143,9 @@ ECF_TEST_CASE(test_parse_integer_refuses_ambiguous_text) {
     }
 }
 
+///
+/// @brief Verifies that a boolean setting accepts only the exact texts true and false, and refuses any other spelling.
+///
 ECF_TEST_CASE(test_parse_boolean) {
     const auto setting = Setting(Key("ecflow.server.http"), Type::Boolean, std::nullopt, Names{});
     ECF_CHECK(setting.parse("true") == value_of(true));
@@ -137,6 +157,10 @@ ECF_TEST_CASE(test_parse_boolean) {
     }
 }
 
+///
+/// @brief Verifies that a text setting keeps its text unchanged, including empty text, spaces, and text resembling a
+///        number or a boolean.
+///
 ECF_TEST_CASE(test_parse_text_keeps_the_text) {
     const auto setting = Setting(Key("ecflow.server.variables@ECF_MICRODEF"), Type::Text, std::nullopt, Names{});
     for (const std::string text : {"%", "", " spaced ", "3141", "true"}) {
@@ -146,6 +170,10 @@ ECF_TEST_CASE(test_parse_text_keeps_the_text) {
     }
 }
 
+///
+/// @brief Verifies that a setting with its own parsing rule uses that rule for every text, instead of the rule of its
+///        type.
+///
 ECF_TEST_CASE(test_parse_with_custom_rule) {
     // e.g. an environment variable whose mere presence enables an option, whatever its text
     const auto setting = Setting(Key("ecflow.server.variables@ECF_DEBUG_SERVER"),
@@ -161,6 +189,10 @@ ECF_TEST_CASE(test_parse_with_custom_rule) {
     }
 }
 
+///
+/// @brief Verifies that parsing the text of a setting also applies its check, so that a port below the range is
+///        refused.
+///
 ECF_TEST_CASE(test_parse_applies_the_check) {
     const auto setting = port_setting();
     ECF_CHECK(setting.parse("1024") == value_of<std::int64_t>(1024));
@@ -171,6 +203,9 @@ ECF_TEST_CASE(test_parse_applies_the_check) {
 // Checking values
 //
 
+///
+/// @brief Verifies that an integer setting refuses a value holding a text or a boolean.
+///
 ECF_TEST_CASE(test_check_refuses_value_of_another_type) {
     const auto setting = port_setting();
     setting.check(value_of<std::int64_t>(3141));
@@ -178,6 +213,10 @@ ECF_TEST_CASE(test_check_refuses_value_of_another_type) {
     check_error([&] { setting.check(value_of(true)); }, "ECF_PORT");
 }
 
+///
+/// @brief Verifies that a range check accepts both of its limits and the values between, and names the range when it
+///        refuses a value.
+///
 ECF_TEST_CASE(test_check_range) {
     const auto setting = port_setting();
     for (const std::int64_t value : {1024, 3141, 49150}) {
@@ -190,6 +229,9 @@ ECF_TEST_CASE(test_check_range) {
     }
 }
 
+///
+/// @brief Verifies that a listening port is accepted only if it is 80, 443 or in the range 1024 to 49151.
+///
 ECF_TEST_CASE(test_check_listening_port) {
     const auto check = checks::listening_port();
     for (const std::int64_t value : {80, 443, 1024, 3141, 49151}) {
@@ -266,6 +308,10 @@ ECF_TEST_CASE(test_setting_states_what_it_expects) {
     ECF_CHECK_EQUAL(refused([&] { (void)setting.parse("2"); }), "accepted");
 }
 
+///
+/// @brief Verifies that a check for a minimum accepts the minimum and larger values, and names the minimum when it
+///        refuses a smaller value.
+///
 ECF_TEST_CASE(test_check_at_least) {
     const Setting setting(
         Key("ecflow.server.variables@ECF_PRUNE_NODE_LOG"), Type::Integer, std::nullopt, Names{}, checks::at_least(0));
@@ -274,6 +320,9 @@ ECF_TEST_CASE(test_check_at_least) {
     check_error([&] { setting.check(value_of<std::int64_t>(-1)); }, "at least 0");
 }
 
+///
+/// @brief Verifies that the check for non-empty text accepts any text but the empty one.
+///
 ECF_TEST_CASE(test_check_non_empty) {
     const Setting setting(
         Key("ecflow.server.variables@ECF_JOB_CMD"), Type::Text, std::nullopt, Names{}, checks::non_empty());
@@ -281,6 +330,10 @@ ECF_TEST_CASE(test_check_non_empty) {
     check_error([&] { setting.check(value_of<std::string>("")); }, "empty");
 }
 
+///
+/// @brief Verifies that a check for a set of texts requires an exact match, and lists the accepted texts when it
+///        refuses a value.
+///
 ECF_TEST_CASE(test_check_one_of) {
     const Setting setting(Key("ecflow.server.variables@ECF_CHECKMODE"),
                           Type::Text,
@@ -297,6 +350,10 @@ ECF_TEST_CASE(test_check_one_of) {
     }
 }
 
+///
+/// @brief Verifies that an unsupported feature refuses, with the given reason, any value but false, while a supported
+///        feature accepts every value.
+///
 ECF_TEST_CASE(test_check_only_when_supported) {
     const auto reason = std::string("this server was built without SSL support");
 
@@ -324,6 +381,10 @@ ECF_TEST_CASE(test_check_only_when_supported) {
     }
 }
 
+///
+/// @brief Verifies that parsing errors identify the setting and quote the input, while validation errors show the typed
+///        value, and that both give the reason for refusal.
+///
 ECF_TEST_CASE(test_refusals_carry_their_parts) {
     const auto setting = port_setting();
     auto refusal       = [](auto f) -> InvalidValue {
@@ -363,6 +424,10 @@ ECF_TEST_CASE(test_refusals_carry_their_parts) {
 // Catalogue
 //
 
+///
+/// @brief Verifies that a catalogue finds its settings by key, returns nothing for an unknown key, and lists the
+///        settings in the order of their keys.
+///
 ECF_TEST_CASE(test_catalogue_finds_settings_by_key) {
     const Catalogue catalogue(
         {port_setting(), Setting(Key("ecflow.server.http"), Type::Boolean, value_of(false), Names{})});
@@ -380,10 +445,17 @@ ECF_TEST_CASE(test_catalogue_finds_settings_by_key) {
     ECF_CHECK_EQUAL_COLLECTIONS(keys.begin(), keys.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that a catalogue cannot be created with two settings of the same key.
+///
 ECF_TEST_CASE(test_catalogue_refuses_duplicate_keys) {
     check_error([] { Catalogue({port_setting(), port_setting()}); }, "ECF_PORT");
 }
 
+///
+/// @brief Verifies that the path of a key has one segment for each part of the key, whether separated by a dot or by an
+///        at sign.
+///
 ECF_TEST_CASE(test_path_of_key) {
     ECF_CHECK_EQUAL(ecf::cfg::path_of(Key("a")), "/a");
     ECF_CHECK_EQUAL(ecf::cfg::path_of(Key("a.b.c")), "/a/b/c");
@@ -391,6 +463,10 @@ ECF_TEST_CASE(test_path_of_key) {
     ECF_CHECK_EQUAL(ecf::cfg::path_of(Key("ecflow.server.variables@ECF_PORT")), "/ecflow/server/variables/ECF_PORT");
 }
 
+///
+/// @brief Verifies that a setting cannot be created with a name in the JSON configuration file that differs from the
+///        path of its key.
+///
 ECF_TEST_CASE(test_setting_refuses_name_in_file_other_than_its_path) {
     // The name in <host>.<port>.ecf.cfg is the path designated by the key
     for (const std::string name : {"/ecflow/server/variables/ECF_HOME",
@@ -407,6 +483,10 @@ ECF_TEST_CASE(test_setting_refuses_name_in_file_other_than_its_path) {
     }
 }
 
+///
+/// @brief Verifies that a catalogue refuses two keys that designate the same place or places inside each other, and
+///        accepts keys that only share a prefix.
+///
 ECF_TEST_CASE(test_catalogue_refuses_ambiguous_keys) {
     auto boolean = [](const std::string& key) { return Setting(Key(key), Type::Boolean, std::nullopt, Names{}); };
 
@@ -423,6 +503,9 @@ ECF_TEST_CASE(test_catalogue_refuses_ambiguous_keys) {
     ECF_CHECK_EQUAL(catalogue.settings().size(), 5U);
 }
 
+///
+/// @brief Verifies that the layer of defaults holds only the settings of the catalogue that have a default value.
+///
 ECF_TEST_CASE(test_defaults_layer) {
     // Only the settings with a default are in the layer
     const Catalogue catalogue(
@@ -433,6 +516,10 @@ ECF_TEST_CASE(test_defaults_layer) {
     ECF_CHECK(layer.entries.at(port_key) == value_of<std::int64_t>(3141));
 }
 
+///
+/// @brief Verifies that a catalogue parses and checks a value with the setting of the given key, and refuses an unknown
+///        key.
+///
 ECF_TEST_CASE(test_catalogue_parses_and_checks_by_key) {
     const Catalogue catalogue({port_setting()});
     ECF_CHECK(catalogue.parse(port_key, "3142") == value_of<std::int64_t>(3142));

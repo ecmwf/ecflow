@@ -21,6 +21,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_DayDate)
 
+///
+/// @brief Verifies that tasks of a family with a day and a time just before midnight still run when their triggers are
+///        satisfied after midnight.
+///
 ECF_TEST_CASE(test_day_at_midnight) {
     // See ECFLOW-337 versus ECFLOW-1550
     DurationTimer timer;
@@ -77,6 +81,10 @@ ECF_TEST_CASE(test_day_at_midnight) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that tasks of a family with a date and a time just before midnight still run when their triggers are
+///        satisfied after midnight.
+///
 ECF_TEST_CASE(test_date_at_midnight) {
     // See ECFLOW-337 versus ECFLOW-1550
     DurationTimer timer;

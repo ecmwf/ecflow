@@ -26,6 +26,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_ResolveDependencies)
 
+///
+/// @brief Verifies that a task becomes complete, without running, when a meter reaches the value of its complete
+///        expression, although its trigger does not hold.
+///
 ECF_TEST_CASE(test_resolve_dependencies) {
     TestLog test_log(
         "test_resolve_dependencies.log"); // will create log file, and destroy log and remove file at end of scope
@@ -146,6 +150,10 @@ ECF_TEST_CASE(test_resolve_dependencies) {
     System::destroy();
 }
 
+///
+/// @brief Verifies that triggers on the state, event, meter, variable and repeat of nodes of another suite no longer
+///        hold after that suite is deleted.
+///
 ECF_TEST_CASE(test_trigger_after_delete) {
     ////////////////////////////////////////////////////////////////////////////////////////////////////
     // Create the defs file

@@ -77,6 +77,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_PersonaDefinitions)
 
+///
+/// @brief Verifies that --load, --replace and --plug within a server keep the Personas of the nodes, even for accounts
+///        that do not exist.
+///
 ECF_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_load_replace_and_local_plug_keep_personas ignored when HOST specified\n";
@@ -111,6 +115,10 @@ ECF_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
     ECF_CHECK_EQUAL(persona_on_server(client, "/s/f"), "<no node>");
 }
 
+///
+/// @brief Verifies that restored families keep their own Personas, and that their nodes without one inherit the Persona
+///        their ancestor has at that time.
+///
 ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_archive_and_restore_keep_personas ignored when HOST specified\n";
@@ -161,6 +169,9 @@ ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
                     "persona=<n/a>\neffective=" + persona_a + "\norigin=" + s + "/f");
 }
 
+///
+/// @brief Verifies that --plug to another server moves the suite with the Personas of its nodes.
+///
 ECF_TEST_CASE(test_remote_plug_keeps_personas) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_remote_plug_keeps_personas ignored when HOST specified\n";

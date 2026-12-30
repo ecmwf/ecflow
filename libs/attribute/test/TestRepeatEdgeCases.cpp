@@ -55,6 +55,10 @@ ECF_TEST_SUITE(T_RepeatEdgeCases)
 
 ECF_TEST_SUITE(serialisation)
 
+///
+/// @brief Verifies that date-time, date-time list, integer and day repeats keep their value after being saved and
+///        restored, even when it lies outside the range.
+///
 ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
     using ecf::Instant;
     std::vector<Repeat> repeats;
@@ -93,6 +97,10 @@ ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
     }
 }
 
+///
+/// @brief Verifies that DT_DATE cannot be found by name after restoring a date-time or date-time list repeat but has
+///        the expected value after copying and refreshing the restored repeat.
+///
 ECF_TEST_CASE(round_trip_of_datetime_loses_the_names_of_the_generated_variables) {
     using ecf::Instant;
 
@@ -119,6 +127,10 @@ ECF_TEST_SUITE_END() // serialisation
 
 ECF_TEST_SUITE(expiry)
 
+///
+/// @brief Verifies that the last valid value of an expired integer or date repeat is its end, even when the step never
+///        reaches the end.
+///
 ECF_TEST_CASE(last_valid_value_is_the_end_even_when_off_the_step_grid) {
     {
         Repeat rep(RepeatInteger("N", 1, 6, 2));
@@ -148,6 +160,10 @@ ECF_TEST_CASE(last_valid_value_is_the_end_even_when_off_the_step_grid) {
     }
 }
 
+///
+/// @brief Verifies that setting an integer or date repeat to its last value gives its end, still valid, even when the
+///        step never reaches the end.
+///
 ECF_TEST_CASE(set_to_last_value_is_the_end_even_when_off_the_step_grid) {
     {
         Repeat rep(RepeatInteger("N", 0, 10, 3));
@@ -165,6 +181,10 @@ ECF_TEST_CASE(set_to_last_value_is_the_end_even_when_off_the_step_grid) {
     }
 }
 
+///
+/// @brief Verifies that the generated year, month, day, day of the week and Julian day are marked as invalid when a
+///        date or date list repeat expires.
+///
 ECF_TEST_CASE(generated_variables_of_an_expired_date_repeat_are_invalid) {
     for (Repeat rep : {Repeat(RepeatDate("YMD", 20260101, 20260101, 1)), Repeat(RepeatDateList("YMD", {20260101}))}) {
         rep.update_repeat_genvar();
@@ -189,6 +209,10 @@ ECF_TEST_SUITE_END() // expiry
 
 ECF_TEST_SUITE(construction)
 
+///
+/// @brief Verifies that a date-time repeat with an empty name, an invalid instant or duration, a zero step or a step of
+///        the wrong sign cannot be constructed.
+///
 ECF_TEST_CASE(datetime_construction_errors) {
     const std::string start = "20240101T000000";
     const std::string end   = "20240102T000000";
@@ -205,6 +229,10 @@ ECF_TEST_CASE(datetime_construction_errors) {
     ECF_CHECKM(ordering.find("The start must be greater than the end") != std::string::npos, ordering);
 }
 
+///
+/// @brief Verifies that a date-time repeat runs only once when its start equals its end, for either sign of the step,
+///        or when the step is larger than the range.
+///
 ECF_TEST_CASE(datetime_construction_limits) {
     // start equal to end, with either sign of the step
     for (const std::string step : {"01:00:00", "-01:00:00"}) {
@@ -222,6 +250,9 @@ ECF_TEST_CASE(datetime_construction_limits) {
     ECF_CHECK_EQUAL(rep.valueAsString(), "20240101T060000");
 }
 
+///
+/// @brief Verifies that a date-time repeat after the year 2038 is printed and incremented correctly.
+///
 ECF_TEST_CASE(datetime_beyond_2038) {
     Repeat rep(RepeatDateTime("DT", "20400101T000000", "20400102T000000", "24:00:00"));
     ECF_CHECKM(rep.toString().find("repeat datetime DT 20400101T000000 20400102T000000 24:00:00") != std::string::npos,
@@ -232,6 +263,10 @@ ECF_TEST_CASE(datetime_beyond_2038) {
     ECF_CHECK_EQUAL(rep.valueAsString(), "20400102T000000");
 }
 
+///
+/// @brief Verifies that date and date list repeats enforce leap-day rules and reject dates before 1400, and that date
+///        repeats accept dates in 1400 and 9999.
+///
 ECF_TEST_CASE(date_calendar_limits) {
     // leap days
     ECF_CHECK_NO_THROW(RepeatDate("D", 20240229, 20240301, 1));
@@ -256,6 +291,9 @@ ECF_TEST_CASE(date_calendar_limits) {
     ECF_CHECK_NO_THROW(leap.change("20240229"));
 }
 
+///
+/// @brief Verifies that an integer repeat at the limits of int iterates and completes without wrapping around.
+///
 ECF_TEST_CASE(integer_extremes) {
     constexpr int max = std::numeric_limits<int>::max();
     constexpr int min = std::numeric_limits<int>::min();
@@ -284,6 +322,9 @@ ECF_TEST_CASE(integer_extremes) {
     }
 }
 
+///
+/// @brief Verifies that an integer repeat with a zero step always has the index zero, whatever its value.
+///
 ECF_TEST_CASE(integer_with_a_zero_step_is_at_index_zero) {
     // A zero step is refused by definition files, --alter and Python, but is still restored from checkpoints
     {
@@ -302,6 +343,10 @@ ECF_TEST_CASE(integer_with_a_zero_step_is_at_index_zero) {
     }
 }
 
+///
+/// @brief Verifies that date list, enumerated and string repeats select the first matching duplicate, and that a
+///        date-time list retains the order of unsorted members.
+///
 ECF_TEST_CASE(duplicate_and_unsorted_members_are_accepted) {
     using ecf::Instant;
 
@@ -333,6 +378,10 @@ ECF_TEST_CASE(duplicate_and_unsorted_members_are_accepted) {
     }
 }
 
+///
+/// @brief Verifies that repeats of different kinds are never equal, and that a copy equals the original but has neither
+///        its change number nor its generated variables.
+///
 ECF_TEST_CASE(repeat_wrapper_copies_and_compares) {
     {
         Repeat rep(RepeatInteger("N", 0, 10, 1));

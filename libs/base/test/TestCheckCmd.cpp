@@ -68,6 +68,9 @@ ECF_TEST_SUITE(U_Base)
 ///
 ECF_TEST_SUITE_WITH(T_CheckCmd, CheckCmdLogFixture)
 
+///
+/// @brief Verifies that --check of several paths reports the errors of every node, and not only of the first.
+///
 ECF_TEST_CASE(test_check_reports_every_node_in_error) {
     auto defs = make_defs();
     MockServer server(defs);
@@ -79,6 +82,10 @@ ECF_TEST_CASE(test_check_reports_every_node_in_error) {
     ECF_CHECKM(reply.find("missing_b") != std::string::npos, reply);
 }
 
+///
+/// @brief Verifies that --check with a path that does not exist fails, with an error that also holds the results of the
+///        other nodes.
+///
 ECF_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
     auto defs = make_defs();
     MockServer server(defs);
@@ -91,6 +98,10 @@ ECF_TEST_CASE(test_check_reports_a_missing_path_after_a_node_in_error) {
     ECF_CHECKM(failure.find("missing_b") != std::string::npos, failure);
 }
 
+///
+/// @brief Verifies that --check gives the warnings after the errors, alone when there is no error, and also in the
+///        failure for a missing path.
+///
 ECF_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
     // Task w refers to a limit that cannot be found, a warning; task a is in error
     auto defs = make_defs();
@@ -121,6 +132,9 @@ ECF_TEST_CASE(test_check_reports_the_warnings_of_every_node_after_the_errors) {
     }
 }
 
+///
+/// @brief Verifies that --check of nodes without problems gives an empty reply.
+///
 ECF_TEST_CASE(test_check_of_valid_nodes_reports_nothing) {
     auto defs = Defs::create();
     defs->add_suite("s")->add_task("a");

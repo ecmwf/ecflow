@@ -53,6 +53,10 @@ void wait_for_alias_to_complete(const std::string& alias_path) {
     }
 }
 
+///
+/// @brief Verifies that aliases of a task can be created with or without running them, reordered with the down, up,
+///        order and alpha commands, and deleted.
+///
 ECF_TEST_CASE(test_alias) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

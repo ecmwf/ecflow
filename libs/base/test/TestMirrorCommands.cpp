@@ -60,6 +60,10 @@ ECF_TEST_SUITE(U_Base)
 ///
 ECF_TEST_SUITE_WITH(T_MirrorCommands, MirrorCommandsLogFixture)
 
+///
+/// @brief Verifies that a mirrored task or alias refuses to run, submit or have its script edited, forced or not,
+///        keeping its state and try number.
+///
 ECF_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
     for (bool alias_node : {false, true}) {
         Defs defs;
@@ -117,6 +121,10 @@ ECF_TEST_CASE(test_mirrored_submittables_reject_local_submission) {
     ECF_CHECK_EQUAL(local_task->aliases().size(), 1u);
 }
 
+///
+/// @brief Verifies that RunNodeCmd reports a mirrored task among its paths as an error, and still runs the local task
+///        that follows.
+///
 ECF_TEST_CASE(test_run_continues_past_mirrored_path) {
     Defs defs;
     auto suite  = defs.add_suite("s");
@@ -134,6 +142,10 @@ ECF_TEST_CASE(test_run_continues_past_mirrored_path) {
     ECF_CHECK_EQUAL(local->try_no(), 1);
 }
 
+///
+/// @brief Verifies that RunNodeCmd stops at a suite that has not begun, and reports the errors of the earlier paths
+///        together with that one.
+///
 ECF_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
     Defs defs;
     auto begun  = defs.add_suite("begun");
@@ -160,6 +172,10 @@ ECF_TEST_CASE(test_run_into_suite_not_begun_keeps_errors_of_earlier_paths) {
     ECF_CHECK_EQUAL(local->try_no(), 0);
 }
 
+///
+/// @brief Verifies that running a family runs its local task, and reports its mirrored task as an error without running
+///        it.
+///
 ECF_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
     Defs defs;
     auto family = defs.add_suite("s")->add_family("f");
@@ -177,6 +193,9 @@ ECF_TEST_CASE(test_run_container_with_mirrored_task_reports_skipped_child) {
     ECF_CHECK_EQUAL(local->try_no(), 1);
 }
 
+///
+/// @brief Verifies that a local alias of a mirrored task can neither run nor be submitted, directly or by command.
+///
 ECF_TEST_CASE(test_local_alias_under_mirrored_task_cannot_submit) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
@@ -195,6 +214,10 @@ ECF_TEST_CASE(test_local_alias_under_mirrored_task_cannot_submit) {
     ECF_CHECK_EQUAL(alias->try_no(), 0);
 }
 
+///
+/// @brief Verifies that a refused forced run of an active alias of a mirrored task leaves the alias active and creates
+///        no zombie.
+///
 ECF_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates_no_zombie) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
@@ -210,6 +233,10 @@ ECF_TEST_CASE(test_forced_run_of_active_alias_under_mirrored_task_creates_no_zom
     ECF_CHECK_EQUAL(alias->state(), NState::ACTIVE);
 }
 
+///
+/// @brief Verifies that adding user zombies for a mirrored family creates one for its local active task, but none for
+///        its mirrored task and alias.
+///
 ECF_TEST_CASE(test_forced_operations_only_zombify_local_submittables) {
     Defs defs;
     auto suite  = defs.add_suite("s");
@@ -230,6 +257,10 @@ ECF_TEST_CASE(test_forced_operations_only_zombify_local_submittables) {
     ECF_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
 }
 
+///
+/// @brief Verifies that a forced requeue of a family creates a zombie for its active local task, but none for its
+///        active mirrored task.
+///
 ECF_TEST_CASE(test_forced_requeue_filters_direct_mirror_zombies) {
     Defs defs;
     auto family = defs.add_suite("s")->add_family("f");

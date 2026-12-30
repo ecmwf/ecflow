@@ -35,6 +35,11 @@ ECF_TEST_SUITE(T_Complete)
 // Note: When we use a complete expression. Node resolution will set complete
 //      hierarchically
 // **************************************************************************
+
+///
+/// @brief Verifies that a complete expression set by an event completes a repeating family on each iteration, although
+///        one of its tasks can never run.
+///
 ECF_TEST_CASE(test_complete) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -90,6 +95,9 @@ ECF_TEST_CASE(test_complete) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a complete expression that is never true does not prevent a family or a task from running.
+///
 ECF_TEST_CASE(test_complete_does_not_hold) {
     DurationTimer timer;
 
@@ -125,6 +133,10 @@ ECF_TEST_CASE(test_complete_does_not_hold) {
               << ")\n";
 }
 
+///
+/// @brief Verifies that a family without children completes once its complete expression is satisfied by the tasks of
+///        another family.
+///
 ECF_TEST_CASE(test_complete_with_empty_family) {
     DurationTimer timer;
 

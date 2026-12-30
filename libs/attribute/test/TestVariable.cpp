@@ -12,6 +12,10 @@ ECF_TEST_SUITE(U_Attributes)
 
 ECF_TEST_SUITE(T_Variable)
 
+///
+/// @brief Verifies that a variable keeps new lines in its value and prints them as escape sequences, and that an empty
+///        value is printed as empty quotes.
+///
 ECF_TEST_CASE(test_multi_line_variable_values) {
     struct tc
     {
@@ -43,6 +47,10 @@ ECF_TEST_CASE(test_multi_line_variable_values) {
     }
 }
 
+///
+/// @brief Verifies that the integer value of a variable ignores leading zeros, and is zero when the text is empty or
+///        not a number.
+///
 ECF_TEST_CASE(test_variable_integer_value) {
     struct tc
     {
@@ -72,6 +80,10 @@ ECF_TEST_CASE(test_variable_integer_value) {
     }
 }
 
+///
+/// @brief Verifies that a variable holding a time as four digits gives the matching integer, for every minute of the
+///        day.
+///
 ECF_TEST_CASE(test_variable_time_value) {
     std::array<char, 255> smstime;
     for (int h = 0; h < 24; h++) {
@@ -88,6 +100,10 @@ ECF_TEST_CASE(test_variable_time_value) {
     }
 }
 
+///
+/// @brief Verifies that a default-constructed variable is empty, with an empty name and value, and has the integer
+///        value zero.
+///
 ECF_TEST_CASE(test_variable_default_construction) {
     const Variable variable;
     ECF_CHECK(variable.empty());
@@ -97,6 +113,9 @@ ECF_TEST_CASE(test_variable_default_construction) {
     ECF_CHECK_EQUAL(variable.toString(), "edit  ''");
 }
 
+///
+/// @brief Verifies that a variable constructed with a name and a value returns both and is not empty.
+///
 ECF_TEST_CASE(test_variable_parameterized_construction) {
     const Variable variable("name", "value");
     ECF_CHECK(!variable.empty());
@@ -104,6 +123,10 @@ ECF_TEST_CASE(test_variable_parameterized_construction) {
     ECF_CHECK_EQUAL(variable.value(), "value");
 }
 
+///
+/// @brief Verifies that new_variable accepts names with letters, digits, dots and underscores, including a leading
+///        underscore.
+///
 ECF_TEST_CASE(test_variable_new_variable_valid_names) {
     auto valid_names = std::vector<std::string>{"name", "_name", "name.with.dots", "name123", "Name_1"};
 
@@ -114,6 +137,10 @@ ECF_TEST_CASE(test_variable_new_variable_valid_names) {
     }
 }
 
+///
+/// @brief Verifies that new_variable refuses a name that is empty, starts with a dot, or contains a dash, a space or an
+///        exclamation mark.
+///
 ECF_TEST_CASE(test_variable_new_variable_invalid_names) {
     auto invalid_names = std::vector<std::string>{"", ".name", "name-with-dash", "name with space", "name!"};
 
@@ -122,6 +149,9 @@ ECF_TEST_CASE(test_variable_new_variable_invalid_names) {
     }
 }
 
+///
+/// @brief Verifies that set_name changes the name of a variable and keeps its value.
+///
 ECF_TEST_CASE(test_variable_set_name) {
     auto variable = Variable::new_variable("old_name", "value");
     variable.set_name("new_name");
@@ -129,6 +159,10 @@ ECF_TEST_CASE(test_variable_set_name) {
     ECF_CHECK_EQUAL(variable.value(), "value");
 }
 
+///
+/// @brief Verifies that set_name refuses an invalid or empty name, and that a refused name leaves the variable
+///        unchanged.
+///
 ECF_TEST_CASE(test_variable_set_name_invalid_is_noop) {
     auto variable = Variable::new_variable("name", "value");
     ECF_CHECK_THROW(variable.set_name(".name"), std::runtime_error);
@@ -138,6 +172,9 @@ ECF_TEST_CASE(test_variable_set_name_invalid_is_noop) {
     ECF_CHECK_THROW(variable.set_name(""), std::runtime_error);
 }
 
+///
+/// @brief Verifies that set_value changes the value of a variable and keeps its name.
+///
 ECF_TEST_CASE(test_variable_set_value) {
     auto variable = Variable::new_variable("name", "old_value");
     variable.set_value("new_value");
@@ -145,12 +182,19 @@ ECF_TEST_CASE(test_variable_set_value) {
     ECF_CHECK_EQUAL(variable.name(), "name");
 }
 
+///
+/// @brief Verifies that assigning through value_by_ref changes the value of the variable.
+///
 ECF_TEST_CASE(test_variable_value_by_ref) {
     auto variable           = Variable::new_variable("name", "value");
     variable.value_by_ref() = "modified";
     ECF_CHECK_EQUAL(variable.value(), "modified");
 }
 
+///
+/// @brief Verifies that variables are equal only when both name and value are the same, and that two empty variables
+///        are equal.
+///
 ECF_TEST_CASE(test_variable_equality) {
     Variable a("name", "value");
     Variable b("name", "value");
@@ -166,6 +210,9 @@ ECF_TEST_CASE(test_variable_equality) {
     ECF_CHECK(!(a == e));
 }
 
+///
+/// @brief Verifies that variables are ordered by name only, regardless of their value.
+///
 ECF_TEST_CASE(test_variable_less_than) {
     Variable a("a", "x");
     Variable b("b", "y");
@@ -177,11 +224,17 @@ ECF_TEST_CASE(test_variable_less_than) {
     ECF_CHECK(!(a < a));
 }
 
+///
+/// @brief Verifies that the dump of a variable shows its definition followed by its integer value.
+///
 ECF_TEST_CASE(test_variable_dump) {
     auto variable = Variable::new_variable("name", "123");
     ECF_CHECK_EQUAL(variable.dump(), "edit name '123' value(123)");
 }
 
+///
+/// @brief Verifies that writing a variable appends its definition to the existing text.
+///
 ECF_TEST_CASE(test_variable_write_appends) {
     auto variable      = Variable::new_variable("name", "value");
     std::string buffer = "prefix ";
@@ -189,6 +242,10 @@ ECF_TEST_CASE(test_variable_write_appends) {
     ECF_CHECK_EQUAL(buffer, "prefix edit name 'value'");
 }
 
+///
+/// @brief Verifies that is_valid_variable_name accepts a valid name without a message, and refuses an empty name or one
+///        with a leading dot, for which it gives a message.
+///
 ECF_TEST_CASE(test_variable_is_valid_variable_name) {
     std::string msg;
 
@@ -201,6 +258,9 @@ ECF_TEST_CASE(test_variable_is_valid_variable_name) {
     ECF_CHECK(!Variable::is_valid_variable_name("", msg));
 }
 
+///
+/// @brief Verifies that EMPTY always returns the same variable, with an empty name and value.
+///
 ECF_TEST_CASE(test_variable_empty_singleton) {
     const Variable& empty1 = Variable::EMPTY();
     const Variable& empty2 = Variable::EMPTY();
@@ -212,6 +272,10 @@ ECF_TEST_CASE(test_variable_empty_singleton) {
     ECF_CHECK_EQUAL(empty1.value(), "");
 }
 
+///
+/// @brief Verifies that a variable map gives access to its variables by name and by iteration, sets the value of all of
+///        them, and throws for an unknown name.
+///
 ECF_TEST_CASE(test_variable_map) {
     VariableMap map(Variable("a", "1"), Variable("b", "2"));
     ECF_CHECK(!map.empty());

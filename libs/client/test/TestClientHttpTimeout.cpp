@@ -89,6 +89,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientHttpTimeout)
 
+///
+/// @brief Verifies that an HTTP client gives up after the configured connect timeout, and reports a timeout, when the
+///        peer accepts the request but never replies.
+///
 ECF_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_timeout) {
     // No tokens file exists at this location, so no token is read from the user configuration
     auto directory = MakeDirectory{}.create();

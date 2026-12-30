@@ -62,6 +62,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Operations)
 
+///
+/// @brief Verifies that visit_all called on a definition reaches the definition itself and every suite, family, task,
+///        Aviso attribute and mirror attribute.
+///
 ECF_TEST_CASE(visit_all_from_defs_reaches_every_node_and_attribute) {
     auto defs = make_defs();
 
@@ -82,6 +86,9 @@ ECF_TEST_CASE(visit_all_from_defs_reaches_every_node_and_attribute) {
     ECF_CHECK_EQUAL_COLLECTIONS(recorder.visited.begin(), recorder.visited.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that visit_all called on a definition also reaches an alias and its Aviso attribute.
+///
 ECF_TEST_CASE(visit_all_reaches_the_aliases_and_their_attributes) {
     auto defs  = make_defs();
     auto t1    = defs->findAbsNode("/s1/f1/t1")->isTask();
@@ -97,6 +104,10 @@ ECF_TEST_CASE(visit_all_reaches_the_aliases_and_their_attributes) {
     ECF_CHECK(recorder.visited.count("aviso:A") == 1);
 }
 
+///
+/// @brief Verifies that visit_all called on a suite reaches only the nodes and attributes of that suite, and not the
+///        definition.
+///
 ECF_TEST_CASE(visit_all_from_suite_reaches_every_node_and_attribute_of_the_suite) {
     auto defs = make_defs();
 

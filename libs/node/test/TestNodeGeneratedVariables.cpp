@@ -38,6 +38,10 @@ static void check_composite_absolute_path(const NodePtr& node, const std::string
                 "'"});
 }
 
+///
+/// @brief Verifies that ECF_DIRNAME and ECF_BASENAME hold the parent path and the name of a suite, family and task, and
+///        together form the absolute path of the node.
+///
 ECF_TEST_CASE(test_ecf_dirname_and_basename) {
     Defs defs;
     suite_ptr s   = defs.add_suite("s");

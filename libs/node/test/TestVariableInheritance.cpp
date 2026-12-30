@@ -22,6 +22,10 @@ static void findParentVariableValue(task_ptr t, const std::string& name, const s
         {"From task ", t->debugNodePath(), " for variable ", name, " expected value ", expected, " but found ", value});
 }
 
+///
+/// @brief Verifies that a task uses its own variable, or otherwise that of its closest ancestor, for variables
+///        redefined at several levels.
+///
 ECF_TEST_CASE(test_variable_inheritance) {
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     task_ptr t;
@@ -63,6 +67,10 @@ ECF_TEST_CASE(test_variable_inheritance) {
     findParentVariableValue(z, "LOWER", "10");
 }
 
+///
+/// @brief Verifies that a variable missing from all the nodes is looked up in the server, where an empty value counts
+///        as found and an undefined variable does not.
+///
 ECF_TEST_CASE(test_variable_inheritance_from_server_state) {
     //
     // Test: when a variable is not found on the node or any of its parents, the lookup falls back to the

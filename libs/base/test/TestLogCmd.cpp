@@ -16,6 +16,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_LogCmd)
 
+///
+/// @brief Verifies that LogCmd trims the path of a new log file and stores it in the user variable ECF_LOG, and that
+///        --log=new without a path uses that variable.
+///
 ECF_TEST_CASE(test_log_cmd) {
     {
         LogCmd log_cmd;

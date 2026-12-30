@@ -42,6 +42,10 @@ bool contains(const std::string& text, const std::string& expected) {
 
 } // namespace
 
+///
+/// @brief Verifies that without a handle the news depends on the change numbers: none when equal, news when the client
+///        is behind, a full sync when it is ahead.
+///
 ECF_TEST_CASE(test_evaluate_news_without_handle) {
     // With client handle 0, the decision only depends on the server-wide change numbers
     const unsigned int state  = 10;
@@ -88,6 +92,9 @@ ECF_TEST_CASE(test_evaluate_news_without_handle) {
     }
 }
 
+///
+/// @brief Verifies that the news for a handle that was never registered asks for a full synchronisation.
+///
 ECF_TEST_CASE(test_evaluate_news_with_unknown_handle) {
     ChangeNumbers numbers(10, 5);
 
@@ -100,6 +107,10 @@ ECF_TEST_CASE(test_evaluate_news_with_unknown_handle) {
     ECF_CHECK_EQUAL(outcome.annotation, " [server(10,5) : Cannot find handle(42) :DO_FULL_SYNC]");
 }
 
+///
+/// @brief Verifies that the news for a handle follows the changes to its own suites and to the handle itself, and
+///        ignores changes to other suites.
+///
 ECF_TEST_CASE(test_evaluate_news_with_handle) {
     ChangeNumbers numbers(10, 5);
 

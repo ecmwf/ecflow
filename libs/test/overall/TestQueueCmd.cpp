@@ -25,6 +25,10 @@ ECF_TEST_SUITE(T_QueueCmd)
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
 
+///
+/// @brief Verifies that jobs process the queues of a task and of its family, and that triggers on both queues release
+///        other tasks.
+///
 ECF_TEST_CASE(test_queue) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;

@@ -96,6 +96,10 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_ClientToken)
 
+///
+/// @brief Verifies that a missing file named by ECF_AUTHTOKENS is reported once, with its path and the reason, even
+///        over several connection attempts.
+///
 ECF_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
     auto directory      = MakeDirectory{}.create();
     const auto location = (directory.path() / "missing.ecflowapirc").string();
@@ -114,6 +118,9 @@ ECF_TEST_CASE(test_missing_explicit_tokens_file_is_reported) {
     }
 }
 
+///
+/// @brief Verifies that a directory named by ECF_AUTHTOKENS is reported as such, with the variable and the path.
+///
 ECF_TEST_CASE(test_explicit_tokens_directory_is_reported_as_unreadable) {
     const auto directory = MakeDirectory{}.create();
     const auto location  = directory.path().string();
@@ -126,6 +133,10 @@ ECF_TEST_CASE(test_explicit_tokens_directory_is_reported_as_unreadable) {
     ECF_CHECKM(errors.find(std::error_code(EISDIR, std::generic_category()).message()) != std::string::npos, errors);
 }
 
+///
+/// @brief Verifies that a tokens file that the user is not allowed to read is reported with its path and the reason;
+///        skipped for the superuser.
+///
 ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
     if (::geteuid() == 0) {
         return; // Mode bits do not prevent a superuser from opening the file.
@@ -173,6 +184,10 @@ ECF_TEST_CASE(test_permission_denied_on_explicit_tokens_file_is_reported) {
     ECF_CHECKM(errors.find(std::error_code(EACCES, std::generic_category()).message()) != std::string::npos, errors);
 }
 
+///
+/// @brief Verifies that an unreadable default tokens file under HOME is reported in debug mode only, without a mention
+///        of ECF_AUTHTOKENS.
+///
 ECF_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mode) {
     const auto home = MakeDirectory{}.create();
     const auto path = home.path() / ".ecflowapirc";
@@ -188,6 +203,10 @@ ECF_TEST_CASE(test_unreadable_implicit_tokens_file_is_reported_only_in_debug_mod
     ECF_CHECKM(errors.find("ECF_AUTHTOKENS") == std::string::npos, errors);
 }
 
+///
+/// @brief Verifies that a tokens file with invalid JSON is reported in debug mode only, without showing the password it
+///        contains.
+///
 ECF_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_contents) {
     const auto directory       = MakeDirectory{}.create();
     const std::string sentinel = "unclosed-password-sentinel";
@@ -205,6 +224,9 @@ ECF_TEST_CASE(test_malformed_explicit_tokens_file_does_not_disclose_its_contents
     ECF_CHECK(errors.find(sentinel) == std::string::npos);
 }
 
+///
+/// @brief Verifies that an ECF_AUTHTOKENS set to an empty path is reported as an error, even without debug mode.
+///
 ECF_TEST_CASE(test_empty_explicit_tokens_path_is_reported) {
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", "");
     const auto reserved = MakePort{}.with(AutomaticPortValue{}).create();
@@ -212,6 +234,10 @@ ECF_TEST_CASE(test_empty_explicit_tokens_path_is_reported) {
     ECF_CHECKM(errors.find("ECF_AUTHTOKENS is set to an empty path") != std::string::npos, errors);
 }
 
+///
+/// @brief Verifies that the lack of a token for the server URL is reported in debug mode only, with the URL and the
+///        tokens file.
+///
 ECF_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
     auto directory      = MakeDirectory{}.create();
     const auto file     = make_tokens_file(directory, "https://elsewhere:.*");
@@ -234,6 +260,10 @@ ECF_TEST_CASE(test_unmatched_token_is_reported_with_the_tokens_file_only_in_debu
     }
 }
 
+///
+/// @brief Verifies that the token found for the server URL is reported in debug mode only, with the URL and the tokens
+///        file.
+///
 ECF_TEST_CASE(test_matched_token_is_reported_with_the_tokens_file_only_in_debug_mode) {
     auto directory      = MakeDirectory{}.create();
     const auto file     = make_tokens_file(directory, "http://.*");

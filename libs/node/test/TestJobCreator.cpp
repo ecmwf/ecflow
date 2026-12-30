@@ -22,6 +22,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_JobCreator)
 
+///
+/// @brief Verifies that job generation creates the jobs of the three tasks with a valid script, and reports an error
+///        for the three tasks whose script is empty.
+///
 ECF_TEST_CASE(test_job_creator) {
     // SET SMSHOME
     std::string ecf_home = File::test_data("libs/node/test/data/SMSHOME", "libs/node");

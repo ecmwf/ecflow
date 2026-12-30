@@ -13,6 +13,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Collections)
 
+///
+/// @brief Verifies that the reversed adapter visits every element of a vector from last to first.
+///
 ECF_TEST_CASE(can_reverse_iterate_a_vector) {
     std::vector<int> values{1, 2, 3, 4, 5};
 
@@ -26,6 +29,9 @@ ECF_TEST_CASE(can_reverse_iterate_a_vector) {
     ECF_CHECK_EQUAL_COLLECTIONS(collected.begin(), collected.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that the reversed adapter visits nothing for an empty vector.
+///
 ECF_TEST_CASE(can_reverse_iterate_an_empty_vector) {
     std::vector<int> values;
 
@@ -37,6 +43,9 @@ ECF_TEST_CASE(can_reverse_iterate_an_empty_vector) {
     ECF_CHECK_EQUAL(count, 0);
 }
 
+///
+/// @brief Verifies that the reversed adapter visits the elements of a constant vector from last to first.
+///
 ECF_TEST_CASE(can_reverse_iterate_a_const_vector) {
     const std::vector<int> values{10, 20, 30};
 
@@ -49,6 +58,9 @@ ECF_TEST_CASE(can_reverse_iterate_a_const_vector) {
     ECF_CHECK_EQUAL_COLLECTIONS(collected.begin(), collected.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that changes made through the reversed adapter are applied to the elements of the original vector.
+///
 ECF_TEST_CASE(can_modify_a_vector_through_reversed_adapter) {
     std::vector<int> values{1, 2, 3};
 
@@ -62,6 +74,9 @@ ECF_TEST_CASE(can_modify_a_vector_through_reversed_adapter) {
     ECF_CHECK_EQUAL_COLLECTIONS(values.begin(), values.end(), expected.begin(), expected.end());
 }
 
+///
+/// @brief Verifies that the reversed adapter visits the pairs held by a deque from last to first.
+///
 ECF_TEST_CASE(can_reverse_iterate_a_deque_of_pairs) {
     using entry_t = std::pair<std::string, int>;
     std::deque<entry_t> values{{"a", 1}, {"b", 2}, {"c", 3}};
@@ -78,6 +93,9 @@ ECF_TEST_CASE(can_reverse_iterate_a_deque_of_pairs) {
     }
 }
 
+///
+/// @brief Verifies that the reversed adapter visits nothing for an empty deque.
+///
 ECF_TEST_CASE(can_reverse_iterate_an_empty_deque) {
     using entry_t = std::pair<std::string, int>;
     std::deque<entry_t> values;

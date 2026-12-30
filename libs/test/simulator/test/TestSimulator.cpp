@@ -64,6 +64,9 @@ void simulate(const std::string& directory, bool pass) {
     }
 }
 
+///
+/// @brief Verifies that the simulation succeeds for each definition file in the directory of good definitions.
+///
 ECF_TEST_CASE(test_simulate_good_defs) {
     std::cout << "Simulator:: ...test_simulate_good_defs\n";
 
@@ -73,6 +76,9 @@ ECF_TEST_CASE(test_simulate_good_defs) {
     simulate(path, true);
 }
 
+///
+/// @brief Verifies that the simulation fails for each definition file in the directory of bad definitions.
+///
 ECF_TEST_CASE(test_simulate_bad_defs) {
     std::cout << "Simulator:: ...test_simulate_bad_defs\n";
 

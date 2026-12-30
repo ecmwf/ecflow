@@ -28,6 +28,10 @@ static void test_invariants(Defs& the_defs, int line) {
     ECF_REQUIREM(passed, {"Invariants failed ", errorMsg, " at line ", line});
 }
 
+///
+/// @brief Verifies that suites, families and tasks are sorted alphabetically or in reverse, moved to the top or bottom,
+///        and moved by one place unless already at the edge.
+///
 ECF_TEST_CASE(test_order) {
     std::vector<std::string> vec;
     vec.reserve(5);
@@ -344,6 +348,10 @@ ECF_TEST_CASE(test_order) {
     }
 }
 
+///
+/// @brief Verifies that the aliases of a task can be moved up and down by one place, and sorted alphabetically or in
+///        reverse.
+///
 ECF_TEST_CASE(test_alias_order) {
     task_ptr task;
     Defs theDefs;
@@ -410,6 +418,10 @@ ECF_TEST_CASE(test_alias_order) {
     }
 }
 
+///
+/// @brief Verifies that ordering a complete definition by runtime places the tasks that ran longest first, and gives
+///        the expected order of suites and families.
+///
 ECF_TEST_CASE(test_order_by_runtime) {
     Defs defs;
     {

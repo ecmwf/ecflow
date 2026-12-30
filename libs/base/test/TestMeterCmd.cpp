@@ -21,6 +21,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_MeterCmd)
 
+///
+/// @brief Verifies that MeterCmd accepts higher and lower values within the range of a meter, and ignores an unknown
+///        meter or a value out of range.
+///
 ECF_TEST_CASE(test_meter_cmd) {
     TestLog test_log("test_meter_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 

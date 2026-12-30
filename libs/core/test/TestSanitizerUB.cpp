@@ -47,6 +47,10 @@ Derived* getDerived() {
     #pragma GCC diagnostic ignored "-Warray-bounds"
 #endif
 
+///
+/// @brief Reads a member through an invalid downcast, for the undefined behaviour sanitizer to report, only when
+///        ECF_TEST_SANITIZER_UB is defined; checks no result.
+///
 ECF_TEST_CASE(test_sanitizer_invalid_object_size) {
     if (!is_sanitizer_available()) {
         return;
@@ -62,6 +66,10 @@ ECF_TEST_CASE(test_sanitizer_invalid_object_size) {
     #pragma GCC diagnostic pop
 #endif
 
+///
+/// @brief Writes through a misaligned structure pointer, for the undefined behaviour sanitizer to report, and reads the
+///        value back, only when ECF_TEST_SANITIZER_UB is defined.
+///
 ECF_TEST_CASE(test_sanitizer_misaligned_structure_pointer_assignment) {
     if (!is_sanitizer_available()) {
         return;
@@ -87,6 +95,10 @@ ECF_TEST_CASE(test_sanitizer_misaligned_structure_pointer_assignment) {
     ECF_CHECKM(true, "the test case has at least one assertion");
 }
 
+///
+/// @brief Writes past the end of an array, for the undefined behaviour sanitizer to report, only when
+///        ECF_TEST_SANITIZER_UB is defined; checks only that no exception is thrown.
+///
 ECF_TEST_CASE(test_sanitizer_out_of_bounds_array_access) {
     if (!is_sanitizer_available()) {
         return;
@@ -112,6 +124,10 @@ struct A
     }
 };
 
+///
+/// @brief Calls a member function through a null pointer, for the undefined behaviour sanitizer to report, only when
+///        ECF_TEST_SANITIZER_UB is defined.
+///
 ECF_TEST_CASE(test_sanitizer_member_access_through_null_pointer) {
     if (!is_sanitizer_available()) {
         return;

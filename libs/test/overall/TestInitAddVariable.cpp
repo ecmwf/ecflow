@@ -26,6 +26,11 @@ ECF_TEST_SUITE(T_InitAddVariable)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
+
+///
+/// @brief Verifies that variables added by --init are usable in the trigger of another task while the job is active,
+///        and are removed by --complete.
+///
 ECF_TEST_CASE(test_init_add_variable) {
     // Added since in 5.2.0 (only 5.2.0 server supports this behaviour)
     if (ecf::environment::has("ECF_DISABLE_TEST_FOR_OLD_SERVERS")) {

@@ -13,6 +13,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_MovePeer)
 
+///
+/// @brief Verifies that move_peer reorders suites, families and tasks among their siblings, turning a reversed
+///        definition into the expected order.
+///
 ECF_TEST_CASE(test_move_peer) {
     Defs defs;
     {

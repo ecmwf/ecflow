@@ -12,6 +12,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_MissNextTimeSlot)
 
+///
+/// @brief Verifies that miss_next_time_slot expires one time attribute at a time, in order, and has no effect while the
+///        flag NO_REQUE_IF_SINGLE_TIME_DEP is set.
+///
 ECF_TEST_CASE(test_miss_next_time_slot) {
     // Start TIME at 9:30
     // This test is custom. When the user interactively forces a node to the complete state,

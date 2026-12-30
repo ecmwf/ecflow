@@ -8,6 +8,10 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_Message)
 
+///
+/// @brief Verifies that a message joins texts, characters, numbers, booleans and other messages into one text, and is
+///        empty without arguments.
+///
 ECF_TEST_CASE(test_message_can_create_from_various_arguments) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -21,6 +25,9 @@ ECF_TEST_CASE(test_message_can_create_from_various_arguments) {
     ECF_CHECK_EQUAL(Message("a", Message("b", 'c')).str(), "abc"s);
 }
 
+///
+/// @brief Verifies that a message converts implicitly to a string holding its full text.
+///
 ECF_TEST_CASE(test_message_can_convert_to_string) {
     using namespace ecf;
     using namespace std::string_literals;
@@ -29,6 +36,9 @@ ECF_TEST_CASE(test_message_can_convert_to_string) {
     ECF_CHECK_EQUAL(s, "abc"s);
 }
 
+///
+/// @brief Verifies that a message, including a nested one, can be written to an output stream.
+///
 ECF_TEST_CASE(test_message_can_stream) {
     using namespace ecf;
     using namespace std::string_literals;

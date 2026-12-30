@@ -142,6 +142,9 @@ ECF_TEST_SUITE_WITH(T_AlterCmdRepeat, LogFixture)
 
 ECF_TEST_SUITE(handling)
 
+///
+/// @brief Verifies that a change repeat request sets a date-time repeat to the given instant.
+///
 ECF_TEST_CASE(change_repeat_datetime) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -151,6 +154,9 @@ ECF_TEST_CASE(change_repeat_datetime) {
     ECF_CHECK_EQUAL(s->repeat().valueAsString(), "20240101T180000");
 }
 
+///
+/// @brief Verifies that a change repeat request sets a date-time list repeat to the given member.
+///
 ECF_TEST_CASE(change_repeat_datetimelist) {
     using ecf::Instant;
     Defs defs;
@@ -162,6 +168,10 @@ ECF_TEST_CASE(change_repeat_datetimelist) {
     ECF_CHECK_EQUAL(s->repeat().index_or_value(), 1);
 }
 
+///
+/// @brief Verifies that a change repeat request with a plain value succeeds on a day repeat and leaves its kind and
+///        step unchanged.
+///
 ECF_TEST_CASE(change_repeat_day_is_ignored) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -172,6 +182,10 @@ ECF_TEST_CASE(change_repeat_day_is_ignored) {
     ECF_CHECK(s->repeat().is_repeat_day());
 }
 
+///
+/// @brief Verifies that one change repeat request for several paths is interpreted by each repeat, as an integer or as
+///        a member of an enumeration.
+///
 ECF_TEST_CASE(change_repeat_on_several_paths) {
     Defs defs;
     suite_ptr s  = defs.add_suite("s");
@@ -197,6 +211,10 @@ ECF_TEST_SUITE_END() // handling
 
 ECF_TEST_SUITE(errors)
 
+///
+/// @brief Verifies that a change repeat request for a node without a repeat is refused, with an error that names the
+///        node.
+///
 ECF_TEST_CASE(change_repeat_on_node_without_repeat_is_refused) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -207,6 +225,10 @@ ECF_TEST_CASE(change_repeat_on_node_without_repeat_is_refused) {
     check_error(error, "Could not find repeat on /s/t");
 }
 
+///
+/// @brief Verifies that a change repeat request for a path that does not exist is refused, with an error that names the
+///        path.
+///
 ECF_TEST_CASE(change_repeat_on_unknown_node_is_refused) {
     Defs defs;
     defs.add_suite("s");
@@ -215,6 +237,10 @@ ECF_TEST_CASE(change_repeat_on_unknown_node_is_refused) {
     check_error(error, "Could not find node at path /s/unknown");
 }
 
+///
+/// @brief Verifies that a change repeat request with a malformed, invalid, out of range or off-step date is refused by
+///        the server, and leaves the date unchanged.
+///
 ECF_TEST_CASE(change_repeat_with_invalid_value_is_refused) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -242,6 +268,10 @@ ECF_TEST_CASE(change_repeat_with_invalid_value_is_refused) {
     }
 }
 
+///
+/// @brief Verifies that a change repeat request with an unknown member or index is refused for date list, enumerated
+///        and string repeats, and leaves them unchanged.
+///
 ECF_TEST_CASE(change_repeat_with_non_member_is_refused) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -263,6 +293,10 @@ ECF_TEST_CASE(change_repeat_with_non_member_is_refused) {
     ECF_CHECK_EQUAL(t3->repeat().index_or_value(), 0);
 }
 
+///
+/// @brief Verifies that a change repeat request refused by one of several nodes is still applied to the others, and
+///        that the error names only the node that refused it.
+///
 ECF_TEST_CASE(change_repeat_on_several_paths_is_applied_per_path) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -285,6 +319,10 @@ ECF_TEST_CASE(change_repeat_on_several_paths_is_applied_per_path) {
     ECF_CHECK_EQUAL(t3->repeat().value(), 5);
 }
 
+///
+/// @brief Verifies that a change repeat request is built without checking its value, even when it is empty or
+///        meaningless.
+///
 ECF_TEST_CASE(change_repeat_value_is_not_validated_by_the_client) {
     // Any value, empty included, is accepted when the request is built; only the server validates it
     const std::vector<std::string> paths{"/s/t"};
@@ -301,6 +339,10 @@ ECF_TEST_SUITE_END() // errors
 
 ECF_TEST_SUITE(persistence)
 
+///
+/// @brief Verifies that a change repeat request keeps its paths and value, spaces and options included, after being
+///        saved and restored.
+///
 ECF_TEST_CASE(change_repeat_request_survives_a_round_trip) {
     for (const std::string value : {"20260101", "a value with spaces", "--begin 20260101 --end 20261231"}) {
         ClientToServerRequest request;
@@ -321,6 +363,10 @@ ECF_TEST_CASE(change_repeat_request_survives_a_round_trip) {
     }
 }
 
+///
+/// @brief Verifies that two change repeat requests are equal when path and value are the same, and differ when only the
+///        value differs.
+///
 ECF_TEST_CASE(change_repeat_requests_differing_by_value_differ) {
     ClientToServerRequest a;
     a.set_cmd(change_repeat("/s/t", "1"));
@@ -333,6 +379,10 @@ ECF_TEST_CASE(change_repeat_requests_differing_by_value_differ) {
     ECF_CHECK(a == c);
 }
 
+///
+/// @brief Verifies that a change repeat request is printed as the matching --alter command, without quotes around the
+///        value, for one or more paths.
+///
 ECF_TEST_CASE(change_repeat_request_is_printed_unquoted) {
     {
         AlterCmd cmd(std::vector<std::string>{"/s/t"}, AlterCmd::REPEAT, "20260101", "");
@@ -363,6 +413,10 @@ ECF_TEST_SUITE_END() // persistence
 
 ECF_TEST_SUITE(synchronisation)
 
+///
+/// @brief Verifies that a change of the value of a family repeat and of a task repeat reaches the client by an
+///        incremental sync, which keeps the other attributes.
+///
 ECF_TEST_CASE(change_repeat_reaches_client_through_incremental_sync) {
     auto make_defs = []() {
         auto defs    = Defs::create();
@@ -415,6 +469,10 @@ ECF_TEST_CASE(change_repeat_reaches_client_through_incremental_sync) {
     ECF_CHECKM(*server_defs == *client_defs, "expected client and server to be the same after sync");
 }
 
+///
+/// @brief Verifies that a repeat replaced by one with other limits, or of another kind, reaches the client by an
+///        incremental sync.
+///
 ECF_TEST_CASE(replaced_repeat_reaches_client_through_incremental_sync) {
     auto make_defs = []() {
         auto defs    = Defs::create();
@@ -460,6 +518,10 @@ ECF_TEST_CASE(replaced_repeat_reaches_client_through_incremental_sync) {
     }
 }
 
+///
+/// @brief Verifies that incremental sync transfers changed values for all repeat kinds except day repeats, including
+///        expired integer and date repeats.
+///
 ECF_TEST_CASE(value_change_of_every_kind_reaches_client_through_incremental_sync) {
     using ecf::Instant;
     auto make_defs = []() {
@@ -514,6 +576,9 @@ ECF_TEST_SUITE_END() // synchronisation
 
 ECF_TEST_SUITE(life_cycle)
 
+///
+/// @brief Verifies that a requeue of a task, or of its family, resets a changed repeat to its start.
+///
 ECF_TEST_CASE(requeue_resets_a_changed_repeat_to_its_start) {
     Defs defs;
     suite_ptr s  = defs.add_suite("s");
@@ -537,6 +602,9 @@ ECF_TEST_CASE(requeue_resets_a_changed_repeat_to_its_start) {
     ECF_CHECK_EQUAL(f->repeat().value(), 0);
 }
 
+///
+/// @brief Verifies that beginning a suite resets a repeat changed beforehand to its start.
+///
 ECF_TEST_CASE(begin_resets_a_changed_repeat_to_its_start) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -548,6 +616,10 @@ ECF_TEST_CASE(begin_resets_a_changed_repeat_to_its_start) {
     ECF_CHECK_EQUAL(t->repeat().value(), 0);
 }
 
+///
+/// @brief Verifies that a recursive force complete that sets repeats to their last value moves a task repeat past its
+///        end, but leaves the task queued.
+///
 ECF_TEST_CASE(force_complete_sets_a_changed_repeat_past_its_end_but_leaves_the_task_queued) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -574,6 +646,9 @@ ECF_TEST_SUITE_END() // life_cycle
 
 ECF_TEST_SUITE(side_effects)
 
+///
+/// @brief Verifies that changing an integer repeat to the word event is refused but still sorts the events of the node.
+///
 ECF_TEST_CASE(value_named_like_an_attribute_kind_sorts_the_attributes) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -589,6 +664,10 @@ ECF_TEST_CASE(value_named_like_an_attribute_kind_sorts_the_attributes) {
     ECF_CHECK_EQUAL(t->events()[1].name_or_number(), "b");
 }
 
+///
+/// @brief Verifies that a root path in a change repeat request ends it without an error: later paths are not changed,
+///        and errors of earlier paths are lost.
+///
 ECF_TEST_CASE(root_path_ends_the_request) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -602,6 +681,10 @@ ECF_TEST_CASE(root_path_ends_the_request) {
     ECF_CHECK_EQUAL(error_of(defs, change_repeat(std::vector<std::string>{"/s/unknown", "/"}, "5")), "");
 }
 
+///
+/// @brief Verifies that a refused change of a repeat is still recorded in the edit history of the node and sets its
+///        message flag.
+///
 ECF_TEST_CASE(edit_history_records_refused_paths) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -628,6 +711,9 @@ ECF_TEST_SUITE_END() // side_effects
 
 ECF_TEST_SUITE(other_operations)
 
+///
+/// @brief Verifies that deleting a repeat ignores the supplied name and succeeds when the node has no repeat.
+///
 ECF_TEST_CASE(delete_repeat) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -642,6 +728,9 @@ ECF_TEST_CASE(delete_repeat) {
     ECF_CHECK(t->repeat().empty());
 }
 
+///
+/// @brief Verifies that a request to add a repeat with --alter is refused.
+///
 ECF_TEST_CASE(add_repeat_is_not_supported) {
     const std::vector<std::string> paths{"/s/t"};
     ECF_CHECK_THROW(AlterCmd(paths, "add", "repeat", "integer N 0 10", ""), std::runtime_error);
@@ -655,6 +744,10 @@ ECF_TEST_SUITE_END() // other_operations
 
 ECF_TEST_SUITE(options)
 
+///
+/// @brief Verifies that a change repeat request with options changes the limits, step or value of date, date-time,
+///        integer, day and string repeats.
+///
 ECF_TEST_CASE(change_repeat_with_options_of_each_kind) {
     Defs defs;
     suite_ptr s       = defs.add_suite("s");
@@ -689,6 +782,10 @@ ECF_TEST_CASE(change_repeat_with_options_of_each_kind) {
     ECF_CHECK_EQUAL(string->repeat().index_or_value(), 1);
 }
 
+///
+/// @brief Verifies that a change repeat request with options that give an invalid repeat is refused, and that no option
+///        is applied.
+///
 ECF_TEST_CASE(change_repeat_with_options_is_refused_as_a_whole) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -704,6 +801,10 @@ ECF_TEST_CASE(change_repeat_with_options_is_refused_as_a_whole) {
     check_error(error_of(defs, change_repeat(t->absNodePath(), "--step 0")), "the step cannot be zero");
 }
 
+///
+/// @brief Verifies that a change repeat request with --end for several nodes is applied to the integer repeats, and
+///        refused only by the string repeat.
+///
 ECF_TEST_CASE(change_repeat_with_options_on_several_paths_is_applied_per_repeat) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -724,6 +825,10 @@ ECF_TEST_CASE(change_repeat_with_options_on_several_paths_is_applied_per_repeat)
     ECF_CHECK_EQUAL(t3->repeat().end(), 20);
 }
 
+///
+/// @brief Verifies that a change repeat request with its options split into two values is refused, and accepted when
+///        they form a single value.
+///
 ECF_TEST_CASE(change_repeat_with_a_second_value_is_refused) {
     const std::vector<std::string> paths{"/s/t"};
     std::string error;
@@ -739,6 +844,9 @@ ECF_TEST_CASE(change_repeat_with_a_second_value_is_refused) {
     ECF_CHECK_NO_THROW(AlterCmd(paths, "change", "repeat", "--begin 20260101 --end 20261231", ""));
 }
 
+///
+/// @brief Verifies that the log shows the change repeat request, and the old and new definition or value of the repeat.
+///
 ECF_TEST_CASE(change_repeat_is_logged) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -759,6 +867,9 @@ ECF_TEST_CASE(change_repeat_is_logged) {
     }
 }
 
+///
+/// @brief Verifies that a requeue after a change of the begin and the value of a repeat restarts it at the new begin.
+///
 ECF_TEST_CASE(requeue_restarts_at_the_new_begin) {
     Defs defs;
     task_ptr t = defs.add_suite("s")->add_task("t");
@@ -771,6 +882,10 @@ ECF_TEST_CASE(requeue_restarts_at_the_new_begin) {
     ECF_CHECK_EQUAL(t->repeat().value(), 3);
 }
 
+///
+/// @brief Verifies that triggers on a date repeat and its generated variables are evaluated with the new date after
+///        --begin moves it.
+///
 ECF_TEST_CASE(triggers_follow_a_change_of_the_range) {
     Defs defs;
     suite_ptr s  = defs.add_suite("s");
@@ -793,6 +908,10 @@ ECF_TEST_CASE(triggers_follow_a_change_of_the_range) {
     ECF_CHECK(t2->triggerAst()->evaluate());
 }
 
+///
+/// @brief Verifies that a change of the limits and step of a repeat reaches the client by an incremental sync, with its
+///        generated variables updated.
+///
 ECF_TEST_CASE(change_of_the_range_reaches_client_through_incremental_sync) {
     auto make_defs = []() {
         auto defs    = Defs::create();
@@ -849,6 +968,10 @@ struct AspectRecorder : public AbstractObserver
 
 } // namespace
 
+///
+/// @brief Verifies that syncing a range change reports attribute replacement and a repeat change, while syncing a value
+///        change reports the repeat index without reporting attribute replacement.
+///
 ECF_TEST_CASE(clients_are_notified_of_the_changed_aspects) {
     auto make_defs = []() {
         auto defs    = Defs::create();
@@ -893,6 +1016,10 @@ ECF_TEST_CASE(clients_are_notified_of_the_changed_aspects) {
     ECF_CHECK_EQUAL(client->findAbsNode("/s/f/t")->repeat().value(), 5);
 }
 
+///
+/// @brief Verifies that a repeat range change and a subsequent value change reach the client together in one
+///        incremental sync.
+///
 ECF_TEST_CASE(range_then_value_between_two_syncs) {
     auto make_defs = []() {
         auto defs = Defs::create();
@@ -912,6 +1039,10 @@ ECF_TEST_CASE(range_then_value_between_two_syncs) {
     ECF_CHECK(*synced.server == *synced.client);
 }
 
+///
+/// @brief Verifies that changing the step of a family repeat keeps an active task running, and that the family moves to
+///        its next date when the task completes.
+///
 ECF_TEST_CASE(family_repeat_changed_while_a_child_runs) {
     Defs defs;
     family_ptr f = defs.add_suite("s")->add_family("f");
@@ -934,6 +1065,10 @@ ECF_TEST_CASE(family_repeat_changed_while_a_child_runs) {
     ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
 }
 
+///
+/// @brief Verifies that requeue advances the hybrid calendar by the new day repeat step and adjusts a previously set
+///        clock date by the new step minus the old step.
+///
 ECF_TEST_CASE(repeat_day_step_moves_the_hybrid_clock_on_requeue) {
     Defs defs;
     suite_ptr s = defs.add_suite("s");
@@ -958,6 +1093,9 @@ ECF_TEST_CASE(repeat_day_step_moves_the_hybrid_clock_on_requeue) {
     ECF_CHECK_EQUAL(s->calendar().day_of_month(), 8); // 10 - 3 (old step) + 1 (new step)
 }
 
+///
+/// @brief Verifies that the changed end, step and value of a repeat are kept when its family is archived and restored.
+///
 ECF_TEST_CASE(changed_repeat_survives_archive_and_restore) {
     Defs defs;
     std::string ecf_home = ecf::File::test_data("libs/base/test", "libs/base");

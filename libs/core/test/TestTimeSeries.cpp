@@ -15,6 +15,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_TimeSeries)
 
+///
+/// @brief Verifies that a default constructed Boost time duration is zero, and is not a special value.
+///
 ECF_TEST_CASE(test_default_boost_time_duration) {
     boost::posix_time::time_duration td;
     ECF_CHECKM(td.is_special() == false, "Default constructed boost::posix_time::time_duration, should not be special");
@@ -23,6 +26,10 @@ ECF_TEST_CASE(test_default_boost_time_duration) {
     ECF_CHECKM(td.seconds() == 0, "Expected 0 for seconds ");
 }
 
+///
+/// @brief Verifies that min_max_time_slots widens the given range to cover each time series in turn, and that a default
+///        series resets the minimum to a null slot.
+///
 ECF_TEST_CASE(test_time_series_min_max_time_slots) {
     TimeSlot the_min;
     TimeSlot the_max;
@@ -48,6 +55,10 @@ ECF_TEST_CASE(test_time_series_min_max_time_slots) {
     ECF_CHECKM(the_max == TimeSlot(10, 13), "Max min time slot failed");
 }
 
+///
+/// @brief Verifies that time series are equal only with the same slots and relative flag, and that valid series and
+///        their copies hold the invariants.
+///
 ECF_TEST_CASE(test_time_series_constrcution) {
     {
         TimeSeries x;
@@ -109,6 +120,10 @@ ECF_TEST_CASE(test_time_series_constrcution) {
     ECF_CHECKM(timeSeries3.checkInvariants(errMsg), errMsg);
 }
 
+///
+/// @brief Verifies that a time series returns the start, finish and increment that it was given, and that a single slot
+///        has no increment.
+///
 ECF_TEST_CASE(test_time_series) {
     /// Basic test for time series of getters and setters
     TimeSeries timeSeries(TimeSlot(0, 1), TimeSlot(0, 4), TimeSlot(0, 1));
@@ -130,6 +145,10 @@ ECF_TEST_CASE(test_time_series) {
     ECF_CHECKM(!timeSeries2.hasIncrement(), "Not expecting time series");
 }
 
+///
+/// @brief Verifies that relative series are free only at their slots, hour by hour, and that a range allows a requeue
+///        from its first slot to before its last (also earlier in a command context), a single slot never.
+///
 ECF_TEST_CASE(test_time_series_increment_real) {
     // Test time series with  a calendar, we update calendar then
     // test time series isFree(), and checkForRequeue
@@ -242,6 +261,10 @@ ECF_TEST_CASE(test_time_series_increment_real) {
     }
 }
 
+///
+/// @brief Verifies that the next time slot of a relative time series follows the calendar, and that no slot and no
+///        requeue remain from the last slot on.
+///
 ECF_TEST_CASE(test_time_series_requeueable_and_compute_next_time_slot) {
     // Test time series with  a calendar, we update calendar then
     // test time series requeueable(), and compute_next_time_slot
@@ -419,6 +442,10 @@ ECF_TEST_CASE(test_time_series_requeueable_and_compute_next_time_slot) {
     }
 }
 
+///
+/// @brief Verifies that a time series whose finish does not fall on a slot allows no requeue once the last slot before
+///        the finish is reached.
+///
 ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     // HANDLE CASE WHERE FINISH MINUTES IS NOT DIVISIBLE BY THE INCREMENT
 
@@ -525,6 +552,10 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     }
 }
 
+///
+/// @brief Verifies that a node that waited across midnight can be requeued again, while a node in another state is
+///        still held by the time recorded at the reset.
+///
 ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
     // The series is reset on Friday at 10:00, after its last slot, and first runs on Saturday at 00:00
     Calendar calendar;
@@ -567,6 +598,10 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
     ECF_CHECK(timeSeries.is_valid());
 }
 
+///
+/// @brief Verifies that a run in progress at midnight holds the requeue until a requeue or reset, except for a relative
+///        series or a single slot.
+///
 ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
     // The series is reset on Saturday at 00:00; at 00:30 the time recorded at the reset no longer holds the requeue
     Calendar calendar;
@@ -628,6 +663,10 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
     ECF_CHECK(!single.held_across_midnight());
 }
 
+///
+/// @brief Verifies that a run start records its time of day only if none is recorded, and that this time holds a
+///        requeue at an earlier time of day, also after the end of the run releases the midnight hold.
+///
 ECF_TEST_CASE(test_time_series_run_started_and_ended) {
     // The series waits across midnight (the time recorded at the reset is forgotten), then runs at 23:00
     Calendar calendar;
@@ -680,6 +719,10 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
                "Expected the requeue at 23:10, later than the recorded 23:00");
 }
 
+///
+/// @brief Verifies that reset_midnight_guard releases the midnight hold and records the current time, so that a run
+///        still active at the next midnight, or a requeue at an earlier time of day, is held again.
+///
 ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
     // A run starts on Friday at 23:30 and is still in progress at midnight: the requeue is held
     Calendar calendar;
@@ -729,6 +772,10 @@ ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
     ECF_CHECK(!single.held_across_midnight());
 }
 
+///
+/// @brief Verifies that each missed time slot advances the next slot by one increment, and that a requeue sets it again
+///        from the calendar.
+///
 ECF_TEST_CASE(test_time_series_miss_time_slot) {
     Calendar calendar;
     calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(10)),
@@ -752,6 +799,10 @@ ECF_TEST_CASE(test_time_series_miss_time_slot) {
     ECF_CHECKM(timeSeries.value() == TimeSlot(10, 10), "Expected requeue to reset time series");
 }
 
+///
+/// @brief Verifies that a single time slot is not free, and allows no requeue, before or after its time, also once it
+///        is missed and requeued.
+///
 ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
     // Create calendar before time series
     {
@@ -806,6 +857,10 @@ ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
     }
 }
 
+///
+/// @brief Verifies that a reset sets the next slot to the first one not before the calendar time, and a requeue to the
+///        first one after it.
+///
 ECF_TEST_CASE(test_time_series_reset) {
     // Create a test when we can match a time series.
     // NOTE: Finish minute is not a multiple of INCREMENT hence last valid time slot is 23:50
@@ -862,6 +917,10 @@ ECF_TEST_CASE(test_time_series_reset) {
     }
 }
 
+///
+/// @brief Verifies that a single slot and a range with an increment are parsed from text, with a plus sign making them
+///        relative.
+///
 ECF_TEST_CASE(test_time_series_parsing) {
     ECF_CHECKM(TimeSeries::create("00:30") == ecf::TimeSeries(0, 30), "Error ");
     ECF_CHECKM(TimeSeries::create("+00:30") == ecf::TimeSeries(0, 30, true), "Error ");
@@ -873,6 +932,10 @@ ECF_TEST_CASE(test_time_series_parsing) {
     ECF_CHECKM(TimeSeries::create("+00:30 21:03 01:30") == ecf::TimeSeries(start, finish, incr, true), "Error");
 }
 
+///
+/// @brief Verifies that a time series is parsed from tokens, with its state (validity, next slot and relative duration)
+///        when requested.
+///
 ECF_TEST_CASE(test_time_series_state_parsing) {
     /// extract string like
     ///     time +00:00 20:00 00:10 # this is a comment which will be ignored. index = 1

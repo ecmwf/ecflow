@@ -115,6 +115,10 @@ ECF_TEST_SUITE(T_CfgCfgReader)
 // Reading
 //
 
+///
+/// @brief Verifies that the settings of server_environment.cfg are read as typed values, ignoring spaces and trailing
+///        comments.
+///
 ECF_TEST_CASE(test_read_settings) {
     const auto layer = read("TEST_PORT = 3142\nTEST_HOME=/home  # The home\n");
 
@@ -124,6 +128,10 @@ ECF_TEST_CASE(test_read_settings) {
     ECF_CHECK(layer.entries.at(Key("test.variables@HOME")) == value_of<std::string>("/home"));
 }
 
+///
+/// @brief Verifies that an empty or comments-only server_environment.cfg gives an empty layer, without the default
+///        values.
+///
 ECF_TEST_CASE(test_read_only_the_settings_present) {
     // Neither defaults nor anything else is added: the layer holds what the file states
     for (const std::string content : {"", "\n", "# Only a comment\n"}) {
@@ -135,6 +143,9 @@ ECF_TEST_CASE(test_read_only_the_settings_present) {
     }
 }
 
+///
+/// @brief Verifies that a missing server_environment.cfg gives an empty layer instead of an error.
+///
 ECF_TEST_CASE(test_read_missing_file_as_empty) {
     const auto catalogue = test_catalogue();
     const auto layer     = CfgReader(catalogue).read("missing.server_environment.cfg");
@@ -146,6 +157,10 @@ ECF_TEST_CASE(test_read_missing_file_as_empty) {
 // Refusing
 //
 
+///
+/// @brief Verifies that an invalid value in server_environment.cfg is refused with a message giving the file, the
+///        setting, the value and the reason.
+///
 ECF_TEST_CASE(test_refuse_values_of_settings) {
     const std::vector<std::pair<std::string, std::string>> cases{
         {"TEST_PORT = 3141x\n", "TEST_PORT: invalid value '3141x': expected an integer"},
@@ -164,6 +179,10 @@ ECF_TEST_CASE(test_refuse_values_of_settings) {
     }
 }
 
+///
+/// @brief Verifies that server_environment.cfg is refused when it has an unknown name, a setting not permitted in this
+///        file, a repeated setting or a syntax error.
+///
 ECF_TEST_CASE(test_refuse_malformed_files) {
     const std::vector<std::pair<std::string, std::string>> cases{
         {"UNKNOWN = 1\n", "UNKNOWN"},
@@ -183,6 +202,9 @@ ECF_TEST_CASE(test_refuse_malformed_files) {
     }
 }
 
+///
+/// @brief Verifies that reading a directory as server_environment.cfg is refused, since it is not a regular file.
+///
 ECF_TEST_CASE(test_refuse_directory) {
     const scaffold::MakeDirectory make;
     const auto directory = make.create();
@@ -191,6 +213,10 @@ ECF_TEST_CASE(test_refuse_directory) {
                         "': Configuration path is not a regular file");
 }
 
+///
+/// @brief Verifies that a server_environment.cfg without read permission is refused as a file that cannot be opened;
+///        the check is skipped if it stays readable.
+///
 ECF_TEST_CASE(test_refuse_unreadable_file) {
     const scaffold::WithTestFile file(scaffold::AutomaticTestFile{"server_environment.cfg"}, "TEST_PORT = 3142\n");
     std::filesystem::permissions(file.path(), std::filesystem::perms::none);

@@ -42,6 +42,10 @@ static defs_ptr create_defs() {
     return theDefs;
 }
 
+///
+/// @brief Verifies that resuming a suspended task leaves it queued, without generating its job, while the trigger of
+///        its parent family does not hold (ECFLOW-189).
+///
 ECF_TEST_CASE(test_ECFLOW_189) {
     TestLog test_log("test_ECFLOW_189.log"); // will create log file, and destroy log and remove file at end of scope
 

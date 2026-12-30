@@ -131,6 +131,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_WhiteListIncludes)
 
+///
+/// @brief Verifies that a white list applies the entries of an included file together with its own.
+///
 ECF_TEST_CASE(test_parse_whitelist_file_with_single_include) {
     auto included = MakeTestFile()
                         .with(SpecificFileLocation("whitelist.included.txt", fs::current_path()))
@@ -200,6 +203,9 @@ ECF_TEST_CASE(test_parse_whitelist_file_with_single_include) {
     ECF_CHECK(!wl.verify_write_access("z", "/any/path"));
 }
 
+///
+/// @brief Verifies that a white list applies the entries of three included files together with its own.
+///
 ECF_TEST_CASE(test_parse_whitelist_file_with_multiple_include) {
     auto i = MakeTestFile()
                  .with(SpecificFileLocation("whitelist.i.txt", fs::current_path()))
@@ -282,6 +288,9 @@ ECF_TEST_CASE(test_parse_whitelist_file_with_multiple_include) {
     ECF_CHECK(!wl.verify_write_access("z", "/any/path"));
 }
 
+///
+/// @brief Verifies that a white list fails to load, with an error message, when it includes a file that does not exist.
+///
 ECF_TEST_CASE(test_parse_whitelist_file_with_nonexistent_include) {
     auto main = MakeTestFile()
                     .with(SpecificFileLocation("whitelist.main.txt", fs::current_path()))

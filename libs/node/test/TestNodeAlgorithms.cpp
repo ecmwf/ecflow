@@ -39,6 +39,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_NodeAlgorithms)
 
+///
+/// @brief Verifies that get_all_nodes finds the suite, family, tasks and alias of a definition, given as constant or
+///        not.
+///
 ECF_TEST_CASE(can_get_all_nodes_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -55,6 +59,10 @@ ECF_TEST_CASE(can_get_all_nodes_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_nodes called on a node counts the node itself and all its descendants, aliases
+///        included.
+///
 ECF_TEST_CASE(can_get_all_nodes_from_a_node) {
     Defs defs;
     populate(defs);
@@ -95,6 +103,9 @@ ECF_TEST_CASE(can_get_all_nodes_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_families finds the single family of a definition, given as constant or not.
+///
 ECF_TEST_CASE(can_get_all_families_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -111,6 +122,10 @@ ECF_TEST_CASE(can_get_all_families_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_families finds the family from its suite and from the family itself, and none from a
+///        task or an alias.
+///
 ECF_TEST_CASE(can_get_all_families_from_a_node) {
     Defs defs;
     populate(defs);
@@ -151,6 +166,10 @@ ECF_TEST_CASE(can_get_all_families_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_tasks finds the two tasks of a definition, given as constant or not, without counting
+///        the alias.
+///
 ECF_TEST_CASE(can_get_all_tasks_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -167,6 +186,9 @@ ECF_TEST_CASE(can_get_all_tasks_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_tasks finds the tasks at or below a suite, family or task, and none from an alias.
+///
 ECF_TEST_CASE(can_get_all_tasks_from_a_node) {
     Defs defs;
     populate(defs);
@@ -215,6 +237,9 @@ ECF_TEST_CASE(can_get_all_tasks_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_aliases finds the single alias of a definition.
+///
 ECF_TEST_CASE(can_get_all_aliases_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -225,6 +250,10 @@ ECF_TEST_CASE(can_get_all_aliases_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_aliases finds the alias from itself and from each of its ancestors, and none from a
+///        task without aliases.
+///
 ECF_TEST_CASE(can_get_all_aliases_from_a_node) {
     Defs defs;
     populate(defs);
@@ -273,6 +302,10 @@ ECF_TEST_CASE(can_get_all_aliases_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_ast_nodes finds the single node referenced by the trigger and complete expressions of a
+///        definition, given as constant or not.
+///
 ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -289,6 +322,10 @@ ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_ast_nodes finds the node referenced by the expressions at or below a node, and none
+///        when these expressions reference no node.
+///
 ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
     Defs defs;
     populate(defs);
@@ -337,6 +374,9 @@ ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_active_submittables finds both an active task and a submitted alias in a definition.
+///
 ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -357,6 +397,10 @@ ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_active_submittables finds the active task and the submitted alias at or below each
+///        given node.
+///
 ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_node) {
     Defs defs;
     populate(defs);
@@ -407,6 +451,9 @@ ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_nodes_ptr finds the suite, family, tasks and alias of a definition.
+///
 ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_defs) {
     Defs defs;
     populate(defs);
@@ -417,6 +464,10 @@ ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_defs) {
     }
 }
 
+///
+/// @brief Verifies that get_all_nodes_ptr called on a node counts the node itself and all its descendants, aliases
+///        included.
+///
 ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_node) {
     Defs defs;
     populate(defs);
@@ -457,6 +508,9 @@ ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_node) {
     }
 }
 
+///
+/// @brief Verifies that get_all_tasks_ptr finds the two tasks of a definition, without counting the alias.
+///
 ECF_TEST_CASE(can_get_all_tasks_ptr_from_a_defs) {
     Defs defs;
     populate(defs);

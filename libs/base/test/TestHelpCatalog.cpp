@@ -20,6 +20,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_HelpCatalog)
 
+///
+/// @brief Verifies that the help manifest is an object with schema version 2 and arrays of topics, commands, options,
+///        environment variables and definitions.
+///
 ECF_TEST_CASE(test_manifest_parses_and_has_expected_top_level_shape) {
     const nlohmann::json& manifest = ecf::HelpCatalog::manifest();
 
@@ -32,6 +36,10 @@ ECF_TEST_CASE(test_manifest_parses_and_has_expected_top_level_shape) {
     ECF_CHECK(manifest.at("definitions").is_array());
 }
 
+///
+/// @brief Verifies that the help manifest lists a known sample of commands, options, environment variables, topics and
+///        definitions, such as abort and ECF_HOST.
+///
 ECF_TEST_CASE(test_manifest_contains_known_entries) {
     const nlohmann::json& manifest = ecf::HelpCatalog::manifest();
 
@@ -53,6 +61,9 @@ ECF_TEST_CASE(test_manifest_contains_known_entries) {
     ECF_CHECK(has_name(manifest.at("definitions"), "task"));
 }
 
+///
+/// @brief Verifies that repeated calls to the help manifest return the same object.
+///
 ECF_TEST_CASE(test_manifest_is_parsed_once_and_cached) {
     // Same reference on every call confirms the manifest is parsed lazily,
     // once, and cached -- not re-parsed on every invocation.
@@ -61,6 +72,10 @@ ECF_TEST_CASE(test_manifest_is_parsed_once_and_cached) {
     ECF_CHECK_EQUAL(&first, &second);
 }
 
+///
+/// @brief Verifies that the command abort is found with its implementation, AbortCmd, and that an unknown command is
+///        not found.
+///
 ECF_TEST_CASE(test_find_command_by_exact_name) {
     const nlohmann::json* found = ecf::HelpCatalog::find_command("abort");
     ECF_REQUIRE(found != nullptr);
@@ -69,6 +84,9 @@ ECF_TEST_CASE(test_find_command_by_exact_name) {
     ECF_CHECK(ecf::HelpCatalog::find_command("no-such-command") == nullptr);
 }
 
+///
+/// @brief Verifies that the option host is found as a global option, and that an unknown option is not found.
+///
 ECF_TEST_CASE(test_find_option_by_exact_name) {
     const nlohmann::json* found = ecf::HelpCatalog::find_option("host");
     ECF_REQUIRE(found != nullptr);
@@ -77,6 +95,9 @@ ECF_TEST_CASE(test_find_option_by_exact_name) {
     ECF_CHECK(ecf::HelpCatalog::find_option("no-such-option") == nullptr);
 }
 
+///
+/// @brief Verifies that the topic summary is found with its summary text, and that an unknown topic is not found.
+///
 ECF_TEST_CASE(test_find_topic_by_exact_name) {
     const nlohmann::json* found = ecf::HelpCatalog::find_topic("summary");
     ECF_REQUIRE(found != nullptr);
@@ -85,6 +106,10 @@ ECF_TEST_CASE(test_find_topic_by_exact_name) {
     ECF_CHECK(ecf::HelpCatalog::find_topic("no-such-topic") == nullptr);
 }
 
+///
+/// @brief Verifies that summary_for returns the summary stored in the manifest for a command or an option, and nothing
+///        for an unknown name.
+///
 ECF_TEST_CASE(test_summary_for_command_and_option) {
     std::optional<std::string> command_summary = ecf::HelpCatalog::summary_for("abort");
     ECF_REQUIRE(command_summary.has_value());
@@ -97,6 +122,10 @@ ECF_TEST_CASE(test_summary_for_command_and_option) {
     ECF_CHECK(!ecf::HelpCatalog::summary_for("no-such-name").has_value());
 }
 
+///
+/// @brief Verifies that description_for returns some text for a command and for an option, and nothing for an unknown
+///        name.
+///
 ECF_TEST_CASE(test_description_for_command_and_option) {
     std::optional<std::string> command_description = ecf::HelpCatalog::description_for("abort");
     ECF_REQUIRE(command_description.has_value());
@@ -109,6 +138,9 @@ ECF_TEST_CASE(test_description_for_command_and_option) {
     ECF_CHECK(!ecf::HelpCatalog::description_for("no-such-name").has_value());
 }
 
+///
+/// @brief Verifies that the help of --alter lists exactly the valid flags for set_flag and clear_flag.
+///
 ECF_TEST_CASE(test_alter_help_lists_the_valid_flags) {
     const auto description = ecf::HelpCatalog::description_for("alter");
     ECF_REQUIRE(description.has_value());
@@ -130,6 +162,10 @@ ECF_TEST_CASE(test_alter_help_lists_the_valid_flags) {
     ECF_CHECK_EQUAL_COLLECTIONS(documented.begin(), documented.end(), valid.begin(), valid.end());
 }
 
+///
+/// @brief Verifies that trigger is found as an attribute and task as a node among the definition items, and that an
+///        unknown item is not found.
+///
 ECF_TEST_CASE(test_find_definition_item_by_exact_name) {
     const nlohmann::json* found = ecf::HelpCatalog::find_definition_item("trigger");
     ECF_REQUIRE(found != nullptr);
@@ -142,6 +178,10 @@ ECF_TEST_CASE(test_find_definition_item_by_exact_name) {
     ECF_CHECK(ecf::HelpCatalog::find_definition_item("no-such-definition-item") == nullptr);
 }
 
+///
+/// @brief Verifies that definition items have the summary of the manifest, that trigger has a description, and that an
+///        unknown item has neither.
+///
 ECF_TEST_CASE(test_summary_and_description_for_definition_item) {
     std::optional<std::string> attribute_summary = ecf::HelpCatalog::summary_for_definition_item("trigger");
     ECF_REQUIRE(attribute_summary.has_value());
@@ -160,6 +200,10 @@ ECF_TEST_CASE(test_summary_and_description_for_definition_item) {
     ECF_CHECK(!ecf::HelpCatalog::description_for_definition_item("no-such-definition-item").has_value());
 }
 
+///
+/// @brief Verifies that names shared by a command and an attribute, such as event and label, are resolved separately by
+///        the lookup of commands and of definition items.
+///
 ECF_TEST_CASE(test_definition_item_lookup_never_resolves_a_colliding_command) {
     // "event"/"label"/"meter"/"queue"/"complete" are both task commands and definition-item
     // attribute names; the two lookup families must stay independent so that a name collision
@@ -183,6 +227,10 @@ ECF_TEST_CASE(test_definition_item_lookup_never_resolves_a_colliding_command) {
     ECF_REQUIRE(ecf::HelpCatalog::find_definition_item("task") != nullptr);
 }
 
+///
+/// @brief Verifies that the description of a command joins the lines of the manifest with single newlines, so that an
+///        empty line separates paragraphs.
+///
 ECF_TEST_CASE(test_description_for_joins_lines_with_newline) {
     // The description holds one line per array element; description_for() joins them with a single
     // newline, so the reconstruction equals the elements joined by '\n', verbatim.
@@ -207,6 +255,10 @@ ECF_TEST_CASE(test_description_for_joins_lines_with_newline) {
     ECF_CHECK(actual->find("\n\n") != std::string::npos);
 }
 
+///
+/// @brief Verifies that every command of the manifest states valid roles and where they apply, and that task commands
+///        require none.
+///
 ECF_TEST_CASE(test_every_command_documents_its_roles) {
     // every command, and every variant listed, states the roles it requires
     const std::regex roles{"none|[rwxlop]+"};
@@ -232,6 +284,10 @@ ECF_TEST_CASE(test_every_command_documents_its_roles) {
     }
 }
 
+///
+/// @brief Verifies the text of the roles required by suspend, log, restore and abort, and that options and unknown
+///        commands have no roles.
+///
 ECF_TEST_CASE(test_roles_for_renders_the_roles_of_a_command) {
     std::optional<std::string> suspend = ecf::HelpCatalog::roles_for("suspend");
     ECF_REQUIRE(suspend.has_value());

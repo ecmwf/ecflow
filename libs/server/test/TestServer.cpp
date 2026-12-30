@@ -123,6 +123,10 @@ void test_the_server(const std::string& port) {
     }
 }
 
+///
+/// @brief Verifies that a server takes its port, interval and protocol from its environment, starts halted, and changes
+///        state on shutdown, restart, lock and unlock.
+///
 ECF_TEST_CASE(test_server) {
     // Reserve a port, so that debug and release, gnu, clang, intel, etc. builds can run at the same time.
     // ECF_FREE_PORT (from metabuilder) seeds the search, and should be unique among those builds.

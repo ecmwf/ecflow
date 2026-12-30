@@ -25,6 +25,10 @@ ECF_TEST_SUITE(S_Test)
 
 ECF_TEST_SUITE(T_SpecificIssues)
 
+///
+/// @brief Verifies that a task that completes but whose job then exits with an error is flagged both as zombie and as
+///        failed job command.
+///
 ECF_TEST_CASE(test_ECFLOW_1589) {
     // Test ECF_JOB_CMD where task *completes* but the ECF_JOB_CMD still fails. i.e ECFLOW-1589
 

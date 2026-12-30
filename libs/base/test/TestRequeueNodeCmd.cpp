@@ -26,6 +26,10 @@ ECF_TEST_SUITE(U_Base)
 
 ECF_TEST_SUITE(T_RequeueNodeCmd)
 
+///
+/// @brief Verifies that a requeued node stays suspended, while the nodes below it are resumed unless their defstatus is
+///        suspended.
+///
 ECF_TEST_CASE(test_requeue_with_suspend) {
     TestLog test_log(
         "test_requeue_with_suspend.log"); // will create log file, and destroy log and remove file at end of scope
@@ -67,6 +71,10 @@ ECF_TEST_CASE(test_requeue_with_suspend) {
     ECF_CHECKM(t3->isSuspended(), "Requeue must honour def status");
 }
 
+///
+/// @brief Verifies that requeueing a family makes the expired time of its task valid again, and clears the flag against
+///        requeueing.
+///
 ECF_TEST_CASE(test_requeue_family_clears_children_SUP_909) {
     TestLog test_log("test_requeue_family_clears_children_SUP_909.log"); // will create log file, and destroy log and
                                                                          // remove file at end of scope
@@ -112,6 +120,10 @@ ECF_TEST_CASE(test_requeue_family_clears_children_SUP_909) {
                "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
 }
 
+///
+/// @brief Verifies that forcing the only task complete under a suite with a repeat queues the task again, with its time
+///        valid and the flag against requeueing clear.
+///
 ECF_TEST_CASE(test_repeat_based_requeue_clears_children) {
     TestLog test_log("test_repeat_based_requeue_clears_children.log"); // will create log file, and destroy log and
                                                                        // remove file at end of scope
@@ -155,6 +167,10 @@ ECF_TEST_CASE(test_repeat_based_requeue_clears_children) {
                "Expected ecf::Flag::NO_REQUE_IF_SINGLE_TIME_DEP to be clear");
 }
 
+///
+/// @brief Verifies that requeueing a family whose task has defstatus complete advances the repeat of the parent family
+///        each time.
+///
 ECF_TEST_CASE(test_ecflow_359) {
     TestLog test_log("test_ecflow_359.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -219,6 +235,10 @@ ECF_TEST_CASE(test_ecflow_359) {
     //   cout << the_defs;
 }
 
+///
+/// @brief Verifies that requeueing the aborted tasks of a suite puts the suite and all its nodes back in the queued
+///        state.
+///
 ECF_TEST_CASE(test_ecflow_428) {
     TestLog test_log("test_ecflow_428.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -265,6 +285,9 @@ ECF_TEST_CASE(test_ecflow_428) {
     TestHelper::test_state(t2, NState::QUEUED);
 }
 
+///
+/// @brief Verifies that requeueing the suite makes the expired relative time of a family valid again.
+///
 ECF_TEST_CASE(test_repeat_based_requeue_resets_relative_duration) {
     TestLog test_log("test_repeat_based_requeue_resets_relative_duration.log"); // will create log file, and destroy log
                                                                                 // and remove file at end of scope
@@ -314,6 +337,10 @@ ECF_TEST_CASE(test_repeat_based_requeue_resets_relative_duration) {
     // cout << the_defs;
 }
 
+///
+/// @brief Verifies that requeueing a family with a repeat and defstatus complete logs only the complete state, and no
+///        queued state.
+///
 ECF_TEST_CASE(test_reque_with_repeat_and_defstatus_complete) {
     // This will test that when we have a family with a repeat AND defstatus complete
     // We ONLY log the state change complete in the log file when re-queuing

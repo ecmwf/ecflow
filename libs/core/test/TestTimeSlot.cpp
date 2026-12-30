@@ -10,6 +10,9 @@ ECF_TEST_SUITE(U_Core)
 
 ECF_TEST_SUITE(T_TimeSlot)
 
+///
+/// @brief Verifies the comparison operators of time slots, and that a default slot is null while 00:00 is not.
+///
 ECF_TEST_CASE(test_time_slot) {
     // test timeslot operator
     {

@@ -78,6 +78,10 @@ void do_test_migration(ClientInvoker& theClient,
     }
 }
 
+///
+/// @brief Verifies that a server loads every non-empty definition file of the directory given as program argument; does
+///        nothing without that directory.
+///
 ECF_TEST_CASE_WITH(test_migration, ArgsFixture) {
     if (argc != 2) {
         std::cout << "Ignoring test! Since test directory is not provided\n";

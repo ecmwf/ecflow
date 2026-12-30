@@ -20,6 +20,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_Migration)
 
+///
+/// @brief Verifies that default constructed definitions survive a save and restore, and that the stored files of an
+///        empty suite, family, task and limit still restore to default objects.
+///
 ECF_TEST_CASE(test_default_constructor_persistence) {
     std::string file_name = File::test_data("libs/node/test/data/migration/", "libs/node");
 
@@ -49,6 +53,10 @@ ECF_TEST_CASE(test_default_constructor_persistence) {
     fs::remove(file_name + "Defs.def"); // Remove the file. Comment out for debugging
 }
 
+///
+/// @brief Verifies that the fixture definition is restored unchanged both from a cereal archive and from a checkpoint
+///        file in the definition format.
+///
 ECF_TEST_CASE(test_compare_cereal_and_defs_checkpt_file) {
     std::string file_name = File::test_data("libs/node/test/data/migration/", "libs/node");
 

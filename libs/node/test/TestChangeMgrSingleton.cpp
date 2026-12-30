@@ -65,6 +65,10 @@ ECF_TEST_SUITE(U_Node)
 
 ECF_TEST_SUITE(T_ChangeMgrSingleton)
 
+///
+/// @brief Verifies that an observer of definitions, and one of each node, receives exactly one update for each
+///        notification.
+///
 ECF_TEST_CASE(test_change_mgr_singleton) {
     {
         defs_ptr theDefs = Defs::create();

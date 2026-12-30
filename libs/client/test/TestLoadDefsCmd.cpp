@@ -31,6 +31,11 @@ ECF_TEST_SUITE(T_LoadDefsCmd)
 // ********************************************************************
 // In the real server, we do not store, externs
 // *******************************************************************
+
+///
+/// @brief Verifies that the load command merges its suites with those of the server, and that a trigger on a path that
+///        does not exist then fails the check.
+///
 ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     TestLog test_log("test_load_defs_cmd_handleRequest.log"); // will create log file, and destroy log and remove file
                                                               // at end of scope
@@ -87,6 +92,10 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     ECF_CHECKM(!secondDefs.check(errormsg, warningMsg), errormsg);
 }
 
+///
+/// @brief Verifies that loading with check only leaves the server without suites, with and without automatic
+///        synchronisation, and throws for an invalid file.
+///
 ECF_TEST_CASE(test_load_defs_check_only) {
     /// Test that when check only is called the definition is NOT loaded
     InvokeServer invokeServer("Client:: ...test_load_defs_check_only", SCPort::next());
@@ -118,6 +127,9 @@ ECF_TEST_CASE(test_load_defs_check_only) {
     ECF_REQUIRE_THROW(theClient.loadDefs(path_bad_def, false, true /* check only*/), std::runtime_error);
 }
 
+///
+/// @brief Verifies that loading a suite that the server already has fails, unless force is given.
+///
 ECF_TEST_CASE(test_load_defs) {
     /// Test that loading a defs a second time, with the same suite, throws a errors
     /// unless the -force option is used.

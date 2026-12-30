@@ -17,6 +17,10 @@ static void func(int const count = 100000) {
     }
 }
 
+///
+/// @brief Runs a function under FunctionPerformanceTimer with several time units, without checking the measured
+///        durations.
+///
 ECF_TEST_CASE(test_perf_with_chrono) {
     [[maybe_unused]] auto t = ecf::FunctionPerformanceTimer<>::duration(func, 100000);
 
@@ -37,6 +41,9 @@ ECF_TEST_CASE(test_perf_with_chrono) {
     ECF_CHECKM(true, "dummy to keep unit test happy");
 }
 
+///
+/// @brief Runs Timer with four time units and prints the elapsed times, without checking them.
+///
 ECF_TEST_CASE(test_chrono_timer) {
     {
         Timer<std::chrono::milliseconds> timer;
