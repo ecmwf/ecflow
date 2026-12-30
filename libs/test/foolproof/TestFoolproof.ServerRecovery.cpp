@@ -8,16 +8,15 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Node.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -36,8 +35,8 @@ void write_recovery_checkpoint(const fs::path& path, const std::string& marker, 
                                    marker + "\n task waiting\n endfamily\nendsuite\n");
     auto finished = definition.findAbsNode("/" + marker + "_suite/group/finished");
     auto waiting  = definition.findAbsNode("/" + marker + "_suite/group/waiting");
-    BOOST_REQUIRE(finished);
-    BOOST_REQUIRE(waiting);
+    ECF_REQUIRE(finished);
+    ECF_REQUIRE(waiting);
     finished->set_state(marker == "primary" ? NState::COMPLETE : NState::ABORTED, true);
     waiting->set_state(NState::QUEUED, true);
     definition.server_state().set_state(SState::RUNNING);
@@ -54,7 +53,7 @@ void write_recovery_checkpoint(const fs::path& path, const std::string& marker, 
     }
     definition.write_to_checkpt_file(path.string());
     if (stale_settings) {
-        BOOST_CHECK(ecf::test::foolproof::read_file_bytes(path).find("stale_ECF_HOME") != std::string::npos);
+        ECF_CHECK(ecf::test::foolproof::read_file_bytes(path).find("stale_ECF_HOME") != std::string::npos);
     }
 }
 
@@ -115,7 +114,7 @@ void check_server_recovery(const std::string& primary,
                                 fs::perms::owner_read | fs::perms::owner_write,
                                 fs::perm_options::replace,
                                 error);
-                BOOST_CHECK_MESSAGE(!error, "Unable to restore checkpoint permissions: " << error.message());
+                ECF_CHECKM(!error, {"Unable to restore checkpoint permissions: ", error.message()});
             }
         }
     };
@@ -177,7 +176,7 @@ void check_server_recovery(const std::string& primary,
     bool stopped = false;
     const ScopeExit process_guard([&] {
         if (!stopped) {
-            BOOST_CHECK_EQUAL(process.terminate(), 0);
+            ECF_CHECK_EQUAL(process.terminate(), 0);
         }
     });
 
@@ -187,51 +186,51 @@ void check_server_recovery(const std::string& primary,
     if (refused) {
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
         stopped                             = true;
-        BOOST_REQUIRE_MESSAGE(exited, "Unusable checkpoints did not reject startup: " << output);
-        BOOST_CHECK_EQUAL(status, 1);
-        BOOST_CHECK_MESSAGE(output.find("no usable checkpoint") != std::string::npos, output);
+        ECF_REQUIREM(exited, {"Unusable checkpoints did not reject startup: ", output});
+        ECF_CHECK_EQUAL(status, 1);
+        ECF_CHECKM(output.find("no usable checkpoint") != std::string::npos, output);
         for (size_t i = 0; i < kinds.size(); ++i) {
             // Each diagnostic names the setting together with its own file, so that the files cannot be confused
             const auto quoted = names[i] + " '" + (home / filenames[i]).string() + "'";
             if (kinds[i] == "missing") {
-                BOOST_CHECK_MESSAGE(output.find(quoted + " is missing.") != std::string::npos, output);
+                ECF_CHECKM(output.find(quoted + " is missing.") != std::string::npos, output);
             }
             else {
-                BOOST_CHECK_MESSAGE(output.find("Failed to load " + quoted + ": ") != std::string::npos, output);
+                ECF_CHECKM(output.find("Failed to load " + quoted + ": ") != std::string::npos, output);
                 const auto cause = kinds[i] == "directory"    ? "not a regular file"
                                    : kinds[i] == "unreadable" ? "Unable to open file"
                                                               : "UNKNOWN_CHECKPOINT_KEYWORD";
-                BOOST_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+                ECF_CHECKM(output.find(cause) != std::string::npos, output);
             }
         }
     }
     else {
         const auto error = startup_report.wait_for(process, port.value());
-        BOOST_REQUIRE_MESSAGE(error.empty(), "Recoverable server did not start: " << error);
+        ECF_REQUIREM(error.empty(), {"Recoverable server did not start: ", error});
 
         ClientInvoker client;
         ecf::test::foolproof::configure_client(client, host.value(), port.value());
-        BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-        BOOST_REQUIRE(client.defs());
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+        ECF_REQUIRE(client.defs());
         const auto definition = client.defs();
-        BOOST_CHECK(definition->server_state().get_state() == SState::HALTED);
-        BOOST_CHECK_EQUAL(definition->suites().size(), no_checkpoints ? 0 : 1);
+        ECF_CHECK(definition->server_state().get_state() == SState::HALTED);
+        ECF_CHECK_EQUAL(definition->suites().size(), no_checkpoints ? 0 : 1);
         if (!no_checkpoints) {
             const std::string marker = primary == "valid" ? "primary" : "backup";
             auto finished            = definition->findAbsNode("/" + marker + "_suite/group/finished");
             auto waiting             = definition->findAbsNode("/" + marker + "_suite/group/waiting");
-            BOOST_REQUIRE(finished);
-            BOOST_REQUIRE(waiting);
-            BOOST_CHECK(finished->state() == (marker == "primary" ? NState::COMPLETE : NState::ABORTED));
-            BOOST_CHECK(waiting->state() == NState::QUEUED);
+            ECF_REQUIRE(finished);
+            ECF_REQUIRE(waiting);
+            ECF_CHECK(finished->state() == (marker == "primary" ? NState::COMPLETE : NState::ABORTED));
+            ECF_CHECK(waiting->state() == NState::QUEUED);
             std::string value;
-            BOOST_REQUIRE(finished->findVariableValue("RECOVERY_SOURCE", value));
-            BOOST_CHECK_EQUAL(value, marker);
-            BOOST_CHECK_EQUAL(definition->server_state().find_variable("RECOVERY_USER_NOTE"), "persisted_" + marker);
-            BOOST_CHECK(!definition->findSuite(marker == "primary" ? "backup_suite" : "primary_suite"));
-            BOOST_CHECK(!definition->findSuite("partial_primary"));
-            BOOST_CHECK(!definition->findSuite("partial_backup"));
-            BOOST_CHECK(definition->server_state().find_variable("FAILED_CHECKPOINT_ONLY").empty());
+            ECF_REQUIRE(finished->findVariableValue("RECOVERY_SOURCE", value));
+            ECF_CHECK_EQUAL(value, marker);
+            ECF_CHECK_EQUAL(definition->server_state().find_variable("RECOVERY_USER_NOTE"), "persisted_" + marker);
+            ECF_CHECK(!definition->findSuite(marker == "primary" ? "backup_suite" : "primary_suite"));
+            ECF_CHECK(!definition->findSuite("partial_primary"));
+            ECF_CHECK(!definition->findSuite("partial_backup"));
+            ECF_CHECK(definition->server_state().find_variable("FAILED_CHECKPOINT_ONLY").empty());
         }
 
         for (const auto& [name, value] :
@@ -255,9 +254,9 @@ void check_server_recovery(const std::string& primary,
                                                               {"ECF_MICRO", "@"},
                                                               {"ECF_PID", std::to_string(process.pid())},
                                                               {"ECF_VERSION", ecf::Version::full()}}) {
-            BOOST_CHECK_EQUAL(definition->server_state().find_variable(name), value);
+            ECF_CHECK_EQUAL(definition->server_state().find_variable(name), value);
         }
-        BOOST_REQUIRE_EQUAL(process.terminate(), 0);
+        ECF_REQUIRE_EQUAL(process.terminate(), 0);
         stopped = true;
     }
 
@@ -265,21 +264,21 @@ void check_server_recovery(const std::string& primary,
     // With CHECK_NEVER, only the refusal path can alter the inputs, by replacing a checkpoint it could not load
     if (refused) {
         for (const auto& [path, content] : snapshots) {
-            BOOST_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(path), content);
+            ECF_CHECK_EQUAL(ecf::test::foolproof::read_file_bytes(path), content);
         }
     }
     for (size_t i = 0; i < kinds.size(); ++i) {
         if (kinds[i] == "missing") {
-            BOOST_CHECK(!fs::exists(home / filenames[i]));
+            ECF_CHECK(!fs::exists(home / filenames[i]));
         }
         else if (kinds[i] == "directory") {
-            BOOST_CHECK(fs::is_directory(home / filenames[i]));
+            ECF_CHECK(fs::is_directory(home / filenames[i]));
         }
     }
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "Recovery fixture left a listener: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Recovery fixture left a listener: ", error.message()});
 }
 
 ///
@@ -309,10 +308,10 @@ void check_runtime_restore(const std::string& backup) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(
         startup_report.with({"--port=" + std::to_string(port.value()), "--dis_job_gen"}), startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server without checkpoints did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server without checkpoints did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -325,43 +324,41 @@ void check_runtime_restore(const std::string& backup) {
         write_recovery_checkpoint(home / "backup.check", "backup", false);
     }
 
-    BOOST_REQUIRE_MESSAGE(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.restoreDefsFromCheckPt() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     const auto definition = client.defs();
-    BOOST_REQUIRE(definition);
+    ECF_REQUIRE(definition);
 
-    BOOST_CHECK(!definition->findSuite("partial_primary"));
-    BOOST_CHECK(!definition->findSuite("partial_backup"));
-    BOOST_CHECK_EQUAL(definition->server_state().find_variable("FAILED_CHECKPOINT_ONLY"), "");
-    BOOST_CHECK(definition->server_state().get_state() == SState::HALTED);
-    BOOST_CHECK_EQUAL(definition->server_state().find_variable("ECF_HOME"), home.string());
-    BOOST_CHECK_EQUAL(definition->server_state().find_variable("ECF_CHECK"), (home / "primary.check").string());
+    ECF_CHECK(!definition->findSuite("partial_primary"));
+    ECF_CHECK(!definition->findSuite("partial_backup"));
+    ECF_CHECK_EQUAL(definition->server_state().find_variable("FAILED_CHECKPOINT_ONLY"), "");
+    ECF_CHECK(definition->server_state().get_state() == SState::HALTED);
+    ECF_CHECK_EQUAL(definition->server_state().find_variable("ECF_HOME"), home.string());
+    ECF_CHECK_EQUAL(definition->server_state().find_variable("ECF_CHECK"), (home / "primary.check").string());
     if (backup == "valid") {
-        BOOST_CHECK_EQUAL(definition->suites().size(), 1);
+        ECF_CHECK_EQUAL(definition->suites().size(), 1);
         auto finished = definition->findAbsNode("/backup_suite/group/finished");
-        BOOST_REQUIRE(finished);
-        BOOST_CHECK(finished->state() == NState::ABORTED);
-        BOOST_CHECK_EQUAL(definition->server_state().find_variable("RECOVERY_USER_NOTE"), "persisted_backup");
+        ECF_REQUIRE(finished);
+        ECF_CHECK(finished->state() == NState::ABORTED);
+        ECF_CHECK_EQUAL(definition->server_state().find_variable("RECOVERY_USER_NOTE"), "persisted_backup");
     }
     else {
-        BOOST_CHECK_EQUAL(definition->suites().size(), 0);
+        ECF_CHECK_EQUAL(definition->suites().size(), 0);
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerRecovery)
+ECF_TEST_SUITE(T_ServerRecovery)
 
 ///
 /// @brief Verifies an empty HALTED definition when both checkpoint files are absent.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_no_checkpoints) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_no_checkpoints) {
     for (const bool source : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << source) {
+        ECF_TEST_CONTEXT("Environment source: " << source) {
             check_server_recovery("missing", "missing", source);
         }
     }
@@ -370,11 +367,9 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_no_checkpoints) {
 ///
 /// @brief Verifies restoration of distinctive nodes and persisted states from a valid primary checkpoint.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_primary) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_primary) {
     for (const bool source : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << source) {
+        ECF_TEST_CONTEXT("Environment source: " << source) {
             check_server_recovery("valid", "missing", source);
         }
     }
@@ -383,11 +378,9 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_primary) {
 ///
 /// @brief Verifies restoration from a valid backup when the primary checkpoint is absent.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_backup_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_backup_only) {
     for (const bool source : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << source) {
+        ECF_TEST_CONTEXT("Environment source: " << source) {
             check_server_recovery("missing", "valid", source);
         }
     }
@@ -396,12 +389,10 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_backup_only) {
 ///
 /// @brief Verifies fallback to a valid backup after corrupt, unreadable and directory-valued primary paths.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_backup_after_bad_primary) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_backup_after_bad_primary) {
     for (const std::string kind : {"corrupt", "unreadable", "directory"}) {
         for (const bool source : {false, true}) {
-            BOOST_TEST_CONTEXT("Primary " << kind << ", environment source: " << source) {
+            ECF_TEST_CONTEXT("Primary " << kind << ", environment source: " << source) {
                 check_server_recovery(kind, "valid", source);
             }
         }
@@ -411,11 +402,9 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_backup_after_bad_primary) {
 ///
 /// @brief Verifies that a valid primary wins over a different valid backup definition.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_primary_wins) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_primary_wins) {
     for (const bool source : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << source) {
+        ECF_TEST_CONTEXT("Environment source: " << source) {
             check_server_recovery("valid", "valid", source);
         }
     }
@@ -424,17 +413,14 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_primary_wins) {
 ///
 /// @brief Verifies unusable checkpoint combinations fail without replacing either input or leaving a listener.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_no_usable_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_no_usable_checkpoint) {
     for (const std::string primary : {"missing", "corrupt", "unreadable", "directory"}) {
         for (const std::string backup : {"missing", "corrupt", "unreadable", "directory"}) {
             if (primary == "missing" && backup == "missing") {
                 continue;
             }
             for (const bool source : {false, true}) {
-                BOOST_TEST_CONTEXT("Primary " << primary << ", backup " << backup
-                                              << ", environment source: " << source) {
+                ECF_TEST_CONTEXT("Primary " << primary << ", backup " << backup << ", environment source: " << source) {
                     check_server_recovery(primary, backup, source);
                 }
             }
@@ -445,11 +431,9 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_no_usable_checkpoint) {
 ///
 /// @brief Verifies current startup settings replace stale server variables while recovered workflow data survives.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_current_settings) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_current_settings) {
     for (const bool source : {false, true}) {
-        BOOST_TEST_CONTEXT("Environment source: " << source) {
+        ECF_TEST_CONTEXT("Environment source: " << source) {
             check_server_recovery("valid", "missing", source, true);
             check_server_recovery("missing", "valid", source, true);
         }
@@ -459,16 +443,14 @@ BOOST_AUTO_TEST_CASE(test_server_recovery_current_settings) {
 ///
 /// @brief Verifies that a restore requested at runtime discards a failed primary before using the backup.
 ///
-BOOST_AUTO_TEST_CASE(test_server_recovery_runtime_restore_after_bad_primary) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_recovery_runtime_restore_after_bad_primary) {
     for (const std::string backup : {"valid", "corrupt"}) {
-        BOOST_TEST_CONTEXT("Backup " << backup) {
+        ECF_TEST_CONTEXT("Backup " << backup) {
             check_runtime_restore(backup);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

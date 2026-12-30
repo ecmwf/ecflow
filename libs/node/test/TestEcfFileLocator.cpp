@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Pid.hpp"
@@ -15,13 +13,13 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_EcfFileLocator)
+ECF_TEST_SUITE(T_EcfFileLocator)
 
 void located_ecf_file(task_ptr task,
                       EcfFile::Origin expected_origin,
@@ -31,20 +29,26 @@ void located_ecf_file(task_ptr task,
         task->update_generated_variables();
         EcfFile ecf_file = task->locatedEcfFile();
         // cout << "located_ecf_file task: " << task->absNodePath() << " " << ecf_file.ecf_file_origin_dump() << "\n";
-        BOOST_REQUIRE_MESSAGE(ecf_file.valid(),
-                              "\nline:" << line << " Expected search to pass with "
-                                        << EcfFile::search_algorithm_str(expected_search));
-        BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == expected_origin,
-                              "\nline:" << line << " Expected ecf_file to be obtained from("
-                                        << EcfFile::origin_str(expected_origin) << ") but found "
-                                        << ecf_file.ecf_file_origin_dump());
-        BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_search_algorithm() == expected_search,
-                              "\nline:" << line << " Expected search " << EcfFile::search_algorithm_str(expected_search)
-                                        << " but found "
-                                        << EcfFile::search_algorithm_str(ecf_file.ecf_file_search_algorithm()));
+        ECF_REQUIREM(
+            ecf_file.valid(),
+            {"\nline:", line, " Expected search to pass with ", EcfFile::search_algorithm_str(expected_search)});
+        ECF_REQUIREM(ecf_file.ecf_file_origin() == expected_origin,
+                     {"\nline:",
+                      line,
+                      " Expected ecf_file to be obtained from(",
+                      EcfFile::origin_str(expected_origin),
+                      ") but found ",
+                      ecf_file.ecf_file_origin_dump()});
+        ECF_REQUIREM(ecf_file.ecf_file_search_algorithm() == expected_search,
+                     {"\nline:",
+                      line,
+                      " Expected search ",
+                      EcfFile::search_algorithm_str(expected_search),
+                      " but found ",
+                      EcfFile::search_algorithm_str(ecf_file.ecf_file_search_algorithm())});
     }
     catch (std::exception& e) {
-        BOOST_REQUIRE_MESSAGE(true, "Expected search to succeed " << e.what());
+        ECF_REQUIREM(true, {"Expected search to succeed ", e.what()});
     }
 }
 
@@ -52,12 +56,14 @@ void located_ecf_file_fail(task_ptr task, int line) {
     task->update_generated_variables();
     try {
         EcfFile ecf_file = task->locatedEcfFile();
-        BOOST_REQUIRE_MESSAGE(!ecf_file.valid(),
-                              "\nline:" << line << " Expected search to fail with standard look up(i.e PRUNE_ROOT) "
-                                        << ecf_file.ecf_file_origin_dump());
+        ECF_REQUIREM(!ecf_file.valid(),
+                     {"\nline:",
+                      line,
+                      " Expected search to fail with standard look up(i.e PRUNE_ROOT) ",
+                      ecf_file.ecf_file_origin_dump()});
     }
     catch (std::exception& e) {
-        BOOST_REQUIRE_MESSAGE(true, "\nline:" << line << "Expected search to fail " << e.what());
+        ECF_REQUIREM(true, {"\nline:", line, "Expected search to fail ", e.what()});
     }
 }
 
@@ -71,15 +77,17 @@ void create_ecf_file(const std::string& ecf_file_location) {
     ecf_file += body;
     ecf_file += tail;
 
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_search) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a script is searched in ECF_FILES and ECF_HOME, and that a prune_leaf ECF_FILES_LOOKUP finds it
+///        in the parent directories of the task.
+///
+ECF_TEST_CASE(test_ecf_file_search) {
     // Do test which fails first, i.e does not find the ecf file, then add variable ECF_FILES_LOOKUP(PRUNE_LEAF)
     // The test should then succeed
     // Note: Setting ECF_FILES_LOOKUP(PRUNE_LEAF) or ECF_FILES_LOOKUP(PRUNE_ROOT)/default affects the lookup for
@@ -233,9 +241,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_search) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_locator) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a script is located through ECF_SCRIPT, ECF_HOME, ECF_FETCH or ECF_SCRIPT_CMD, according to the
+///        files and variables of each suite.
+///
+ECF_TEST_CASE(test_ecf_file_locator) {
     // SET ECF_HOME
     std::string smshome = File::test_data("libs/node/test/data/SMSHOME", "libs/node");
 
@@ -312,7 +322,7 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator) {
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
-    BOOST_REQUIRE_MESSAGE(tasks.size() == 8, "Expected 8 tasks but found, " << tasks.size());
+    ECF_REQUIREM(tasks.size() == 8, {"Expected 8 tasks but found, ", tasks.size()});
 
     // Override ECF_HOME.   ECF_HOME is need to locate to the ecf files
     theDefs.server_state().add_or_update_user_variables(ecf::environment::ECF_HOME, smshome);
@@ -326,38 +336,36 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator) {
         try {
             EcfFile ecf_file = task->locatedEcfFile();
             // cout << "Task: " << t->absNodePath() << " " << ecf_file.ecf_file_origin_dump() << "\n";
-            BOOST_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task ");
+            ECF_REQUIREM(ecf_file.valid(), "Could not locate ecf file for task ");
             Suite* suite = task->suite();
             if (suite->name() == "suite") {
-                BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_SCRIPT,
-                                      "Expected ecf_file to be obtained from ECF_SCRIPT "
-                                          << ecf_file.ecf_file_origin_dump());
+                ECF_REQUIREM(ecf_file.ecf_file_origin() == EcfFile::ECF_SCRIPT,
+                             {"Expected ecf_file to be obtained from ECF_SCRIPT ", ecf_file.ecf_file_origin_dump()});
             }
             if (suite->name() == "suite1") {
-                BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_HOME,
-                                      "Expected ecf_file to be obtained from ECF_HOME "
-                                          << ecf_file.ecf_file_origin_dump());
+                ECF_REQUIREM(ecf_file.ecf_file_origin() == EcfFile::ECF_HOME,
+                             {"Expected ecf_file to be obtained from ECF_HOME ", ecf_file.ecf_file_origin_dump()});
             }
             if (suite->name() == "suite2") {
-                BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_FETCH_CMD,
-                                      "Expected ecf_file to be obtained from ECF_FETCH_CMD "
-                                          << ecf_file.ecf_file_origin_dump());
+                ECF_REQUIREM(ecf_file.ecf_file_origin() == EcfFile::ECF_FETCH_CMD,
+                             {"Expected ecf_file to be obtained from ECF_FETCH_CMD ", ecf_file.ecf_file_origin_dump()});
             }
             if (suite->name() == "suite3") {
-                BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_SCRIPT_CMD,
-                                      "Expected ecf_file to be obtained from ECF_SCRIPT_CMD "
-                                          << ecf_file.ecf_file_origin_dump());
+                ECF_REQUIREM(
+                    ecf_file.ecf_file_origin() == EcfFile::ECF_SCRIPT_CMD,
+                    {"Expected ecf_file to be obtained from ECF_SCRIPT_CMD ", ecf_file.ecf_file_origin_dump()});
             }
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(false, "Could not locate ecf file for task " << e.what());
+            ECF_REQUIREM(false, {"Could not locate ecf file for task ", e.what()});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that scripts are located in ECF_FILES when ECF_HOME does not contain them.
+///
+ECF_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
     // This test will check we can locate the ecf files in ECF_FILES directory
 
     // SET ECF_HOME. *** TO A DIRECTORY WHERE THERE ARE NO .ECF FILES **
@@ -391,7 +399,7 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
-    BOOST_REQUIRE_MESSAGE(tasks.size() == 3, "Expected 3 tasks but found, " << tasks.size());
+    ECF_REQUIREM(tasks.size() == 3, {"Expected 3 tasks but found, ", tasks.size()});
 
     // ECF_HOME, a directory with no .ecf files
     theDefs.server_state().add_or_update_user_variables(ecf::environment::ECF_HOME, smshome);
@@ -408,20 +416,20 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES) {
         try {
             EcfFile ecf_file = task->locatedEcfFile();
             // cout << "Task: " << t->absNodePath() << " " << ecf_file.ecf_file_origin_dump() << "\n";
-            BOOST_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task " << task->absNodePath());
-            BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_FILES,
-                                  "Expected ecf_file to be obtained from ECF_FILES "
-                                      << ecf_file.ecf_file_origin_dump());
+            ECF_REQUIREM(ecf_file.valid(), {"Could not locate ecf file for task ", task->absNodePath()});
+            ECF_REQUIREM(ecf_file.ecf_file_origin() == EcfFile::ECF_FILES,
+                         {"Expected ecf_file to be obtained from ECF_FILES ", ecf_file.ecf_file_origin_dump()});
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(false, "Could not locate ecf file for task\n" << e.what());
+            ECF_REQUIREM(false, {"Could not locate ecf file for task\n", e.what()});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that scripts are located in ECF_FILES when its path contains a variable to substitute.
+///
+ECF_TEST_CASE(test_ecf_file_locator_using_ECF_FILES_variable_substitution) {
     // ECFLOW-788
     // This test will check we can locate the ecf files in ECF_FILES directory
     // Will attempt variable substitution, on ECF_FILES is directory does not exist
@@ -458,7 +466,7 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES_variable_substitution
 
     // get all the task, assume non hierarchical families
     auto tasks = ecf::get_all_tasks(theDefs);
-    BOOST_REQUIRE_MESSAGE(tasks.size() == 3, "Expected 3 tasks but found, " << tasks.size());
+    ECF_REQUIREM(tasks.size() == 3, {"Expected 3 tasks but found, ", tasks.size()});
 
     // ECF_HOME, a directory with no .ecf files
     theDefs.server_state().add_or_update_user_variables(ecf::environment::ECF_HOME, smshome);
@@ -475,17 +483,16 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_locator_using_ECF_FILES_variable_substitution
         try {
             EcfFile ecf_file = task->locatedEcfFile();
             // cout << "Task: " << t->absNodePath() << " " << ecf_file.ecf_file_origin_dump() << "\n";
-            BOOST_REQUIRE_MESSAGE(ecf_file.valid(), "Could not locate ecf file for task " << task->absNodePath());
-            BOOST_REQUIRE_MESSAGE(ecf_file.ecf_file_origin() == EcfFile::ECF_FILES,
-                                  "Expected ecf_file to be obtained from ECF_FILES "
-                                      << ecf_file.ecf_file_origin_dump());
+            ECF_REQUIREM(ecf_file.valid(), {"Could not locate ecf file for task ", task->absNodePath()});
+            ECF_REQUIREM(ecf_file.ecf_file_origin() == EcfFile::ECF_FILES,
+                         {"Expected ecf_file to be obtained from ECF_FILES ", ecf_file.ecf_file_origin_dump()});
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(false, "Could not locate ecf file for task\n" << e.what());
+            ECF_REQUIREM(false, {"Could not locate ecf file for task\n", e.what()});
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

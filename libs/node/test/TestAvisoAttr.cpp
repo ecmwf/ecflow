@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
-
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/node/Alias.hpp"
@@ -22,7 +21,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -86,7 +85,7 @@ std::shared_ptr<Task> load_task(Defs& defs) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_REQUIRE_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     return defs.suites()[0]->familyVec()[0]->taskVec()[0];
 }
@@ -108,7 +107,7 @@ defs_ptr load_suite_with_aviso(const std::string& aviso_variables, const std::st
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_REQUIRE_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parsedOK, {"Failed to parse definition: ", errorMsg});
     return defs;
 }
 
@@ -140,7 +139,7 @@ bool submits(const defs_ptr& defs, const std::string& path) {
 
 node_ptr find(const defs_ptr& defs, const std::string& path) {
     auto node = defs->findAbsNode(path);
-    BOOST_REQUIRE_MESSAGE(node, "Node not found: " << path);
+    ECF_REQUIREM(node, {"Node not found: ", path});
     return node;
 }
 
@@ -185,13 +184,15 @@ bool submits_before(const defs_ptr& defs, const std::string& path, const boost::
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_AvisoAttr)
+ECF_TEST_SUITE(T_AvisoAttr)
 
-BOOST_AUTO_TEST_CASE(can_start_aviso_attribute_with_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that starting an Aviso attribute subscribes with the variables of its node substituted, and that
+///        finishing it clears the active listener.
+///
+ECF_TEST_CASE(can_start_aviso_attribute_with_variable_substitution) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -200,36 +201,38 @@ BOOST_AUTO_TEST_CASE(can_start_aviso_attribute_with_variable_substitution) {
     auto task = load_task(defs);
 
     const auto& avisos = task->avisos();
-    BOOST_REQUIRE_EQUAL(avisos.size(), static_cast<size_t>(1));
+    ECF_REQUIRE_EQUAL(avisos.size(), static_cast<size_t>(1));
 
     const auto& aviso = avisos[0];
-    BOOST_CHECK_EQUAL(aviso.name(), "A");
-    BOOST_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "%CLASS%" } }')");
-    BOOST_CHECK_EQUAL(aviso.url(), "%ECF_AVISO_URL%");
-    BOOST_CHECK_EQUAL(aviso.auth(), "%ECF_AVISO_AUTH%");
-    BOOST_CHECK_EQUAL(aviso.active(), "");
-    BOOST_CHECK_EQUAL(aviso.reason(), "''");
+    ECF_CHECK_EQUAL(aviso.name(), "A");
+    ECF_CHECK_EQUAL(aviso.listener(), R"('{ "event": "mars", "request": { "class": "%CLASS%" } }')");
+    ECF_CHECK_EQUAL(aviso.url(), "%ECF_AVISO_URL%");
+    ECF_CHECK_EQUAL(aviso.auth(), "%ECF_AVISO_AUTH%");
+    ECF_CHECK_EQUAL(aviso.active(), "");
+    ECF_CHECK_EQUAL(aviso.reason(), "''");
 
     aviso.start();
 
     // Ensure that the variable substitution is done correctly
-    BOOST_CHECK_EQUAL(aviso.active(), R"({ "event": "mars", "request": { "class": "od" } })");
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->path(), "/s1/f1/t1:A");
-    BOOST_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "mars", "request": { "class": "od" } })");
-    BOOST_CHECK_EQUAL(backend.state->subscribed->url(), "https://example.com/aviso");
-    BOOST_CHECK_EQUAL(backend.state->subscribed->revision(), 0u);
-    BOOST_CHECK_EQUAL(backend.state->subscribed->auth(), "/path/to/auth");
+    ECF_CHECK_EQUAL(aviso.active(), R"({ "event": "mars", "request": { "class": "od" } })");
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->path(), "/s1/f1/t1:A");
+    ECF_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "mars", "request": { "class": "od" } })");
+    ECF_CHECK_EQUAL(backend.state->subscribed->url(), "https://example.com/aviso");
+    ECF_CHECK_EQUAL(backend.state->subscribed->revision(), 0u);
+    ECF_CHECK_EQUAL(backend.state->subscribed->auth(), "/path/to/auth");
 
     aviso.finish();
 
     // Ensure that, after finishing, the active listener is cleared
-    BOOST_CHECK_EQUAL(aviso.active(), R"()");
+    ECF_CHECK_EQUAL(aviso.active(), R"()");
 }
 
-BOOST_AUTO_TEST_CASE(is_free_once_a_notification_is_received) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an Aviso attribute is free once notifications arrive, and that the release advances the
+///        revision to the oldest one.
+///
+ECF_TEST_CASE(is_free_once_a_notification_is_received) {
     using namespace ecf;
     using namespace ecf::service::aviso;
 
@@ -240,25 +243,27 @@ BOOST_AUTO_TEST_CASE(is_free_once_a_notification_is_received) {
     const auto& aviso = task->avisos()[0];
 
     aviso.start();
-    BOOST_CHECK(!aviso.isFree());
+    ECF_CHECK(!aviso.isFree());
 
     backend.state->pending.emplace_back(AvisoNotification{"mars", 5, R"({"class": "od"})", "null"});
     backend.state->pending.emplace_back(AvisoNotification{"mars", 9, R"({"class": "od"})", "null"});
 
-    BOOST_CHECK(aviso.isFree());
-    BOOST_CHECK(!task->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_EQUAL(aviso.reason(), "''");
+    ECF_CHECK(aviso.isFree());
+    ECF_CHECK(!task->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(aviso.reason(), "''");
 
     // The revision advances when the node is released, to the oldest notification
     aviso.commit();
-    BOOST_CHECK_EQUAL(aviso.revision(), 5u);
+    ECF_CHECK_EQUAL(aviso.revision(), 5u);
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(is_not_free_when_an_error_is_received) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an error from Aviso keeps the attribute held, sets the remote error flag of the node, and is
+///        given as the reason.
+///
+ECF_TEST_CASE(is_not_free_when_an_error_is_received) {
     using namespace ecf;
     using namespace ecf::service::aviso;
 
@@ -272,16 +277,18 @@ BOOST_AUTO_TEST_CASE(is_not_free_when_an_error_is_received) {
 
     backend.state->pending.emplace_back(AvisoError{"connection refused"});
 
-    BOOST_CHECK(!aviso.isFree());
-    BOOST_CHECK(task->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_EQUAL(aviso.reason(), "'connection refused'");
+    ECF_CHECK(!aviso.isFree());
+    ECF_CHECK(task->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(aviso.reason(), "'connection refused'");
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(reports_error_when_no_backend_is_available) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that starting an Aviso attribute without a backend sets the remote error flag of the node and gives
+///        the reason.
+///
+ECF_TEST_CASE(reports_error_when_no_backend_is_available) {
     using namespace ecf;
 
     Defs defs;
@@ -290,17 +297,19 @@ BOOST_AUTO_TEST_CASE(reports_error_when_no_backend_is_available) {
 
     aviso.start();
 
-    BOOST_CHECK(!aviso.isFree());
-    BOOST_CHECK(task->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_EQUAL(aviso.reason(), "'" + std::string{ecf::service::aviso::no_backend} + "'");
+    ECF_CHECK(!aviso.isFree());
+    ECF_CHECK(task->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(aviso.reason(), "'" + std::string{ecf::service::aviso::no_backend} + "'");
 
     aviso.finish();
-    BOOST_CHECK_EQUAL(aviso.active(), R"()");
+    ECF_CHECK_EQUAL(aviso.active(), R"()");
 }
 
-BOOST_AUTO_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_URL is undefined, with only the Aviso task in error, still
+///        queued and naming the variable.
+///
+ECF_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -308,21 +317,23 @@ BOOST_AUTO_TEST_CASE(begin_succeeds_when_aviso_url_cannot_be_resolved) {
     // ECF_AVISO_URL is not defined
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
 
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
 
     // Only the Aviso task is affected: it stays queued, and shows why
     auto t     = find(defs, "/s/t");
     auto other = find(defs, "/s/other");
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_MESSAGE(t->avisos()[0].reason().find("ECF_AVISO_URL") != std::string::npos, t->avisos()[0].reason());
-    BOOST_CHECK(!other->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK(!backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECKM(t->avisos()[0].reason().find("ECF_AVISO_URL") != std::string::npos, t->avisos()[0].reason());
+    ECF_CHECK(!other->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK(!backend.state->subscribed.has_value());
 }
 
-BOOST_AUTO_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_AUTH is undefined, with the Aviso task in error and naming
+///        the variable.
+///
+ECF_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -330,104 +341,113 @@ BOOST_AUTO_TEST_CASE(begin_succeeds_when_aviso_credentials_cannot_be_resolved) {
     // ECF_AVISO_AUTH is not defined
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_URL 'http://aviso:8000'\n");
 
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
 
     auto t = find(defs, "/s/t");
-    BOOST_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_MESSAGE(t->avisos()[0].reason().find("ECF_AVISO_AUTH") != std::string::npos, t->avisos()[0].reason());
+    ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECKM(t->avisos()[0].reason().find("ECF_AVISO_AUTH") != std::string::npos, t->avisos()[0].reason());
 }
 
-BOOST_AUTO_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite begins although ECF_AVISO_URL is empty, with the Aviso task in error and reporting the
+///        empty URL.
+///
+ECF_TEST_CASE(begin_succeeds_when_aviso_url_is_empty) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_URL ''\n  edit ECF_AVISO_AUTH '/path/to/auth'\n");
 
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
 
     auto t = find(defs, "/s/t");
-    BOOST_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_MESSAGE(t->avisos()[0].reason().find("Aviso URL is empty") != std::string::npos,
-                        t->avisos()[0].reason());
+    ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECKM(t->avisos()[0].reason().find("Aviso URL is empty") != std::string::npos, t->avisos()[0].reason());
 }
 
-BOOST_AUTO_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why of an Aviso attribute gives its error, and mentions a missing notification only when
+///        there is no error.
+///
+ECF_TEST_CASE(why_reports_the_error_held_by_the_attribute) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_URL ''\n  edit ECF_AVISO_AUTH '/path/to/auth'\n");
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->avisos()[0].has_error());
+    ECF_REQUIRE(t->avisos()[0].has_error());
 
     // The reason names the error, rather than a missing notification
     std::string why;
-    BOOST_CHECK(t->avisos()[0].why(why));
-    BOOST_CHECK_MESSAGE(why.find("Aviso URL is empty") != std::string::npos, why);
-    BOOST_CHECK_MESSAGE(why.find("no notification received") == std::string::npos, why);
+    ECF_CHECK(t->avisos()[0].why(why));
+    ECF_CHECKM(why.find("Aviso URL is empty") != std::string::npos, why);
+    ECF_CHECKM(why.find("no notification received") == std::string::npos, why);
 
     // Without an error, the reason is the missing notification
     find(defs, "/s")->addVariable(Variable("ECF_AVISO_URL", "http://aviso:8000"));
     t->changeAviso("A", AvisoAttr::reload_option_value);
-    BOOST_REQUIRE(!t->avisos()[0].has_error());
+    ECF_REQUIRE(!t->avisos()[0].has_error());
     why.clear();
-    BOOST_CHECK(t->avisos()[0].why(why));
-    BOOST_CHECK_MESSAGE(why.find("no notification received") != std::string::npos, why);
+    ECF_CHECK(t->avisos()[0].why(why));
+    ECF_CHECKM(why.find("no notification received") != std::string::npos, why);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(requeue_succeeds_when_aviso_url_cannot_be_resolved) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a requeue succeeds although ECF_AVISO_URL is undefined, and leaves the Aviso task queued and in
+///        error.
+///
+ECF_TEST_CASE(requeue_succeeds_when_aviso_url_cannot_be_resolved) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
 
-    BOOST_REQUIRE_NO_THROW(defs->requeue());
+    ECF_REQUIRE_NO_THROW(defs->requeue());
 
     auto t = find(defs, "/s/t");
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
 }
 
-BOOST_AUTO_TEST_CASE(reload_starts_aviso_once_configuration_is_fixed) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a reload starts an Aviso attribute in error once its URL is defined, and clears the error of
+///        the node.
+///
+ECF_TEST_CASE(reload_starts_aviso_once_configuration_is_fixed) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
 
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     // Once the configuration is fixed, a reload (i.e. `alter change aviso A reload`) starts the attribute
     find(defs, "/s")->addVariable(Variable("ECF_AVISO_URL", "http://aviso:8000"));
     t->changeAviso("A", AvisoAttr::reload_option_value);
 
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->url(), "http://aviso:8000");
-    BOOST_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_EQUAL(t->avisos()[0].reason(), "''");
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->url(), "http://aviso:8000");
+    ECF_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(t->avisos()[0].reason(), "''");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(releases_once_per_notification) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that each pending notification releases the node once, in order, with one notification consumed by
+///        each release.
+///
+ECF_TEST_CASE(releases_once_per_notification) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -440,40 +460,43 @@ BOOST_AUTO_TEST_CASE(releases_once_per_notification) {
 
     // Each release consumes exactly one notification, in order
     for (std::uint64_t expected = 1; expected <= 3; ++expected) {
-        BOOST_CHECK(aviso.isFree());
+        ECF_CHECK(aviso.isFree());
         release_and_requeue(aviso);
-        BOOST_CHECK_EQUAL(aviso.revision(), expected);
+        ECF_CHECK_EQUAL(aviso.revision(), expected);
     }
-    BOOST_CHECK(!aviso.isFree());
+    ECF_CHECK(!aviso.isFree());
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(releases_once_for_all_notifications_when_collapsing) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that, with --collapse, all pending notifications release the node only once, and the revision
+///        advances to the latest one.
+///
+ECF_TEST_CASE(releases_once_for_all_notifications_when_collapsing) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs         = load_suite_with_aviso(aviso_variables, " --collapse");
     const auto& aviso = find(defs, "/s/t")->avisos()[0];
-    BOOST_REQUIRE(aviso.collapse());
+    ECF_REQUIRE(aviso.collapse());
     aviso.start();
 
     backend.state->pending = {notification(1), notification(2), notification(3)};
 
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
     release_and_requeue(aviso);
-    BOOST_CHECK_EQUAL(aviso.revision(), 3u);
-    BOOST_CHECK(!aviso.isFree());
+    ECF_CHECK_EQUAL(aviso.revision(), 3u);
+    ECF_CHECK(!aviso.isFree());
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(ignores_notifications_already_consumed) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a notification delivered again after its consumption does not release the node a second time.
+///
+ECF_TEST_CASE(ignores_notifications_already_consumed) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -483,19 +506,20 @@ BOOST_AUTO_TEST_CASE(ignores_notifications_already_consumed) {
     aviso.start();
 
     backend.state->pending = {notification(1), notification(1)};
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
     release_and_requeue(aviso);
 
     // A notification redelivered after being consumed does not release the node again
     backend.state->pending = {notification(1)};
-    BOOST_CHECK(!aviso.isFree());
+    ECF_CHECK(!aviso.isFree());
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(keeps_notification_when_restarted_before_release) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that restarting an Aviso attribute before the release of the node keeps the received notification.
+///
+ECF_TEST_CASE(keeps_notification_when_restarted_before_release) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -505,22 +529,24 @@ BOOST_AUTO_TEST_CASE(keeps_notification_when_restarted_before_release) {
     aviso.start();
 
     backend.state->pending = {notification(1)};
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
 
     // The node is restarted (e.g. requeued while still queued) before being released: nothing is consumed
     aviso.start();
-    BOOST_CHECK_EQUAL(aviso.revision(), 0u);
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK_EQUAL(aviso.revision(), 0u);
+    ECF_CHECK(aviso.isFree());
 
     release_and_requeue(aviso);
-    BOOST_CHECK_EQUAL(aviso.revision(), 1u);
+    ECF_CHECK_EQUAL(aviso.revision(), 1u);
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(why_does_not_consume_the_notification) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that asking why a node is held does not consume a pending notification, which still releases the
+///        task.
+///
+ECF_TEST_CASE(why_does_not_consume_the_notification) {
     // Querying why the node is held must not prevent the notification from releasing it
 
     using namespace ecf;
@@ -536,15 +562,17 @@ BOOST_AUTO_TEST_CASE(why_does_not_consume_the_notification) {
     std::vector<std::string> reasons;
     t->top_down_why(reasons);
 
-    BOOST_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task, after a why()");
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the notification to release the task, after a why()");
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a notification received while a time dependency holds the task is kept, and releases the task
+///        once the time is reached.
+///
+ECF_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_task) {
     // A notification received while a time dependency holds the task must release it once the time is reached
 
     using namespace ecf;
@@ -566,18 +594,20 @@ BOOST_AUTO_TEST_CASE(notification_is_kept_while_another_dependency_holds_the_tas
 
     // At 08:00 and 09:00, the time holds the task; at 10:00, the notification received earlier releases it
     CalendarUpdateParams one_hour(boost::posix_time::hours(1));
-    BOOST_CHECK(!submits(defs, "/s/t"));
+    ECF_CHECK(!submits(defs, "/s/t"));
     defs->updateCalendar(one_hour);
-    BOOST_CHECK(!submits(defs, "/s/t"));
+    ECF_CHECK(!submits(defs, "/s/t"));
     defs->updateCalendar(one_hour);
-    BOOST_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task at 10:00");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the notification to release the task at 10:00");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(change_keeps_attribute_attached_to_its_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a changed Aviso attribute stays attached to its node, and watches the new listener at once and
+///        after a requeue.
+///
+ECF_TEST_CASE(change_keeps_attribute_attached_to_its_node) {
     // `alter change aviso` must keep the attribute attached to its node, and start the new configuration
 
     using namespace ecf;
@@ -587,29 +617,31 @@ BOOST_AUTO_TEST_CASE(change_keeps_attribute_attached_to_its_node) {
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
+    ECF_REQUIRE(backend.state->subscribed.has_value());
 
     // i.e. `alter change aviso A "--listener '{ "event": "dissemination" }'" /s/t`
     t->changeAviso("A", R"(--listener '{ "event": "dissemination" }')");
 
     const auto& aviso = t->avisos()[0];
-    BOOST_CHECK(aviso.parent() == t.get());
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
+    ECF_CHECK(aviso.parent() == t.get());
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
 
     // Once the task has run (its attribute finished), the changed attribute is started again on requeue
     t->avisos()[0].finish();
     backend.state->subscribed.reset();
-    BOOST_REQUIRE_NO_THROW(defs->requeue());
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
+    ECF_REQUIRE_NO_THROW(defs->requeue());
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(invalid_change_keeps_previous_attribute_running) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an invalid change of an Aviso attribute throws, and leaves the previous attribute watching
+///        without a new subscription.
+///
+ECF_TEST_CASE(invalid_change_keeps_previous_attribute_running) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -617,68 +649,74 @@ BOOST_AUTO_TEST_CASE(invalid_change_keeps_previous_attribute_running) {
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
 
     // i.e. `alter change aviso A "--polling 60 --listener '{ "event": "dissemination" }'" /s/t`, with a v1 option
-    BOOST_CHECK_THROW(t->changeAviso("A", R"(--polling 60 --listener '{ "event": "dissemination" }')"),
-                      std::runtime_error);
+    ECF_CHECK_THROW(t->changeAviso("A", R"(--polling 60 --listener '{ "event": "dissemination" }')"),
+                    std::runtime_error);
 
     // The previous attribute keeps watching, and is released by the next notification
     const auto& aviso = t->avisos()[0];
-    BOOST_CHECK_EQUAL(aviso.active(), R"({ "event": "mars" })");
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 1);
+    ECF_CHECK_EQUAL(aviso.active(), R"({ "event": "mars" })");
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 1);
     backend.state->pending.emplace_back(notification(1));
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(change_clears_error_of_replaced_attribute) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing an Aviso attribute in error, once its URL is defined, starts the new attribute and
+///        clears the error of the node.
+///
+ECF_TEST_CASE(change_clears_error_of_replaced_attribute) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     // Once the configuration is fixed, the changed attribute is started, and the node is no longer in error
     find(defs, "/s")->addVariable(Variable("ECF_AVISO_URL", "http://aviso:8000"));
     t->changeAviso("A", R"(--listener '{ "event": "dissemination" }')");
 
-    BOOST_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
+    ECF_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->listener(), R"({ "event": "dissemination" })");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(change_clears_error_of_replaced_attribute_when_node_is_not_queued) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing an Aviso attribute in error on a complete node clears the error of the node, without
+///        starting the attribute.
+///
+ECF_TEST_CASE(change_clears_error_of_replaced_attribute_when_node_is_not_queued) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
-    BOOST_REQUIRE_NO_THROW(defs->beginAll());
+    ECF_REQUIRE_NO_THROW(defs->beginAll());
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     // The changed attribute is not started while the node is not waiting for it, but the node is no longer in error
     t->setStateOnly(NState::COMPLETE);
     t->changeAviso("A", R"(--listener '{ "event": "dissemination" }')");
 
-    BOOST_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 0);
+    ECF_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 0);
 }
 
-BOOST_AUTO_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an aborted task released by a notification is submitted again within ECF_TRIES, and waits for a
+///        new notification once requeued.
+///
+ECF_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tries) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -689,30 +727,32 @@ BOOST_AUTO_TEST_CASE(aborted_task_released_by_aviso_is_resubmitted_within_ecf_tr
 
     // The notification releases the task, which is submitted and then aborts
     backend.state->pending = {notification(1)};
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::SUBMITTED);
     t->set_state(NState::ABORTED);
-    BOOST_REQUIRE_EQUAL(t->avisos()[0].revision(), 1u);
+    ECF_REQUIRE_EQUAL(t->avisos()[0].revision(), 1u);
 
     // As a time attribute whose slot fired, the attribute stays free, so that the task is resubmitted (ECF_TRIES)
     const auto& aviso = t->avisos()[0];
-    BOOST_CHECK(aviso.isSetFree());
-    BOOST_CHECK(aviso.isFree());
-    BOOST_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the aborted task to be resubmitted");
+    ECF_CHECK(aviso.isSetFree());
+    ECF_CHECK(aviso.isFree());
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the aborted task to be resubmitted");
 
     // Once the task is queued again, the attribute waits for the next notification
-    BOOST_REQUIRE_NO_THROW(defs->requeue());
-    BOOST_CHECK(!aviso.isSetFree());
-    BOOST_CHECK(!aviso.isFree());
+    ECF_REQUIRE_NO_THROW(defs->requeue());
+    ECF_CHECK(!aviso.isSetFree());
+    ECF_CHECK(!aviso.isFree());
     backend.state->pending = {notification(2)};
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(requeue_does_not_start_aviso_of_task_with_complete_default_status) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that neither the begin nor a requeue starts the Aviso attribute of a task whose default status is
+///        complete.
+///
+ECF_TEST_CASE(requeue_does_not_start_aviso_of_task_with_complete_default_status) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -720,19 +760,21 @@ BOOST_AUTO_TEST_CASE(requeue_does_not_start_aviso_of_task_with_complete_default_
     auto defs = load_suite_with_aviso(aviso_variables, "\n    defstatus complete");
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE_EQUAL(t->state(), NState::COMPLETE);
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 0);
+    ECF_REQUIRE_EQUAL(t->state(), NState::COMPLETE);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 0);
 
     // The requeue leaves the task complete, so that there is no notification to wait for
-    BOOST_REQUIRE_NO_THROW(defs->requeue());
-    BOOST_CHECK_EQUAL(t->state(), NState::COMPLETE);
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 0);
-    BOOST_CHECK(t->avisos()[0].active().empty());
+    ECF_REQUIRE_NO_THROW(defs->requeue());
+    ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 0);
+    ECF_CHECK(t->avisos()[0].active().empty());
 }
 
-BOOST_AUTO_TEST_CASE(forcing_a_finished_task_queued_starts_the_aviso_again) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that forcing a complete task to queued starts its Aviso attribute again, from the revision already
+///        consumed.
+///
+ECF_TEST_CASE(forcing_a_finished_task_queued_starts_the_aviso_again) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -740,30 +782,32 @@ BOOST_AUTO_TEST_CASE(forcing_a_finished_task_queued_starts_the_aviso_again) {
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
 
     // The task completes (e.g. after a release), which finishes the attribute
     backend.state->pending.emplace_back(notification(1));
-    BOOST_REQUIRE(t->avisos()[0].isFree());
+    ECF_REQUIRE(t->avisos()[0].isFree());
     t->set_state(NState::COMPLETE);
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
 
     // i.e. `ecflow_client --force=queued /s/t`: the attribute watches again, after the consumed notification
     t->set_state(NState::QUEUED, true);
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 2);
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->revision(), 1u);
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 2);
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->revision(), 1u);
 
-    BOOST_CHECK(!t->avisos()[0].isFree());
+    ECF_CHECK(!t->avisos()[0].isFree());
     backend.state->pending.emplace_back(notification(2));
-    BOOST_CHECK(t->avisos()[0].isFree());
+    ECF_CHECK(t->avisos()[0].isFree());
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with --repeat is queued again when its state becomes complete, and is released by the
+///        next notification.
+///
+ECF_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -771,31 +815,33 @@ BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_on_completion) {
     auto defs = load_suite_with_aviso(aviso_variables, " --repeat");
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->avisos()[0].repeat());
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE(t->avisos()[0].repeat());
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
 
     // The notification releases the task, which runs and completes
     backend.state->pending = {notification(1)};
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::ACTIVE);
     t->set_state(NState::COMPLETE);
 
     // The task is queued again, and the attribute watches again, after the consumed notification
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 2);
-    BOOST_REQUIRE(backend.state->subscribed.has_value());
-    BOOST_CHECK_EQUAL(backend.state->subscribed->revision(), 1u);
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 2);
+    ECF_REQUIRE(backend.state->subscribed.has_value());
+    ECF_CHECK_EQUAL(backend.state->subscribed->revision(), 1u);
 
-    BOOST_CHECK(!t->avisos()[0].isFree());
+    ECF_CHECK(!t->avisos()[0].isFree());
     backend.state->pending = {notification(2)};
-    BOOST_CHECK_MESSAGE(submits(defs, "/s/t"), "Expected the next notification to release the task again");
+    ECF_CHECKM(submits(defs, "/s/t"), "Expected the next notification to release the task again");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with --repeat is queued again each time its job completes, and is not released without a
+///        new notification.
+///
+ECF_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -803,35 +849,37 @@ BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_when_its_job_completes) {
     auto defs = load_suite_with_aviso(aviso_variables, " --repeat");
     defs->beginAll();
     auto t = find(defs, "/s/t")->isSubmittable();
-    BOOST_REQUIRE(t);
+    ECF_REQUIRE(t);
 
     for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
         // The notification releases the task, whose job starts and completes (i.e. the child commands)
         backend.state->pending = {notification(sequence)};
-        BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification " << sequence << " to release the task");
+        ECF_REQUIREM(submits(defs, "/s/t"), {"Expected notification ", sequence, " to release the task"});
         t->init("1234");
-        BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), std::to_string(sequence));
+        ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), std::to_string(sequence));
         t->complete();
 
         // The task is queued again, and the attribute watches again, after the consumed notification
-        BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-        BOOST_CHECK_EQUAL(t->avisos()[0].revision(), sequence);
-        BOOST_CHECK_EQUAL(backend.state->subscriptions, static_cast<int>(sequence) + 1);
-        BOOST_REQUIRE(backend.state->subscribed.has_value());
-        BOOST_CHECK_EQUAL(backend.state->subscribed->revision(), sequence);
-        BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), std::to_string(sequence));
+        ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+        ECF_CHECK_EQUAL(t->avisos()[0].revision(), sequence);
+        ECF_CHECK_EQUAL(backend.state->subscriptions, static_cast<int>(sequence) + 1);
+        ECF_REQUIRE(backend.state->subscribed.has_value());
+        ECF_CHECK_EQUAL(backend.state->subscribed->revision(), sequence);
+        ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), std::to_string(sequence));
     }
 
     // Without a new notification, the task is not released
     backend.state->pending = {};
-    BOOST_CHECK(!submits(defs, "/s/t"));
+    ECF_CHECK(!submits(defs, "/s/t"));
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_only) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with --repeat and a day is released by each notification on the first matching day, but
+///        not one week later.
+///
+ECF_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_day_only) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -846,29 +894,30 @@ BOOST_AUTO_TEST_CASE(task_with_repeat_and_day_is_released_on_the_first_matching_
     // On the Monday, the day is not expired by the completion, and each notification releases the task
     for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
         backend.state->pending = {notification(sequence)};
-        BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification " << sequence << " to release the task");
+        ECF_REQUIREM(submits(defs, "/s/t"), {"Expected notification ", sequence, " to release the task"});
         run_job(*t);
-        BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-        BOOST_CHECK_EQUAL(t->avisos()[0].revision(), sequence);
+        ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+        ECF_CHECK_EQUAL(t->avisos()[0].revision(), sequence);
         defs->updateCalendar(CalendarUpdateParams(hours(1)));
     }
 
     // As for a cron, the day matches only the date fixed when the task was begun, which a completion does not move
     // (only a manual requeue, or the increment of a parent repeat, does): the task is not released on the next Monday,
     // and stays queued
-    BOOST_REQUIRE(
-        !submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(0))));
+    ECF_REQUIRE(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(0))));
     backend.state->pending = {notification(3)};
-    BOOST_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 16), hours(0))));
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
+    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 16), hours(0))));
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with --repeat and a time is released once at each daily time slot, with later
+///        notifications kept for the next day.
+///
+ECF_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -882,27 +931,27 @@ BOOST_AUTO_TEST_CASE(task_with_repeat_and_time_is_released_once_per_time_slot) {
 
     // The notification waits for the time slot, at 10:00
     backend.state->pending = {notification(1)};
-    BOOST_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(10))));
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected notification 1 to release the task at 10:00");
+    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 8), hours(10))));
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 1 to release the task at 10:00");
     run_job(*t);
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 1u);
 
     // The notifications received later wait for the next time slot, on the next day, where the oldest releases the
     // task
     backend.state->pending = {notification(2), notification(3)};
     defs->updateCalendar(CalendarUpdateParams(hours(1)));
-    BOOST_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(10))));
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"),
-                          "Expected notification 2 to release the task at 10:00 on the next day");
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
+    ECF_CHECK(!submits_before(defs, "/s/t", boost::posix_time::ptime(boost::gregorian::date(2015, 6, 9), hours(10))));
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected notification 2 to release the task at 10:00 on the next day");
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 2u);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task whose Aviso attribute has no --repeat stays complete, and does not subscribe again.
+///
+ECF_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -910,21 +959,23 @@ BOOST_AUTO_TEST_CASE(task_without_repeat_stays_complete_on_completion) {
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(!t->avisos()[0].repeat());
+    ECF_REQUIRE(!t->avisos()[0].repeat());
 
     backend.state->pending = {notification(1)};
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
     t->set_state(NState::ACTIVE);
     t->set_state(NState::COMPLETE);
 
-    BOOST_CHECK_EQUAL(t->state(), NState::COMPLETE);
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 1);
-    BOOST_CHECK(t->avisos()[0].active().empty());
+    ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 1);
+    ECF_CHECK(t->avisos()[0].active().empty());
 }
 
-BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_after_interactive_run) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with --repeat run by a user without any notification is queued again on completion, with
+///        no notification consumed.
+///
+ECF_TEST_CASE(task_with_repeat_is_requeued_after_interactive_run) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -936,29 +987,31 @@ BOOST_AUTO_TEST_CASE(task_with_repeat_is_requeued_after_interactive_run) {
     // i.e. `ecflow_client --run /s/t`, without any notification received
     t->miss_next_time_slot();
     JobsParam jobsParam(false /* create jobs */);
-    BOOST_REQUIRE(t->run(jobsParam, true /* force */));
+    ECF_REQUIRE(t->run(jobsParam, true /* force */));
     // Without creating jobs, the run leaves the state untouched; the job submission is simulated
     t->set_state(NState::SUBMITTED);
     t->set_state(NState::ACTIVE);
     t->set_state(NState::COMPLETE);
 
     // The task is queued again, and no notification was consumed
-    BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
-    BOOST_CHECK_EQUAL(t->avisos()[0].revision(), 0u);
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 2);
+    ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
+    ECF_CHECK_EQUAL(t->avisos()[0].revision(), 0u);
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 2);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(task_with_cron_is_requeued_on_completion_with_or_without_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a cron and an Aviso attribute is queued again on completion, with and without
+///        --repeat.
+///
+ECF_TEST_CASE(task_with_cron_is_requeued_on_completion_with_or_without_repeat) {
     using namespace ecf;
 
     WithFakeBackend backend;
 
     for (const std::string repeat : {"", " --repeat"}) {
-        BOOST_TEST_CONTEXT("aviso options: '" << repeat << "'") {
+        ECF_TEST_CONTEXT("aviso options: '" << repeat << "'") {
             auto defs = load_suite_with_aviso(aviso_variables, repeat + "\n    cron 00:00 23:59 00:01");
             defs->beginAll();
             auto t = find(defs, "/s/t");
@@ -966,16 +1019,17 @@ BOOST_AUTO_TEST_CASE(task_with_cron_is_requeued_on_completion_with_or_without_re
             // Any time attribute that allows the re-queue re-queues the task; a cron always allows it
             t->set_state(NState::ACTIVE);
             t->set_state(NState::COMPLETE);
-            BOOST_CHECK_EQUAL(t->state(), NState::QUEUED);
+            ECF_CHECK_EQUAL(t->state(), NState::QUEUED);
 
             t->avisos()[0].finish();
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(alias_with_repeat_is_not_requeued_on_completion) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an alias stays complete on completion, although its Aviso attribute has the repeat option.
+///
+ECF_TEST_CASE(alias_with_repeat_is_not_requeued_on_completion) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -995,18 +1049,20 @@ BOOST_AUTO_TEST_CASE(alias_with_repeat_is_not_requeued_on_completion) {
                               "",
                               false /* collapse */,
                               true /* repeat */});
-    BOOST_REQUIRE(alias->avisos()[0].repeat());
+    ECF_REQUIRE(alias->avisos()[0].repeat());
 
     alias->set_state(NState::ACTIVE);
     alias->set_state(NState::COMPLETE);
-    BOOST_CHECK_EQUAL(alias->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(alias->state(), NState::COMPLETE);
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the bootstrap of the server starts the Aviso attribute of a queued task, and that the shutdown
+///        finishes it.
+///
+ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso) {
     // The server (re)start traversal must start the Aviso attribute of a queued node, e.g. after loading a
     // checkpoint, and the halt/shutdown traversal must finish it
 
@@ -1023,16 +1079,18 @@ BOOST_AUTO_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso)
     backend.state->subscribed.reset();
 
     ecf::visit_all(*defs, BootstrapDefs{});
-    BOOST_REQUIRE_MESSAGE(backend.state->subscribed.has_value(), "Expected the bootstrap to start the attribute");
-    BOOST_CHECK_EQUAL(t->avisos()[0].active(), R"({ "event": "mars" })");
+    ECF_REQUIREM(backend.state->subscribed.has_value(), "Expected the bootstrap to start the attribute");
+    ECF_CHECK_EQUAL(t->avisos()[0].active(), R"({ "event": "mars" })");
 
     ecf::visit_all(*defs, ShutdownDefs{});
-    BOOST_CHECK_MESSAGE(t->avisos()[0].active().empty(), "Expected the shutdown to finish the attribute");
+    ECF_CHECKM(t->avisos()[0].active().empty(), "Expected the shutdown to finish the attribute");
 }
 
-BOOST_AUTO_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_of_alias) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the bootstrap of the server starts the Aviso attribute of a queued alias, and that the shutdown
+///        finishes it.
+///
+ECF_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_of_alias) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1040,27 +1098,29 @@ BOOST_AUTO_TEST_CASE(server_bootstrap_starts_and_shutdown_finishes_queued_aviso_
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
 
     // As after loading a checkpoint: the alias is queued, but its attribute is not started
     auto alias = t->isTask()->add_alias_only();
     alias->addAviso(AvisoAttr{
         alias.get(), "B", R"({ "event": "dissemination" })", AvisoAttr::default_url, 0, AvisoAttr::default_auth, ""});
-    BOOST_REQUIRE_EQUAL(alias->state(), NState::QUEUED);
-    BOOST_REQUIRE(alias->avisos()[0].active().empty());
+    ECF_REQUIRE_EQUAL(alias->state(), NState::QUEUED);
+    ECF_REQUIRE(alias->avisos()[0].active().empty());
 
     ecf::visit_all(*defs, BootstrapDefs{});
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 2);
-    BOOST_CHECK_EQUAL(alias->avisos()[0].active(), R"({ "event": "dissemination" })");
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 2);
+    ECF_CHECK_EQUAL(alias->avisos()[0].active(), R"({ "event": "dissemination" })");
 
     ecf::visit_all(*defs, ShutdownDefs{});
-    BOOST_CHECK(alias->avisos()[0].active().empty());
-    BOOST_CHECK(t->avisos()[0].active().empty());
+    ECF_CHECK(alias->avisos()[0].active().empty());
+    ECF_CHECK(t->avisos()[0].active().empty());
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_are_defined_before_any_release) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a node with an Aviso attribute has the event variables before any release, with an empty type
+///        and sequence 0, and other nodes do not.
+///
+ECF_TEST_CASE(generated_variables_are_defined_before_any_release) {
     using namespace ecf;
 
     auto defs = load_suite_with_aviso(aviso_variables);
@@ -1073,20 +1133,22 @@ BOOST_AUTO_TEST_CASE(generated_variables_are_defined_before_any_release) {
                              AvisoAttr::genvar_event_sequence,
                              AvisoAttr::genvar_event_data_identifier,
                              AvisoAttr::genvar_event_data_payload}) {
-        BOOST_CHECK_MESSAGE(std::any_of(vars.begin(), vars.end(), [name](const auto& v) { return v.name() == name; }),
-                            "Expected generated variable " << name);
-        BOOST_CHECK_MESSAGE(!t->findGenVariable(name).empty(), "Expected to find generated variable " << name);
+        ECF_CHECKM(std::any_of(vars.begin(), vars.end(), [name](const auto& v) { return v.name() == name; }),
+                   {"Expected generated variable ", name});
+        ECF_CHECKM(!t->findGenVariable(name).empty(), {"Expected to find generated variable ", name});
     }
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "");
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "0");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "0");
 
     // A node without an Aviso attribute does not define them
-    BOOST_CHECK(find(defs, "/s/other")->findGenVariable(AvisoAttr::genvar_event_type).empty());
+    ECF_CHECK(find(defs, "/s/other")->findGenVariable(AvisoAttr::genvar_event_type).empty());
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_describe_the_notification_that_released_the_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the event variables hold the type, sequence, identifier and payload of the notification that
+///        released the task, for use in its job.
+///
+ECF_TEST_CASE(generated_variables_describe_the_notification_that_released_the_node) {
     using namespace ecf;
     using namespace ecf::service::aviso;
 
@@ -1099,25 +1161,27 @@ BOOST_AUTO_TEST_CASE(generated_variables_describe_the_notification_that_released
     backend.state->pending = {
         AvisoNotification{"mars", 7, R"({"class":"od","step":"6"})", R"({"location":"file:///x"})"}};
 
-    BOOST_REQUIRE_MESSAGE(submits(defs, "/s/t"), "Expected the notification to release the task");
+    ECF_REQUIREM(submits(defs, "/s/t"), "Expected the notification to release the task");
 
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "mars");
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "7");
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_data_identifier).value(),
-                      R"({"class":"od","step":"6"})");
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_data_payload).value(), R"({"location":"file:///x"})");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_type).value(), "mars");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "7");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_data_identifier).value(),
+                    R"({"class":"od","step":"6"})");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_data_payload).value(), R"({"location":"file:///x"})");
 
     // The variables are available to the job, as any other variable
     std::string line = "%ECF_AVISO_EVENT_TYPE%@%ECF_AVISO_EVENT_SEQUENCE% %ECF_AVISO_EVENT_DATA_PAYLOAD%";
-    BOOST_REQUIRE(t->variableSubstitution(line));
-    BOOST_CHECK_EQUAL(line, R"(mars@7 {"location":"file:///x"})");
+    ECF_REQUIRE(t->variableSubstitution(line));
+    ECF_CHECK_EQUAL(line, R"(mars@7 {"location":"file:///x"})");
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_describe_the_notification_while_the_job_is_generated) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the event variables already describe the notification once the attribute is free, while the
+///        node is still queued and before the notification is committed.
+///
+ECF_TEST_CASE(generated_variables_describe_the_notification_while_the_job_is_generated) {
     using namespace ecf;
     using namespace ecf::service::aviso;
 
@@ -1132,18 +1196,20 @@ BOOST_AUTO_TEST_CASE(generated_variables_describe_the_notification_while_the_job
 
     // The job is generated while the node is still queued, i.e. once the notification releases the node, but
     // before the node leaves the queued state (when the notification is committed)
-    BOOST_REQUIRE(aviso.isFree());
+    ECF_REQUIRE(aviso.isFree());
 
     std::string line = "%ECF_AVISO_EVENT_TYPE%@%ECF_AVISO_EVENT_SEQUENCE% %ECF_AVISO_EVENT_DATA_PAYLOAD%";
-    BOOST_REQUIRE(t->variableSubstitution(line));
-    BOOST_CHECK_EQUAL(line, R"(mars@7 {"location":"file:///x"})");
+    ECF_REQUIRE(t->variableSubstitution(line));
+    ECF_CHECK_EQUAL(line, R"(mars@7 {"location":"file:///x"})");
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_follow_each_release) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the event variables change to the next notification at each release, and keep it after the
+///        requeue.
+///
+ECF_TEST_CASE(generated_variables_follow_each_release) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1155,25 +1221,26 @@ BOOST_AUTO_TEST_CASE(generated_variables_follow_each_release) {
 
     backend.state->pending = {notification(1), notification(2)};
 
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "0");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "0");
 
     // Held to release the node: the variables describe the notification, before and after it is consumed
-    BOOST_CHECK(aviso.isFree());
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "1");
+    ECF_CHECK(aviso.isFree());
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "1");
     release_and_requeue(aviso);
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "1");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "1");
 
-    BOOST_CHECK(aviso.isFree());
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "2");
+    ECF_CHECK(aviso.isFree());
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "2");
     release_and_requeue(aviso);
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "2");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "2");
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_describe_the_latest_notification_when_collapsing) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that, with --collapse, the event variables describe the latest of the pending notifications.
+///
+ECF_TEST_CASE(generated_variables_describe_the_latest_notification_when_collapsing) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1185,16 +1252,17 @@ BOOST_AUTO_TEST_CASE(generated_variables_describe_the_latest_notification_when_c
 
     backend.state->pending = {notification(1), notification(2), notification(3)};
 
-    BOOST_CHECK(aviso.isFree());
+    ECF_CHECK(aviso.isFree());
     release_and_requeue(aviso);
-    BOOST_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "3");
+    ECF_CHECK_EQUAL(t->findGenVariable(AvisoAttr::genvar_event_sequence).value(), "3");
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(aviso_is_only_allowed_on_tasks_and_aliases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an Aviso attribute can be added to a task or an alias, and is refused on a family or a suite.
+///
+ECF_TEST_CASE(aviso_is_only_allowed_on_tasks_and_aliases) {
     using namespace ecf;
 
     Defs defs;
@@ -1206,19 +1274,20 @@ BOOST_AUTO_TEST_CASE(aviso_is_only_allowed_on_tasks_and_aliases) {
     const AvisoAttr aviso{
         nullptr, "A", R"({ "event": "mars" })", AvisoAttr::default_url, 0, AvisoAttr::default_auth, ""};
 
-    BOOST_CHECK_NO_THROW(t->addAviso(aviso));
-    BOOST_CHECK_NO_THROW(a->addAviso(aviso));
+    ECF_CHECK_NO_THROW(t->addAviso(aviso));
+    ECF_CHECK_NO_THROW(a->addAviso(aviso));
 
     // Families and suites have no job, so a notification would never be consumed
-    BOOST_CHECK_THROW(f->addAviso(aviso), std::runtime_error);
-    BOOST_CHECK_THROW(s->addAviso(aviso), std::runtime_error);
-    BOOST_CHECK(f->avisos().empty());
-    BOOST_CHECK(s->avisos().empty());
+    ECF_CHECK_THROW(f->addAviso(aviso), std::runtime_error);
+    ECF_CHECK_THROW(s->addAviso(aviso), std::runtime_error);
+    ECF_CHECK(f->avisos().empty());
+    ECF_CHECK(s->avisos().empty());
 }
 
-BOOST_AUTO_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that definitions are not equal when only an Aviso or a mirror attribute differs.
+///
+ECF_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
     using namespace ecf;
 
     const std::string definition = "suite s\n"
@@ -1231,27 +1300,29 @@ BOOST_AUTO_TEST_CASE(node_equality_compares_aviso_and_mirror_attributes) {
         defs_ptr defs = Defs::create();
         DefsStructureParser parser(defs.get(), definition, true);
         std::string errorMsg, warningMsg;
-        BOOST_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+        ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
         return defs;
     };
     auto lhs = parse();
     auto rhs = parse();
-    BOOST_CHECK(*lhs == *rhs);
+    ECF_CHECK(*lhs == *rhs);
 
     // A difference in an Aviso attribute makes the nodes differ
     find(rhs, "/s/a")->avisos()[0].setFree();
-    BOOST_CHECK(!(*lhs == *rhs));
+    ECF_CHECK(!(*lhs == *rhs));
     find(lhs, "/s/a")->avisos()[0].setFree();
-    BOOST_CHECK(*lhs == *rhs);
+    ECF_CHECK(*lhs == *rhs);
 
     // A difference in a Mirror attribute makes the nodes differ
     find(rhs, "/s/m")->changeMirror("M", "--remote_path /y");
-    BOOST_CHECK(!(*lhs == *rhs));
+    ECF_CHECK(!(*lhs == *rhs));
 }
 
-BOOST_AUTO_TEST_CASE(copy_of_a_task_keeps_a_detached_aviso) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the copy of a task has the Aviso attribute attached to the copy, without receiving the
+///        notifications of the original.
+///
+ECF_TEST_CASE(copy_of_a_task_keeps_a_detached_aviso) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1259,23 +1330,24 @@ BOOST_AUTO_TEST_CASE(copy_of_a_task_keeps_a_detached_aviso) {
     auto defs = load_suite_with_aviso(aviso_variables);
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
 
     // The copy holds the attribute, attached to the copy, without the connection of the original (e.g. an archive)
     Task copy{*t->isTask()};
-    BOOST_REQUIRE_EQUAL(copy.avisos().size(), 1u);
-    BOOST_CHECK_EQUAL(copy.avisos()[0].listener(), t->avisos()[0].listener());
-    BOOST_CHECK(copy.avisos()[0].parent() == &copy);
+    ECF_REQUIRE_EQUAL(copy.avisos().size(), 1u);
+    ECF_CHECK_EQUAL(copy.avisos()[0].listener(), t->avisos()[0].listener());
+    ECF_CHECK(copy.avisos()[0].parent() == &copy);
     backend.state->pending.emplace_back(notification(1));
-    BOOST_CHECK(!copy.avisos()[0].isFree());
-    BOOST_CHECK(t->avisos()[0].isFree());
+    ECF_CHECK(!copy.avisos()[0].isFree());
+    ECF_CHECK(t->avisos()[0].isFree());
 
     t->avisos()[0].finish();
 }
 
-BOOST_AUTO_TEST_CASE(aviso_is_not_allowed_on_a_node_with_a_mirror) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a node cannot have both an Aviso and a mirror attribute, whichever is added first.
+///
+ECF_TEST_CASE(aviso_is_not_allowed_on_a_node_with_a_mirror) {
     using namespace ecf;
 
     Defs defs;
@@ -1298,17 +1370,19 @@ BOOST_AUTO_TEST_CASE(aviso_is_not_allowed_on_a_node_with_a_mirror) {
 
     // A mirrored node takes its state from the remote node, which a release by a notification would contradict
     t1->addMirror(mirror);
-    BOOST_CHECK_THROW(t1->addAviso(aviso), std::runtime_error);
-    BOOST_CHECK(t1->avisos().empty());
+    ECF_CHECK_THROW(t1->addAviso(aviso), std::runtime_error);
+    ECF_CHECK(t1->avisos().empty());
 
     t2->addAviso(aviso);
-    BOOST_CHECK_THROW(t2->addMirror(mirror), std::runtime_error);
-    BOOST_CHECK(t2->mirrors().empty());
+    ECF_CHECK_THROW(t2->addMirror(mirror), std::runtime_error);
+    ECF_CHECK(t2->mirrors().empty());
 }
 
-BOOST_AUTO_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that starting a running Aviso attribute again keeps its configuration, and that only a reload
+///        applies a changed variable.
+///
+ECF_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1317,7 +1391,7 @@ BOOST_AUTO_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
     defs->beginAll();
     auto t            = find(defs, "/s/t");
     const auto& aviso = t->avisos()[0];
-    BOOST_REQUIRE_EQUAL(backend.state->subscriptions, 1);
+    ECF_REQUIRE_EQUAL(backend.state->subscriptions, 1);
     const auto active = aviso.active();
 
     // The configuration changes while the attribute runs; starting it again (e.g. requeue of the queued node)
@@ -1325,22 +1399,23 @@ BOOST_AUTO_TEST_CASE(starting_a_running_attribute_keeps_its_configuration) {
     defs->findAbsNode("/s")->addVariable(Variable("ECF_AVISO_URL", ""));
     aviso.start();
 
-    BOOST_CHECK_EQUAL(backend.state->subscriptions, 1);
-    BOOST_CHECK_EQUAL(aviso.active(), active);
-    BOOST_CHECK(!aviso.has_error());
-    BOOST_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK_EQUAL(backend.state->subscriptions, 1);
+    ECF_CHECK_EQUAL(aviso.active(), active);
+    ECF_CHECK(!aviso.has_error());
+    ECF_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     // A reload applies the new configuration
     t->changeAviso("A", AvisoAttr::reload_option_value);
-    BOOST_CHECK(aviso.has_error());
-    BOOST_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK(aviso.has_error());
+    ECF_CHECK(t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     aviso.finish();
 }
 
-BOOST_AUTO_TEST_CASE(deleting_an_attribute_in_error_clears_the_error_flag) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that deleting an Aviso attribute in error also clears the remote error flag of its node.
+///
+ECF_TEST_CASE(deleting_an_attribute_in_error_clears_the_error_flag) {
     using namespace ecf;
 
     WithFakeBackend backend;
@@ -1349,14 +1424,14 @@ BOOST_AUTO_TEST_CASE(deleting_an_attribute_in_error_clears_the_error_flag) {
     auto defs = load_suite_with_aviso("  edit ECF_AVISO_AUTH '/path/to/auth'\n");
     defs->beginAll();
     auto t = find(defs, "/s/t");
-    BOOST_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_REQUIRE(t->get_flag().is_set(Flag::REMOTE_ERROR));
 
     // The deleted attribute no longer holds the node in error
     t->deleteAviso("A");
-    BOOST_CHECK(t->avisos().empty());
-    BOOST_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
+    ECF_CHECK(t->avisos().empty());
+    ECF_CHECK(!t->get_flag().is_set(Flag::REMOTE_ERROR));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

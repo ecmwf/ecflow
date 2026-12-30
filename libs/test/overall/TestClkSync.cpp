@@ -4,8 +4,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -16,17 +15,19 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_ClkSync)
+ECF_TEST_SUITE(T_ClkSync)
 
-BOOST_AUTO_TEST_CASE(test_clk_sync) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite with a hybrid clock runs to completion, with the calendar and clock types consistent
+///        after each incremental sync.
+///
+ECF_TEST_CASE(test_clk_sync) {
     // This test is used to test sync'ing of the suite calendars
     // The default clock type is *real*. We will create a suite with a hybrid clock attribute
     // For the suite calendar, we do not persist the clock type(hybrid/real), since this can be
@@ -71,9 +72,11 @@ BOOST_AUTO_TEST_CASE(test_clk_sync) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_suite_calendar_sync) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that sync_local with the suite clock option gives the same suite time as a full retrieval of the
+///        definition (skipped with ECF_SSL).
+///
+ECF_TEST_CASE(test_suite_calendar_sync) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -106,8 +109,8 @@ BOOST_AUTO_TEST_CASE(test_suite_calendar_sync) {
                           false /* waitForTestCompletion*/);
 
     // Get full defs, so that next sync_local does incremental update
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                          CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                 {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
     std::ostringstream ss;
     ss << "\nStart time"
        << "\n  sync_full: suite time : " << TestFixture::client().defs()->suites()[0]->calendar().toString()
@@ -125,9 +128,8 @@ BOOST_AUTO_TEST_CASE(test_suite_calendar_sync) {
 
         ss << "loop:" << i << "\n";
 
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         auto sync_clock_suiteTime = TestFixture::client().defs()->suites()[0]->calendar().suiteTime();
         ss << "   Sync clock suite time:" << to_simple_string(sync_clock_suiteTime) << " full_sync("
            << TestFixture::client().server_reply().full_sync() << ")" << " in_sync("
@@ -135,8 +137,8 @@ BOOST_AUTO_TEST_CASE(test_suite_calendar_sync) {
            << TestFixture::client().defs()->updateCalendarCount() << ")\n";
 
         // suiteVec is now invalidated
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                              CtsApi::get() << " failed should return 0 " << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                     {CtsApi::get(), " failed should return 0 ", TestFixture::client().errorMsg()});
         auto sync_full_suiteTime = TestFixture::client().defs()->suites()[0]->calendar().suiteTime();
         ss << "   Sync full suite time :" << to_simple_string(sync_full_suiteTime) << " full_sync("
            << TestFixture::client().server_reply().full_sync() << ")" << " in_sync("
@@ -148,23 +150,31 @@ BOOST_AUTO_TEST_CASE(test_suite_calendar_sync) {
             continue;
         }
 
-        BOOST_REQUIRE_MESSAGE(sync_clock_suiteTime < sync_full_suiteTime,
-                              ss.str() << "\nloop:" << i << " waited for " << TestFixture::job_submission_interval() + 1
-                                       << "s for each loop"
-                                          "\n"
-                                       << TestFixture::client().defs());
+        ECF_REQUIREM(sync_clock_suiteTime < sync_full_suiteTime,
+                     {ss.str(),
+                      "\nloop:",
+                      i,
+                      " waited for ",
+                      TestFixture::job_submission_interval() + 1,
+                      "s for each loop"
+                      "\n",
+                      TestFixture::client().defs()});
         ss << "   Suite calendar updated between clock sync and full sync, repeating\n";
     }
 
-    BOOST_REQUIRE_MESSAGE(matches == required_matches,
-                          ss.str() << "\nOnly " << matches << " of " << max_attempts
-                                   << " loops found matching suite times\n"
-                                   << TestFixture::client().defs());
+    ECF_REQUIREM(matches == required_matches,
+                 {ss.str(),
+                  "\nOnly ",
+                  matches,
+                  " of ",
+                  max_attempts,
+                  " loops found matching suite times\n",
+                  TestFixture::client().defs()});
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

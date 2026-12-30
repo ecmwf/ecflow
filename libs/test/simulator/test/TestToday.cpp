@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Chrono.hpp"
@@ -14,6 +12,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -21,11 +20,15 @@ using namespace ecf;
 /// tests with todays date/time this speeds up the test, we can also validate
 /// Defs file, to check for correctness
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_Today)
+ECF_TEST_SUITE(T_Today)
 
-BOOST_AUTO_TEST_CASE(test_today) {
+///
+/// @brief Verifies that a task with two today attributes, both later than the start of the suite, runs once for each of
+///        them.
+///
+ECF_TEST_CASE(test_today) {
     std::cout << "Simulator:: ...test_today\n";
 
     // suite suite
@@ -60,14 +63,17 @@ BOOST_AUTO_TEST_CASE(test_today) {
     std::string errorMsg;
     bool result = simulator.run(theDefs, findTestDataLocation("test_today.def"), errorMsg);
 
-    BOOST_CHECK_MESSAGE(result, errorMsg);
+    ECF_CHECKM(result, errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_today_time_series) {
+///
+/// @brief Verifies that a today series with a hybrid clock runs its task once per time slot of the day.
+///
+ECF_TEST_CASE(test_today_time_series) {
     std::cout << "Simulator:: ...test_today_time_series\n";
 
     // suite suite
@@ -95,14 +101,18 @@ BOOST_AUTO_TEST_CASE(test_today_time_series) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_today_time_series.def"), errorMsg), errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_today_time_series.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today_time_series.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_today_time_and_date) {
+///
+/// @brief Verifies that a task with a date, a time and a today attribute completes once, when all of them are
+///        satisfied.
+///
+ECF_TEST_CASE(test_today_time_and_date) {
     std::cout << "Simulator:: ...test_today_time_and_date\n";
 
     // suite suite
@@ -138,14 +148,13 @@ BOOST_AUTO_TEST_CASE(test_today_time_and_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_today_time_and_date.def"), errorMsg),
-                        errorMsg);
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_today_time_and_date.def"), errorMsg), errorMsg);
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_today_time_and_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

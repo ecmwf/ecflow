@@ -7,8 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "PersistHelper.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/File.hpp"
@@ -19,7 +17,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -27,14 +25,14 @@ std::vector<std::string> defs_with_expected_warnings() {
     return {"limit/limit3.def"};
 }
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_Parser)
+ECF_TEST_SUITE(T_Parser)
 
 std::vector<fs::path> list_test_data_files(const std::string& base_directory, const std::string& extn = ".def") {
     auto full_path = fs::absolute(base_directory);
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     std::vector<fs::path> files;
     for (const auto& entry : fs::recursive_directory_iterator(full_path)) {
@@ -106,8 +104,8 @@ std::vector<std::string> declared_node_paths(const std::string& path) {
 void test_defs(const std::string& directory, bool pass) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
     DebugEquality debug_equality; // only has effect in DEBUG build
 
     // std::cout << "\nIn directory: " << full_path.directory_string() << "\n\n";
@@ -123,14 +121,13 @@ void test_defs(const std::string& directory, bool pass) {
         bool parsedOk = parser.doParse(errorMsg, warningMsg);
         if (pass) {
             // Test expected to pass
-            BOOST_CHECK_MESSAGE(parsedOk, "Failed to parse file " << relPath << "\n" << errorMsg);
+            ECF_CHECKM(parsedOk, {"Failed to parse file ", relPath, "\n", errorMsg});
 
             if (parsedOk) {
                 // Check triggers and limits
                 std::string err_msg, warn_msg;
                 defs.check(err_msg, warn_msg);
-                BOOST_CHECK_MESSAGE(err_msg.empty(),
-                                    "Expected no errors but found:" << err_msg << "File: " << relPath.string());
+                ECF_CHECKM(err_msg.empty(), {"Expected no errors but found:", err_msg, "File: ", relPath.string()});
 
                 // expect warnings for some file:
                 bool ignore = false;
@@ -141,52 +138,48 @@ void test_defs(const std::string& directory, bool pass) {
                     }
                 }
                 if (!ignore) {
-                    BOOST_CHECK_MESSAGE(warn_msg.empty(),
-                                        "Expected no warnings but found:" << warn_msg << "File: " << relPath.string());
+                    ECF_CHECKM(warn_msg.empty(),
+                               {"Expected no warnings but found:", warn_msg, "File: ", relPath.string()});
                 }
 
                 // Write parsed file to a temporary file on disk, and reload, then compare defs, should be the same
                 PersistHelper helper;
-                BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(defs, parser.get_file_type()),
-                                    relPath.string() << " " << helper.errorMsg());
-                BOOST_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(defs),
-                                    relPath.string() << " " << helper.errorMsg());
+                ECF_CHECKM(helper.test_persist_and_reload(defs, parser.get_file_type()),
+                           {relPath.string(), " ", helper.errorMsg()});
+                ECF_CHECKM(helper.test_cereal_checkpt_and_reload(defs), {relPath.string(), " ", helper.errorMsg()});
 
                 // test copy constructor
                 Defs copy_of_defs = Defs(defs);
-                BOOST_CHECK_MESSAGE(copy_of_defs == defs, "Error copy constructor failed " << relPath);
+                ECF_CHECKM(copy_of_defs == defs, {"Error copy constructor failed ", relPath});
 
                 // Test parse by string is same as parsing by file:
                 {
                     std::string contents;
-                    BOOST_CHECK_MESSAGE(File::open(relPath.string(), contents),
-                                        "Error could not open file " << relPath);
+                    ECF_CHECKM(File::open(relPath.string(), contents), {"Error could not open file ", relPath});
                     // cout << "parsing file " << relPath << " by string\n";
 
                     Defs defs2;
                     std::string errorMsg2, warningMsg2;
-                    BOOST_CHECK_MESSAGE(defs2.restore_from_string(contents, errorMsg2, warningMsg2),
-                                        "restore from string failed for file " << relPath << "\n"
-                                                                               << errorMsg2);
-                    BOOST_CHECK_MESSAGE(defs2 == defs, "Parse by string != parse by filename for file:\n" << relPath);
+                    ECF_CHECKM(defs2.restore_from_string(contents, errorMsg2, warningMsg2),
+                               {"restore from string failed for file ", relPath, "\n", errorMsg2});
+                    ECF_CHECKM(defs2 == defs, {"Parse by string != parse by filename for file:\n", relPath});
                 }
 
                 // Make sure every declared node is present, since a statement silently dropped
                 // by the parser would otherwise go unnoticed
                 for (const auto& node_path : declared_node_paths(relPath.string())) {
-                    BOOST_CHECK_MESSAGE(defs.findAbsNode(node_path),
-                                        "Node " << node_path << " is declared in " << relPath.string()
-                                                << " but was not parsed");
+                    ECF_CHECKM(defs.findAbsNode(node_path),
+                               {"Node ", node_path, " is declared in ", relPath.string(), " but was not parsed"});
                 }
 
                 // Make sure all nodes can be found
                 auto all_nodes = ecf::get_all_nodes(defs);
                 for (auto node : all_nodes) {
                     node_ptr found_node = defs.findAbsNode(node->absNodePath());
-                    BOOST_CHECK_MESSAGE(found_node.get(), "Could not find node " << node->debugNodePath());
-                    BOOST_CHECK_MESSAGE(found_node.get() == node,
-                                        " Expected to find " << node->debugNodePath() << " but found "
-                                                             << found_node->debugNodePath());
+                    ECF_CHECKM(found_node.get(), {"Could not find node ", node->debugNodePath()});
+                    ECF_CHECKM(
+                        found_node.get() == node,
+                        {" Expected to find ", node->debugNodePath(), " but found ", found_node->debugNodePath()});
                 }
             }
         }
@@ -196,37 +189,43 @@ void test_defs(const std::string& directory, bool pass) {
                 // Check triggers and limits
                 std::string err_msg, warn_msg;
                 defs.check(err_msg, warn_msg);
-                BOOST_CHECK_MESSAGE(!err_msg.empty() || !warn_msg.empty(),
-                                    "Expected problems with trigger/limits but found none for file" << relPath << "\n");
+                ECF_CHECKM(!err_msg.empty() || !warn_msg.empty(),
+                           {"Expected problems with trigger/limits but found none for file", relPath, "\n"});
             }
             else {
-                BOOST_CHECK_MESSAGE(!parsedOk, "Parse expected to fail for " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(!parsedOk, {"Parse expected to fail for ", relPath, "\n", errorMsg});
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_for_good_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that good definitions parse, pass validation without unexpected warnings, retain all declared
+///        suites, families and tasks, and survive persistence, copying and parsing from a string.
+///
+ECF_TEST_CASE(test_parsing_for_good_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs", "parser");
 
     // All the defs in this directory are expected to pass
     test_defs(path, true);
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_for_bad_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that each bad definition file either fails to parse or is reported with errors or warnings by the
+///        check of its triggers and limits.
+///
+ECF_TEST_CASE(test_parsing_for_bad_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/bad_defs", "parser");
 
     // All the defs in this directory are expected to fail
     test_defs(path, false);
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_for_good_defs_state) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that good definitions with state parse, pass validation without warnings, retain their declared
+///        nodes and survive persistence, copying and parsing from a string.
+///
+ECF_TEST_CASE(test_parsing_for_good_defs_state) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs_state", "parser");
 
     // All the defs in this directory are expected to pass
@@ -236,8 +235,8 @@ BOOST_AUTO_TEST_CASE(test_parsing_for_good_defs_state) {
 void test_node_defs(const std::string& directory, bool pass) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     // std::cout << "\nIn directory: " << full_path.directory_string() << "\n\n";
     fs::directory_iterator end_iter;
@@ -264,17 +263,15 @@ void test_node_defs(const std::string& directory, bool pass) {
             bool parsedOk = parser.doParse(errorMsg, warningMsg);
             if (pass) {
                 // Test expected to pass
-                BOOST_CHECK_MESSAGE(parsedOk, "Failed to parse file " << relPath << "\n" << errorMsg);
-                BOOST_CHECK_MESSAGE(parser.the_node_ptr(), "Failed to parse file " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(parsedOk, {"Failed to parse file ", relPath, "\n", errorMsg});
+                ECF_CHECKM(parser.the_node_ptr(), {"Failed to parse file ", relPath, "\n", errorMsg});
                 // PrintStyle print_style(PrintStyle::MIGRATE);
                 // parser.the_node_ptr()->print(cout);
             }
             else {
                 // test expected to fail
                 // std::cout << errorMsg << "\n";
-                BOOST_CHECK_MESSAGE(!parser.the_node_ptr(),
-                                    "Parse expected to fail for " << relPath << "\n"
-                                                                  << errorMsg);
+                ECF_CHECKM(!parser.the_node_ptr(), {"Parse expected to fail for ", relPath, "\n", errorMsg});
             }
         }
         catch (const std::exception& ex) {
@@ -283,49 +280,53 @@ void test_node_defs(const std::string& directory, bool pass) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_node_with_unknown_statement) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an unknown statement in the text of a node is only a warning by default, but an error without a
+///        resulting node in the DEFS style.
+///
+ECF_TEST_CASE(test_parsing_node_with_unknown_statement) {
     for (const std::string content : {"task t\n  unknown x\n  label l ''\n",
                                       "unknown x\ntask t\n",
                                       "family f\n  task t\n  unknown x\n  task u\nendfamily\n",
                                       "suite s\n  task t\n    extern /a/b\nendsuite\n",
                                       "suite s\nendsuite\nunknown x\n"}) {
-        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+        ECF_TEST_CONTEXT("Definition:\n" << content) {
             std::string error;
             std::string warning;
 
             DefsStructureParser tolerant(content);
-            BOOST_CHECK_MESSAGE(tolerant.doParse(error, warning), error);
-            BOOST_CHECK(tolerant.parsed_every_line());
-            BOOST_CHECK(tolerant.the_node_ptr());
-            BOOST_CHECK_MESSAGE(warning.find("Unexpected keyword") != std::string::npos, warning);
+            ECF_CHECKM(tolerant.doParse(error, warning), error);
+            ECF_CHECK(tolerant.parsed_every_line());
+            ECF_CHECK(tolerant.the_node_ptr());
+            ECF_CHECKM(warning.find("Unexpected keyword") != std::string::npos, warning);
 
             DefsStructureParser strict(content, PrintStyle::DEFS);
-            BOOST_CHECK(!strict.doParse(error, warning));
-            BOOST_CHECK(!strict.parsed_every_line());
-            BOOST_CHECK(!strict.the_node_ptr());
-            BOOST_CHECK_MESSAGE(error.find("Unexpected keyword") != std::string::npos, error);
+            ECF_CHECK(!strict.doParse(error, warning));
+            ECF_CHECK(!strict.parsed_every_line());
+            ECF_CHECK(!strict.the_node_ptr());
+            ECF_CHECKM(error.find("Unexpected keyword") != std::string::npos, error);
         }
     }
 
     for (const std::string content : {"task t\n",
                                       "family f\n;\n  task t\n  ;; # note\n;# note\nendfamily\n",
                                       "# note\n\nextern /a/b\nfamily f\n  task t # note\nendfamily\n"}) {
-        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+        ECF_TEST_CONTEXT("Definition:\n" << content) {
             std::string error;
             std::string warning;
             DefsStructureParser strict(content, PrintStyle::DEFS);
-            BOOST_CHECK_MESSAGE(strict.doParse(error, warning), error);
-            BOOST_CHECK(strict.parsed_every_line());
-            BOOST_CHECK(strict.the_node_ptr());
+            ECF_CHECKM(strict.doParse(error, warning), error);
+            ECF_CHECK(strict.parsed_every_line());
+            ECF_CHECK(strict.the_node_ptr());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_node_expects_only_one_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the text of a node is refused in the DEFS style when it holds more than one top-level node,
+///        while the tolerant parse keeps the last one.
+///
+ECF_TEST_CASE(test_parsing_node_expects_only_one_node) {
     for (const std::string content : {"task a\ntask b\n",
                                       "task a; task b\n",
                                       "task a\nendtask\ntask b\n",
@@ -333,13 +334,13 @@ BOOST_AUTO_TEST_CASE(test_parsing_node_expects_only_one_node) {
                                       "task a\nfamily b\nendfamily\n",
                                       "family f\n  task a\nendfamily\ntask b\n",
                                       "suite s\nendsuite\nsuite b\nendsuite\n"}) {
-        BOOST_TEST_CONTEXT("Definition:\n" << content) {
+        ECF_TEST_CONTEXT("Definition:\n" << content) {
             std::string error;
             std::string warning;
             DefsStructureParser parser(content, PrintStyle::DEFS);
-            BOOST_CHECK(!parser.doParse(error, warning));
-            BOOST_CHECK(!parser.the_node_ptr());
-            BOOST_CHECK_MESSAGE(error.find("Only one node is expected") != std::string::npos, error);
+            ECF_CHECK(!parser.doParse(error, warning));
+            ECF_CHECK(!parser.the_node_ptr());
+            ECF_CHECKM(error.find("Only one node is expected") != std::string::npos, error);
         }
     }
 
@@ -347,14 +348,16 @@ BOOST_AUTO_TEST_CASE(test_parsing_node_expects_only_one_node) {
     std::string error;
     std::string warning;
     DefsStructureParser tolerant("task a\ntask b\n");
-    BOOST_CHECK_MESSAGE(tolerant.doParse(error, warning), error);
-    BOOST_REQUIRE(tolerant.the_node_ptr());
-    BOOST_CHECK_EQUAL(tolerant.the_node_ptr()->name(), "b");
+    ECF_CHECKM(tolerant.doParse(error, warning), error);
+    ECF_REQUIRE(tolerant.the_node_ptr());
+    ECF_CHECK_EQUAL(tolerant.the_node_ptr()->name(), "b");
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that semicolons, comments and quotes produce the same family definition or cause both parses to
+///        fail, whether the family is parsed alone or within a suite.
+///
+ECF_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) {
     auto text_of = [](const node_ptr& node) {
         return ecf::as_string(dynamic_cast<const Family&>(*node), PrintStyle::DEFS);
     };
@@ -400,17 +403,19 @@ BOOST_AUTO_TEST_CASE(test_parsing_node_with_separators_as_in_a_definition_file) 
                  {"task t # state:aborted\n edit V 'x' # note", "edit V 'x'\n"},
                  {"task t; unknown x", ""},
                  {"task t\n edit V ;", ""}}) {
-        BOOST_TEST_CONTEXT("Lines:\n" << lines) {
+        ECF_TEST_CONTEXT("Lines:\n" << lines) {
             const auto node = parse_node("family f\n " + lines + "\nendfamily;\n");
-            BOOST_CHECK_EQUAL(node, parse_definition("suite s\nfamily f\n " + lines + "\nendfamily;\nendsuite\n"));
-            BOOST_CHECK_MESSAGE(expected.empty() ? node.empty() : node.find(expected) != std::string::npos, node);
+            ECF_CHECK_EQUAL(node, parse_definition("suite s\nfamily f\n " + lines + "\nendfamily;\nendsuite\n"));
+            ECF_CHECKM(expected.empty() ? node.empty() : node.find(expected) != std::string::npos, node);
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that parsed_every_line distinguishes a line that cannot be parsed from a trigger that parses but
+///        refers to a missing node.
+///
+ECF_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
     auto parse = [](const std::string& statement) {
         Defs defs;
         DefsStructureParser parser(&defs, "suite s\n  task t\n    " + statement + "\nendsuite\n", false);
@@ -420,20 +425,21 @@ BOOST_AUTO_TEST_CASE(test_parsing_tells_an_invalid_line_from_a_failed_check) {
         return std::make_pair(parsed, parser.parsed_every_line());
     };
 
-    BOOST_CHECK(parse("label l ''") == std::make_pair(true, true));
-    BOOST_CHECK(parse("trigger /a/b == complete") == std::make_pair(false, true));
-    BOOST_CHECK(parse("unknown x") == std::make_pair(false, false));
+    ECF_CHECK(parse("label l ''") == std::make_pair(true, true));
+    ECF_CHECK(parse("trigger /a/b == complete") == std::make_pair(false, true));
+    ECF_CHECK(parse("unknown x") == std::make_pair(false, false));
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that each file of the good node definitions parses as a standalone node.
+///
+ECF_TEST_CASE(test_parsing_node) {
     std::string path = File::test_data("libs/node/test/parser/data/good_node_defs", "parser");
 
     // All the defs in this directory are expected to pass
     test_node_defs(path, true);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

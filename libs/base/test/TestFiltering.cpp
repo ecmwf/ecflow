@@ -6,8 +6,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -28,8 +26,8 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -85,7 +83,7 @@ void receive(const STC_Cmd_ptr& reply, const Cmd_ptr& request, ServerReply& serv
     const auto modify_change_no = Ecf::modify_change_no();
     ServerToClientResponse received;
     ecf::restore_from_string(data, received);
-    BOOST_REQUIRE_MESSAGE(received.get_cmd()->error().empty(), received.get_cmd()->error());
+    ECF_REQUIREM(received.get_cmd()->error().empty(), received.get_cmd()->error());
     received.get_cmd()->handle_server_response(server_reply, request, false);
     Ecf::set_state_change_no(state_change_no);
     Ecf::set_modify_change_no(modify_change_no);
@@ -115,7 +113,7 @@ std::set<std::string> received_defs(MockServer& server, const Cmd_ptr& request, 
     ServerReply server_reply;
     receive(reply, request, server_reply);
     const auto defs = server_reply.client_defs();
-    BOOST_REQUIRE(defs);
+    ECF_REQUIRE(defs);
     return paths(*defs);
 }
 
@@ -127,7 +125,7 @@ std::set<std::string> received_node(MockServer& server, const Cmd_ptr& request, 
     ServerReply server_reply;
     receive(reply, request, server_reply);
     const auto node = server_reply.client_node();
-    BOOST_REQUIRE(node);
+    ECF_REQUIRE(node);
     return paths(node);
 }
 
@@ -139,7 +137,7 @@ std::set<std::string> received_node(MockServer& server, const Cmd_ptr& request, 
 ///
 void prime(MockServer& server, const std::string& user) {
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(0), user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -147,32 +145,36 @@ void prime(MockServer& server, const std::string& user) {
 ///
 int register_handle(MockServer& server, const std::string& user, const std::vector<std::string>& suites) {
     const auto reply = TestHelper::invokeRequestAs(&server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return static_cast<int>(server.defs()->client_suite_mgr().clientSuites().back().handle());
 }
 
-#define CHECK_PATHS(actual, expected)                                          \
-    do {                                                                       \
-        const auto a = (actual);                                               \
-        const auto e = (expected);                                             \
-        BOOST_CHECK_EQUAL_COLLECTIONS(a.begin(), a.end(), e.begin(), e.end()); \
+///
+/// @brief Checks that two sets of node paths are equal.
+///
+/// @param actual   Set of the paths obtained; evaluated once
+/// @param expected Set of the paths expected; evaluated once
+///
+#define CHECK_PATHS(actual, expected)                                        \
+    do {                                                                     \
+        const auto a = (actual);                                             \
+        const auto e = (expected);                                           \
+        ECF_CHECK_EQUAL_COLLECTIONS(a.begin(), a.end(), e.begin(), e.end()); \
     } while (false)
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_Filtering, LogFixture)
+ECF_TEST_SUITE_WITH(T_Filtering, LogFixture)
 
 ///
 /// @brief Verifies that --get, --get_state and --migrate without a path return only the readable nodes.
 ///
-BOOST_AUTO_TEST_CASE(test_get_without_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_get_without_path) {
     MockServer server(reference());
     for (const auto api : {CtsNodeCmd::GET, CtsNodeCmd::GET_STATE, CtsNodeCmd::MIGRATE}) {
-        BOOST_TEST_CONTEXT("api " << api) {
+        ECF_TEST_CONTEXT("api " << api) {
             CHECK_PATHS(received_defs(server, std::make_shared<CtsNodeCmd>(api), "alice"), everything);
             CHECK_PATHS(received_defs(server, std::make_shared<CtsNodeCmd>(api), "bob"), without_alice_only);
             CHECK_PATHS(received_defs(server, std::make_shared<CtsNodeCmd>(api), "alice"), everything);
@@ -183,12 +185,10 @@ BOOST_AUTO_TEST_CASE(test_get_without_path) {
 ///
 /// @brief Verifies that --get, --get_state and --migrate of a readable node omit its unreadable descendants.
 ///
-BOOST_AUTO_TEST_CASE(test_get_with_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_get_with_path) {
     MockServer server(reference());
     for (const auto api : {CtsNodeCmd::GET, CtsNodeCmd::GET_STATE, CtsNodeCmd::MIGRATE}) {
-        BOOST_TEST_CONTEXT("api " << api) {
+        ECF_TEST_CONTEXT("api " << api) {
             CHECK_PATHS(received_node(server, std::make_shared<CtsNodeCmd>(api, "/m"), "bob"),
                         (std::set<std::string>{"/m", "/m/seen", "/m/seen/t"}));
             CHECK_PATHS(received_node(server, std::make_shared<CtsNodeCmd>(api, "/m"), "alice"),
@@ -204,9 +204,7 @@ BOOST_AUTO_TEST_CASE(test_get_with_path) {
 /// @brief Verifies that a full synchronisation without a handle returns only the readable nodes, whatever the order
 ///        of the requesters, and that requesters with the same readable nodes share one cache entry.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_without_handle) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_without_handle) {
     MockServer server(reference());
     const auto sync = [] { return std::make_shared<CSyncCmd>(0); };
     for (int round = 0; round < 2; ++round) {
@@ -215,7 +213,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_without_handle) {
         CHECK_PATHS(received_defs(server, sync(), "carol"), without_alice_only);
         CHECK_PATHS(received_defs(server, sync(), "alice"), everything);
     }
-    BOOST_CHECK_EQUAL(DefsCache::entries(), 2U);
+    ECF_CHECK_EQUAL(DefsCache::entries(), 2U);
 
     // After a change of state, every entry is rebuilt: the copies received hold the change
     server.defs()->findAbsNode("/m/seen/t")->suspend();
@@ -223,9 +221,9 @@ BOOST_AUTO_TEST_CASE(test_full_sync_without_handle) {
         const auto reply = TestHelper::invokeRequestAs(&server, sync(), user);
         ServerReply server_reply;
         receive(reply, sync(), server_reply);
-        BOOST_REQUIRE(server_reply.client_defs());
-        BOOST_CHECK_MESSAGE(server_reply.client_defs()->findAbsNode("/m/seen/t")->isSuspended(),
-                            "the copy of " << user << " misses the change");
+        ECF_REQUIRE(server_reply.client_defs());
+        ECF_CHECKM(server_reply.client_defs()->findAbsNode("/m/seen/t")->isSuspended(),
+                   {"the copy of ", user, " misses the change"});
     }
 }
 
@@ -233,9 +231,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_without_handle) {
 /// @brief Verifies that a node added below a readable node, without a modify change, is filtered as soon as it is
 ///        added: a hidden one is never sent, a readable one is.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_follows_added_nodes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_follows_added_nodes) {
     MockServer server(reference());
     const auto sync = [] { return std::make_shared<CSyncCmd>(0); };
     CHECK_PATHS(received_defs(server, sync(), "bob"), without_alice_only);
@@ -247,7 +243,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_follows_added_nodes) {
     later->add_task("t");
     later->add_permissions(Permissions::parse_cli("admin:rwxlop,alice:r"));
     m->add_family("open_later");
-    BOOST_REQUIRE_EQUAL(Ecf::modify_change_no(), modify); // a change of state only
+    ECF_REQUIRE_EQUAL(Ecf::modify_change_no(), modify); // a change of state only
 
     auto expected = without_alice_only;
     expected.insert("/m/open_later");
@@ -260,9 +256,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_follows_added_nodes) {
 /// @brief Verifies that a hidden node moved under a readable node (as a local --plug does, a change of state only)
 ///        stays hidden from the requesters who read the definitions before the move.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_after_hidden_node_moved) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_after_hidden_node_moved) {
     auto defs  = reference();
     auto inner = defs->findAbsNode("/m/hidden")->isFamily()->add_family("inner");
     inner->add_task("t");
@@ -274,22 +268,20 @@ BOOST_AUTO_TEST_CASE(test_full_sync_after_hidden_node_moved) {
     // Move /m/hidden/inner under /m/seen, as a local plug does
     const auto modify = Ecf::modify_change_no();
     auto moved        = defs->findAbsNode("/m/hidden")->removeChild(inner.get());
-    BOOST_REQUIRE(defs->findAbsNode("/m/seen")->addChild(moved));
-    BOOST_REQUIRE_EQUAL(Ecf::modify_change_no(), modify);
+    ECF_REQUIRE(defs->findAbsNode("/m/seen")->addChild(moved));
+    ECF_REQUIRE_EQUAL(Ecf::modify_change_no(), modify);
 
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), without_alice_only);
     CHECK_PATHS(received_node(server, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET, "/m"), "bob"),
                 (std::set<std::string>{"/m", "/m/seen", "/m/seen/t"}));
-    BOOST_CHECK(received_defs(server, std::make_shared<CSyncCmd>(0), "alice").count("/m/seen/inner/t") == 1);
+    ECF_CHECK(received_defs(server, std::make_shared<CSyncCmd>(0), "alice").count("/m/seen/inner/t") == 1);
 }
 
 ///
 /// @brief Verifies that a Permissions attribute added to a readable node hides it from the requesters who read the
 ///        definitions before.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_after_attribute_added) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_after_attribute_added) {
     MockServer server(reference());
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), without_alice_only);
     prime(server, "bob");
@@ -303,9 +295,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_after_attribute_added) {
 /// @brief Verifies that new definitions loaded in the server are filtered for the requesters who read the previous
 ///        ones.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_after_definitions_loaded) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_after_definitions_loaded) {
     MockServer server(reference());
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), without_alice_only);
 
@@ -318,7 +308,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_after_definitions_loaded) {
     auto newer = m->add_family("newer");
     newer->add_permissions(Permissions::parse_cli("admin:rwxlop,alice:r"));
     const auto load = TestHelper::invokeRequestAs(&server, std::make_shared<LoadDefsCmd>(replacement, true), "admin");
-    BOOST_REQUIRE_MESSAGE(load->error().empty(), load->error());
+    ECF_REQUIREM(load->error().empty(), load->error());
 
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), without_alice_only);
 }
@@ -327,9 +317,7 @@ BOOST_AUTO_TEST_CASE(test_full_sync_after_definitions_loaded) {
 /// @brief Verifies that the aliases of a readable task are sent only when readable, and that a task whose aliases
 ///        are all hidden is sent well formed, for full definitions and for the task requested alone.
 ///
-BOOST_AUTO_TEST_CASE(test_aliases) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_aliases) {
     auto defs = reference();
     auto task = defs->findAbsNode("/open/t")->isTask();
     task->add_alias_only();                                                                  // alias0, readable
@@ -345,16 +333,14 @@ BOOST_AUTO_TEST_CASE(test_aliases) {
                 (std::set<std::string>{"/t", "/t/alias0"}));
     CHECK_PATHS(received_node(server, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET, "/open/u"), "bob"),
                 (std::set<std::string>{"/u"}));
-    BOOST_CHECK(received_defs(server, std::make_shared<CSyncCmd>(0), "alice").count("/open/u/alias0") == 1);
+    ECF_CHECK(received_defs(server, std::make_shared<CSyncCmd>(0), "alice").count("/open/u/alias0") == 1);
 }
 
 ///
 /// @brief Verifies that a full synchronisation through a handle returns only the readable nodes, for handles holding
 ///        some suites and for a handle holding all suites.
 ///
-BOOST_AUTO_TEST_CASE(test_full_sync_with_handle) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_full_sync_with_handle) {
     MockServer server(reference());
 
     const auto subset = register_handle(server, "bob", {"m"});
@@ -372,33 +358,29 @@ BOOST_AUTO_TEST_CASE(test_full_sync_with_handle) {
 ///
 /// @brief Verifies that, without a server attribute, every user receives every node from one cache entry.
 ///
-BOOST_AUTO_TEST_CASE(test_unrestricted_server_is_unfiltered) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unrestricted_server_is_unfiltered) {
     MockServer server(reference(""));
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "bob"), everything);
     CHECK_PATHS(received_defs(server, std::make_shared<CSyncCmd>(0), "carol"), everything);
     CHECK_PATHS(received_defs(server, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET), "bob"), everything);
-    BOOST_CHECK_EQUAL(DefsCache::entries(), 1U);
+    ECF_CHECK_EQUAL(DefsCache::entries(), 1U);
 }
 
 ///
 /// @brief Verifies that, without a server attribute, every user shares one visibility, so that the server keeps one
 ///        whatever the number of users; with Permissions, each user has its own.
 ///
-BOOST_AUTO_TEST_CASE(test_visibility_shared_without_permissions) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_visibility_shared_without_permissions) {
     const auto visibility_of = [](MockServer& server, const std::string& user) {
         const auto identity = ecf::Identity::make_user(user, "");
         return ecf::RequestContext(identity, server).visibility();
     };
     MockServer unrestricted(reference(""));
-    BOOST_CHECK(visibility_of(unrestricted, "bob") == visibility_of(unrestricted, "carol"));
+    ECF_CHECK(visibility_of(unrestricted, "bob") == visibility_of(unrestricted, "carol"));
     MockServer restricted(reference());
-    BOOST_CHECK(visibility_of(restricted, "bob") != visibility_of(restricted, "carol"));
+    ECF_CHECK(visibility_of(restricted, "bob") != visibility_of(restricted, "carol"));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -1,97 +1,103 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/InLimit.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_InLimit)
+ECF_TEST_SUITE(T_InLimit)
 
-BOOST_AUTO_TEST_CASE(test_inlimit_basics) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that inlimits are equal only with the same tokens, and that copies are equal to the original with
+///        each combination of options.
+///
+ECF_TEST_CASE(test_inlimit_basics) {
     {
         InLimit empty;
         InLimit empty2;
-        BOOST_CHECK_MESSAGE(empty == empty2, "Equality failed");
+        ECF_CHECKM(empty == empty2, "Equality failed");
 
         InLimit l1("name", "path");
         InLimit l2("name", "path");
-        BOOST_CHECK_MESSAGE(l1 == l2, "Equality failed");
+        ECF_CHECKM(l1 == l2, "Equality failed");
 
         InLimit a("name", "path", 10);
         InLimit b("name", "path");
-        BOOST_CHECK_MESSAGE(!(a == b), "Equality passed when should fail");
+        ECF_CHECKM(!(a == b), "Equality passed when should fail");
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, true);
         {
             InLimit testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, false);
         {
             InLimit testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
     {
         InLimit inlim("fred", "/path/to/node", 1, false, true);
         {
             InLimit testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Copy constructor failed");
+            ECF_CHECKM(testCopy == inlim, "Copy constructor failed");
         }
         {
             InLimit testCopy;
             testCopy = inlim;
-            BOOST_CHECK_MESSAGE(testCopy == inlim, "Assignment failed");
+            ECF_CHECKM(testCopy == inlim, "Assignment failed");
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_inlimit_duplicates) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task refuses a second inlimit with the same name and path, even when its other options
+///        differ.
+///
+ECF_TEST_CASE(test_inlimit_duplicates) {
     InLimit inlim("fred", "/path/to/node", 1, true);
 
     task_ptr task = Task::create("task");
     task->addInLimit(inlim);
 
     // duplicate should throw
-    BOOST_REQUIRE_THROW(task->addInLimit(inlim), std::runtime_error);
+    ECF_REQUIRE_THROW(task->addInLimit(inlim), std::runtime_error);
 
     // still a duplicate
     InLimit inlim2("fred", "/path/to/node");
-    BOOST_REQUIRE_THROW(task->addInLimit(inlim2), std::runtime_error);
+    ECF_REQUIRE_THROW(task->addInLimit(inlim2), std::runtime_error);
 }
 
 // Globals used throughout the test
 static std::string fileName = "test_InLimit_serialisation.txt";
-BOOST_AUTO_TEST_CASE(test_InLimit_serialisation) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that an inlimit survives a save and restore, when it is default constructed or has tokens and
+///        options.
+///
+ECF_TEST_CASE(test_InLimit_serialisation) {
     {
         // save and restore the default constructor
         doSaveAndRestore<InLimit>(fileName);
@@ -101,7 +107,7 @@ BOOST_AUTO_TEST_CASE(test_InLimit_serialisation) {
 
         InLimit restored;
         restore(fileName, restored);
-        BOOST_CHECK_MESSAGE(saved == restored, " save and restored don't match");
+        ECF_CHECKM(saved == restored, " save and restored don't match");
         std::remove(fileName.c_str());
     }
     {
@@ -110,11 +116,11 @@ BOOST_AUTO_TEST_CASE(test_InLimit_serialisation) {
 
         InLimit restored;
         restore(fileName, restored);
-        BOOST_CHECK_MESSAGE(saved == restored, " save and restored don't match");
+        ECF_CHECKM(saved == restored, " save and restored don't match");
         std::remove(fileName.c_str());
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

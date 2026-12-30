@@ -3,28 +3,27 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/node/Signal.hpp"
 #include "ecflow/node/System.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_System)
+ECF_TEST_SUITE(T_System)
 
-BOOST_AUTO_TEST_CASE(test_system) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a command spawned by System runs, creates its output file and is reaped when it terminates.
+///
+ECF_TEST_CASE(test_system) {
     std::string file = "test_system.log";
     std::string cmd  = "echo sat siri akal dunyia > " + file;
 
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
-                          "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
+                 {"System::instance()->spawn() failed: ", errorMsg});
     while (System::instance()->process() != 0) {
         // Capture child process termination. Child sends SIGNAl SIGCHLD, caught by parent
         Signal unblock_on_desctruction_then_reblock;
@@ -32,11 +31,11 @@ BOOST_AUTO_TEST_CASE(test_system) {
         System::instance()->processTerminatedChildren();
     }
 
-    BOOST_CHECK_MESSAGE(fs::exists(file), "Expected cmd(" << cmd << ") to produce a file " << file);
+    ECF_CHECKM(fs::exists(file), {"Expected cmd(", cmd, ") to produce a file ", file});
 
     fs::remove(file); // Remove the file. Comment out for debugging
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

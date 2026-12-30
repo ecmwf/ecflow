@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include <cassert>
-
 #include "ecflow/base/AbstractServer.hpp"
 #include "ecflow/base/RequestContext.hpp"
 #include "ecflow/core/Ecf.hpp" // In server we increment modify and state change numbers,
@@ -13,6 +11,7 @@
 #include "ecflow/node/Jobs.hpp"
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/SuiteChanged.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 /// Act as stand in for a server since Request require at least a AbstractServer
 class MockServer : public AbstractServer {
@@ -40,13 +39,21 @@ public:
 
     // AbstractServer functions
     SState::State state() const override { return serverState_; }
+    ///
+    /// @copydoc AbstractServer::hostPort
+    /// @throws ecf::test::Abort if the server has no definition
+    ///
     std::pair<std::string, std::string> hostPort() const override {
-        assert(defs_.get());
+        ECF_REQUIREM(defs_, "The mock server has no definition");
         return defs_->server_state().hostPort();
     }
     defs_ptr defs() const override { return defs_; }
+    ///
+    /// @copydoc AbstractServer::updateDefs
+    /// @throws ecf::test::Abort if the server has no definition
+    ///
     void updateDefs(defs_ptr d, bool force) override {
-        assert(defs_.get());
+        ECF_REQUIREM(defs_, "The mock server has no definition");
         defs_->absorb(d.get(), force);
     }
     void clear_defs() override {

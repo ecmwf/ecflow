@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <boost/date_time/posix_time/posix_time.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/ForceCmd.hpp"
@@ -24,8 +23,8 @@
 #include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using boost::posix_time::hours;
@@ -195,7 +194,7 @@ void check_submissions(const Submissions& submissions, const std::string& path, 
     if (auto found = submissions.find(path); found != submissions.end()) {
         actual = found->second;
     }
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
 }
 
 ///
@@ -247,8 +246,8 @@ JobEnd friday_noon_job_aborts(const Submittable&, const ptime& now, const ptime&
 /// @param[in] node The node to check.
 ///
 void check_complete(const Node& node) {
-    BOOST_CHECK_MESSAGE(node.state() == NState::COMPLETE,
-                        node.absNodePath() << ": expected complete, found " << NState::toString(node.state()));
+    ECF_CHECKM(node.state() == NState::COMPLETE,
+               {node.absNodePath(), ": expected complete, found ", NState::toString(node.state())});
 }
 
 ///
@@ -304,7 +303,7 @@ std::vector<ptime> held_task_jobs() {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
 ///
 /// @brief Provides the log written by the commands handled by the mock server.
@@ -314,15 +313,17 @@ struct Fixture
     TestLog log{"test_base_time_series_user_commands.log"};
 };
 
-BOOST_FIXTURE_TEST_SUITE(T_TimeSeriesUserCommands, Fixture)
+ECF_TEST_SUITE_WITH(T_TimeSeriesUserCommands, Fixture)
 
 //
 // After an overnight abort, an explicit command of the user on the next morning resumes the series of the day
 //
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_then_run) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run on a task aborted the day before uses up the next slot of its time series, which then
+///        resumes at the following slot.
+///
+ECF_TEST_CASE(test_overnight_abort_then_run) {
     // --run at 09:00 on Saturday: the run (a job at 09:00) stands for the next slot (10:00), and the series resumes
     // at 11:00
     Defs defs;
@@ -342,9 +343,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_then_run) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_then_force_complete) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --force=complete on a task aborted the day before starts no job, but uses up the next slot of
+///        its time series.
+///
+ECF_TEST_CASE(test_overnight_abort_then_force_complete) {
     // --force=complete at 09:00 on Saturday: as a run that completes at once (no job), it stands for the next slot
     // (10:00), and the series resumes at 11:00
     Defs defs;
@@ -363,9 +366,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_then_force_complete) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_then_force_queued) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --force=queued on a task aborted the day before starts a job at once, and that every slot of
+///        the new day still runs.
+///
+ECF_TEST_CASE(test_overnight_abort_then_force_queued) {
     // --force=queued (Rerun in ecFlowUI) at 09:00 on Saturday: the time dependency, freed by the 12:00 slot of Friday,
     // is still free, so a job starts at once; it is then requeued to the slots of Saturday, from 10:00
     Defs defs;
@@ -385,9 +390,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_then_force_queued) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_then_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --requeue on a task aborted the day before starts no job at once, and that every slot of the
+///        new day runs.
+///
+ECF_TEST_CASE(test_overnight_abort_then_requeue) {
     // --requeue at 09:00 on Saturday: the series restarts, and runs every slot of the day
     Defs defs;
     make_hourly_series(defs, false);
@@ -405,9 +412,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_then_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run on a family holding the time series, whose task aborted the day before, uses up the next
+///        slot and resumes the series at the following one.
+///
+ECF_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
     // With the series on the family, --run on the family resets its series, and the series resumes at 11:00
     Defs defs;
     make_hourly_series(defs, true);
@@ -426,9 +435,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_of_family_then_run_family) {
     check_complete(*defs.findAbsNode("/s/f"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run on a task aborted the day before does not resume the time series held by its family,
+///        which stays complete for the day.
+///
+ECF_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
     // With the series on the family, --run on the task leaves the series of the family as it was: the family is held
     // by the time of day of its last requeue (11:00 on Friday), and stays complete for the day
     Defs defs;
@@ -451,9 +462,11 @@ BOOST_AUTO_TEST_CASE(test_overnight_abort_of_family_then_run_task) {
 // the user declares them complete
 //
 
-BOOST_AUTO_TEST_CASE(test_run_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job started by --run before midnight and completed after it leaves the task complete, without
+///        running the slots of the new day.
+///
+ECF_TEST_CASE(test_run_across_midnight_does_not_requeue) {
     // --run at 23:50 on Friday; the job completes at 00:10 on Saturday, and the series is held
     //
     // suite s
@@ -480,9 +493,11 @@ BOOST_AUTO_TEST_CASE(test_run_across_midnight_does_not_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an automatic retry after midnight counts for the slot of the previous day, so that its
+///        completion does not requeue the task for the new day.
+///
+ECF_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
     // The 23:30 job aborts at 23:59; the server retries it at 00:00 on Saturday, and the retry completes at 00:20.
     // The retry belongs to the slot of Friday: the series is held.
     //
@@ -515,9 +530,11 @@ BOOST_AUTO_TEST_CASE(test_automatic_retry_across_midnight_does_not_requeue) {
     check_complete(*defs.findAbsNode("/s/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --force=complete on a task whose job is still active after midnight requeues the task to the
+///        slots of the new day.
+///
+ECF_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
     // The 23:30 job is still active at midnight; at 00:10 on Saturday the user forces the task complete, as a run
     // that completes at once: the series continues with the slots of Saturday, from 00:30
     //
@@ -553,12 +570,14 @@ BOOST_AUTO_TEST_CASE(test_force_complete_of_run_across_midnight_requeues) {
 // The commands act on the nodes below their target, and only on the runs they start
 //
 
-BOOST_AUTO_TEST_CASE(test_run_family_resets_task_below) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run on a family restarts the time or today series of its task, held after a run across
+///        midnight, so that the remaining slots of the day run.
+///
+ECF_TEST_CASE(test_run_family_resets_task_below) {
     // --run on the family at 00:20 runs its task, which starts anew: its series continues from 00:30
     for (bool today : {false, true}) {
-        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+        ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             make_family_with_task_series(defs, today);
             auto on_tick = [&defs](const ptime& now) {
@@ -576,9 +595,11 @@ BOOST_AUTO_TEST_CASE(test_run_family_resets_task_below) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_force_queued_recursive_resets_task_below) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a recursive --force=queued on a family starts at once the job of its task, held after a run
+///        across midnight, and resumes the series of the task.
+///
+ECF_TEST_CASE(test_force_queued_recursive_resets_task_below) {
     // A recursive --force=queued of the family at 00:20 requeues its task, which starts anew: its time dependency,
     // freed by the 23:30 slot, starts a job at once, and the series continues from 00:30
     Defs defs;
@@ -596,9 +617,11 @@ BOOST_AUTO_TEST_CASE(test_force_queued_recursive_resets_task_below) {
     check_submissions(submissions, "/s/f/t", expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a non-recursive --force=queued on a family leaves its task complete, with its series still held
+///        after a run across midnight.
+///
+ECF_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     // A non-recursive --force=queued of the family at 00:20 leaves its task complete and held
     Defs defs;
     make_family_with_task_series(defs, false);
@@ -606,9 +629,9 @@ BOOST_AUTO_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     const TimeSeries& series = t->timeVec().front().time_series();
     auto on_tick             = [&defs, &series](const ptime& now) {
         if (now == ptime(saturday, minutes(20))) {
-            BOOST_REQUIRE(series.held_across_midnight());
+            ECF_REQUIRE(series.held_across_midnight());
             TestHelper::invokeRequest(&defs, std::make_shared<ForceCmd>("/s/f", "queued", false, false));
-            BOOST_CHECK_MESSAGE(series.held_across_midnight(), "Expected the series of the task to remain held");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the series of the task to remain held");
         }
     };
     auto submissions = run_until(defs, ptime(saturday, hours(1)), late_job_completes_after_midnight, on_tick);
@@ -617,9 +640,11 @@ BOOST_AUTO_TEST_CASE(test_force_queued_family_alone_leaves_task_below) {
     check_complete(*defs.findAbsNode("/s/f/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run without force, on a task still active after midnight or on its family, starts no job and
+///        leaves the series of the task held.
+///
+ECF_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
     // --run (without force) at 00:05, while the 23:30 job of Friday is still active, starts no job: that job, which
     // completes at 00:10, remains a run across midnight, and is held
     Defs defs;
@@ -636,9 +661,11 @@ BOOST_AUTO_TEST_CASE(test_rejected_run_keeps_run_across_midnight) {
     check_complete(*defs.findAbsNode("/s/f/t"));
 }
 
-BOOST_AUTO_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run without force on a family holding the series runs only its idle task, and keeps the
+///        series held while the other task is active across midnight.
+///
+ECF_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     // The family holds the series; its task a is still active at midnight, and its task b is idle. --run (without
     // force) on the family at 00:05 runs b, but not a: the run of the family goes on, and is held after midnight
     //
@@ -660,9 +687,9 @@ BOOST_AUTO_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     const TimeSeries& series = f->timeVec().front().time_series();
     auto on_tick             = [&defs, &series](const ptime& now) {
         if (now == ptime(saturday, minutes(5))) {
-            BOOST_REQUIRE(series.held_across_midnight());
+            ECF_REQUIRE(series.held_across_midnight());
             run_command(defs, "/s/f");
-            BOOST_CHECK_MESSAGE(series.held_across_midnight(), "Expected the series of the family to remain held");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the series of the family to remain held");
         }
     };
     auto ends_at = [](const Submittable& task, const ptime& now, const ptime& start) {
@@ -680,9 +707,11 @@ BOOST_AUTO_TEST_CASE(test_rejected_run_keeps_family_run_across_midnight) {
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --run force on a task still active after midnight starts a new job at once, and releases the
+///        held series to run the slots of the new day.
+///
+ECF_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
     // --run force at 00:05, while the 23:30 job of Friday is still active, starts a new job at once: the run starts
     // anew, and its completion at 00:05 requeues the task to the slots of Saturday, from 00:30
     Defs defs;
@@ -690,9 +719,9 @@ BOOST_AUTO_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
     const TimeSeries& series = defs.findAbsNode("/s/f/t")->timeVec().front().time_series();
     auto on_tick             = [&defs, &series](const ptime& now) {
         if (now == ptime(saturday, minutes(5))) {
-            BOOST_REQUIRE(series.held_across_midnight());
+            ECF_REQUIRE(series.held_across_midnight());
             run_command(defs, "/s/f/t", true /* force */);
-            BOOST_CHECK(!series.held_across_midnight());
+            ECF_CHECK(!series.held_across_midnight());
         }
     };
     auto ends_at = [](const Submittable&, const ptime& now, const ptime& start) {
@@ -709,6 +738,6 @@ BOOST_AUTO_TEST_CASE(test_forced_run_restarts_run_across_midnight) {
     check_submissions(submissions, "/s/f/t", expected);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -7,13 +7,11 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/CheckPt.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/cfg/ServerCatalogue.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::cfg::ConfigurationError;
 using ecf::cfg::InvalidValue;
@@ -187,8 +185,8 @@ std::vector<Expected> expected_settings() {
 /// @param[in] text The text
 ///
 void check_refused(const std::string& key, const std::string& text) {
-    BOOST_TEST_CONTEXT("key: " << key << ", text: '" << text << "'") {
-        BOOST_CHECK_EXCEPTION(
+    ECF_TEST_CONTEXT("key: " << key << ", text: '" << text << "'") {
+        ECF_CHECK_EXCEPTION(
             (void)server_catalogue().parse(Key(key), text), ConfigurationError, [&](const ConfigurationError& e) {
                 return std::string(e.what()).find(key) != std::string::npos;
             });
@@ -203,41 +201,45 @@ void check_refused(const std::string& key, const std::string& text) {
 /// @param[in] expected The expected value
 ///
 void check_accepted(const std::string& key, const std::string& text, const Value& expected) {
-    BOOST_TEST_CONTEXT("key: " << key << ", text: '" << text << "'") {
-        BOOST_CHECK(server_catalogue().parse(Key(key), text) == expected);
+    ECF_TEST_CONTEXT("key: " << key << ", text: '" << text << "'") {
+        ECF_CHECK(server_catalogue().parse(Key(key), text) == expected);
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CfgServerCatalogue)
+ECF_TEST_SUITE(T_CfgServerCatalogue)
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_describes_every_input) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server catalogue holds exactly the expected settings, each with its type, default value and
+///        name in every source.
+///
+ECF_TEST_CASE(test_server_catalogue_describes_every_input) {
     const auto& catalogue = server_catalogue();
     const auto expected   = expected_settings();
-    BOOST_CHECK_EQUAL(catalogue.settings().size(), expected.size());
+    ECF_CHECK_EQUAL(catalogue.settings().size(), expected.size());
 
     for (const auto& e : expected) {
-        BOOST_TEST_CONTEXT("key: " << e.key) {
+        ECF_TEST_CONTEXT("key: " << e.key) {
             const auto* setting = catalogue.find(Key(e.key));
-            BOOST_REQUIRE(setting);
-            BOOST_CHECK(setting->type() == e.type);
-            BOOST_CHECK(setting->default_value() == e.default_value);
-            BOOST_CHECK(setting->names().env_cfg == e.names.env_cfg);
-            BOOST_CHECK(setting->names().ecf_cfg == e.names.ecf_cfg);
-            BOOST_CHECK(setting->names().env == e.names.env);
-            BOOST_CHECK(setting->names().cli == e.names.cli);
+            ECF_REQUIRE(setting);
+            ECF_CHECK(setting->type() == e.type);
+            ECF_CHECK(setting->default_value() == e.default_value);
+            ECF_CHECK(setting->names().env_cfg == e.names.env_cfg);
+            ECF_CHECK(setting->names().ecf_cfg == e.names.ecf_cfg);
+            ECF_CHECK(setting->names().env == e.names.env);
+            ECF_CHECK(setting->names().cli == e.names.cli);
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_names_each_input_once_per_origin) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that names are unique within each configuration source, that 21 settings have names in
+///        server_environment.cfg and that every setting has a JSON path.
+///
+ECF_TEST_CASE(test_server_catalogue_names_each_input_once_per_origin) {
     std::vector<std::string> env_cfg, ecf_cfg, env, cli;
     for (const auto& setting : server_catalogue().settings()) {
         if (setting.names().env_cfg) {
@@ -255,20 +257,18 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_names_each_input_once_per_origin) {
     }
     for (auto* names : {&env_cfg, &ecf_cfg, &env, &cli}) {
         std::sort(names->begin(), names->end());
-        BOOST_CHECK(std::adjacent_find(names->begin(), names->end()) == names->end());
+        ECF_CHECK(std::adjacent_find(names->begin(), names->end()) == names->end());
     }
     // The 21 settings accepted in server_environment.cfg
-    BOOST_CHECK_EQUAL(env_cfg.size(), 21U);
+    ECF_CHECK_EQUAL(env_cfg.size(), 21U);
     // Every setting can be set in <host>.<port>.ecf.cfg (R10)
-    BOOST_CHECK_EQUAL(ecf_cfg.size(), server_catalogue().settings().size());
+    ECF_CHECK_EQUAL(ecf_cfg.size(), server_catalogue().settings().size());
 }
 
 ///
 /// @brief Verifies the ports accepted, and that every refused text is given the same reason, naming these ports.
 ///
-BOOST_AUTO_TEST_CASE(test_server_catalogue_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_catalogue_port) {
     const auto& catalogue = server_catalogue();
     const Key port("ecflow.server.variables@ECF_PORT");
     for (const std::int64_t accepted : {80, 443, 1024, 3141, 49151}) {
@@ -290,19 +290,21 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_port) {
                                       "49152",
                                       "65536",
                                       "99999999999999999999"}) {
-        BOOST_TEST_CONTEXT("text: '" << refused << "'") {
-            BOOST_CHECK_EXCEPTION((void)catalogue.parse(port, refused), InvalidValue, [&](const InvalidValue& e) {
-                BOOST_CHECK_EQUAL(e.value(), "'" + refused + "'");
-                BOOST_CHECK_EQUAL(e.reason(), "expected 80, 443 or a value in [1024, 49151]");
+        ECF_TEST_CONTEXT("text: '" << refused << "'") {
+            ECF_CHECK_EXCEPTION((void)catalogue.parse(port, refused), InvalidValue, [&](const InvalidValue& e) {
+                ECF_CHECK_EQUAL(e.value(), "'" + refused + "'");
+                ECF_CHECK_EQUAL(e.reason(), "expected 80, 443 or a value in [1024, 49151]");
                 return true;
             });
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_integer_ranges) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the smallest and largest values accepted by the integer settings of the server, such as ECF_INTERVAL
+///        from 1 to 60.
+///
+ECF_TEST_CASE(test_server_catalogue_integer_ranges) {
     const std::string interval = "ecflow.server.variables@ECF_INTERVAL";
     check_accepted(interval, "1", value_of<std::int64_t>(1));
     check_accepted(interval, "60", value_of<std::int64_t>(60));
@@ -336,9 +338,10 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_integer_ranges) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_check_mode) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ECF_CHECKMODE accepts only CHECK_NEVER, CHECK_ON_TIME and CHECK_ALWAYS, in upper case.
+///
+ECF_TEST_CASE(test_server_catalogue_check_mode) {
     const std::string mode = "ecflow.server.variables@ECF_CHECKMODE";
     for (const std::string value : {"CHECK_NEVER", "CHECK_ON_TIME", "CHECK_ALWAYS"}) {
         check_accepted(mode, value, value_of(value));
@@ -348,9 +351,10 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_check_mode) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_refuses_empty_text) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every text setting of the server, except ECF_SSL, refuses an empty text.
+///
+ECF_TEST_CASE(test_server_catalogue_refuses_empty_text) {
     // Every text setting, except ECF_SSL, is required to be non-empty; ECF_SSL depends on the build, and is
     // verified by test_server_catalogue_ssl_requires_support
     for (const auto& setting : server_catalogue().settings()) {
@@ -361,9 +365,11 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_refuses_empty_text) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_switches) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ECF_DEBUG_SERVER is enabled regardless of its text and that switches with empty values enable
+///        HTTP and IPv6 or disable job generation.
+///
+ECF_TEST_CASE(test_server_catalogue_switches) {
     // ECF_DEBUG_SERVER enables debug when defined, whatever its text
     for (const std::string text : {"", "0", "false", "1"}) {
         check_accepted("ecflow.server.variables@ECF_DEBUG_SERVER", text, value_of(true));
@@ -374,9 +380,10 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_switches) {
     check_accepted("ecflow.server.job_generation", "", value_of(false));
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_log_commands) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the setting that logs commands accepts only the texts true and false.
+///
+ECF_TEST_CASE(test_server_catalogue_log_commands) {
     const std::string key = "ecflow.server.log.commands.enabled";
     check_accepted(key, "true", value_of(true));
     check_accepted(key, "false", value_of(false));
@@ -389,9 +396,7 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_log_commands) {
 /// @brief The setting enabling Personas is a boolean of the configuration file only, disabled by default (R-CFG-0370,
 ///        R-CFG-0380, D28).
 ///
-BOOST_AUTO_TEST_CASE(test_server_catalogue_persona) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_catalogue_persona) {
     const std::string key = "ecflow.server.persona.enabled";
     check_accepted(key, "true", value_of(true));
     check_accepted(key, "false", value_of(false));
@@ -404,9 +409,11 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_persona) {
     check_refused("ecflow.server.persona.default", "");
 }
 
-BOOST_AUTO_TEST_CASE(test_server_catalogue_ssl_requires_support) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a server built with SSL accepts any text for ECF_SSL, and that a server built without SSL
+///        refuses every request for SSL.
+///
+ECF_TEST_CASE(test_server_catalogue_ssl_requires_support) {
 #ifdef ECF_OPENSSL
     check_accepted("ecflow.server.ssl", "", value_of(true));
     for (const std::string text : {"", "1", "host.port"}) {
@@ -422,6 +429,6 @@ BOOST_AUTO_TEST_CASE(test_server_catalogue_ssl_requires_support) {
 #endif
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

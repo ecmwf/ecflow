@@ -1,15 +1,14 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_PerfTimer)
+ECF_TEST_SUITE(T_PerfTimer)
 
 static void func(int const count = 100000) {
     for (int i = 0; i < count; i++) {
@@ -18,9 +17,11 @@ static void func(int const count = 100000) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_perf_with_chrono) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Runs a function under FunctionPerformanceTimer with several time units, without checking the measured
+///        durations.
+///
+ECF_TEST_CASE(test_perf_with_chrono) {
     [[maybe_unused]] auto t = ecf::FunctionPerformanceTimer<>::duration(func, 100000);
 
     // This does not work, i.e., calling func with no arguments ?? with our hacked invoke, wait till c++ 17
@@ -37,12 +38,13 @@ BOOST_AUTO_TEST_CASE(test_perf_with_chrono) {
     ECF_TEST_DBG("   " << std::chrono::duration<double, std::milli>(t1 + t2 + t3).count() << " milli");
 #endif
 
-    BOOST_CHECK_MESSAGE(true, "dummy to keep unit test happy");
+    ECF_CHECKM(true, "dummy to keep unit test happy");
 }
 
-BOOST_AUTO_TEST_CASE(test_chrono_timer) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Runs Timer with four time units and prints the elapsed times, without checking them.
+///
+ECF_TEST_CASE(test_chrono_timer) {
     {
         Timer<std::chrono::milliseconds> timer;
         func();
@@ -70,9 +72,9 @@ BOOST_AUTO_TEST_CASE(test_chrono_timer) {
         func();
         timer.elapsed("   func with default args , seconds");
     }
-    BOOST_CHECK_MESSAGE(true, "dummy to keep unit test happy");
+    ECF_CHECKM(true, "dummy to keep unit test happy");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

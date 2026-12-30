@@ -4,8 +4,6 @@
 #include <cstdlib>
 #include <fstream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "TestHelper.hpp"
@@ -18,13 +16,13 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_SinglePerf)
+ECF_TEST_SUITE(T_SinglePerf)
 
 // ************************************************************************************
 // Note: If you make edits to node tree, they will have no effect until the server is rebuilt
@@ -62,8 +60,8 @@ void time_load_and_downloads(ClientInvoker& theClient,
                              const std::string& directory) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     int count = 10;
     std::vector<std::string> paths;
@@ -83,21 +81,23 @@ void time_load_and_downloads(ClientInvoker& theClient,
             std::cout << "\n" << relPath.string() << "  : file size " << fs::file_size(relPath) << std::endl;
             {
                 DurationTimer duration_timer;
-                BOOST_REQUIRE_MESSAGE(theClient.loadDefs(relPath.string()) == 0,
-                                      "load defs failed \n"
-                                          << theClient.errorMsg());
+                ECF_REQUIREM(theClient.loadDefs(relPath.string()) == 0, {"load defs failed \n", theClient.errorMsg()});
                 std::cout << " Load:                " << duration_timer.elapsed_milliseconds() << "ms" << std::endl;
-                BOOST_CHECK_MESSAGE(duration_timer.elapsed_milliseconds() < load_threshold_ms,
-                                    "regression load(" << duration_timer.elapsed_milliseconds()
-                                                       << "), exceeded threshold of " << load_threshold_ms);
+                ECF_CHECKM(duration_timer.elapsed_milliseconds() < load_threshold_ms,
+                           {"regression load(",
+                            duration_timer.elapsed_milliseconds(),
+                            "), exceeded threshold of ",
+                            load_threshold_ms});
             }
             {
                 DurationTimer duration_timer;
-                BOOST_REQUIRE_MESSAGE(theClient.begin_all_suites() == 0, "begin failed \n" << theClient.errorMsg());
+                ECF_REQUIREM(theClient.begin_all_suites() == 0, {"begin failed \n", theClient.errorMsg()});
                 std::cout << " Begin:               " << duration_timer.elapsed_milliseconds() << "ms" << std::endl;
-                BOOST_CHECK_MESSAGE(duration_timer.elapsed_milliseconds() < begin_threshold_ms,
-                                    "regression begin(" << duration_timer.elapsed_milliseconds()
-                                                        << "), exceeded threshold of " << begin_threshold_ms);
+                ECF_CHECKM(duration_timer.elapsed_milliseconds() < begin_threshold_ms,
+                           {"regression begin(",
+                            duration_timer.elapsed_milliseconds(),
+                            "), exceeded threshold of ",
+                            begin_threshold_ms});
             }
 
             {
@@ -155,9 +155,8 @@ void time_load_and_downloads(ClientInvoker& theClient,
                 double average = (double)(total) / ((double)count * 1000);
                 std::cout << ": Avg:" << average << "(sec)  : sync_local() with *different* clients.uses cache!"
                           << std::endl;
-                BOOST_CHECK_MESSAGE(average < sync_full_threshold_s,
-                                    "regression Sync-FULL(" << average << "), exceeded threshold of "
-                                                            << sync_full_threshold_s);
+                ECF_CHECKM(average < sync_full_threshold_s,
+                           {"regression Sync-FULL(", average, "), exceeded threshold of ", sync_full_threshold_s});
             }
             {
                 std::cout << " Download(FULL):      ";
@@ -173,9 +172,8 @@ void time_load_and_downloads(ClientInvoker& theClient,
                 }
                 double average = (double)(total) / ((double)count * 1000);
                 std::cout << ": Avg:" << average << "(sec)  : get_defs() from different client" << std::endl;
-                BOOST_CHECK_MESSAGE(average < full_threshold_s,
-                                    "regression FULL(sync)(" << average << ") exceeded threshold of "
-                                                             << full_threshold_s);
+                ECF_CHECKM(average < full_threshold_s,
+                           {"regression FULL(sync)(", average, ") exceeded threshold of ", full_threshold_s});
             }
             {
                 if (!theClient.defs()) {
@@ -211,9 +209,11 @@ void time_load_and_downloads(ClientInvoker& theClient,
                     DurationTimer duration_timer;
                     theClient.suspend(paths);
                     std::cout << duration_timer.elapsed_seconds() << " : auto-sync" << std::endl;
-                    BOOST_CHECK_MESSAGE(duration_timer.elapsed_seconds() < suspend_threshold_s,
-                                        "regression suspend(" << duration_timer.elapsed_seconds()
-                                                              << ") exceeded threshold of " << suspend_threshold_s);
+                    ECF_CHECKM(duration_timer.elapsed_seconds() < suspend_threshold_s,
+                               {"regression suspend(",
+                                duration_timer.elapsed_seconds(),
+                                ") exceeded threshold of ",
+                                suspend_threshold_s});
                     theClient.set_auto_sync(false);
                 }
                 {
@@ -223,9 +223,11 @@ void time_load_and_downloads(ClientInvoker& theClient,
                     DurationTimer duration_timer;
                     theClient.resume(paths);
                     std::cout << duration_timer.elapsed_seconds() << " : auto-sync" << std::endl;
-                    BOOST_CHECK_MESSAGE(duration_timer.elapsed_seconds() < resume_threshold_s,
-                                        "regression resume(" << duration_timer.elapsed_seconds()
-                                                             << ") exceeded threshold of " << resume_threshold_s);
+                    ECF_CHECKM(duration_timer.elapsed_seconds() < resume_threshold_s,
+                               {"regression resume(",
+                                duration_timer.elapsed_seconds(),
+                                ") exceeded threshold of ",
+                                resume_threshold_s});
                     theClient.set_auto_sync(false);
                 }
                 {
@@ -264,9 +266,11 @@ void time_load_and_downloads(ClientInvoker& theClient,
                     theClient.force(
                         paths, "queued"); // cannot use aborted again, as it already aborted, and hence will be ignored
                     std::cout << duration_timer.elapsed_seconds() << " : auto-sync :  force(queued)" << std::endl;
-                    BOOST_CHECK_MESSAGE(duration_timer.elapsed_seconds() < force_threshold_s,
-                                        "regression force(" << duration_timer.elapsed_seconds()
-                                                            << ") exceeded threshold of " << force_threshold_s);
+                    ECF_CHECKM(duration_timer.elapsed_seconds() < force_threshold_s,
+                               {"regression force(",
+                                duration_timer.elapsed_seconds(),
+                                ") exceeded threshold of ",
+                                force_threshold_s});
                     theClient.set_auto_sync(false);
                 }
             }
@@ -283,9 +287,8 @@ void time_load_and_downloads(ClientInvoker& theClient,
                 }
                 double average = (double)(total) / ((double)count * 1000);
                 std::cout << ": Avg:" << average << "(s)" << std::endl;
-                BOOST_CHECK_MESSAGE(average < check_pt_threshold_s,
-                                    "regression in check_pt(" << average << ") exceeded threshold of "
-                                                              << check_pt_threshold_s);
+                ECF_CHECKM(average < check_pt_threshold_s,
+                           {"regression in check_pt(", average, ") exceeded threshold of ", check_pt_threshold_s});
             }
             {
                 std::cout << " client cmds:         ";
@@ -306,8 +309,8 @@ void time_load_and_downloads(ClientInvoker& theClient,
                 }
                 std::cout << i << " times " << duration_timer.elapsed_seconds()
                           << "(s) (sync_local) with same client (suspend,resume,force,alter,requeue)" << std::endl;
-                BOOST_CHECK_MESSAGE(duration_timer.elapsed_seconds() < client_cmds_threshold_s,
-                                    "regression, exceeded threshold of " << client_cmds_threshold_s);
+                ECF_CHECKM(duration_timer.elapsed_seconds() < client_cmds_threshold_s,
+                           {"regression, exceeded threshold of ", client_cmds_threshold_s});
             }
             {
                 std::cout << " client cmds:         ";
@@ -324,16 +327,14 @@ void time_load_and_downloads(ClientInvoker& theClient,
                 }
                 std::cout << i << " times " << duration_timer.elapsed_seconds()
                           << "(s) (auto_sync ) with same client (suspend,resume,force,alter,requeue)" << std::endl;
-                BOOST_CHECK_MESSAGE(duration_timer.elapsed_seconds() < client_cmds_threshold_s,
-                                    "regression, exceeded threshold of " << client_cmds_threshold_s);
+                ECF_CHECKM(duration_timer.elapsed_seconds() < client_cmds_threshold_s,
+                           {"regression, exceeded threshold of ", client_cmds_threshold_s});
                 theClient.set_auto_sync(false);
             }
 
             {
                 DurationTimer duration_timer;
-                BOOST_REQUIRE_MESSAGE(theClient.delete_all(true) == 0,
-                                      "delete all defs failed \n"
-                                          << theClient.errorMsg());
+                ECF_REQUIREM(theClient.delete_all(true) == 0, {"delete all defs failed \n", theClient.errorMsg()});
                 std::cout << " Delete:              " << duration_timer.elapsed_milliseconds() << "ms" << std::endl;
             }
         }
@@ -343,9 +344,11 @@ void time_load_and_downloads(ClientInvoker& theClient,
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_perf_for_large_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that loading, beginning, downloading and changing the large definitions of ECF_TEST_DEFS_DIR stay
+///        within time thresholds; the test is skipped without that directory.
+///
+ECF_TEST_CASE(test_perf_for_large_defs) {
     if (ecf::environment::has(ecf::environment::ECF_SSL)) {
         load_threshold_ms       = 8000; // 4500;
         begin_threshold_ms      = 800;  // 400;
@@ -367,14 +370,14 @@ BOOST_AUTO_TEST_CASE(test_perf_for_large_defs) {
     else {
         /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
         InvokeServer invokeServer("Client:: ...test_perf_for_large_defs:", SCPort::next());
-        BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                              "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+        ECF_REQUIREM(invokeServer.server_started(),
+                     {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
         ClientInvoker theClient(invokeServer.host(), invokeServer.port());
         time_load_and_downloads(theClient, invokeServer.host(), invokeServer.port(), ecf_test_defs_dir.value());
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

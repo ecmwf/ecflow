@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/task/CompleteCmd.hpp"
 #include "ecflow/base/cts/task/InitCmd.hpp"
@@ -14,19 +12,21 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_InitAddVariables)
+ECF_TEST_SUITE(T_InitAddVariables)
 
-BOOST_AUTO_TEST_CASE(test_init_add_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --init adds the variables given to it to the task, making its trigger valid, and that
+///        --complete removes those named.
+///
+ECF_TEST_CASE(test_init_add_variables) {
     TestLog test_log(
         "test_init_add_variables.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -37,15 +37,14 @@ BOOST_AUTO_TEST_CASE(test_init_add_variables) {
     t1->add_trigger(":name == 1 and :name2 == 2");
     {
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
     {
         std::string errorMsg, warningMsg;
-        BOOST_CHECK_MESSAGE(!defs.check(errorMsg, warningMsg),
-                            "Expected error since variable name and name2 are not defined");
+        ECF_CHECKM(!defs.check(errorMsg, warningMsg), "Expected error since variable name and name2 are not defined");
     }
 
-    BOOST_CHECK_MESSAGE(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
+    ECF_CHECKM(suite->state() == NState::UNKNOWN, " Initial suite state should be NState::UNKNOWN");
     TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd("test_init_add_variables")));
 
     {
@@ -60,12 +59,12 @@ BOOST_AUTO_TEST_CASE(test_init_add_variables) {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)), false);
         const Variable& v  = t1->findVariable("name");
         const Variable& v2 = t1->findVariable("name2");
-        BOOST_CHECK_MESSAGE(!v.empty(), "Expected --init to add variable");
-        BOOST_CHECK_MESSAGE(!v2.empty(), "Expected --init to add variable");
+        ECF_CHECKM(!v.empty(), "Expected --init to add variable");
+        ECF_CHECKM(!v2.empty(), "Expected --init to add variable");
 
         std::string errorMsg, warningMsg;
-        BOOST_CHECK_MESSAGE(defs.check(errorMsg, warningMsg),
-                            "Expected check to pass since variable name and name2 are defined " << errorMsg);
+        ECF_CHECKM(defs.check(errorMsg, warningMsg),
+                   {"Expected check to pass since variable name and name2 are defined ", errorMsg});
     }
 
     {
@@ -79,11 +78,11 @@ BOOST_AUTO_TEST_CASE(test_init_add_variables) {
                                                           vec)));
         const Variable& v  = t1->findVariable("name");
         const Variable& v2 = t1->findVariable("name2");
-        BOOST_CHECK_MESSAGE(v.empty(), "Expected --complete to delete variable");
-        BOOST_CHECK_MESSAGE(v2.empty(), "Expected --complete to delete variable");
+        ECF_CHECKM(v.empty(), "Expected --complete to delete variable");
+        ECF_CHECKM(v2.empty(), "Expected --complete to delete variable");
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

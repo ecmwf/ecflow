@@ -25,6 +25,7 @@
 #include "ecflow/node/MiscAttrs.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 // =======================================================================
 // This struct is used in the node migration tests.
@@ -35,6 +36,12 @@
 struct MyDefsFixture
 {
 
+    ///
+    /// @brief Creates the definition of the fixture.
+    ///
+    /// @param[in] port The port of the server state of the definition
+    /// @throws ecf::test::Abort if the definition is not valid
+    ///
     explicit MyDefsFixture(const std::string& port = ecf::string_constants::default_port_number)
         : defsfile_(port) {
         suite_ptr suite = create_suite();
@@ -51,15 +58,19 @@ struct MyDefsFixture
         // Check expression parse
         std::string errorMsg, warningMsg;
         bool result = defsfile_.check(errorMsg, warningMsg);
-        if (!result || !errorMsg.empty()) {
-            std::cout << errorMsg;
-            assert(false);
-        }
+        ECF_REQUIREM(result && errorMsg.empty(), {"The definition of the fixture is not valid: ", errorMsg});
     }
     ~MyDefsFixture() = default;
 
     const Defs& fixtureDefsFile() const { return defsfile_; }
 
+    ///
+    /// @brief Creates another definition, with user and server variables.
+    ///
+    /// @param[in] port The port of the server state of the definition
+    /// @return The definition
+    /// @throws ecf::test::Abort if the definition is not valid
+    ///
     defs_ptr create_defs(const std::string& port = ecf::string_constants::default_port_number) const {
 
         defs_ptr defs = Defs::create(port);
@@ -79,10 +90,7 @@ struct MyDefsFixture
         // Check expression parse
         std::string errorMsg, warningMsg;
         bool result = defs->check(errorMsg, warningMsg);
-        if (!result || !errorMsg.empty()) {
-            std::cout << errorMsg;
-            assert(false);
-        }
+        ECF_REQUIREM(result && errorMsg.empty(), {"The definition created is not valid: ", errorMsg});
         return defs;
     }
 

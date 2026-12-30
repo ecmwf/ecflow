@@ -15,8 +15,6 @@
     #include <string>
     #include <vector>
 
-    #include <boost/test/unit_test.hpp>
-
     #include "ecflow/attribute/PersonaAttr.hpp"
     #include "ecflow/attribute/ZombieAttr.hpp"
     #include "ecflow/base/ZombieCtrl.hpp"
@@ -32,8 +30,8 @@
     #include "ecflow/node/Suite.hpp"
     #include "ecflow/node/System.hpp"
     #include "ecflow/node/Task.hpp"
-    #include "ecflow/test/scaffold/Naming.hpp"
     #include "ecflow/test/scaffold/TestLog.hpp"
+    #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf::test::persona;
 
@@ -68,7 +66,7 @@ public:
             ecf::System::destroy();
             return 0;
         });
-        BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << harness_.observation("harness.error"));
+        ECF_REQUIREM(status == 0, {"status ", status, ": ", harness_.observation("harness.error")});
         return harness_.observation("outcome");
     }
 
@@ -141,18 +139,16 @@ void kill_and_status(Submittable& submittable, std::ostream& outcome) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Persona)
+ECF_TEST_SUITE(S_Persona)
 
-BOOST_AUTO_TEST_SUITE(T_Jobs)
+ECF_TEST_SUITE(T_Jobs)
 
 ///
 /// @brief The job, kill and status commands run as the effective Persona: of the task, of its family, of its suite, of
 ///        the task of an alias; a task without a Persona runs them as the server account; after a change of Persona,
 ///        kill and status run as the new one (R-EXE-0530, R-EXE-0540, R-EXE-0560, D12).
 ///
-BOOST_AUTO_TEST_CASE(test_commands_run_as_the_effective_persona) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_commands_run_as_the_effective_persona) {
     Scenario scenario;
     const auto outcome = scenario.run([&](Defs& defs, std::ostream& out) {
         auto s = defs.add_suite("s");
@@ -182,18 +178,18 @@ BOOST_AUTO_TEST_CASE(test_commands_run_as_the_effective_persona) {
         s->addPersona(ecf::PersonaAttr::create(bob));
         kill_and_status(*of_suite, out);
     });
-    BOOST_CHECK_EQUAL(outcome, "");
+    ECF_CHECK_EQUAL(outcome, "");
 
     const std::map<std::string, std::string> expected{
         {"of_suite", alice}, {"of_family", bob}, {"own", bob}, {"alias", alice}, {"none", server_account}};
     for (const auto& [out, user] : expected) {
         for (const auto* kind : {"job", "kill", "status"}) {
-            BOOST_CHECK_MESSAGE(scenario.user_of(out, kind) == user,
-                                out << "." << kind << ": " << scenario.user_of(out, kind) << " instead of " << user);
+            ECF_CHECKM(scenario.user_of(out, kind) == user,
+                       {out, ".", kind, ": ", scenario.user_of(out, kind), " instead of ", user});
         }
     }
-    BOOST_CHECK_EQUAL(scenario.user_of("changed", "kill"), bob);
-    BOOST_CHECK_EQUAL(scenario.user_of("changed", "status"), bob);
+    ECF_CHECK_EQUAL(scenario.user_of("changed", "kill"), bob);
+    ECF_CHECK_EQUAL(scenario.user_of("changed", "status"), bob);
 }
 
 ///
@@ -202,9 +198,7 @@ BOOST_AUTO_TEST_CASE(test_commands_run_as_the_effective_persona) {
 ///        node without a Persona; no kill is spawned when no task exists there, as on the base commit (R-EXE-0540,
 ///        R-EXE-0550).
 ///
-BOOST_AUTO_TEST_CASE(test_zombies_are_killed_as_the_task_at_their_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_zombies_are_killed_as_the_task_at_their_path) {
     Scenario scenario;
     const auto outcome = scenario.run([&](Defs& defs, std::ostream& out) {
         auto s = defs.add_suite("s");
@@ -257,29 +251,27 @@ BOOST_AUTO_TEST_CASE(test_zombies_are_killed_as_the_task_at_their_path) {
         kill_at("/q/unowned");
     });
 
-    BOOST_CHECK_EQUAL(scenario.user_of("survives", "kill"), alice);
-    BOOST_CHECK_EQUAL(scenario.user_of("replacement", "kill"), bob);
-    BOOST_CHECK_EQUAL(scenario.user_of("replaced", "kill"), "(none)");
-    BOOST_CHECK_EQUAL(scenario.user_of("recreated", "kill"), alice);
-    BOOST_CHECK_EQUAL(scenario.user_of("gone", "kill"), "(none)");
-    BOOST_CHECK_EQUAL(scenario.user_of("unowned", "kill"), server_account);
-    BOOST_CHECK_MESSAGE(outcome.find("/s/gone no kill: ") != std::string::npos, outcome);
+    ECF_CHECK_EQUAL(scenario.user_of("survives", "kill"), alice);
+    ECF_CHECK_EQUAL(scenario.user_of("replacement", "kill"), bob);
+    ECF_CHECK_EQUAL(scenario.user_of("replaced", "kill"), "(none)");
+    ECF_CHECK_EQUAL(scenario.user_of("recreated", "kill"), alice);
+    ECF_CHECK_EQUAL(scenario.user_of("gone", "kill"), "(none)");
+    ECF_CHECK_EQUAL(scenario.user_of("unowned", "kill"), server_account);
+    ECF_CHECKM(outcome.find("/s/gone no kill: ") != std::string::npos, outcome);
     std::istringstream lines(outcome);
     std::string line;
     int count = 0;
     while (std::getline(lines, line)) {
         ++count;
     }
-    BOOST_CHECK_MESSAGE(count == 1, outcome);
+    ECF_CHECKM(count == 1, outcome);
 }
 
 ///
 /// @brief A zombie of an alias, on the automatic path (a child command of the alias with the wrong password, under a
 ///        zombie attribute that kills), is killed as the Persona of the task of the alias (R-EXE-0540).
 ///
-BOOST_AUTO_TEST_CASE(test_zombie_of_an_alias_killed_on_the_automatic_path) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_zombie_of_an_alias_killed_on_the_automatic_path) {
     Scenario scenario;
     const auto outcome = scenario.run([&](Defs& defs, std::ostream& out) {
         auto s = defs.add_suite("s");
@@ -299,16 +291,14 @@ BOOST_AUTO_TEST_CASE(test_zombie_of_an_alias_killed_on_the_automatic_path) {
         zombies.handle_zombie(alias.get(), &child, action, reply);
         out << action << "\n";
     });
-    BOOST_CHECK_MESSAGE(outcome.find("kill") != std::string::npos, outcome);
-    BOOST_CHECK_EQUAL(scenario.user_of("alias_zombie", "kill"), bob);
+    ECF_CHECKM(outcome.find("kill") != std::string::npos, outcome);
+    ECF_CHECK_EQUAL(scenario.user_of("alias_zombie", "kill"), bob);
 }
 
 ///
 /// @brief An idle task moved under another Persona runs its next job as the new one (D12, D27).
 ///
-BOOST_AUTO_TEST_CASE(test_moved_task_runs_as_its_new_persona) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_moved_task_runs_as_its_new_persona) {
     Scenario scenario;
     const auto outcome = scenario.run([&](Defs& defs, std::ostream& out) {
         auto s = defs.add_suite("s");
@@ -326,8 +316,8 @@ BOOST_AUTO_TEST_CASE(test_moved_task_runs_as_its_new_persona) {
             out << "refused: " << task->abortedReason() << "\n";
         }
     });
-    BOOST_CHECK_EQUAL(outcome, "");
-    BOOST_CHECK_EQUAL(scenario.user_of("moved", "job"), bob);
+    ECF_CHECK_EQUAL(outcome, "");
+    ECF_CHECK_EQUAL(scenario.user_of("moved", "job"), bob);
 }
 
 ///
@@ -335,9 +325,7 @@ BOOST_AUTO_TEST_CASE(test_moved_task_runs_as_its_new_persona) {
 ///        kill and the status of an active task are refused with it, and nothing runs (R-EXE-0590, R-EXE-0600,
 ///        R-EXE-0610, R-EXE-0700).
 ///
-BOOST_AUTO_TEST_CASE(test_refused_accounts_run_nothing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_refused_accounts_run_nothing) {
     Scenario scenario;
     const std::vector<std::pair<std::string, std::string>> accounts{
         {"root", "superuser"}, {server_account, "server account"}, {"ecfnosuchaccount1958", "unknown"}};
@@ -364,10 +352,10 @@ BOOST_AUTO_TEST_CASE(test_refused_accounts_run_nothing) {
     int i = 0;
     for (const auto& [account, reason] : accounts) {
         const std::string name = "refused" + std::to_string(++i);
-        BOOST_TEST_CONTEXT(account) {
+        ECF_TEST_CONTEXT(account) {
             for (const auto& [out, kind] : std::initializer_list<std::pair<std::string, std::string>>{
                      {name + "_job", "job"}, {name + "_active", "kill"}, {name + "_active", "status"}}) {
-                BOOST_CHECK_EQUAL(scenario.user_of(out, kind), "(none)");
+                ECF_CHECK_EQUAL(scenario.user_of(out, kind), "(none)");
             }
             // The line of this job: refused, aborted, flagged, with the account and the reason in its abort reason
             const std::string prefix = "JOB /s/" + name + "_job ";
@@ -378,17 +366,17 @@ BOOST_AUTO_TEST_CASE(test_refused_accounts_run_nothing) {
                     job_line = line.substr(prefix.size());
                 }
             }
-            BOOST_CHECK_MESSAGE(job_line.rfind("refused aborted 1 ", 0) == 0, job_line);
-            BOOST_CHECK_MESSAGE(job_line.find("Persona " + account + ": ") != std::string::npos, job_line);
-            BOOST_CHECK_MESSAGE(job_line.find(reason) != std::string::npos, job_line);
-            BOOST_CHECK_MESSAGE(outcome.find("/s/" + name + "_active kill refused") != std::string::npos, outcome);
-            BOOST_CHECK_MESSAGE(outcome.find("/s/" + name + "_active status refused") != std::string::npos, outcome);
+            ECF_CHECKM(job_line.rfind("refused aborted 1 ", 0) == 0, job_line);
+            ECF_CHECKM(job_line.find("Persona " + account + ": ") != std::string::npos, job_line);
+            ECF_CHECKM(job_line.find(reason) != std::string::npos, job_line);
+            ECF_CHECKM(outcome.find("/s/" + name + "_active kill refused") != std::string::npos, outcome);
+            ECF_CHECKM(outcome.find("/s/" + name + "_active status refused") != std::string::npos, outcome);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
 #endif // defined(__linux__)

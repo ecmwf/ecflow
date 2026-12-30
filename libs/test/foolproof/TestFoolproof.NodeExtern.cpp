@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_NodeExtern)
+ECF_TEST_SUITE(T_NodeExtern)
 
-BOOST_AUTO_TEST_CASE(test_e2e_use_extern_to_local_node_in_partial_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family can be replaced from a partial suite, when its trigger refers to an extern node that
+///        exists on the server.
+///
+ECF_TEST_CASE(test_e2e_use_extern_to_local_node_in_partial_suite) {
     /*
      * Description
      *
@@ -35,11 +36,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_use_extern_to_local_node_in_partial_suite) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto full_defs = MakeTestFile{}
@@ -60,7 +61,7 @@ endsuite;
 
     { // load the full suite definition
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandLoad{full_defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -84,16 +85,18 @@ endsuite;
     { // replace a specific family, from a partial suite definition using extern to refer to local node
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(
             RunClient::CommandReplace{partial_defs.path(), "/user/experiment2"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_use_extern_to_local_attribute_in_partial_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family can be replaced from a partial suite, when its trigger refers to an extern variable of
+///        a node that exists on the server.
+///
+ECF_TEST_CASE(test_e2e_use_extern_to_local_attribute_in_partial_suite) {
     /*
      * Description
      *
@@ -116,11 +119,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_use_extern_to_local_attribute_in_partial_suite) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto full_defs = MakeTestFile{}
@@ -142,7 +145,7 @@ endsuite;
 
     { // load the full suite definition
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandLoad{full_defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -166,13 +169,13 @@ endsuite;
     { // replace a specific family, from a partial suite definition using extern to refer to local node
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(
             RunClient::CommandReplace{partial_defs.path(), "/user/experiment2"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

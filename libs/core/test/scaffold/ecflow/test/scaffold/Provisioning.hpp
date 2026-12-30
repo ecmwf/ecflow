@@ -33,6 +33,7 @@
 #include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace ecf::test::scaffold {
 
@@ -290,14 +291,29 @@ private:
     static constexpr size_t MIN_CHARS = 8;
     static constexpr size_t MAX_CHARS = 24;
 
+    ///
+    /// @brief Makes a random name.
+    ///
+    /// @param[in] n The number of characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p n is too small
+    ///
     static std::string randomized_name_n(size_t n) {
-        assert(n >= MIN_CHARS);
+        ECF_REQUIREM(n >= MIN_CHARS, {"A random name of ", n, " characters is too short"});
         return random_n(n);
     }
 
+    ///
+    /// @brief Makes a name that ends with random characters.
+    ///
+    /// @param[in] name The start of the name, not empty
+    /// @param[in] n    The number of random characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p name is empty, or @p n is too small
+    ///
     static std::string suffixed_name_n(const std::string& name, size_t n) {
-        assert(name.size() > 0);
-        assert(n >= MIN_CHARS);
+        ECF_REQUIREM(!name.empty(), "The name of a file to provision is empty");
+        ECF_REQUIREM(n >= MIN_CHARS, {"A random suffix of ", n, " characters is too short"});
         return name + "." + random_n(n);
     }
 
@@ -421,9 +437,7 @@ public:
             return type;
         }
 
-        static std::string get_test_name() {
-            return std::string{boost::unit_test::framework::current_test_case().p_name};
-        }
+        static std::string get_test_name() { return std::string{ecf::test::current_test()->name}; }
 
         static std::string get_pid() {
             auto pid = getpid();
@@ -462,11 +476,16 @@ public:
     MakeDirectory()
         : location_{make_working_directory()} {}
 
+    ///
+    /// @brief Creates the directory.
+    ///
+    /// @return The owner of the directory, which removes it on destruction
+    /// @throws ecf::test::Abort, or std::filesystem::filesystem_error, if the directory cannot be created
+    ///
     Directory create() const {
         // ensure the directory exists
         fs::create_directories(location_);
-        assert(fs::exists(location_));
-        assert(fs::is_directory(location_));
+        ECF_REQUIREM(fs::is_directory(location_), {"There is no directory at ", location_});
         return Directory{location_};
     }
 
@@ -515,14 +534,29 @@ private:
     static constexpr size_t MIN_CHARS = 8;
     static constexpr size_t MAX_CHARS = 24;
 
+    ///
+    /// @brief Makes a random name.
+    ///
+    /// @param[in] n The number of characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p n is too small
+    ///
     static std::string randomized_name_n(size_t n) {
-        assert(n >= MIN_CHARS);
+        ECF_REQUIREM(n >= MIN_CHARS, {"A random name of ", n, " characters is too short"});
         return random_n(n);
     }
 
+    ///
+    /// @brief Makes a name that ends with random characters.
+    ///
+    /// @param[in] name The start of the name, not empty
+    /// @param[in] n    The number of random characters, at least MIN_CHARS
+    /// @return The name
+    /// @throws ecf::test::Abort if @p name is empty, or @p n is too small
+    ///
     static std::string suffixed_name_n(const std::string& name, size_t n) {
-        assert(name.size() > 0);
-        assert(n >= MIN_CHARS);
+        ECF_REQUIREM(!name.empty(), "The name of a file to provision is empty");
+        ECF_REQUIREM(n >= MIN_CHARS, {"A random suffix of ", n, " characters is too short"});
         return name + "." + random_n(n);
     }
 
@@ -545,10 +579,15 @@ private:
 
 class File {
 public:
+    ///
+    /// @brief Takes ownership of a file, which is removed on destruction.
+    ///
+    /// @param[in] location The path of the file, which exists
+    /// @throws ecf::test::Abort if there is no regular file at @p location
+    ///
     explicit File(fs::path location)
         : location_{std::move(location)} {
-        assert(fs::exists(location_));
-        assert(fs::is_regular_file(location_));
+        ECF_REQUIREM(fs::is_regular_file(location_), {"There is no regular file at ", location_});
         ECF_TEST_DBG("Created file: " << location_);
     }
 
@@ -1229,15 +1268,15 @@ private:
                                                 const Directory* cwd,
                                                 const Command& command) {
         if constexpr (Command::contacts_server) {
-            BOOST_REQUIRE_MESSAGE(host != nullptr, "The server host is non-null");
-            BOOST_REQUIRE_MESSAGE(port != nullptr, "The server port is non-null");
-            BOOST_REQUIRE_MESSAGE(cwd != nullptr, "The working directory is non-null");
+            ECF_REQUIREM(host != nullptr, "The server host is non-null");
+            ECF_REQUIREM(port != nullptr, "The server port is non-null");
+            ECF_REQUIREM(cwd != nullptr, "The working directory is non-null");
         }
 
         auto client_path = find_ecflow_client_path();
 
-        BOOST_REQUIRE_MESSAGE(!client_path.empty(), "The ecflow client path is non-empty");
-        BOOST_REQUIRE_MESSAGE(fs::exists(client_path), "The ecflow client executable exist at " << client_path);
+        ECF_REQUIREM(!client_path.empty(), "The ecflow client path is non-empty");
+        ECF_REQUIREM(fs::exists(client_path), {"The ecflow client executable exist at ", client_path});
 
         // Reserved up front, and the command options inserted at once: growing the vector one element at a time
         // made GCC 15 (-O2) report a false -Wfree-nonheap-object in its inlined destructor
@@ -1458,9 +1497,9 @@ public:
     /// @return The running server; on failure, the reason, followed by the output of the server once it is stopped.
     ///
     Outcome<Server> launch() {
-        BOOST_REQUIRE_MESSAGE(host_ != nullptr, "The server host is non-null");
-        BOOST_REQUIRE_MESSAGE(port_ != nullptr, "The server port is non-null");
-        BOOST_REQUIRE_MESSAGE(cwd_ != nullptr, "The server working directory is non-null");
+        ECF_REQUIREM(host_ != nullptr, "The server host is non-null");
+        ECF_REQUIREM(port_ != nullptr, "The server port is non-null");
+        ECF_REQUIREM(cwd_ != nullptr, "The server working directory is non-null");
 
         if (auto o = launch_ecflow_server(*port_, *cwd_); o.ok()) {
             return Outcome<Server>::success(Server{*host_, *port_, *cwd_, o.get()});
@@ -1478,9 +1517,8 @@ private:
     static Outcome<Process> launch_ecflow_server(const Port& port, const Directory& cwd) {
         auto server_path = find_ecflow_server_path();
 
-        BOOST_REQUIRE_MESSAGE(!server_path.empty(), "The ecflow server path could not be found");
-        BOOST_REQUIRE_MESSAGE(fs::exists(server_path),
-                              "The ecflow server executable does not exist at " << server_path);
+        ECF_REQUIREM(!server_path.empty(), "The ecflow server path could not be found");
+        ECF_REQUIREM(fs::exists(server_path), {"The ecflow server executable does not exist at ", server_path});
 
         // The server reports that it listens in a file of its own directory, named after its port
         const auto report = fs::absolute(cwd.path()) / ("ecflow_server." + std::to_string(port.value()) + ".listen");
@@ -1565,11 +1603,12 @@ private:
 /// @param[in] what Description of the skipped check
 ///
 inline void skip_unenforced_permissions(const std::string& what) {
-    BOOST_REQUIRE_MESSAGE(std::getenv("ECF_TEST_REQUIRE_PERMISSIONS") == nullptr,
-                          "Cannot check " << what
-                                          << ": file permissions are not enforced for this account, but "
-                                             "ECF_TEST_REQUIRE_PERMISSIONS is set");
-    BOOST_TEST_WARN(false, "Skipping " << what << ": file permissions are not enforced for this account");
+    ECF_REQUIREM(std::getenv("ECF_TEST_REQUIRE_PERMISSIONS") == nullptr,
+                 {"Cannot check ",
+                  what,
+                  ": file permissions are not enforced for this account, but "
+                  "ECF_TEST_REQUIRE_PERMISSIONS is set"});
+    ECF_WARNM(false, {"Skipping ", what, ": file permissions are not enforced for this account"});
 }
 
 } // namespace ecf::test::scaffold

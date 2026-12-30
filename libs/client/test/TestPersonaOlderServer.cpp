@@ -19,7 +19,6 @@
 #include <vector>
 
 #include <arpa/inet.h>
-#include <boost/test/unit_test.hpp>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -29,12 +28,12 @@
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Serialization.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PersonaOlderServer)
+ECF_TEST_SUITE(T_PersonaOlderServer)
 
 namespace {
 
@@ -75,17 +74,17 @@ public:
     OlderServer(unsigned port, int requests, std::string reply = older_server_reply)
         : reply_(std::move(reply)),
           listener_(::socket(AF_INET, SOCK_STREAM, 0)) {
-        BOOST_REQUIRE(listener_.fd >= 0);
+        ECF_REQUIRE(listener_.fd >= 0);
         int yes = 1;
-        BOOST_REQUIRE(::setsockopt(listener_.fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == 0);
+        ECF_REQUIRE(::setsockopt(listener_.fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == 0);
         sockaddr_in address{};
         address.sin_family      = AF_INET;
         address.sin_port        = htons(static_cast<uint16_t>(port));
         address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        BOOST_REQUIRE(::bind(listener_.fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0);
-        BOOST_REQUIRE(::listen(listener_.fd, 4) == 0);
+        ECF_REQUIRE(::bind(listener_.fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0);
+        ECF_REQUIRE(::listen(listener_.fd, 4) == 0);
         // A nonblocking listener: a readiness that yields no connection cannot block the worker, nor its join
-        BOOST_REQUIRE(set_blocking(listener_.fd, false));
+        ECF_REQUIRE(set_blocking(listener_.fd, false));
         thread_ = std::thread([this, requests]() {
             // A failure of the worker is reported to the test, rather than ending the process
             try {
@@ -127,7 +126,7 @@ public:
     OlderServer& operator=(const OlderServer&) = delete;
     ~OlderServer() {
         stop();
-        BOOST_CHECK_MESSAGE(error().empty(), "The fake server failed: " << error());
+        ECF_CHECKM(error().empty(), {"The fake server failed: ", error()});
     }
 
 private:
@@ -249,15 +248,15 @@ public:
     OlderHttpServer(unsigned port, std::string version)
         : version_(std::move(version)),
           listener_(::socket(AF_INET, SOCK_STREAM, 0)) {
-        BOOST_REQUIRE(listener_.fd >= 0);
+        ECF_REQUIRE(listener_.fd >= 0);
         int yes = 1;
-        BOOST_REQUIRE(::setsockopt(listener_.fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == 0);
+        ECF_REQUIRE(::setsockopt(listener_.fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == 0);
         sockaddr_in address{};
         address.sin_family      = AF_INET;
         address.sin_port        = htons(static_cast<uint16_t>(port));
         address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        BOOST_REQUIRE(::bind(listener_.fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0);
-        BOOST_REQUIRE(::listen(listener_.fd, 4) == 0);
+        ECF_REQUIRE(::bind(listener_.fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0);
+        ECF_REQUIRE(::listen(listener_.fd, 4) == 0);
         thread_ = std::thread([this]() {
             try {
                 while (!stop_) {
@@ -283,7 +282,7 @@ public:
             thread_.join();
         }
         const std::scoped_lock lock(mutex_);
-        BOOST_CHECK_MESSAGE(error_.empty(), "The fake server failed: " << error_);
+        ECF_CHECKM(error_.empty(), {"The fake server failed: ", error_});
     }
 
     /// The number of requests holding a persona command, and of requests of the version, received
@@ -377,8 +376,11 @@ private:
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that, when a server older than --persona closes an HTTP connection, the client asks its version once
+///        and explains the failure, for a request alone, in command line mode or in a group.
+///
+ECF_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
     PlainTcp plain_tcp; // the transport is chosen below
 
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
@@ -388,19 +390,18 @@ BOOST_AUTO_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
     client.enable_http();
     client.set_throw_on_error(false);
 
-    BOOST_CHECK(client.persona("create", "/s", "alice") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("server (5.19.0) does not support the persona command") !=
-                            std::string::npos,
-                        client.errorMsg());
+    ECF_CHECK(client.persona("create", "/s", "alice") == 1);
+    ECF_CHECKM(client.errorMsg().find("server (5.19.0) does not support the persona command") != std::string::npos,
+               client.errorMsg());
     // The diagnosis is that of the failed request, on the invoker and on the reply, with its endpoint; the change was
     // sent once, its version asked once
-    BOOST_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
-    BOOST_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
-    BOOST_CHECK_EQUAL(client.server_reply().diagnosis().port, ecf::convert_to<std::string>(port.value()));
-    BOOST_CHECK_EQUAL(client.server_reply().host(), "127.0.0.1");
-    BOOST_CHECK_EQUAL(client.server_reply().port(), ecf::convert_to<std::string>(port.value()));
-    BOOST_CHECK_EQUAL(server.persona_requests(), 1);
-    BOOST_CHECK_EQUAL(server.version_requests(), 1);
+    ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
+    ECF_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
+    ECF_CHECK_EQUAL(client.server_reply().diagnosis().port, ecf::convert_to<std::string>(port.value()));
+    ECF_CHECK_EQUAL(client.server_reply().host(), "127.0.0.1");
+    ECF_CHECK_EQUAL(client.server_reply().port(), ecf::convert_to<std::string>(port.value()));
+    ECF_CHECK_EQUAL(server.persona_requests(), 1);
+    ECF_CHECK_EQUAL(server.version_requests(), 1);
 
     // In the mode of the command line interface, the version is not printed, and the mode is kept
     {
@@ -417,26 +418,28 @@ BOOST_AUTO_TEST_CASE(test_older_server_over_http_is_explained_by_the_client) {
             Redirect redirect{std::cout.rdbuf(captured.rdbuf())};
             result = client.persona("read", "/s");
         }
-        BOOST_CHECK_EQUAL(result, 1);
-        BOOST_CHECK_MESSAGE(captured.str().find("5.19.0") == std::string::npos, captured.str());
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                            client.errorMsg());
-        BOOST_CHECK(client.cli());
+        ECF_CHECK_EQUAL(result, 1);
+        ECF_CHECKM(captured.str().find("5.19.0") == std::string::npos, captured.str());
+        ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos,
+                   client.errorMsg());
+        ECF_CHECK(client.cli());
         client.set_cli(false);
     }
-    BOOST_CHECK_EQUAL(server.persona_requests(), 2);
-    BOOST_CHECK_EQUAL(server.version_requests(), 2);
+    ECF_CHECK_EQUAL(server.persona_requests(), 2);
+    ECF_CHECK_EQUAL(server.version_requests(), 2);
 
     // Within a group too
-    BOOST_CHECK(client.group("persona read /s; persona read /s/t") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                        client.errorMsg());
-    BOOST_CHECK_EQUAL(server.persona_requests(), 3);
-    BOOST_CHECK_EQUAL(server.version_requests(), 3);
+    ECF_CHECK(client.group("persona read /s; persona read /s/t") == 1);
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
+    ECF_CHECK_EQUAL(server.persona_requests(), 3);
+    ECF_CHECK_EQUAL(server.version_requests(), 3);
 }
 
-BOOST_AUTO_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_reported_as_it_is) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a connection closed over HTTP is reported unchanged when the server supports --persona, or when
+///        its version cannot be obtained.
+///
+ECF_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_reported_as_it_is) {
     PlainTcp plain_tcp; // the transport is chosen below
 
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
@@ -446,11 +449,11 @@ BOOST_AUTO_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_rep
     client.enable_http();
     client.set_throw_on_error(false);
 
-    BOOST_CHECK(client.persona("read", "/s") == 1);
+    ECF_CHECK(client.persona("read", "/s") == 1);
     const std::string error = client.errorMsg();
-    BOOST_CHECK_MESSAGE(error.find("does not support the persona command") == std::string::npos, error);
-    BOOST_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
-    BOOST_CHECK_EQUAL(server.version_requests(), 1);
+    ECF_CHECKM(error.find("does not support the persona command") == std::string::npos, error);
+    ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
+    ECF_CHECK_EQUAL(server.version_requests(), 1);
 
     // When the version cannot be had (no reply, a reply that cannot be decoded, a refusal): the error of the failed
     // request, reported as it is, the same as for a current server but for the port; the change sent once
@@ -467,17 +470,20 @@ BOOST_AUTO_TEST_CASE(test_closed_connection_of_a_current_server_over_http_is_rep
         ClientInvoker other("127.0.0.1", ecf::convert_to<std::string>(other_port.value()));
         other.enable_http();
         other.set_throw_on_error(false);
-        BOOST_CHECK(other.persona("read", "/s") == 1);
-        BOOST_CHECK_EQUAL(other_server.persona_requests(), 1);
-        BOOST_CHECK_EQUAL(other_server.version_requests(), 1);
-        BOOST_CHECK_EQUAL(other.errorMsg(), expected(error, port.value(), other_port.value()));
-        BOOST_CHECK(other.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
-        BOOST_CHECK_EQUAL(other.server_reply().port(), ecf::convert_to<std::string>(other_port.value()));
+        ECF_CHECK(other.persona("read", "/s") == 1);
+        ECF_CHECK_EQUAL(other_server.persona_requests(), 1);
+        ECF_CHECK_EQUAL(other_server.version_requests(), 1);
+        ECF_CHECK_EQUAL(other.errorMsg(), expected(error, port.value(), other_port.value()));
+        ECF_CHECK(other.connection_diagnosis().failure == ecf::ConnectionFailure::ClosedWithoutReply);
+        ECF_CHECK_EQUAL(other.server_reply().port(), ecf::convert_to<std::string>(other_port.value()));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a decoding error of an older server is explained as a lack of support for --persona, alone or
+///        in a group, but not for a ping.
+///
+ECF_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
@@ -487,25 +493,25 @@ BOOST_AUTO_TEST_CASE(test_older_server_error_is_explained_by_the_client) {
     client.set_throw_on_error(false);
 
     // A single command, and a group holding one
-    BOOST_CHECK(client.persona("read", "/s") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                        client.errorMsg());
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("5.20.0 or later") != std::string::npos, client.errorMsg());
-    BOOST_CHECK_MESSAGE(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
+    ECF_CHECK(client.persona("read", "/s") == 1);
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find("5.20.0 or later") != std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
 
-    BOOST_CHECK(client.group("persona read /s; ping") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") != std::string::npos,
-                        client.errorMsg());
+    ECF_CHECK(client.group("persona read /s; ping") == 1);
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") != std::string::npos, client.errorMsg());
 
     // Other commands are reported as before
-    BOOST_CHECK(client.pingServer() == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") == std::string::npos,
-                        client.errorMsg());
-    BOOST_CHECK_MESSAGE(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
+    ECF_CHECK(client.pingServer() == 1);
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") == std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(older_server_reply) != std::string::npos, client.errorMsg());
 }
 
-BOOST_AUTO_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that invalid arguments of a Persona request are refused by the client, by return value or exception,
+///        without a connection to the server.
+///
+ECF_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_server) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
@@ -530,41 +536,45 @@ BOOST_AUTO_TEST_CASE(test_client_api_checks_the_arguments_before_contacting_the_
     for (const auto& i : invalid) {
         // Reported through the return value and the error message
         client.set_throw_on_error(false);
-        BOOST_CHECK_MESSAGE(client.persona(i.op, i.path, i.user) == 1, i.op << " " << i.path << " " << i.user);
-        BOOST_CHECK_MESSAGE(client.errorMsg().find(i.expected_in_reason) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.persona(i.op, i.path, i.user) == 1, {i.op, " ", i.path, " ", i.user});
+        ECF_CHECKM(client.errorMsg().find(i.expected_in_reason) != std::string::npos, client.errorMsg());
 
         // Or by an exception
         client.set_throw_on_error(true);
-        BOOST_CHECK_EXCEPTION(
-            client.persona(i.op, i.path, i.user), std::runtime_error, [&](const std::runtime_error& e) {
-                return std::string(e.what()).find(i.expected_in_reason) != std::string::npos;
-            });
+        ECF_CHECK_EXCEPTION(client.persona(i.op, i.path, i.user), std::runtime_error, [&](const std::runtime_error& e) {
+            return std::string(e.what()).find(i.expected_in_reason) != std::string::npos;
+        });
     }
     // None of these requests reached the server
-    BOOST_CHECK_EQUAL(server.stop_and_count_connections(), 0);
+    ECF_CHECK_EQUAL(server.stop_and_count_connections(), 0);
 }
 
-BOOST_AUTO_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_failure) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a Persona request refused by the client reports no transport failure, although the ping before
+///        it was refused by the network.
+///
+ECF_TEST_CASE(test_arguments_refused_after_a_failed_request_report_no_transport_failure) {
     // Nothing listens on the port: the ping is refused
     auto port = ecf::test::scaffold::MakePort{}.with(ecf::test::scaffold::AutomaticPortValue{19000}).create();
     ClientInvoker client("127.0.0.1", ecf::convert_to<std::string>(port.value()));
     client.set_throw_on_error(false);
     client.set_connection_attempts(1);
     client.set_retry_connection_period(std::chrono::milliseconds{100});
-    BOOST_REQUIRE_EQUAL(client.pingServer(), 1);
-    BOOST_REQUIRE(client.connection_diagnosis().failure == ecf::ConnectionFailure::ConnectionRefused);
+    ECF_REQUIRE_EQUAL(client.pingServer(), 1);
+    ECF_REQUIRE(client.connection_diagnosis().failure == ecf::ConnectionFailure::ConnectionRefused);
 
     // A request refused before it is sent is diagnosed afresh, not with the failure of the previous one
-    BOOST_CHECK_EQUAL(client.persona("create", "/s", "not a user"), 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("Invalid Persona") != std::string::npos, client.errorMsg());
-    BOOST_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
-    BOOST_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
+    ECF_CHECK_EQUAL(client.persona("create", "/s", "not a user"), 1);
+    ECF_CHECKM(client.errorMsg().find("Invalid Persona") != std::string::npos, client.errorMsg());
+    ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
+    ECF_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
 }
 
-BOOST_AUTO_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_is) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a decoding error of a server that supports --persona is reported unchanged, without blaming its
+///        version.
+///
+ECF_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_is) {
     PlainTcp plain_tcp; // the fake server speaks plain TCP only
 
     // A server that supports the command, yet cannot decode a request, is not reported as an older one
@@ -575,12 +585,11 @@ BOOST_AUTO_TEST_CASE(test_decoding_error_of_a_current_server_is_reported_as_it_i
     ClientInvoker client("127.0.0.1", ecf::convert_to<std::string>(port.value()));
     client.set_throw_on_error(false);
 
-    BOOST_CHECK(client.persona("read", "/s") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("does not support the persona command") == std::string::npos,
-                        client.errorMsg());
-    BOOST_CHECK_MESSAGE(client.errorMsg().find(reply) != std::string::npos, client.errorMsg());
+    ECF_CHECK(client.persona("read", "/s") == 1);
+    ECF_CHECKM(client.errorMsg().find("does not support the persona command") == std::string::npos, client.errorMsg());
+    ECF_CHECKM(client.errorMsg().find(reply) != std::string::npos, client.errorMsg());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

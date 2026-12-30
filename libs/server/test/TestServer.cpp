@@ -5,22 +5,20 @@
 #include <iostream>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/base/ServerProtocol.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/server/Server.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Server)
+ECF_TEST_SUITE(U_Server)
 
-BOOST_AUTO_TEST_SUITE(T_Server)
+ECF_TEST_SUITE(T_Server)
 
 // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // make public the function we wish to test:
@@ -71,61 +69,65 @@ void test_the_server(const std::string& port) {
     std::vector<std::string> args = {"ServerEnvironment", "--port=" + port, "--ecfinterval=12"};
     ServerEnvironment server_environment(args); // This can throw ServerEnvironmentException
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(server_environment.valid(errorMsg), errorMsg);
+    ECF_CHECKM(server_environment.valid(errorMsg), errorMsg);
 
     {
         boost::asio::io_context io;
         TestServer theServer(io, server_environment); // This can throw exception, bind address in use.
 
-        BOOST_REQUIRE_MESSAGE(theServer.defs(), "Expected defs to be created");
+        ECF_REQUIREM(theServer.defs(), "Expected defs to be created");
 
         const std::vector<Variable>& server_variables = theServer.defs()->server_state().server_variables();
-        BOOST_REQUIRE_MESSAGE(!server_variables.empty(), "Expected defs to be updated with the server variables");
+        ECF_REQUIREM(!server_variables.empty(), "Expected defs to be updated with the server variables");
 
         // for(size_t i = 0; i < server_variables.size(); ++i)  cout << server_variables[i].dump() << "\n";
         const std::string& ecf_port = theServer.defs()->server_state().find_variable("ECF_PORT");
-        BOOST_REQUIRE_MESSAGE(ecf_port == port,
-                              "Expected port " << port << " but found " << ecf_port
-                                               << " defs server variables, should be in sync with server");
+        ECF_REQUIREM(
+            ecf_port == port,
+            {"Expected port ", port, " but found ", ecf_port, " defs server variables, should be in sync with server"});
 
         const std::string& interval = theServer.defs()->server_state().find_variable("ECF_INTERVAL");
-        BOOST_REQUIRE_MESSAGE(interval == "12",
-                              "Expected interval 12 but found "
-                                  << interval << " defs server variables, should be in sync with server");
-        BOOST_REQUIRE_MESSAGE(theServer.poll_interval() == 12,
-                              "Expected poll interval 12 but found " << theServer.poll_interval());
+        ECF_REQUIREM(
+            interval == "12",
+            {"Expected interval 12 but found ", interval, " defs server variables, should be in sync with server"});
+        ECF_REQUIREM(theServer.poll_interval() == 12,
+                     {"Expected poll interval 12 but found ", theServer.poll_interval()});
 
         // The protocol resolved by the environment must be the one reported by the statistics, since that is
         // what users are shown to confirm how the server is being reached.
         const std::string expected_protocol =
             std::string{ecf::Enumerate<ecf::Protocol>::to_string(server_environment.protocol()).value()};
-        BOOST_REQUIRE_MESSAGE(theServer.stats().protocol_ == expected_protocol,
-                              "Expected the statistics to report protocol '" << expected_protocol << "' but found '"
-                                                                             << theServer.stats().protocol_ << "'");
+        ECF_REQUIREM(theServer.stats().protocol_ == expected_protocol,
+                     {"Expected the statistics to report protocol '",
+                      expected_protocol,
+                      "' but found '",
+                      theServer.stats().protocol_,
+                      "'"});
 
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::HALTED,
-                              "Expected halted at server start but found " << SState::to_string(theServer.state()));
+        ECF_REQUIREM(theServer.state() == SState::HALTED,
+                     {"Expected halted at server start but found ", SState::to_string(theServer.state())});
         theServer.halted();
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::HALTED, "Expected halted ");
+        ECF_REQUIREM(theServer.state() == SState::HALTED, "Expected halted ");
         theServer.shutdown();
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::SHUTDOWN, "Expected shutdown ");
+        ECF_REQUIREM(theServer.state() == SState::SHUTDOWN, "Expected shutdown ");
         theServer.restart();
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::RUNNING, "Expected shutdown ");
+        ECF_REQUIREM(theServer.state() == SState::RUNNING, "Expected shutdown ");
 
-        BOOST_REQUIRE_MESSAGE(theServer.lock("fred"), "Expected to lock user fred");
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::SHUTDOWN, "Locking should shutdown server");
-        BOOST_REQUIRE_MESSAGE(theServer.lockedUser() == "fred",
-                              "Expected locked user 'fred' but found " << theServer.lockedUser());
+        ECF_REQUIREM(theServer.lock("fred"), "Expected to lock user fred");
+        ECF_REQUIREM(theServer.state() == SState::SHUTDOWN, "Locking should shutdown server");
+        ECF_REQUIREM(theServer.lockedUser() == "fred",
+                     {"Expected locked user 'fred' but found ", theServer.lockedUser()});
         theServer.unlock();
-        BOOST_REQUIRE_MESSAGE(theServer.lockedUser().empty(),
-                              "Expected no locked user but found " << theServer.lockedUser());
-        BOOST_REQUIRE_MESSAGE(theServer.state() == SState::RUNNING, "Expected unlock to restart server ");
+        ECF_REQUIREM(theServer.lockedUser().empty(), {"Expected no locked user but found ", theServer.lockedUser()});
+        ECF_REQUIREM(theServer.state() == SState::RUNNING, "Expected unlock to restart server ");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_server) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a server takes its port, interval and protocol from its environment, starts halted, and changes
+///        state on shutdown, restart, lock and unlock.
+///
+ECF_TEST_CASE(test_server) {
     // Reserve a port, so that debug and release, gnu, clang, intel, etc. builds can run at the same time.
     // ECF_FREE_PORT (from metabuilder) seeds the search, and should be unique among those builds.
     ecf::test::scaffold::Port::port_t seed_port = 3144;
@@ -148,6 +150,6 @@ BOOST_AUTO_TEST_CASE(test_server) {
     Log::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

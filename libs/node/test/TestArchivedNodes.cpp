@@ -5,8 +5,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -16,9 +14,9 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -78,39 +76,35 @@ struct Fixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_FIXTURE_TEST_SUITE(T_ArchivedNodes, Fixture)
+ECF_TEST_SUITE_WITH(T_ArchivedNodes, Fixture)
 
 ///
 /// @brief Verifies that the walk reads nested archives, and leaves the change numbers and the definitions unchanged.
 ///
-BOOST_AUTO_TEST_CASE(test_walk_reads_nested_archives) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_REQUIRE(f->children().empty());
+ECF_TEST_CASE(test_walk_reads_nested_archives) {
+    ECF_REQUIRE(f->children().empty());
     const auto state_no          = Ecf::state_change_no();
     const auto modify_no         = Ecf::modify_change_no();
     const auto [paths, complete] = walk();
-    BOOST_CHECK(complete);
-    BOOST_CHECK(paths == (std::vector<std::string>{"/s", "/s/f", "/s/f/u", "/s/f/g", "/s/f/g/t"}));
-    BOOST_CHECK(ecf::carries_permissions(*f));
-    BOOST_CHECK_EQUAL(Ecf::state_change_no(), state_no);
-    BOOST_CHECK_EQUAL(Ecf::modify_change_no(), modify_no);
-    BOOST_CHECK(f->children().empty());
-    BOOST_CHECK(Ecf::server());
+    ECF_CHECK(complete);
+    ECF_CHECK(paths == (std::vector<std::string>{"/s", "/s/f", "/s/f/u", "/s/f/g", "/s/f/g/t"}));
+    ECF_CHECK(ecf::carries_permissions(*f));
+    ECF_CHECK_EQUAL(Ecf::state_change_no(), state_no);
+    ECF_CHECK_EQUAL(Ecf::modify_change_no(), modify_no);
+    ECF_CHECK(f->children().empty());
+    ECF_CHECK(Ecf::server());
 }
 
 ///
 /// @brief Verifies that a missing or invalid archive, or one holding the path as a task, is reported, and makes
 ///        carries_permissions() fail closed, without changing the change numbers.
 ///
-BOOST_AUTO_TEST_CASE(test_unreadable_archives_fail_closed) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unreadable_archives_fail_closed) {
     const auto archive = f->archive_path();
     for (const std::string kind : {"invalid", "wrong type", "missing"}) {
-        BOOST_TEST_CONTEXT(kind << " archive") {
+        ECF_TEST_CONTEXT(kind << " archive") {
             if (kind == "missing") {
                 fs::remove(archive);
             }
@@ -124,15 +118,15 @@ BOOST_AUTO_TEST_CASE(test_unreadable_archives_fail_closed) {
             const auto state_no          = Ecf::state_change_no();
             const auto modify_no         = Ecf::modify_change_no();
             const auto [paths, complete] = walk();
-            BOOST_CHECK(!complete);
-            BOOST_CHECK(paths == (std::vector<std::string>{"/s", "/s/f"}));
-            BOOST_CHECK(ecf::carries_permissions(*f));
-            BOOST_CHECK_EQUAL(Ecf::state_change_no(), state_no);
-            BOOST_CHECK_EQUAL(Ecf::modify_change_no(), modify_no);
+            ECF_CHECK(!complete);
+            ECF_CHECK(paths == (std::vector<std::string>{"/s", "/s/f"}));
+            ECF_CHECK(ecf::carries_permissions(*f));
+            ECF_CHECK_EQUAL(Ecf::state_change_no(), state_no);
+            ECF_CHECK_EQUAL(Ecf::modify_change_no(), modify_no);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

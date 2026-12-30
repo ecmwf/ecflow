@@ -5,13 +5,11 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "AvisoTestSupport.hpp"
 #include "ecflow/service/aviso/Aviso.hpp"
 #include "ecflow/service/aviso/AvisoBackend.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::drain_until;
 
@@ -38,31 +36,35 @@ std::size_t count_errors(const std::vector<ecf::service::aviso::AvisoResponse>& 
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_AvisoBackend)
+ECF_TEST_SUITE(U_AvisoBackend)
 
-BOOST_AUTO_TEST_SUITE(T_AvisoBackend)
+ECF_TEST_SUITE(T_AvisoBackend)
 
-BOOST_AUTO_TEST_CASE(reports_error_when_no_credentials_are_given) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that subscribing to Aviso without a credentials file reports a started watch, then an error with the
+///        reason and the notice on Aviso v1.
+///
+ECF_TEST_CASE(reports_error_when_no_credentials_are_given) {
     using namespace ecf::service::aviso;
 
     AvisoBackend backend;
     backend.subscribe(AvisoSubscribe{"/s/t:a", R"({ "event": "mars" })", "http://127.0.0.1:1", 0, ""});
 
     auto responses = backend.drain();
-    BOOST_REQUIRE_EQUAL(responses.size(), 2u);
-    BOOST_CHECK(std::holds_alternative<AvisoWatchStarted>(responses[0]));
-    BOOST_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
+    ECF_REQUIRE_EQUAL(responses.size(), 2u);
+    ECF_CHECK(std::holds_alternative<AvisoWatchStarted>(responses[0]));
+    ECF_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
 
     const auto& reason = std::get<AvisoError>(responses[1]).reason();
-    BOOST_CHECK_MESSAGE(reason.find("no Aviso credentials file given") != std::string::npos, reason);
-    BOOST_CHECK_MESSAGE(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
+    ECF_CHECKM(reason.find("no Aviso credentials file given") != std::string::npos, reason);
+    ECF_CHECKM(reason.find(std::string{unsupported_v1}) != std::string::npos, reason);
 }
 
-BOOST_AUTO_TEST_CASE(reports_error_when_listener_is_invalid) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that subscribing to Aviso with a listener that has no event reports an error stating that the event
+///        must be defined.
+///
+ECF_TEST_CASE(reports_error_when_listener_is_invalid) {
     using namespace ecf::service::aviso;
 
     auto auth = make_auth_file(R"({ "email": "user@host.int", "key": "abc" })");
@@ -71,16 +73,18 @@ BOOST_AUTO_TEST_CASE(reports_error_when_listener_is_invalid) {
     backend.subscribe(AvisoSubscribe{"/s/t:a", R"({ "request": {} })", "http://127.0.0.1:1", 0, auth.path().string()});
 
     auto responses = backend.drain();
-    BOOST_REQUIRE_EQUAL(responses.size(), 2u);
-    BOOST_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
+    ECF_REQUIRE_EQUAL(responses.size(), 2u);
+    ECF_REQUIRE(std::holds_alternative<AvisoError>(responses[1]));
 
     const auto& reason = std::get<AvisoError>(responses[1]).reason();
-    BOOST_CHECK_MESSAGE(reason.find("must define the event") != std::string::npos, reason);
+    ECF_CHECKM(reason.find("must define the event") != std::string::npos, reason);
 }
 
-BOOST_AUTO_TEST_CASE(retries_after_error) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an Aviso subscription without credentials produces at least three errors as the backend retries
+///        after failure.
+///
+ECF_TEST_CASE(retries_after_error) {
     using namespace ecf::service::aviso;
 
     AvisoBackend backend{50ms};
@@ -88,12 +92,14 @@ BOOST_AUTO_TEST_CASE(retries_after_error) {
 
     // The first attempt fails at once; the retry timer attempts again (and fails again) after the delay
     auto responses = drain_until(backend, [](const auto& collected) { return count_errors(collected) >= 3; });
-    BOOST_CHECK_GE(count_errors(responses), 3u);
+    ECF_CHECK_GE(count_errors(responses), 3u);
 }
 
-BOOST_AUTO_TEST_CASE(can_be_destroyed_while_retrying) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an Aviso backend can be destroyed while it is retrying, and that a backend created later still
+///        retries.
+///
+ECF_TEST_CASE(can_be_destroyed_while_retrying) {
     using namespace ecf::service::aviso;
 
     {
@@ -102,7 +108,7 @@ BOOST_AUTO_TEST_CASE(can_be_destroyed_while_retrying) {
 
         // The backend is retrying (a retry has already failed) when it is destroyed
         auto responses = drain_until(backend, [](const auto& collected) { return count_errors(collected) >= 2; });
-        BOOST_REQUIRE_GE(count_errors(responses), 2u);
+        ECF_REQUIRE_GE(count_errors(responses), 2u);
     }
 
     // The retries of a backend created later are scheduled after the pending retry of the destroyed one; once they
@@ -110,9 +116,9 @@ BOOST_AUTO_TEST_CASE(can_be_destroyed_while_retrying) {
     AvisoBackend later{10ms};
     later.subscribe(AvisoSubscribe{"/s/t:b", R"({ "event": "mars" })", "http://127.0.0.1:1", 0, ""});
     auto responses = drain_until(later, [](const auto& collected) { return count_errors(collected) >= 2; });
-    BOOST_CHECK_GE(count_errors(responses), 2u);
+    ECF_CHECK_GE(count_errors(responses), 2u);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

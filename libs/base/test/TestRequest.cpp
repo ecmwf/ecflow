@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "MyDefsFixture.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/ServerToClientResponse.hpp"
@@ -53,15 +51,15 @@
 #include "ecflow/base/stc/SSyncCmd.hpp"
 #include "ecflow/base/stc/StcCmd.hpp"
 #include "ecflow/node/System.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_FIXTURE_TEST_SUITE(U_Base, MyDefsFixture)
+ECF_TEST_SUITE_WITH(U_Base, MyDefsFixture)
 
-BOOST_AUTO_TEST_SUITE(T_Request)
+ECF_TEST_SUITE(T_Request)
 
 // Cannot delete the fixture defs, hence use a NULL deleter to avoid freeing memory twice.
 // Required since DefsCmd and LoadDefsCmd requires a shared_ptr.
@@ -325,11 +323,11 @@ populateCmdVec(std::vector<Cmd_ptr>& cmd_vec, std::vector<STC_Cmd_ptr>& stc_cmd_
     theGroupCmd->addChild(Cmd_ptr(new ForceCmd("/suiteName", "complete", true, true)));
     theGroupCmd->addChild(Cmd_ptr(new FreeDepCmd("/suiteName", false, true)));
 
-    BOOST_CHECK_MESSAGE(theGroupCmd->isWrite(), "Expected isWrite() to return true");
-    BOOST_CHECK_MESSAGE(theGroupCmd->get_cmd(), "Expected get_cmd() to return true");
-    BOOST_CHECK_MESSAGE(theGroupCmd->task_cmd(), "Expected task_cmd() to return true");
-    BOOST_CHECK_MESSAGE(theGroupCmd->terminate_cmd(), "Expected terminate_cmd() to return true");
-    BOOST_CHECK_MESSAGE(theGroupCmd->group_cmd(), "Expected group_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->isWrite(), "Expected isWrite() to return true");
+    ECF_CHECKM(theGroupCmd->get_cmd(), "Expected get_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->task_cmd(), "Expected task_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->terminate_cmd(), "Expected terminate_cmd() to return true");
+    ECF_CHECKM(theGroupCmd->group_cmd(), "Expected group_cmd() to return true");
     cmd_vec.push_back(theGroupCmd);
 
     // Last, since it deletes the suite the commands above address
@@ -377,8 +375,8 @@ static void test_persistence(const Defs& theFixtureDefs) {
 
         // std::cout << "TheCmd "; theCmd->print(std::cout); std::cout << "\n";
         if (theCmd->connect_to_different_servers()) {
-            BOOST_CHECK_MESSAGE(theCmd->task_cmd(),
-                                "Currently only tasks commands, are allowed to connect to different servers");
+            ECF_CHECKM(theCmd->task_cmd(),
+                       "Currently only tasks commands, are allowed to connect to different servers");
         }
 
         ClientToServerRequest cmd_request;
@@ -393,12 +391,12 @@ static void test_persistence(const Defs& theFixtureDefs) {
                     if (ok_or_error_cmd) {
                         // Commands like ErrorCmd, OkCmd do not return a cmd_ptr from handleRequest
                         // those that do, check OkCmd returned, else if ErrorCmd show the error
-                        BOOST_CHECK_MESSAGE(ok_or_error_cmd->ok(),
-                                            "Request '" << cmd_request << "' returned " << ok_or_error_cmd->error());
+                        ECF_CHECKM(ok_or_error_cmd->ok(),
+                                   {"Request '", cmd_request, "' returned ", ok_or_error_cmd->error()});
                     }
                 }
                 catch (std::exception& e) {
-                    BOOST_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << cmd_request);
+                    ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", cmd_request});
                 }
             }
         }
@@ -406,17 +404,17 @@ static void test_persistence(const Defs& theFixtureDefs) {
         // cout << " Saving = " << cmd_request << "\n";
         std::string saved_request;
         {
-            BOOST_REQUIRE_NO_THROW(ecf::save("request.txt", cmd_request)); // save as filename
-            ecf::save_as_string(saved_request, cmd_request);               // save as string
+            ECF_REQUIRE_NO_THROW(ecf::save("request.txt", cmd_request)); // save as filename
+            ecf::save_as_string(saved_request, cmd_request);             // save as string
             // cout << saved_request << "\n";                                // Take a peek at json output
         }
 
         // cout << " Restoring = " << cmd_request << "\n";
         {
             ClientToServerRequest restoredRequest;
-            BOOST_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
-            BOOST_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                                  "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+            ECF_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
+            ECF_REQUIREM(restoredRequest == cmd_request,
+                         {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
 
             if (restoredRequest.getRequest()) {
                 getRequest++;
@@ -431,43 +429,47 @@ static void test_persistence(const Defs& theFixtureDefs) {
         {
             ClientToServerRequest restoredRequest;
             ecf::restore_from_string(saved_request, restoredRequest);
-            BOOST_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                                  "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+            ECF_REQUIREM(restoredRequest == cmd_request,
+                         {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
         }
 
         fs::remove("request.txt");
     }
 
-    BOOST_CHECK_MESSAGE(getRequest == 3, " expected 3 get Request  but found " << getRequest);
-    BOOST_CHECK_MESSAGE(terminateRequest == 2, " expected 2 terminate Request but found " << terminateRequest);
-    BOOST_CHECK_MESSAGE(groupRequest == 1, " expected 1 group Request but found " << groupRequest);
+    ECF_CHECKM(getRequest == 3, {" expected 3 get Request  but found ", getRequest});
+    ECF_CHECKM(terminateRequest == 2, {" expected 2 terminate Request but found ", terminateRequest});
+    ECF_CHECKM(groupRequest == 1, {" expected 1 group Request but found ", groupRequest});
 
     for (const STC_Cmd_ptr& theCmd : stc_cmd_vec) {
         //		std::cout << "TheCmd "; theCmd->print(std::cout); std::cout << "\n";
 
         const ServerToClientResponse cmd_request(theCmd); // MUST be const to avoid AIX compiler warning
-        BOOST_REQUIRE_NO_THROW(ecf::save("request.txt", cmd_request));
+        ECF_REQUIRE_NO_THROW(ecf::save("request.txt", cmd_request));
 
         ServerToClientResponse restoredRequest;
-        BOOST_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
-        BOOST_REQUIRE_MESSAGE(restoredRequest == cmd_request,
-                              "restoredRequest " << restoredRequest << " cmd_request " << cmd_request);
+        ECF_REQUIRE_NO_THROW(ecf::restore("request.txt", restoredRequest));
+        ECF_REQUIREM(restoredRequest == cmd_request,
+                     {"restoredRequest ", restoredRequest, " cmd_request ", cmd_request});
         fs::remove("request.txt");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_all_request_persistence_text) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every testable client command is handled without error, and that all requests and responses are
+///        equal to the original after being saved and restored.
+///
+ECF_TEST_CASE(test_all_request_persistence_text) {
     TestLog test_log("test_all_request_persistence_text.log"); // will create log file, and destroy log and remove file
                                                                // at end of scope
 
     test_persistence(fixtureDefsFile());
 }
 
-BOOST_AUTO_TEST_CASE(test_query_evaluate_request_persistence) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the evaluate flag of a query survives serialisation, is written only when set, and makes
+///        otherwise identical requests differ.
+///
+ECF_TEST_CASE(test_query_evaluate_request_persistence) {
     TestLog test_log("test_query_evaluate_request_persistence.log");
 
     //
@@ -485,25 +487,26 @@ BOOST_AUTO_TEST_CASE(test_query_evaluate_request_persistence) {
     std::string raw_text;
     ecf::save_as_string(raw_text, raw);
 
-    BOOST_CHECK_MESSAGE(evaluated_text.find("evaluate_") != std::string::npos,
-                        "expected the serialised request to carry the evaluate flag: " << evaluated_text);
-    BOOST_CHECK_MESSAGE(raw_text.find("evaluate_") == std::string::npos,
-                        "expected the serialised request to omit an unset evaluate flag: " << raw_text);
+    ECF_CHECKM(evaluated_text.find("evaluate_") != std::string::npos,
+               {"expected the serialised request to carry the evaluate flag: ", evaluated_text});
+    ECF_CHECKM(raw_text.find("evaluate_") == std::string::npos,
+               {"expected the serialised request to omit an unset evaluate flag: ", raw_text});
 
     ClientToServerRequest restored_evaluated;
     ecf::restore_from_string(evaluated_text, restored_evaluated);
     ClientToServerRequest restored_raw;
     ecf::restore_from_string(raw_text, restored_raw);
 
-    BOOST_CHECK_MESSAGE(restored_evaluated == evaluated, "expected the evaluated request to survive a round trip");
-    BOOST_CHECK_MESSAGE(restored_raw == raw, "expected the raw request to survive a round trip");
-    BOOST_CHECK_MESSAGE(!(restored_evaluated == raw), "expected requests differing only in evaluate to differ");
-    BOOST_CHECK_MESSAGE(!(restored_raw == evaluated), "expected requests differing only in evaluate to differ");
+    ECF_CHECKM(restored_evaluated == evaluated, "expected the evaluated request to survive a round trip");
+    ECF_CHECKM(restored_raw == raw, "expected the raw request to survive a round trip");
+    ECF_CHECKM(!(restored_evaluated == raw), "expected requests differing only in evaluate to differ");
+    ECF_CHECKM(!(restored_raw == evaluated), "expected requests differing only in evaluate to differ");
 }
 
-BOOST_AUTO_TEST_CASE(test_request_authenticate) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an InitCmd with the path of an existing task and the dummy password is accepted by the server.
+///
+ECF_TEST_CASE(test_request_authenticate) {
     TestLog test_log(
         "test_request_authenticate.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -520,6 +523,6 @@ BOOST_AUTO_TEST_CASE(test_request_authenticate) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

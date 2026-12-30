@@ -5,11 +5,9 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/cfg/EnvReader.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::cfg::Catalogue;
 using ecf::cfg::ConfigurationError;
@@ -109,70 +107,77 @@ struct WithoutTestVariables
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CfgEnvReader)
+ECF_TEST_SUITE(T_CfgEnvReader)
 
 //
 // Reading
 //
 
-BOOST_AUTO_TEST_CASE(test_read_defined_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the defined environment variables are read as typed values into the layer of the environment.
+///
+ECF_TEST_CASE(test_read_defined_variables) {
     const WithoutTestVariables clean;
     const WithTestEnvironmentVariable port("ECF_TEST_CFG_PORT", "3142");
     const WithTestEnvironmentVariable home("ECF_TEST_CFG_HOME", "/home");
 
     const auto layer = read();
-    BOOST_CHECK_EQUAL(layer.name, std::string(layers::env));
-    BOOST_REQUIRE_EQUAL(layer.entries.size(), 2U);
-    BOOST_CHECK(layer.entries.at(Key("test.variables@PORT")) == value_of<std::int64_t>(3142));
-    BOOST_CHECK(layer.entries.at(Key("test.variables@HOME")) == value_of<std::string>("/home"));
+    ECF_CHECK_EQUAL(layer.name, std::string(layers::env));
+    ECF_REQUIRE_EQUAL(layer.entries.size(), 2U);
+    ECF_CHECK(layer.entries.at(Key("test.variables@PORT")) == value_of<std::int64_t>(3142));
+    ECF_CHECK(layer.entries.at(Key("test.variables@HOME")) == value_of<std::string>("/home"));
 }
 
-BOOST_AUTO_TEST_CASE(test_read_only_the_variables_defined) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an environment without any of the variables gives an empty layer, without the default values.
+///
+ECF_TEST_CASE(test_read_only_the_variables_defined) {
     const WithoutTestVariables clean;
 
     const auto layer = read();
-    BOOST_CHECK_EQUAL(layer.name, std::string(layers::env));
-    BOOST_CHECK(layer.entries.empty());
+    ECF_CHECK_EQUAL(layer.name, std::string(layers::env));
+    ECF_CHECK(layer.entries.empty());
 }
 
-BOOST_AUTO_TEST_CASE(test_read_with_custom_rule) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a switch is enabled when its environment variable is defined, even if the variable is empty, 0
+///        or false.
+///
+ECF_TEST_CASE(test_read_with_custom_rule) {
     for (const std::string text : {"", "0", "false", "1"}) {
-        BOOST_TEST_CONTEXT("ECF_TEST_CFG_DEBUG: '" << text << "'") {
+        ECF_TEST_CONTEXT("ECF_TEST_CFG_DEBUG: '" << text << "'") {
             const WithoutTestVariables clean;
             const WithTestEnvironmentVariable debug("ECF_TEST_CFG_DEBUG", text);
 
             const auto layer = read();
-            BOOST_REQUIRE_EQUAL(layer.entries.size(), 1U);
-            BOOST_CHECK(layer.entries.at(Key("test.variables@DEBUG")) == value_of(true));
+            ECF_REQUIRE_EQUAL(layer.entries.size(), 1U);
+            ECF_CHECK(layer.entries.at(Key("test.variables@DEBUG")) == value_of(true));
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ignore_settings_without_variable) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an environment variable is ignored when its setting has no name in the environment.
+///
+ECF_TEST_CASE(test_ignore_settings_without_variable) {
     // Only the settings named in the environment are read from the environment
     const WithoutTestVariables clean;
     const WithTestEnvironmentVariable log("ECF_TEST_CFG_LOG", "server.log");
 
-    BOOST_CHECK(read().entries.empty());
+    ECF_CHECK(read().entries.empty());
 }
 
 //
 // Refusing
 //
 
-BOOST_AUTO_TEST_CASE(test_refuse_values_of_settings) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an invalid value of an environment variable is refused with a message naming the variable, the
+///        value and the reason.
+///
+ECF_TEST_CASE(test_refuse_values_of_settings) {
     const std::vector<std::pair<std::string, std::string>> ports{
         {"3141x", "Environment variable ECF_TEST_CFG_PORT: invalid value '3141x': expected an integer"},
         {"80", "Environment variable ECF_TEST_CFG_PORT: invalid value '80': expected a value in [1024, 49150]"},
@@ -180,19 +185,19 @@ BOOST_AUTO_TEST_CASE(test_refuse_values_of_settings) {
         {" 3141", "Environment variable ECF_TEST_CFG_PORT: invalid value ' 3141': expected an integer"},
     };
     for (const auto& [text, expected] : ports) {
-        BOOST_TEST_CONTEXT("ECF_TEST_CFG_PORT: '" << text << "'") {
+        ECF_TEST_CONTEXT("ECF_TEST_CFG_PORT: '" << text << "'") {
             const WithoutTestVariables clean;
             const WithTestEnvironmentVariable port("ECF_TEST_CFG_PORT", text);
-            BOOST_CHECK_EQUAL(error_of_read(), expected);
+            ECF_CHECK_EQUAL(error_of_read(), expected);
         }
     }
 
     const WithoutTestVariables clean;
     const WithTestEnvironmentVariable home("ECF_TEST_CFG_HOME", "");
-    BOOST_CHECK_EQUAL(error_of_read(),
-                      "Environment variable ECF_TEST_CFG_HOME: invalid value '': expected a non-empty value");
+    ECF_CHECK_EQUAL(error_of_read(),
+                    "Environment variable ECF_TEST_CFG_HOME: invalid value '': expected a non-empty value");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

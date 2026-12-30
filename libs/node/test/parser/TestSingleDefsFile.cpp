@@ -5,8 +5,6 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "PersistHelper.hpp"
 #include "TemporaryFile.hpp"
 #include "ecflow/core/File.hpp"
@@ -26,23 +24,23 @@
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_SingleDefsFile)
+ECF_TEST_SUITE(T_SingleDefsFile)
 
 // This test is used to find a task given a path of the form:
 //     suite/family/task
 //     suite/family/family/task
 void test_find_task_using_path(NodeContainer* f, const Defs& defs) {
-    BOOST_CHECK_MESSAGE(f == defs.findAbsNode(f->absNodePath()).get(),
-                        "Could not find path " << f->absNodePath() << "\n");
+    ECF_CHECKM(f == defs.findAbsNode(f->absNodePath()).get(), {"Could not find path ", f->absNodePath(), "\n"});
 
     for (node_ptr node : f->children()) {
-        BOOST_CHECK_MESSAGE(node.get() == defs.findAbsNode(node->absNodePath()).get(),
-                            "Could not find path " << node->absNodePath() << "\n");
+        ECF_CHECKM(node.get() == defs.findAbsNode(node->absNodePath()).get(),
+                   {"Could not find path ", node->absNodePath(), "\n"});
         Family* family = node->isFamily();
         if (family) {
             test_find_task_using_path(family, defs);
@@ -63,11 +61,15 @@ double get_seconds(const std::chrono::nanoseconds& elapsed) {
     return std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count() / 1000000.0;
 }
 
-BOOST_AUTO_TEST_CASE(test_single_defs) {
+///
+/// @brief Verifies that a large definition can be parsed, searched, persisted, validated and cleared within the
+///        applicable limits, and that the processing of its dependencies meets its time limit.
+///
+ECF_TEST_CASE(test_single_defs) {
     ScopedPerformanceTimer auto_cpu_timer;
     std::string path      = File::test_data("libs/node/test/parser/data/single_defs/mega.def", "parser");
     size_t mega_file_size = fs::file_size(path);
-    ECF_NAME_THIS_TEST(<< ", using file: " << path << " of size(" << mega_file_size << "MB)");
+    ECF_TEST_DBG("using file: " << path << " of size(" << mega_file_size << "MB)");
 
     // Time parse/resolve dependencies: This will need to be #defined depending on the platform
     // Change for file_iterator to plain string halved the time taken to load operation suite
@@ -122,10 +124,12 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
     {
         timer.start();
         std::string errorMsg, warningMsg;
-        BOOST_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForParse,
-                            "Performance regression, expected < "
-                                << expectedTimeForParse << " seconds for parse/node tree creation but found " << timer);
+        ECF_REQUIREM(defs.restore(path, errorMsg, warningMsg), errorMsg);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForParse,
+                   {"Performance regression, expected < ",
+                    expectedTimeForParse,
+                    " seconds for parse/node tree creation but found ",
+                    timer});
         std::cout << " Parsing Node tree and AST creation time                = " << timer << " < limit("
                   << expectedTimeForParse << ")" << std::endl;
     }
@@ -134,11 +138,12 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
         timer.start();
         TestDefsStructureParser checkPtParser(&local_defs, path);
         std::string errorMsg;
-        BOOST_REQUIRE_MESSAGE(checkPtParser.do_parse_file(errorMsg), errorMsg);
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForParse,
-                            "Performance regression, expected < " << expectedTimeForParseOnly
-                                                                  << " seconds for parse/node tree creation but found "
-                                                                  << timer);
+        ECF_REQUIREM(checkPtParser.do_parse_file(errorMsg), errorMsg);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForParse,
+                   {"Performance regression, expected < ",
+                    expectedTimeForParseOnly,
+                    " seconds for parse/node tree creation but found ",
+                    timer});
         std::cout << " Parsing Node tree *only* time                          = " << timer << " < limit("
                   << expectedTimeForParseOnly << ")" << std::endl;
     }
@@ -147,9 +152,11 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
         for (suite_ptr suites : defs.suites()) {
             test_find_task_using_path(suites.get(), defs);
         }
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForFindAllPaths,
-                            "Performance regression, expected < " << expectedTimeForFindAllPaths
-                                                                  << " seconds to find all paths, but found " << timer);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForFindAllPaths,
+                   {"Performance regression, expected < ",
+                    expectedTimeForFindAllPaths,
+                    " seconds to find all paths, but found ",
+                    timer});
         std::cout << " Test all paths can be found. time taken                = " << timer << " < limit("
                   << expectedTimeForFindAllPaths << ")" << std::endl;
     }
@@ -161,9 +168,11 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
         timer.start();
         std::ofstream ofs(temporary.path());
         ofs << ecf::as_string(defs, PrintStyle::DEFS);
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistOnly,
-                            "Performance regression, expected < " << expectedTimeForDefsPersistOnly
-                                                                  << " to persist defs file, but found " << timer);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistOnly,
+                   {"Performance regression, expected < ",
+                    expectedTimeForDefsPersistOnly,
+                    " to persist defs file, but found ",
+                    timer});
         std::cout << " Persist only, time taken                               = " << timer << " < limit("
                   << expectedTimeForDefsPersistOnly << ")" << std::endl;
     }
@@ -172,11 +181,12 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
         // may need to comment out output for large differences. Will double the time.
         timer.start();
         PersistHelper helper;
-        BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(defs, PrintStyle::DEFS), helper.errorMsg());
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
-                            "Performance regression, expected < " << expectedTimeForDefsPersistAndReload
-                                                                  << " seconds to persist and reload, but found "
-                                                                  << timer);
+        ECF_CHECKM(helper.test_persist_and_reload(defs, PrintStyle::DEFS), helper.errorMsg());
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
+                   {"Performance regression, expected < ",
+                    expectedTimeForDefsPersistAndReload,
+                    " seconds to persist and reload, but found ",
+                    timer});
         std::cout << " Persist and reload(DEFS) and compare, time taken       = " << timer << " < limit("
                   << expectedTimeForDefsPersistAndReload << ")"
                   << " file_size(" << helper.file_size() << ")" << std::endl;
@@ -184,53 +194,56 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
     {
         timer.start();
         PersistHelper helper;
-        BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(defs, PrintStyle::STATE), helper.errorMsg());
+        ECF_CHECKM(helper.test_persist_and_reload(defs, PrintStyle::STATE), helper.errorMsg());
         std::cout << " Persist and reload(STATE) and compare, time taken      = " << timer << " file_size("
                   << helper.file_size() << ")" << std::endl;
     }
     {
         timer.start();
         PersistHelper helper;
-        BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(defs, PrintStyle::MIGRATE), helper.errorMsg());
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
-                            "Performance regression, expected < "
-                                << expectedTimeForDefsPersistAndReload
-                                << " seconds to persist and reload *state*, but found " << timer);
+        ECF_CHECKM(helper.test_persist_and_reload(defs, PrintStyle::MIGRATE), helper.errorMsg());
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
+                   {"Performance regression, expected < ",
+                    expectedTimeForDefsPersistAndReload,
+                    " seconds to persist and reload *state*, but found ",
+                    timer});
         std::cout << " Persist and reload(MIGRATE) and compare, time taken    = " << timer << " < limit("
                   << expectedTimeForDefsPersistAndReload << ")"
                   << " file_size(" << helper.file_size() << ")" << std::endl;
 
         // each platform will have a slightly different size, since the server environment variables
         // will be different, i.e host, pid, i.e check point etc, encompasses the host name, which will be different
-        BOOST_CHECK_MESSAGE(helper.file_size() <= 6679000,
-                            "File size regression expected <= 6679000 but found " << helper.file_size());
+        ECF_CHECKM(helper.file_size() <= 6679000,
+                   {"File size regression expected <= 6679000 but found ", helper.file_size()});
     }
     {
         timer.start();
         PersistHelper helper;
-        BOOST_CHECK_MESSAGE(helper.test_persist_and_reload(defs, PrintStyle::NET), helper.errorMsg());
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
-                            "Performance regression, expected < "
-                                << expectedTimeForDefsPersistAndReload
-                                << " seconds to persist and reload *state*, but found " << timer);
+        ECF_CHECKM(helper.test_persist_and_reload(defs, PrintStyle::NET), helper.errorMsg());
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForDefsPersistAndReload,
+                   {"Performance regression, expected < ",
+                    expectedTimeForDefsPersistAndReload,
+                    " seconds to persist and reload *state*, but found ",
+                    timer});
         std::cout << " Persist and reload(NET) and compare, time taken        = " << timer << " < limit("
                   << expectedTimeForDefsPersistAndReload << ")"
                   << " file_size(" << helper.file_size() << ")" << std::endl;
 
         // each platform will have a slightly different size, since the server environment variables
         // will be different, i.e host, pid, i.e check point etc, encompasses the host name, which will be different
-        BOOST_CHECK_MESSAGE(helper.file_size() <= 6679000,
-                            "File size regression expected <= 6679000 but found " << helper.file_size());
+        ECF_CHECKM(helper.file_size() <= 6679000,
+                   {"File size regression expected <= 6679000 but found ", helper.file_size()});
     }
 
     {
         timer.start();
         PersistHelper helper;
-        BOOST_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(defs, true), helper.errorMsg());
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForCheckPtPersistAndReload,
-                            "Performance regression, expected < " << expectedTimeForCheckPtPersistAndReload
-                                                                  << " seconds to persist and reload, but found "
-                                                                  << timer);
+        ECF_CHECKM(helper.test_cereal_checkpt_and_reload(defs, true), helper.errorMsg());
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForCheckPtPersistAndReload,
+                   {"Performance regression, expected < ",
+                    expectedTimeForCheckPtPersistAndReload,
+                    " seconds to persist and reload, but found ",
+                    timer});
         std::cout << " Checkpt(CEREAL) and reload and compare, time taken     = ";
         std::cout << timer << " < limit(" << expectedTimeForCheckPtPersistAndReload << ")"
                   << " file_size(" << helper.file_size() << ")" << std::endl;
@@ -249,49 +262,51 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
         std::cout << " " << count << " jobSubmissions                                      = " << timer
                   << "s jobs:" << jobsParam.submitted().size() << " < limit(" << expectedTimeForResolveDependencies
                   << ")" << std::endl;
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < expectedTimeForResolveDependencies,
-                            "jobSubmission Performance regression, expected < "
-                                << expectedTimeForResolveDependencies
-                                << " seconds for resolving dependencies but found " << timer);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < expectedTimeForResolveDependencies,
+                   {"jobSubmission Performance regression, expected < ",
+                    expectedTimeForResolveDependencies,
+                    " seconds for resolving dependencies but found ",
+                    timer});
     }
 
     {
         // Time how long it takes for post process
         timer.start();
         std::string errorMsg, warningMsg;
-        BOOST_CHECK(defs.check(errorMsg, warningMsg));
+        ECF_CHECK(defs.check(errorMsg, warningMsg));
         std::cout << " Defs::check (inlimit resolution)                       = " << timer << " < limit("
                   << checkExprAndLimits << ")" << std::endl;
-        BOOST_CHECK_MESSAGE(get_seconds(timer.elapsed().user) < checkExprAndLimits,
-                            "Defs::check Performance regression, expected < "
-                                << checkExprAndLimits << " seconds for resolving dependencies but found " << timer);
+        ECF_CHECKM(get_seconds(timer.elapsed().user) < checkExprAndLimits,
+                   {"Defs::check Performance regression, expected < ",
+                    checkExprAndLimits,
+                    " seconds for resolving dependencies but found ",
+                    timer});
     }
 
     {
         // Time how long it takes to delete all nodes/ references. Delete all tasks and then suites/families.
         timer.start();
         auto tasks = ecf::get_all_tasks(defs);
-        BOOST_CHECK_MESSAGE(tasks.size() > 0, "Expected > 0 tasks but found " << tasks.size());
+        ECF_CHECKM(tasks.size() > 0, {"Expected > 0 tasks but found ", tasks.size()});
         for (Task* t : tasks) {
-            BOOST_REQUIRE_MESSAGE(defs.deleteChild(t), " Failed to delete task");
+            ECF_REQUIREM(defs.deleteChild(t), " Failed to delete task");
         }
 
         tasks = ecf::get_all_tasks(defs);
-        BOOST_REQUIRE_MESSAGE(tasks.empty(), "Expected all tasks to be deleted but found " << tasks.size());
+        ECF_REQUIREM(tasks.empty(), {"Expected all tasks to be deleted but found ", tasks.size()});
 
         auto suites = defs.suites(); // make a copy, to avoid invalidating iterators
-        BOOST_CHECK_MESSAGE(suites.size() > 0, "Expected > 0 Suites but found " << suites.size());
+        ECF_CHECKM(suites.size() > 0, {"Expected > 0 Suites but found ", suites.size()});
         for (suite_ptr s : suites) {
             auto nodes = s->children(); // make a copy, to avoid invalidating iterators
             for (node_ptr f : nodes) {
-                BOOST_REQUIRE_MESSAGE(defs.deleteChild(f.get()), " Failed to delete family");
+                ECF_REQUIREM(defs.deleteChild(f.get()), " Failed to delete family");
             }
-            BOOST_REQUIRE_MESSAGE(s->children().empty(),
-                                  "Expected all Families to be deleted but found " << s->children().size());
-            BOOST_REQUIRE_MESSAGE(defs.deleteChild(s.get()), " Failed to delete suite");
+            ECF_REQUIREM(s->children().empty(),
+                         {"Expected all Families to be deleted but found ", s->children().size()});
+            ECF_REQUIREM(defs.deleteChild(s.get()), " Failed to delete suite");
         }
-        BOOST_REQUIRE_MESSAGE(defs.suites().empty(),
-                              "Expected all Suites to be deleted but found " << defs.suites().size());
+        ECF_REQUIREM(defs.suites().empty(), {"Expected all Suites to be deleted but found ", defs.suites().size()});
 
         std::cout << " time for deleting all nodes                            = " << timer << std::endl;
     }
@@ -301,6 +316,6 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -43,7 +43,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   DEPENDS
     ecflow_server
     ecflow_client

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/Environment.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Host.hpp"
 #include "ecflow/test/scaffold/ListenReportWait.hpp"
@@ -68,10 +69,17 @@ LocalServer LocalServerLauncher::launch() {
     args.emplace_back("--ecfinterval=" + ecf::convert_to<std::string>(submission_interval_));
     args.emplace_back("--listen_report_file=" + report.string());
 
-    // (3) Launch the server, without the password file variables emptied for the clients, and accept it only on its
-    // own report
-    const auto command = ecf::test::scaffold::server_command_without_empty_password_file_variables(
-        ecf::File::find_ecf_server_path(), args);
+    // (3) Launch the server, without the password file variables emptied for the clients, nor those that would move its
+    // log and checkpoints out of its directory, and accept it only on its own report
+    auto removed = ecf::test::scaffold::empty_password_file_variables();
+    for (const auto* variable : {"ECF_HOME", "ECF_LOG", "ECF_CHECK", "ECF_CHECKOLD"}) {
+        if (ecf::environment::has(variable)) {
+            removed.emplace_back(variable);
+        }
+    }
+    const auto server  = ecf::File::find_ecf_server_path();
+    const auto command = removed.empty() ? ecf::test::scaffold::Command{server, args}
+                                         : ecf::test::scaffold::server_command_through_env(server, args, removed, {});
     auto process =
         std::make_unique<ecf::test::scaffold::Process>(command.executable, command.arguments, directory, output);
     std::cout << "   Local ecFlow server launched on port " << port_ << ", output in " << output.string() << std::endl;

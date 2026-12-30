@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/ZombieCtrl.hpp"
 #include "ecflow/base/cts/user/ReplaceNodeCmd.hpp"
@@ -12,8 +10,8 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -29,16 +27,18 @@ struct ReplaceNodeCmdLogFixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
 ///
 /// The refusals of the replace command that must create no zombie, even when forced.
 ///
-BOOST_FIXTURE_TEST_SUITE(T_ReplaceNodeCmd, ReplaceNodeCmdLogFixture)
+ECF_TEST_SUITE_WITH(T_ReplaceNodeCmd, ReplaceNodeCmdLogFixture)
 
-BOOST_AUTO_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombies) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a forced replace of the path of an active alias is refused, and leaves the alias active without
+///        creating a zombie.
+///
+ECF_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombies) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
     auto alias = task->add_alias_only();
@@ -55,15 +55,17 @@ BOOST_AUTO_TEST_CASE(test_forced_replace_of_alias_path_is_refused_without_zombie
     for (const auto& replacement : {incoming_alias, incoming_task}) {
         TestHelper::invokeFailureRequest(server,
                                          Cmd_ptr(new ReplaceNodeCmd(alias->absNodePath(), false, replacement, true)));
-        BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
-        BOOST_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
-        BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
+        ECF_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+        ECF_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
+        ECF_CHECK_EQUAL(alias->state(), NState::ACTIVE);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_forced_replace_missing_from_client_definitions_is_refused_without_zombies) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a forced replace whose definition lacks the requested path is refused, and leaves the active
+///        alias in place without creating a zombie.
+///
+ECF_TEST_CASE(test_forced_replace_missing_from_client_definitions_is_refused_without_zombies) {
     Defs defs;
     auto task  = defs.add_suite("s")->add_task("t");
     auto alias = task->add_alias_only();
@@ -78,18 +80,18 @@ BOOST_AUTO_TEST_CASE(test_forced_replace_missing_from_client_definitions_is_refu
     std::string json;
     ecf::save_as_string(json, ReplaceNodeCmd("/other/t", false, replacement, true));
     const std::string path = R"("pathToNode_": "/other/t")";
-    BOOST_REQUIRE(json.find(path) != std::string::npos);
+    ECF_REQUIRE(json.find(path) != std::string::npos);
     json.replace(json.find(path), path.size(), R"("pathToNode_": "/s/t/alias0")");
     auto cmd = std::make_shared<ReplaceNodeCmd>();
     ecf::restore_from_string(json, *cmd);
-    BOOST_REQUIRE_EQUAL(cmd->pathToNode(), alias->absNodePath());
+    ECF_REQUIRE_EQUAL(cmd->pathToNode(), alias->absNodePath());
 
     TestHelper::invokeFailureRequest(server, cmd);
-    BOOST_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
-    BOOST_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
-    BOOST_CHECK_EQUAL(alias->state(), NState::ACTIVE);
+    ECF_CHECK(server.zombie_ctrl().find_by_path_only(alias->absNodePath()).empty());
+    ECF_CHECK_EQUAL(defs.findAbsNode(alias->absNodePath()).get(), alias.get());
+    ECF_CHECK_EQUAL(alias->state(), NState::ACTIVE);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

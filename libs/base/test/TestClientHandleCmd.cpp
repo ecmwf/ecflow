@@ -1,15 +1,13 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/ClientHandleCmd.hpp"
 #include "ecflow/base/cts/user/OrderNodeCmd.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -28,13 +26,15 @@ struct LogFixture
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_ClientHandleCmd, LogFixture)
+ECF_TEST_SUITE_WITH(T_ClientHandleCmd, LogFixture)
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_empty_server) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that handles can be registered on a server without suites, and that dropping, auto-adding, adding to
+///        or removing from an unknown handle fails.
+///
+ECF_TEST_CASE(is_able_to_handle_cmd_empty_server) {
     std::vector<std::string> suite_names;
     suite_names.reserve(5);
     for (int i = 0; i < 5; i++) {
@@ -87,9 +87,11 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_empty_server) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that each registration of a suite creates one more client handle, and that dropping every handle
+///        leaves none registered.
+///
+ECF_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
     for (int i = 0; i < 5; i++) {
@@ -107,9 +109,8 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
         names.push_back(suite_names[j]);
         TestHelper::invokeRequest(
             &defs, Cmd_ptr(new ClientHandleCmd(0, names, false)), bypass_state_modify_change_check);
-        BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().size() == j + 1,
-                            "Expected " << j + 1 << " Client suites but found "
-                                        << defs.client_suite_mgr().clientSuites().size());
+        ECF_CHECKM(defs.client_suite_mgr().clientSuites().size() == j + 1,
+                   {"Expected ", j + 1, " Client suites but found ", defs.client_suite_mgr().clientSuites().size()});
     }
 
     // Drop the handles. take a copy, since we about to delete clientSuites
@@ -118,13 +119,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_and_drop) {
         TestHelper::invokeRequest(
             &defs, Cmd_ptr(new ClientHandleCmd(clientSuite.handle())), bypass_state_modify_change_check);
     }
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().empty(),
-                        "Expected  no client handles, but found " << defs.client_suite_mgr().clientSuites().size());
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().empty(),
+               {"Expected  no client handles, but found ", defs.client_suite_mgr().clientSuites().size()});
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that registering a new handle while dropping an existing one leaves the number of client handles
+///        unchanged.
+///
+ECF_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
     for (int i = 0; i < 5; i++) {
@@ -142,9 +145,8 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
         names.push_back(suite_names[j]);
         TestHelper::invokeRequest(
             &defs, Cmd_ptr(new ClientHandleCmd(0, names, false)), bypass_state_modify_change_check);
-        BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().size() == j + 1,
-                            "Expected " << j + 1 << " Client suites but found "
-                                        << defs.client_suite_mgr().clientSuites().size());
+        ECF_CHECKM(defs.client_suite_mgr().clientSuites().size() == j + 1,
+                   {"Expected ", j + 1, " Client suites but found ", defs.client_suite_mgr().clientSuites().size()});
     }
 
     // Register new handle and drop existing handle at the same time. The number of registered should stay the same
@@ -153,9 +155,11 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
         names.push_back(suite_names[j]);
         TestHelper::invokeRequest(
             &defs, Cmd_ptr(new ClientHandleCmd(j + 1, names, false)), bypass_state_modify_change_check);
-        BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().size() == suite_names.size(),
-                            "Expected " << suite_names.size() << " Client suites but found "
-                                        << defs.client_suite_mgr().clientSuites().size());
+        ECF_CHECKM(defs.client_suite_mgr().clientSuites().size() == suite_names.size(),
+                   {"Expected ",
+                    suite_names.size(),
+                    " Client suites but found ",
+                    defs.client_suite_mgr().clientSuites().size()});
     }
 
     // Drop the handles. take a copy, since we about to delete clientSuites
@@ -164,13 +168,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_register_with_drop) {
         TestHelper::invokeRequest(
             &defs, Cmd_ptr(new ClientHandleCmd(clientSuite.handle())), bypass_state_modify_change_check);
     }
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().empty(),
-                        "Expected  no client handles, but found " << defs.client_suite_mgr().clientSuites().size());
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().empty(),
+               {"Expected  no client handles, but found ", defs.client_suite_mgr().clientSuites().size()});
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_auto_add) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a handle with auto-add enabled receives the suites added later, and still lists them after they
+///        are removed from the definition.
+///
+ECF_TEST_CASE(is_able_to_handle_cmd_auto_add) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
     for (int i = 0; i < 5; i++) {
@@ -186,18 +192,17 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_auto_add) {
     std::vector<std::string> names;
     TestHelper::invokeRequest(
         &defs, Cmd_ptr(new ClientHandleCmd(0, names, false /* auto_add */)), bypass_state_modify_change_check);
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().size() == 1,
-                        "Expected 1 Client suites but found " << defs.client_suite_mgr().clientSuites().size());
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().front().auto_add_new_suites() == false,
-                        "Expected auto add to be disabled");
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().size() == 1,
+               {"Expected 1 Client suites but found ", defs.client_suite_mgr().clientSuites().size()});
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().front().auto_add_new_suites() == false,
+               "Expected auto add to be disabled");
 
     // Now enable auto add
     TestHelper::invokeRequest(
         &defs,
         Cmd_ptr(new ClientHandleCmd(defs.client_suite_mgr().clientSuites().front().handle(), true /* auto add */)),
         bypass_state_modify_change_check);
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().front().auto_add_new_suites(),
-                        "Expected auto add to be enabled");
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().front().auto_add_new_suites(), "Expected auto add to be enabled");
 
     // now add new suite, they should get added to the new client handles
     names.clear();
@@ -211,12 +216,12 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_auto_add) {
     std::vector<ecf::ClientSuites> clientSuites = defs.client_suite_mgr().clientSuites();
     std::vector<std::string> handle_suites;
     clientSuites[0].suites(handle_suites);
-    BOOST_CHECK_MESSAGE(handle_suites == names, "Expected suites to be automatically added to our handle");
+    ECF_CHECKM(handle_suites == names, "Expected suites to be automatically added to our handle");
 
     // Delete the suite s5,s6,s7,s8,s9
     for (int i = 5; i < 10; i++) {
         suite_ptr suite = defs.findSuite("s" + std::to_string(i));
-        BOOST_CHECK_MESSAGE(suite.get(), "Failed to find suite s" << i);
+        ECF_CHECKM(suite.get(), {"Failed to find suite s", i});
         suite->remove();
     }
 
@@ -225,14 +230,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_auto_add) {
         std::vector<ecf::ClientSuites> clientSuites = defs.client_suite_mgr().clientSuites();
         std::vector<std::string> handle_suites;
         clientSuites[0].suites(handle_suites);
-        BOOST_CHECK_MESSAGE(handle_suites.size() == 5,
-                            "Expected handle to have 5 suites but found" << handle_suites.size());
+        ECF_CHECKM(handle_suites.size() == 5, {"Expected handle to have 5 suites but found", handle_suites.size()});
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_add_remove) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that adding suites to a handle and removing them updates its suites and flags it as changed, until
+///        its definition is created.
+///
+ECF_TEST_CASE(is_able_to_handle_cmd_add_remove) {
     std::vector<std::string> suite_names;
     suite_names.reserve(6);
     for (int i = 0; i < 5; i++) {
@@ -249,16 +255,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_add_remove) {
     {
         TestHelper::invokeRequest(
             defs.get(), Cmd_ptr(new ClientHandleCmd(0, empty_vec, false)), bypass_state_modify_change_check);
-        BOOST_CHECK_MESSAGE(defs->client_suite_mgr().clientSuites().size() == 1,
-                            "Expected 1 Client suites but found " << defs->client_suite_mgr().clientSuites().size());
-        BOOST_CHECK_MESSAGE(!defs->client_suite_mgr().handle_changed(1),
-                            "Expected No handle change, when no real suites added");
+        ECF_CHECKM(defs->client_suite_mgr().clientSuites().size() == 1,
+                   {"Expected 1 Client suites but found ", defs->client_suite_mgr().clientSuites().size()});
+        ECF_CHECKM(!defs->client_suite_mgr().handle_changed(1), "Expected No handle change, when no real suites added");
 
         defs_ptr created_defs = defs->client_suite_mgr().create_defs(1, defs); // clear the handle change
-        BOOST_CHECK_MESSAGE(created_defs, "Expected defs to be created");
-        BOOST_CHECK_MESSAGE(created_defs->suites().empty(), "Expected no suites");
-        BOOST_CHECK_MESSAGE(!defs->client_suite_mgr().handle_changed(1),
-                            "Expected handle changed to be cleared after create_defs()");
+        ECF_CHECKM(created_defs, "Expected defs to be created");
+        ECF_CHECKM(created_defs->suites().empty(), "Expected no suites");
+        ECF_CHECKM(!defs->client_suite_mgr().handle_changed(1),
+                   "Expected handle changed to be cleared after create_defs()");
     }
 
     // Now add suites to the existing handle, then check they match.
@@ -270,15 +275,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_add_remove) {
                                                               ClientHandleCmd::ADD)),
                                   bypass_state_modify_change_check);
         defs->client_suite_mgr().clientSuites().front().suites(handle_suites);
-        BOOST_CHECK_MESSAGE(handle_suites == suite_names, "Expected suites to be added to our handle");
-        BOOST_CHECK_MESSAGE(defs->client_suite_mgr().handle_changed(1),
-                            "Expected handle changed when adding new suites to our handle");
+        ECF_CHECKM(handle_suites == suite_names, "Expected suites to be added to our handle");
+        ECF_CHECKM(defs->client_suite_mgr().handle_changed(1),
+                   "Expected handle changed when adding new suites to our handle");
 
         defs_ptr created_defs = defs->client_suite_mgr().create_defs(1, defs); // clear the handle change
-        BOOST_CHECK_MESSAGE(created_defs, "Expected defs to be created");
-        BOOST_CHECK_MESSAGE(created_defs.get() == defs.get(),
-                            "When *ALL* suites registered, the returned defs should be the same");
-        BOOST_CHECK_MESSAGE(created_defs->suites().size() == suite_names.size(), "Not all suites created");
+        ECF_CHECKM(created_defs, "Expected defs to be created");
+        ECF_CHECKM(created_defs.get() == defs.get(),
+                   "When *ALL* suites registered, the returned defs should be the same");
+        ECF_CHECKM(created_defs->suites().size() == suite_names.size(), "Not all suites created");
     }
 
     // Now remove the suites from the handle
@@ -290,16 +295,15 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_cmd_add_remove) {
                                   bypass_state_modify_change_check);
         handle_suites.clear();
         defs->client_suite_mgr().clientSuites().front().suites(handle_suites);
-        BOOST_CHECK_MESSAGE(handle_suites == empty_vec,
-                            "Expected no suites in our handle but found " << handle_suites.size());
-        BOOST_CHECK_MESSAGE(defs->client_suite_mgr().handle_changed(1),
-                            "Expected handle changed when adding new removing suites");
+        ECF_CHECKM(handle_suites == empty_vec, {"Expected no suites in our handle but found ", handle_suites.size()});
+        ECF_CHECKM(defs->client_suite_mgr().handle_changed(1),
+                   "Expected handle changed when adding new removing suites");
 
         defs_ptr created_defs = defs->client_suite_mgr().create_defs(1, defs); // clear the handle change
-        BOOST_CHECK_MESSAGE(created_defs, "Expected defs to be created");
-        BOOST_CHECK_MESSAGE(created_defs->suites().empty(), "Expected no suites");
-        BOOST_CHECK_MESSAGE(!defs->client_suite_mgr().handle_changed(1),
-                            "Expected handle changed to be cleared after create_defs()");
+        ECF_CHECKM(created_defs, "Expected defs to be created");
+        ECF_CHECKM(created_defs->suites().empty(), "Expected no suites");
+        ECF_CHECKM(!defs->client_suite_mgr().handle_changed(1),
+                   "Expected handle changed to be cleared after create_defs()");
     }
 }
 
@@ -324,8 +328,11 @@ static bool check_ordering(Defs& defs) {
     return true;
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_handle_suite_ordering) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the suites of every handle follow the order of the server, after registration, each
+///        OrderNodeCmd on a suite and the addition of a suite.
+///
+ECF_TEST_CASE(is_able_to_handle_suite_ordering) {
     // ensure order of suites in a handle is the same as server suites
 
     std::vector<std::string> suite_names;
@@ -346,33 +353,33 @@ BOOST_AUTO_TEST_CASE(is_able_to_handle_suite_ordering) {
         &defs, Cmd_ptr(new ClientHandleCmd(0, suite_names, true)), bypass_state_modify_change_check);
     TestHelper::invokeRequest(
         &defs, Cmd_ptr(new ClientHandleCmd(0, suite_names, true)), bypass_state_modify_change_check);
-    BOOST_CHECK_MESSAGE(defs.client_suite_mgr().clientSuites().size() == 3,
-                        "Expected 3 Client suites but found " << defs.client_suite_mgr().clientSuites().size());
+    ECF_CHECKM(defs.client_suite_mgr().clientSuites().size() == 3,
+               {"Expected 3 Client suites but found ", defs.client_suite_mgr().clientSuites().size()});
 
     // After registration make sure ordering is the same
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after registration of handles");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after registration of handles");
 
     // Check ordering after OrderNodeCmd
     TestHelper::invokeRequest(&defs, Cmd_ptr(new OrderNodeCmd("/s0", NOrder::DOWN)));
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after NOrder::DOWN");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after NOrder::DOWN");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new OrderNodeCmd("/s0", NOrder::UP)));
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after NOrder::UP");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after NOrder::UP");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new OrderNodeCmd("/s0", NOrder::BOTTOM)));
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after NOrder::BOTTOM");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after NOrder::BOTTOM");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new OrderNodeCmd("/s0", NOrder::TOP)));
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after NOrder::TOP");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after NOrder::TOP");
 
     TestHelper::invokeRequest(&defs, Cmd_ptr(new OrderNodeCmd("/s0", NOrder::ALPHA)));
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after NOrder::ALPHA");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after NOrder::ALPHA");
 
     // check ordering after adding new suites, notice we auto add new suites to all our handles
     defs.add_suite("sxx");
-    BOOST_CHECK_MESSAGE(check_ordering(defs), "Ordering not preserved after adding a new suite");
+    ECF_CHECKM(check_ordering(defs), "Ordering not preserved after adding a new suite");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

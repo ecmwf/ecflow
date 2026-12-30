@@ -4,20 +4,20 @@
 #include <iterator> // std::ostream_iterator
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/NodePath.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_NodePath)
+ECF_TEST_SUITE(T_NodePath)
 
-BOOST_AUTO_TEST_CASE(test_unix_path_extractor) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a node path is split into its names, ignoring leading, trailing and repeated slashes.
+///
+ECF_TEST_CASE(test_unix_path_extractor) {
     struct tc
     {
         std::string path;
@@ -38,15 +38,21 @@ BOOST_AUTO_TEST_CASE(test_unix_path_extractor) {
 
         std::vector<std::string> actual;
         ecf::node::split_path(tc.path, actual);
-        BOOST_CHECK_MESSAGE(actual == tc.expected,
-                            "Splitting " << tc.path << ", expected " << ecf::algorithm::as_string(tc.expected)
-                                         << ", found " << ecf::algorithm::as_string(actual));
+        ECF_CHECKM(actual == tc.expected,
+                   {"Splitting ",
+                    tc.path,
+                    ", expected ",
+                    ecf::algorithm::as_string(tc.expected),
+                    ", found ",
+                    ecf::algorithm::as_string(actual)});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_extractHostPort) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the host and port are extracted from a path with or without slashes and node names, and that
+///        the extraction fails if either is missing.
+///
+ECF_TEST_CASE(test_extractHostPort) {
     struct tc
     {
         std::string path;
@@ -71,21 +77,20 @@ BOOST_AUTO_TEST_CASE(test_extractHostPort) {
         std::string actual_port;
         auto actual = ecf::node::extract_host_and_port_from_path(tc.path, actual_host, actual_port);
 
-        BOOST_REQUIRE_MESSAGE(actual == tc.expected,
-                              "For path " << tc.path << ", expected " << tc.expected << " found " << actual);
+        ECF_REQUIREM(actual == tc.expected, {"For path ", tc.path, ", expected ", tc.expected, " found ", actual});
 
-        BOOST_REQUIRE_MESSAGE(actual_host == tc.expected_host,
-                              "For path '" << tc.path << "', expected host '" << tc.expected_host << "' found '"
-                                           << actual_host << "'");
-        BOOST_REQUIRE_MESSAGE(actual_port == tc.expected_port,
-                              "For path '" << tc.path << "', expected port '" << tc.expected_port << "' found '"
-                                           << actual_port << "'");
+        ECF_REQUIREM(actual_host == tc.expected_host,
+                     {"For path '", tc.path, "', expected host '", tc.expected_host, "' found '", actual_host, "'"});
+        ECF_REQUIREM(actual_port == tc.expected_port,
+                     {"For path '", tc.path, "', expected port '", tc.expected_port, "' found '", actual_port, "'"});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_NodePath_perf, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Prints the time taken to split a long node path ten million times, without checking it; the test is disabled
+///        by default.
+///
+ECF_TEST_CASE(test_NodePath_perf, *ecf::test::disabled()) {
     // Timing using:
     //    StringSplitter : 6.35
     //    Str::split     : 8.64
@@ -102,6 +107,6 @@ BOOST_AUTO_TEST_CASE(test_NodePath_perf, *boost::unit_test::disabled()) {
     ECF_TEST_DBG("Timing for " << n << " NodePath is  " << timer);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

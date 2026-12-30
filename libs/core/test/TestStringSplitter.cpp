@@ -5,17 +5,16 @@
 #include <string_view>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/StringSplitter.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_StringSplitter)
+ECF_TEST_SUITE(T_StringSplitter)
 
 static void
 check(const std::string& line, const StringSplitter& string_splitter, const std::vector<std::string>& expected) {
@@ -24,10 +23,9 @@ check(const std::string& line, const StringSplitter& string_splitter, const std:
         std::string_view ref = string_splitter.next();
         result.emplace_back(ref.begin(), ref.end());
     }
-    BOOST_CHECK_MESSAGE(result.size() == expected.size(),
-                        "expected size " << expected.size() << " but found " << result.size() << " for '" << line
-                                         << "'");
-    BOOST_CHECK_MESSAGE(result == expected, "failed for '" << line << "'");
+    ECF_CHECKM(result.size() == expected.size(),
+               {"expected size ", expected.size(), " but found ", result.size(), " for '", line, "'"});
+    ECF_CHECKM(result == expected, {"failed for '", line, "'"});
     if (result != expected) {
         ECF_TEST_DBG("Line    :'" << line);
         ECF_TEST_DBG("Actual  :");
@@ -49,10 +47,9 @@ static void check(const std::string& line, const std::vector<std::string>& expec
         return std::string(sv.begin(), sv.end());
     });
 
-    BOOST_CHECK_MESSAGE(result.size() == expected.size(),
-                        "expected size " << expected.size() << " but found " << result.size() << " for '" << line
-                                         << "'");
-    BOOST_CHECK_MESSAGE(result == expected, "failed for '" << line << "'");
+    ECF_CHECKM(result.size() == expected.size(),
+               {"expected size ", expected.size(), " but found ", result.size(), " for '", line, "'"});
+    ECF_CHECKM(result == expected, {"failed for '", line, "'"});
     if (result != expected) {
         ECF_TEST_DBG("Line    :'" << line);
         ECF_TEST_DBG("Actual  :");
@@ -66,9 +63,11 @@ static void check(const std::string& line, const std::vector<std::string>& expec
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_StringSplitter) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that StringSplitter gives the words of a sentence in order, gives them again after a reset, and
+///        agrees with split2.
+///
+ECF_TEST_CASE(test_StringSplitter) {
     std::string line = "This is a string please split me";
     std::vector<std::string> expected;
 
@@ -88,9 +87,11 @@ BOOST_AUTO_TEST_CASE(test_StringSplitter) {
     check(line, string_splitter, expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_str_split_StringSplitter) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that StringSplitter and split2 skip leading, trailing and repeated delimiters, both for blanks and
+///        for the slashes of a path.
+///
+ECF_TEST_CASE(test_str_split_StringSplitter) {
     // If end is delimiter, then preserved as empty token
 
     std::string line = "This is a string";
@@ -270,16 +271,18 @@ static void test_get_token(const std::string& line, const char* delims = " \t") 
     ecf::algorithm::split_at(tokens, line, delims);
     for (size_t i = 0; i < tokens.size(); i++) {
         std::string token;
-        BOOST_CHECK_MESSAGE(StringSplitter::get_token(line, i, token, delims) && token == tokens[i],
-                            "Expected to find " << tokens[i] << " but found " << token);
+        ECF_CHECKM(StringSplitter::get_token(line, i, token, delims) && token == tokens[i],
+                   {"Expected to find ", tokens[i], " but found ", token});
     }
     std::string token;
-    BOOST_CHECK_MESSAGE(!StringSplitter::get_token(line, tokens.size(), token), "Expected to fail");
+    ECF_CHECKM(!StringSplitter::get_token(line, tokens.size(), token), "Expected to fail");
 }
 
-BOOST_AUTO_TEST_CASE(test_StringSplitter_get_token) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that StringSplitter::get_token agrees with split_at for each index, and fails for the index after
+///        the last token.
+///
+ECF_TEST_CASE(test_StringSplitter_get_token) {
     std::vector<std::string> test_data = {"This is a string",
                                           "a",
                                           " a",
@@ -303,6 +306,6 @@ BOOST_AUTO_TEST_CASE(test_StringSplitter_get_token) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

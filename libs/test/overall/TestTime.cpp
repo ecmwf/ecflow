@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -18,17 +16,18 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Time)
+ECF_TEST_SUITE(T_Time)
 
-BOOST_AUTO_TEST_CASE(test_single_real_time) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a single time runs once, when the real clock of the suite reaches that time.
+///
+ECF_TEST_CASE(test_single_real_time) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -86,9 +85,10 @@ BOOST_AUTO_TEST_CASE(test_single_real_time) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_single_time_trigger) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a trigger on the generated variable TIME of the suite runs the task once at that time.
+///
+ECF_TEST_CASE(test_single_time_trigger) {
     // ECFLOW-833
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -147,9 +147,10 @@ BOOST_AUTO_TEST_CASE(test_single_time_trigger) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_time_multiple_single_slot) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with three separate time attributes runs once for each of them.
+///
+ECF_TEST_CASE(test_time_multiple_single_slot) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -203,9 +204,10 @@ BOOST_AUTO_TEST_CASE(test_time_multiple_single_slot) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_time_relative_time_series) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series relative to the start of the suite runs the task once per time slot.
+///
+ECF_TEST_CASE(test_time_relative_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -251,9 +253,10 @@ BOOST_AUTO_TEST_CASE(test_time_relative_time_series) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_time_real_series) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series given in absolute times runs the task once per time slot.
+///
+ECF_TEST_CASE(test_time_real_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -311,9 +314,11 @@ BOOST_AUTO_TEST_CASE(test_time_real_series) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_single_real_time_near_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task started just before midnight and completed after it stays complete, and is not queued
+///        again.
+///
+ECF_TEST_CASE(test_single_real_time_near_midnight) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -353,9 +358,8 @@ BOOST_AUTO_TEST_CASE(test_single_real_time_near_midnight) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_single_real_time_near_midnight.def"));
 
 #ifdef DEBUG_ME
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                          "Could not get the defs from server\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"Could not get the defs from server\n", TestFixture::client().errorMsg()});
     defs_ptr defs = TestFixture::client().defs();
     PrintStyle style(PrintStyle::STATE);
     std::cout << *defs;
@@ -365,9 +369,11 @@ BOOST_AUTO_TEST_CASE(test_single_real_time_near_midnight) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_time_real_series_near_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series whose last job completes after midnight leaves the task complete, and does not
+///        queue it again.
+///
+ECF_TEST_CASE(test_time_real_series_near_midnight) {
     if (auto server_version = TestFixture::server_version(); server_version == "4.0.3") {
         std::cout << " SKIPPED! This test does not work with server version " << server_version << "\n";
         return;
@@ -423,9 +429,8 @@ BOOST_AUTO_TEST_CASE(test_time_real_series_near_midnight) {
     serverTestHarness.run(theDefs, ServerTestHarness::testDataDefsLocation("test_time_real_series_near_midnight.def"));
 
 #ifdef DEBUG_ME
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                          "Could not get the defs from server\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"Could not get the defs from server\n", TestFixture::client().errorMsg()});
     defs_ptr defs = TestFixture::client().defs();
     PrintStyle style(PrintStyle::STATE);
     std::cout << *defs;
@@ -435,6 +440,6 @@ BOOST_AUTO_TEST_CASE(test_time_real_series_near_midnight) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

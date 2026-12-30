@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <boost/date_time/posix_time/posix_time.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/node/Alias.hpp"
@@ -19,7 +18,7 @@
 #include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using boost::posix_time::hours;
@@ -149,27 +148,29 @@ void check_submissions(const Submissions& submissions, const std::string& path, 
     if (found != submissions.end()) {
         actual = found->second;
     }
-    BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
 }
 
 void check_complete(const Node& node) {
-    BOOST_CHECK_MESSAGE(node.state() == NState::COMPLETE,
-                        node.absNodePath() << ": expected complete, found " << NState::toString(node.state()));
+    ECF_CHECKM(node.state() == NState::COMPLETE,
+               {node.absNodePath(), ": expected complete, found ", NState::toString(node.state())});
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_TimeSeriesAcrossMidnight)
+ECF_TEST_SUITE(T_TimeSeriesAcrossMidnight)
 
 //
 // A node that waits across midnight runs the whole series of the new day (GitHub issue #21)
 //
 
-BOOST_AUTO_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a time series and day Saturday, begun on Friday after the series ends, runs the
+///        whole series on Saturday.
+///
+ECF_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
     //   task t
@@ -189,9 +190,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task begun after its time series ends waits across midnight and runs the whole series of the
+///        next day.
+///
+ECF_TEST_CASE(test_task_series_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00
     //   task t
@@ -209,9 +212,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_queued_across_midnight) {
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a today series and day Saturday, begun on Friday after the series ends, runs the
+///        whole series on Saturday.
+///
+ECF_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
     //   task t
@@ -231,9 +236,11 @@ BOOST_AUTO_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task held by the day of its family across two midnights runs its whole time series on
+///        Saturday.
+///
+ECF_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) {
     // Begun on Thursday, the family holds its task on Friday (the task does not see that change of day).
     //
     // suite s
@@ -257,9 +264,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) 
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family with a time series and day Saturday, begun on Friday after the series ends, runs its
+///        task at every slot of Saturday.
+///
+ECF_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
     // suite s
     //   clock real 16.10.2009 10:00   # Friday
     //   family f
@@ -281,9 +290,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_with_complete_default_child_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a child complete by its default status is never submitted and does not prevent the family from
+///        running its whole series after midnight.
+///
+ECF_TEST_CASE(test_family_series_with_complete_default_child_queued_across_midnight) {
     // A child complete by its default status has not run, and does not hold the family.
     //
     // suite s
@@ -316,9 +327,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_complete_default_child_queued_acros
 // A run started before midnight and completed after it does not requeue the node (ECFLOW-130)
 //
 
-BOOST_AUTO_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task whose last job of the series starts before midnight and completes after it stays
+///        complete, and does not run the series of the next day.
+///
+ECF_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
     // suite s
     //   clock real 16.10.2009 23:00   # Friday
     //   task t
@@ -341,9 +354,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family with a time series whose task is active across midnight stays complete, and does not
+///        run the series of the next day.
+///
+ECF_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue) {
     // suite s
     //   clock real 16.10.2009 23:00   # Friday
     //   family f
@@ -366,9 +381,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue)
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family queued at midnight, but with one child already run, completes after its other child
+///        runs and does not requeue.
+///
+ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     // The family is queued at midnight, but one of its children has already run: the run of the family started
     // before midnight, and ends after it.
     //
@@ -390,9 +407,8 @@ BOOST_AUTO_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requ
 
     auto on_tick = [&t2](const ptime& now) {
         if (now == ptime(saturday, minutes(5))) {
-            BOOST_REQUIRE_MESSAGE(t2->parent()->state() == NState::QUEUED,
-                                  "Expected the family to be queued, found "
-                                      << NState::toString(t2->parent()->state()));
+            ECF_REQUIREM(t2->parent()->state() == NState::QUEUED,
+                         {"Expected the family to be queued, found ", NState::toString(t2->parent()->state())});
             t2->resume();
         }
     };
@@ -403,9 +419,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requ
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task that waits across one midnight and is then active across the next one completes without
+///        requeuing.
+///
+ECF_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_not_requeue) {
     // The task waits across one midnight, and its run then spans the next one.
     //
     // suite s
@@ -436,9 +454,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_n
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family whose run spans midnight does not requeue, although one of its tasks was aborted while
+///        the other ran.
+///
+ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not_requeue) {
     // An aborted child keeps the family aborted while its sibling runs; the run of the family still started before
     // midnight, and ends after it.
     //
@@ -463,15 +483,15 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_d
             a->set_state(NState::ABORTED);
         }
         else if (now == ptime(friday, hours(23) + minutes(30))) {
-            BOOST_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                  "Expected the family to be aborted, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
         else if (now == ptime(friday, hours(23) + minutes(40))) {
             a->set_state(NState::QUEUED);
         }
         else if (now == ptime(saturday, minutes(5))) {
-            BOOST_REQUIRE_MESSAGE(f->state() == NState::QUEUED,
-                                  "Expected the family to be queued, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::QUEUED,
+                         {"Expected the family to be queued, found ", NState::toString(f->state())});
             a->resume();
         }
     };
@@ -482,9 +502,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_d
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family aborted at midnight does not requeue when one of its tasks was still active at that
+///        time.
+///
+ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_not_requeue) {
     // The family is aborted at midnight, while the job of one of its tasks is still active. The family waits
     // across the midnight before, so that the time of day recorded at its begin no longer applies.
     //
@@ -513,8 +535,8 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_with_child_active_across_midnigh
             a->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(0))) {
-            BOOST_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                  "Expected the family to be aborted, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
         else if (now == ptime(saturday, minutes(15))) {
             a->resume();
@@ -531,9 +553,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_with_child_active_across_midnigh
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the run of an alias on Friday does not prevent its waiting task from running the whole series
+///        on Saturday.
+///
+ECF_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
     // An alias of the task runs on Friday; the task itself still waits across midnight.
     //
     // suite s
@@ -555,8 +579,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
             alias->set_state(NState::SUBMITTED);
             alias->set_state(NState::ACTIVE);
             alias->set_state(NState::COMPLETE);
-            BOOST_REQUIRE_MESSAGE(t->state() == NState::QUEUED,
-                                  "Expected the task to be queued, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::QUEUED,
+                         {"Expected the task to be queued, found ", NState::toString(t->state())});
         }
     };
     auto submissions = run_minute_by_minute(defs, hours(17), completes_immediately, on_tick);
@@ -565,9 +589,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task whose job spans midnight and then aborts resumes the series of the new day after a run
+///        by hand, for both time and today series.
+///
+ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
     // The 12:00 job is still active at midnight, and aborts at 00:01 on Saturday; run again by hand at 13:10, the
     // task resumes the series of Saturday, as when it aborts before midnight.
     //
@@ -577,7 +603,7 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun
     //   task t
     //     time 10:00 20:00 01:00      (also run with: today 10:00 20:00 01:00)
     for (bool today : {false, true}) {
-        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+        ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
             suite->addClock(ClockAttr(ptime(friday, hours(9))));
@@ -596,8 +622,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun
                     t->set_state(NState::ABORTED);
                 }
                 else if (now == ptime(saturday, hours(13) + minutes(10))) {
-                    BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                          "Expected the task to be aborted, found " << NState::toString(t->state()));
+                    ECF_REQUIREM(t->state() == NState::ABORTED,
+                                 {"Expected the task to be aborted, found ", NState::toString(t->state())});
                     // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as
                     // it is (the commands are tested in U_Base/T_TimeSeriesUserCommands)
                     t->miss_next_time_slot();
@@ -620,9 +646,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family whose task spans midnight and then aborts resumes its series of the new day after that
+///        task is run by hand.
+///
+ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
     // As test_task_series_aborted_after_midnight_resumes_after_rerun, with the series on the family.
     //
     // suite s
@@ -645,8 +673,8 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rer
             t->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                  "Expected the task to be aborted, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::ABORTED,
+                         {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
             // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
@@ -667,9 +695,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rer
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that forcing the state of a sibling that never ran does not release the hold of a family whose run
+///        spanned midnight, so that it does not requeue.
+///
+ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue) {
     // The run of the family spans midnight through its task a. Its task b, which never ran, is aborted and then
     // completed by force on Saturday: no job of b ended, so the family keeps holding its requeue.
     //
@@ -692,9 +722,9 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_r
     const TimeSeries& series = f->timeVec().front().time_series();
     auto on_tick             = [&](const ptime& now) {
         if (now == ptime(saturday, hours(12) + minutes(30))) {
-            BOOST_REQUIRE(series.held_across_midnight());
+            ECF_REQUIRE(series.held_across_midnight());
             b->set_state(NState::ABORTED); // as --force aborted does
-            BOOST_CHECK_MESSAGE(series.held_across_midnight(), "Expected the hold to survive the abort of b");
+            ECF_CHECKM(series.held_across_midnight(), "Expected the hold to survive the abort of b");
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
             b->set_state(NState::COMPLETE); // as --force complete does; b has no series of its own to reset
@@ -710,9 +740,11 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_r
     check_complete(*f);
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task run by hand while its family waits for Sunday is requeued when it completes on Saturday,
+///        and then runs the series of Sunday from its first slot.
+///
+ECF_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
     // Run by hand on Friday while its family holds it until Sunday, the task is active across a midnight that it
     // does not see (the day of its family holds it). Its completion at 12:00 on Saturday, later in the day than its
     // begin, requeues it, as before this fix; the family day holds it until Sunday, whose whole series it then runs
@@ -743,8 +775,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
         }
         else if (now == ptime(saturday, hours(12))) {
             t->set_state(NState::COMPLETE);
-            BOOST_CHECK_MESSAGE(t->state() == NState::QUEUED,
-                                "Expected the task to be requeued, found " << NState::toString(t->state()));
+            ECF_CHECKM(t->state() == NState::QUEUED,
+                       {"Expected the task to be requeued, found ", NState::toString(t->state())});
         }
     };
     auto submissions = run_minute_by_minute(defs, hours(39), completes_immediately, on_tick);
@@ -752,9 +784,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
     check_submissions(submissions, "/s/f/t", slots(sunday, 0, 3, 30));
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task that waits across midnight, aborts on Friday and completes early on Saturday does not
+///        requeue, for both time and today series.
+///
+ECF_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_requeue) {
     // The task waits across one midnight; its first run starts at 23:00 on Friday, aborts at 23:35, and completes at
     // 00:05 on Saturday without a command of the user (e.g. a late --complete of its job; --force complete would
     // start a new run instead). No requeue recorded a time of day since the wait, so the start of the run does.
@@ -765,7 +799,7 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does
     //   task t                        # suspended until 23:00 on Friday
     //     time 00:00 23:30 00:30      (also run with: today 00:00 23:30 00:30)
     for (bool today : {false, true}) {
-        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+        ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
             suite->addClock(ClockAttr(ptime(thursday, hours(10))));
@@ -800,9 +834,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task whose job stays submitted across midnight does not requeue, even when it completes late
+///        the next day, for both time and today series.
+///
+ECF_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
     // The 23:30 job stays submitted across midnight, and completes at 23:15 on Saturday: later in the day than the
     // time of the last requeue (23:00 on Friday), so that only the state of the task at midnight holds the requeue.
     //
@@ -811,7 +847,7 @@ BOOST_AUTO_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue
     //   task t
     //     time 00:00 23:30 00:30      (also run with: today 00:00 23:30 00:30)
     for (bool today : {false, true}) {
-        BOOST_TEST_CONTEXT((today ? "today" : "time")) {
+        ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
             suite->addClock(ClockAttr(ptime(friday, hours(23))));
@@ -840,9 +876,11 @@ BOOST_AUTO_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_requeue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task active for a whole day, from Friday to Saturday under a family with day Friday,
+///        completes without requeuing.
+///
+ECF_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_requeue) {
     // The day of the family stays free at midnight while its task is active, so the task learns of the change of
     // day; its run ends later in the day than it started, so only that holds the requeue.
     //
@@ -923,9 +961,11 @@ void update_calendar_until(Defs& defs, const ptime& until, const OnTick& on_tick
     on_tick(calendar.suiteTime());
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a remote run reported by a mirrored task before midnight does not hold the time series of its
+///        waiting family.
+///
+ECF_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight) {
     // A remote run, reported by a mirrored task while the family waits for Saturday, is not a run of the family.
     Defs defs;
     make_family_with_mirrored_child(defs);
@@ -935,23 +975,25 @@ BOOST_AUTO_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_mi
 
     m->setStateOnly(NState::ACTIVE, true);
     m->setStateOnly(NState::COMPLETE, true);
-    BOOST_REQUIRE_MESSAGE(f->state() == NState::QUEUED,
-                          "Expected the family to be queued, found " << NState::toString(f->state()));
+    ECF_REQUIREM(f->state() == NState::QUEUED,
+                 {"Expected the family to be queued, found ", NState::toString(f->state())});
 
     bool checked = false;
     auto on_tick = [&](const ptime& now) {
         if (now == ptime(saturday, hours(0))) {
-            BOOST_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote run is not a local one");
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote run is not a local one");
             checked = true;
         }
     };
     update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
-    BOOST_CHECK(checked);
+    ECF_CHECK(checked);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family active at midnight only through a mirrored task is not held, and can still run its
+///        series of the new day.
+///
+ECF_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
     // A remote job, reported active across midnight by a mirrored task that sets the state of its family, is not a
     // run of the family, which merely waits: the whole series of Saturday remains to run.
     Defs defs;
@@ -967,23 +1009,24 @@ BOOST_AUTO_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight
         if (now == ptime(friday, hours(23))) {
             m->setStateOnly(NState::ACTIVE, true);
             m->set_most_significant_state_up_node_tree();
-            BOOST_REQUIRE_MESSAGE(f->state() == NState::ACTIVE,
-                                  "Expected the family to be active, found " << NState::toString(f->state()));
+            ECF_REQUIREM(f->state() == NState::ACTIVE,
+                         {"Expected the family to be active, found ", NState::toString(f->state())});
         }
         else if (now == ptime(saturday, hours(0))) {
-            BOOST_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
-            BOOST_CHECK_MESSAGE(TimeSeries(series).checkForRequeue(f->suite()->calendar(), the_min, the_max),
-                                "Expected the time of day of Friday to be forgotten");
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
+            ECF_CHECKM(TimeSeries(series).checkForRequeue(f->suite()->calendar(), the_min, the_max),
+                       "Expected the time of day of Friday to be forgotten");
             checked = true;
         }
     };
     update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
-    BOOST_CHECK(checked);
+    ECF_CHECK(checked);
 }
 
-BOOST_AUTO_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midnight) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an aborted family is not held at midnight by a mirrored task that reports an active remote job.
+///
+ECF_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midnight) {
     // A remote job, reported active across midnight by a mirrored task of an aborted family, is not a job of the
     // family in flight.
     Defs defs;
@@ -1001,23 +1044,25 @@ BOOST_AUTO_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_acros
             m->setStateOnly(NState::ACTIVE, true);
         }
         else if (now == ptime(saturday, hours(0))) {
-            BOOST_REQUIRE_MESSAGE(f->state() == NState::ABORTED,
-                                  "Expected the family to be aborted, found " << NState::toString(f->state()));
-            BOOST_CHECK_MESSAGE(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
+            ECF_REQUIREM(f->state() == NState::ABORTED,
+                         {"Expected the family to be aborted, found ", NState::toString(f->state())});
+            ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
             checked = true;
         }
     };
     update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
-    BOOST_CHECK(checked);
+    ECF_CHECK(checked);
 }
 
 //
 // A node in any other state at midnight keeps the guard as it was
 //
 
-BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task aborted before midnight and still aborted after it resumes the series of the new day
+///        once it is run by hand.
+///
+ECF_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
     // The 12:00 job aborts, and the task stays aborted across midnight; run again by hand on Saturday at 13:10,
     // it resumes the series of Saturday. The run is simulated without the command (whose reset would make the time
     // of day irrelevant): the requeue proceeds because 13:10 is later in the day than the time of
@@ -1041,8 +1086,8 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_reru
             t->set_state(NState::ABORTED);
         }
         else if (now == ptime(saturday, hours(13) + minutes(10))) {
-            BOOST_REQUIRE_MESSAGE(t->state() == NState::ABORTED,
-                                  "Expected the task to be aborted, found " << NState::toString(t->state()));
+            ECF_REQUIREM(t->state() == NState::ABORTED,
+                         {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
             // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
@@ -1063,6 +1108,6 @@ BOOST_AUTO_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_reru
     check_complete(*t);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

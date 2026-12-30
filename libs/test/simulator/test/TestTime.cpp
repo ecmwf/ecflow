@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Chrono.hpp"
@@ -15,8 +13,8 @@
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/simulator/Simulator.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -24,11 +22,14 @@ using namespace ecf;
 /// tests with todays date/time this speeds up the test, we can also validate
 /// Defs file, to check for correctness
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_Time)
+ECF_TEST_SUITE(T_Time)
 
-BOOST_AUTO_TEST_CASE(test_time) {
+///
+/// @brief Verifies that a task with a time one minute after the start of the suite completes once in the simulation.
+///
+ECF_TEST_CASE(test_time) {
     std::cout << "Simulator:: ...test_time\n";
 
     // # Note: we have to use relative paths, since these tests are relocatable
@@ -59,16 +60,18 @@ BOOST_AUTO_TEST_CASE(test_time) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_series) {
+///
+/// @brief Verifies that a time series with a hybrid clock runs its task once per time slot of the single simulated day.
+///
+ECF_TEST_CASE(test_time_series) {
     std::cout << "Simulator:: ...test_time_series\n";
 
     // suite suite
@@ -98,16 +101,18 @@ BOOST_AUTO_TEST_CASE(test_time_series) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_series.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_series.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_series.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_and_date) {
+///
+/// @brief Verifies that a task with the current date and a time one minute ahead completes once.
+///
+ECF_TEST_CASE(test_time_and_date) {
     std::cout << "Simulator:: ...test_time_and_date\n";
 
     // # Note: we have to use relative paths, since these tests are relocatable
@@ -141,16 +146,19 @@ BOOST_AUTO_TEST_CASE(test_time_and_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_and_date.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_and_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_and_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_and_tomorrows_date) {
+///
+/// @brief Verifies that a task with the date of tomorrow and a time one minute after the suite start completes only
+///        once.
+///
+ECF_TEST_CASE(test_time_and_tomorrows_date) {
     std::cout << "Simulator:: ...test_time_and_tomorrows_date\n";
 
     // # Note: we have to use relative paths, since these tests are relocatable
@@ -185,16 +193,18 @@ BOOST_AUTO_TEST_CASE(test_time_and_tomorrows_date) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_time_and_tomorrows_date.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_time_and_tomorrows_date.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_time_and_tomorrows_date.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_multiple_times_and_dates) {
+///
+/// @brief Verifies that a task with two dates and two times runs at each time on each date with a real clock.
+///
+ECF_TEST_CASE(test_multiple_times_and_dates) {
     std::cout << "Simulator:: ...test_multiple_times_and_dates\n";
 
     // # Note: we have to use relative paths, since these tests are relocatable
@@ -236,16 +246,19 @@ BOOST_AUTO_TEST_CASE(test_multiple_times_and_dates) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_dates.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_multiple_times_and_dates_hybrid) {
+///
+/// @brief Verifies that a task with two dates and two times runs only on the first date with a hybrid clock, whose date
+///        does not change.
+///
+ECF_TEST_CASE(test_multiple_times_and_dates_hybrid) {
     std::cout << "Simulator:: ...test_multiple_times_and_dates_hybrid\n";
 
     // # Note: we have to use relative paths, since these tests are relocatable
@@ -285,17 +298,19 @@ BOOST_AUTO_TEST_CASE(test_multiple_times_and_dates_hybrid) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(
-        simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates_hybrid.def"), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_dates_hybrid.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_dates_hybrid.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_multiple_times_and_days) {
+///
+/// @brief Verifies that a task with two week days and two times runs at each time on each of the days with a real
+///        clock.
+///
+ECF_TEST_CASE(test_multiple_times_and_days) {
     std::cout << "Simulator:: ...test_multiple_times_and_days\n";
 
     // suite suite
@@ -330,18 +345,19 @@ BOOST_AUTO_TEST_CASE(test_multiple_times_and_days) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days.def"), errorMsg),
-                        errorMsg << "\n"
-                                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_days.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series with a day attribute runs in all its slots on that day, when the suite begins the
+///        day before at a later time of day.
+///
+ECF_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
     const auto directory = make.create();
@@ -373,16 +389,17 @@ BOOST_AUTO_TEST_CASE(test_time_series_and_day_begun_later_in_the_day) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(
-        simulator.run(
-            theDefs, (directory.path() / "test_time_series_and_day_begun_later_in_the_day.def").string(), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs,
+                             (directory.path() / "test_time_series_and_day_begun_later_in_the_day.def").string(),
+                             errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
-BOOST_AUTO_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series with a date attribute runs in all its slots on that date, when the suite begins
+///        the day before at a later time of day.
+///
+ECF_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
     const auto directory = make.create();
@@ -413,16 +430,17 @@ BOOST_AUTO_TEST_CASE(test_time_series_and_date_begun_later_in_the_day) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(
-        simulator.run(
-            theDefs, (directory.path() / "test_time_series_and_date_begun_later_in_the_day.def").string(), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs,
+                             (directory.path() / "test_time_series_and_date_begun_later_in_the_day.def").string(),
+                             errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
-BOOST_AUTO_TEST_CASE(test_time_series_begun_after_last_slot) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time series runs in all its slots on the next day, when the suite begins after the last slot
+///        of the current day.
+///
+ECF_TEST_CASE(test_time_series_begun_after_last_slot) {
     // The simulation writes its log next to the definition, in a directory of its own removed at the end
     const ecf::test::scaffold::MakeDirectory make;
     const auto directory = make.create();
@@ -452,13 +470,16 @@ BOOST_AUTO_TEST_CASE(test_time_series_begun_after_last_slot) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(
+    ECF_CHECKM(
         simulator.run(theDefs, (directory.path() / "test_time_series_begun_after_last_slot.def").string(), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+        {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 }
 
-BOOST_AUTO_TEST_CASE(test_multiple_times_and_days_hybrid) {
+///
+/// @brief Verifies that a task with two week days and three times runs only on the first day with a hybrid clock, whose
+///        date does not change.
+///
+ECF_TEST_CASE(test_multiple_times_and_days_hybrid) {
     std::cout << "Simulator:: ...test_multiple_times_and_days_hybrid\n";
 
     // suite suite
@@ -493,16 +514,14 @@ BOOST_AUTO_TEST_CASE(test_multiple_times_and_days_hybrid) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(
-        simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days_hybrid.def"), errorMsg),
-        errorMsg << "\n"
-                 << ecf::as_string(theDefs, PrintStyle::DEFS));
+    ECF_CHECKM(simulator.run(theDefs, findTestDataLocation("test_multiple_times_and_days_hybrid.def"), errorMsg),
+               {errorMsg, "\n", ecf::as_string(theDefs, PrintStyle::DEFS)});
 
     // remove generated log file. Comment out to debug
     std::string logFileName = findTestDataLocation("test_multiple_times_and_days_hybrid.def") + ".log";
     fs::remove(logFileName);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

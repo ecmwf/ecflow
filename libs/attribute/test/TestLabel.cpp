@@ -6,23 +6,23 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/NodeAttr.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_Label)
+ECF_TEST_SUITE(T_Label)
 
-BOOST_AUTO_TEST_CASE(test_label_parsing) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that parsing a quoted label gives the expected name and value, with several words, punctuation and
+///        escaped new lines.
+///
+ECF_TEST_CASE(test_label_parsing) {
     {
         std::string line = "label name \"value\"";
         std::vector<std::string> linetokens;
@@ -32,9 +32,8 @@ BOOST_AUTO_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value");
-        BOOST_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        BOOST_CHECK_MESSAGE(label.dump() == expected.dump(),
-                            "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = R"(label name "value\nvalue")";
@@ -45,9 +44,8 @@ BOOST_AUTO_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value\nvalue");
-        BOOST_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        BOOST_CHECK_MESSAGE(label.dump() == expected.dump(),
-                            "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = "label name \"value that is multiple token !!!! 23445 !^ & * ( )\"";
@@ -58,9 +56,8 @@ BOOST_AUTO_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value that is multiple token !!!! 23445 !^ & * ( )");
-        BOOST_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        BOOST_CHECK_MESSAGE(label.dump() == expected.dump(),
-                            "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
     {
         std::string line = R"(label name "value\n that\n is\n multiple\n token\n and\n new\n \nlines")";
@@ -71,9 +68,8 @@ BOOST_AUTO_TEST_CASE(test_label_parsing) {
         label.parse(line, linetokens, false);
 
         Label expected("name", "value\n that\n is\n multiple\n token\n and\n new\n \nlines");
-        BOOST_CHECK_MESSAGE(label == expected, "Expected " << expected.toString() << " but found " << label.toString());
-        BOOST_CHECK_MESSAGE(label.dump() == expected.dump(),
-                            "Expected " << expected.dump() << " but found " << label.dump());
+        ECF_CHECKM(label == expected, {"Expected ", expected.toString(), " but found ", label.toString()});
+        ECF_CHECKM(label.dump() == expected.dump(), {"Expected ", expected.dump(), " but found ", label.dump()});
     }
 }
 
@@ -102,12 +98,26 @@ void check_parse(const std::string& line,
     Label label;
     label.parse(line, tokens, parse_state);
 
-    BOOST_CHECK_MESSAGE(label.value() == expected_value,
-                        "Parsing '" << line << "' (state=" << parse_state << "): expected default value '"
-                                    << expected_value << "' but found '" << label.value() << "'");
-    BOOST_CHECK_MESSAGE(label.new_value() == expected_new_value,
-                        "Parsing '" << line << "' (state=" << parse_state << "): expected current value '"
-                                    << expected_new_value << "' but found '" << label.new_value() << "'");
+    ECF_CHECKM(label.value() == expected_value,
+               {"Parsing '",
+                line,
+                "' (state=",
+                parse_state,
+                "): expected default value '",
+                expected_value,
+                "' but found '",
+                label.value(),
+                "'"});
+    ECF_CHECKM(label.new_value() == expected_new_value,
+               {"Parsing '",
+                line,
+                "' (state=",
+                parse_state,
+                "): expected current value '",
+                expected_new_value,
+                "' but found '",
+                label.new_value(),
+                "'"});
 }
 
 // True when the value contains a double quote followed by blanks and '#', the one shape that a definition
@@ -142,9 +152,10 @@ struct ValuePair
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_label_round_trip_hash_in_values) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that label values containing hash characters, in any position, survive a write and parse round trip.
+///
+ECF_TEST_CASE(test_label_round_trip_hash_in_values) {
     const ValuePair cases[] = {
         {"abc", "some value"},
         {"abc", "some#value"},
@@ -177,9 +188,10 @@ BOOST_AUTO_TEST_CASE(test_label_round_trip_hash_in_values) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_label_round_trip_quotes_in_values) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that label values containing single or double quotes survive a write and parse round trip.
+///
+ECF_TEST_CASE(test_label_round_trip_quotes_in_values) {
     const ValuePair cases[] = {
         {"abc", "say \"hi\""},
         {"say \"hi\"", "x"},
@@ -217,9 +229,11 @@ BOOST_AUTO_TEST_CASE(test_label_round_trip_quotes_in_values) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_label_round_trip_blanks_in_values) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that label values with leading, trailing or repeated blanks, tabs and new lines survive a write and
+///        parse round trip.
+///
+ECF_TEST_CASE(test_label_round_trip_blanks_in_values) {
     const ValuePair cases[] = {
         {"", "x"},
         {"abc", "  padded  "},
@@ -247,9 +261,11 @@ BOOST_AUTO_TEST_CASE(test_label_round_trip_blanks_in_values) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every short label value made of a letter, a quote, a hash, a space and a tab survives a round
+///        trip, except default values with a quote followed by blanks and a hash.
+///
+ECF_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
     // Every default value of up to four characters and every current value of up to three characters, drawn
     // from an alphabet made of the significant characters, must survive a state round trip, unless the default
     // value contains a double quote followed by blanks and '#', which is the documented limitation.
@@ -294,21 +310,31 @@ BOOST_AUTO_TEST_CASE(test_label_round_trip_exhaustive_short_values) {
             Label label;
             label.parse(line, tokens, true);
             if (label.value() != value || label.new_value() != new_value) {
-                BOOST_ERROR("Round trip failed for default '" << value << "' and current '" << new_value << "': line '"
-                                                              << line << "' read as default '" << label.value()
-                                                              << "' and current '" << label.new_value() << "'");
+                ECF_CHECKM(false,
+                           {"Round trip failed for default '",
+                            value,
+                            "' and current '",
+                            new_value,
+                            "': line '",
+                            line,
+                            "' read as default '",
+                            label.value(),
+                            "' and current '",
+                            label.new_value(),
+                            "'"});
             }
         }
     }
-    BOOST_CHECK_EQUAL(definitions_checked, 755);
-    BOOST_CHECK_MESSAGE(state_checked > 100000,
-                        "Expected more than 100000 state pairs to be checked, found " << state_checked);
-    BOOST_CHECK_MESSAGE(ambiguous > 0, "Expected some pairs to be excluded as ambiguous");
+    ECF_CHECK_EQUAL(definitions_checked, 755);
+    ECF_CHECKM(state_checked > 100000, {"Expected more than 100000 state pairs to be checked, found ", state_checked});
+    ECF_CHECKM(ambiguous > 0, "Expected some pairs to be excluded as ambiguous");
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_definition_forms) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies how hand-written label lines are read: which hash starts a comment, and how unquoted, single-quoted
+///        and double-quoted values are delimited.
+///
+ECF_TEST_CASE(test_label_parsing_definition_forms) {
     // Hand-written definition lines: a trailing '#' after the closing quote starts a comment
     check_parse("label L \"x\" # comment", false, "x", "");
 
@@ -356,9 +382,11 @@ BOOST_AUTO_TEST_CASE(test_label_parsing_definition_forms) {
     check_parse("label L 'a \"b\" c' # \"x\"", true, "a \"b\" c", "x");
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_state_forms) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies how a label line with state is read when the current value is empty, surrounded by blanks, followed
+///        by a comment, or replaced by a comment.
+///
+ECF_TEST_CASE(test_label_parsing_state_forms) {
     // Explicit empty current value
     check_parse("label L \"abc\" # \"\"", true, "abc", "");
 
@@ -380,9 +408,11 @@ BOOST_AUTO_TEST_CASE(test_label_parsing_state_forms) {
     check_parse("label a \"\"x\"", true, "\"x", "");
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_tolerates_unterminated_lines) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a label line with a missing closing quote, or with mismatched quotes, keeps the text that is
+///        present.
+///
+ECF_TEST_CASE(test_label_parsing_tolerates_unterminated_lines) {
     // A state line cut after the separator, or inside the current value, keeps what is present
     check_parse("label L \"abc\" # \"", true, "abc", "");
     check_parse("label L \"abc\" # \"x", true, "abc", "x");
@@ -398,9 +428,11 @@ BOOST_AUTO_TEST_CASE(test_label_parsing_tolerates_unterminated_lines) {
     check_parse("label L \"abc' # \"x\"", true, "abc' # \"x", "");
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_ambiguous_default_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a label default value containing a quote followed by blanks and a hash is cut at the first
+///        separator, and that a warning with the values read is logged.
+///
+ECF_TEST_CASE(test_label_parsing_ambiguous_default_value) {
     ecf::test::scaffold::TestLog test_log("test_label_parsing_ambiguous_default_value.log");
 
     // A default value containing its quote followed by blanks and '#' cannot be told apart from the state
@@ -411,26 +443,24 @@ BOOST_AUTO_TEST_CASE(test_label_parsing_ambiguous_default_value) {
 
     // Each ambiguous line, in state or definition form, is reported in the log with the values that were read
     std::string log_contents = Log::instance()->contents(100);
-    BOOST_CHECK_MESSAGE(log_contents.find("WAR:") != std::string::npos, "Expected a warning in log:\n" << log_contents);
-    BOOST_CHECK_MESSAGE(log_contents.find("the value may be truncated; label 'L' read with default value 'a' "
-                                          "and current value 'b\" # \"x' from: label L \"a\" # \"b\" # \"x\"") !=
-                            std::string::npos,
-                        "Expected the first ambiguous line to be reported in log:\n"
-                            << log_contents);
-    BOOST_CHECK_MESSAGE(
-        log_contents.find("label 'L' read with default value '' and current value ' # \"a' from: label L "
-                          "\"\" # \" # \"a\"") != std::string::npos,
-        "Expected the second ambiguous line to be reported in log:\n"
-            << log_contents);
-    BOOST_CHECK_MESSAGE(log_contents.find("label 'L' read with default value 'say \"hi' and current value '' from: "
-                                          "label L \"say \"hi\" # ok\" # comment") != std::string::npos,
-                        "Expected the definition line to be reported in log:\n"
-                            << log_contents);
+    ECF_CHECKM(log_contents.find("WAR:") != std::string::npos, {"Expected a warning in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("the value may be truncated; label 'L' read with default value 'a' "
+                                 "and current value 'b\" # \"x' from: label L \"a\" # \"b\" # \"x\"") !=
+                   std::string::npos,
+               {"Expected the first ambiguous line to be reported in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("label 'L' read with default value '' and current value ' # \"a' from: label L "
+                                 "\"\" # \" # \"a\"") != std::string::npos,
+               {"Expected the second ambiguous line to be reported in log:\n", log_contents});
+    ECF_CHECKM(log_contents.find("label 'L' read with default value 'say \"hi' and current value '' from: "
+                                 "label L \"say \"hi\" # ok\" # comment") != std::string::npos,
+               {"Expected the definition line to be reported in log:\n", log_contents});
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that label lines with a single separator, or with hashes and quotes that are not ambiguous, are read
+///        without a warning in the log.
+///
+ECF_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
     ecf::test::scaffold::TestLog test_log("test_label_parsing_unambiguous_lines_do_not_warn.log");
 
     // A single separator, hash and quote characters in either value, or a comment, never trigger the warning
@@ -442,43 +472,43 @@ BOOST_AUTO_TEST_CASE(test_label_parsing_unambiguous_lines_do_not_warn) {
     check_parse("label L \"x\" # comment", false, "x", "");
 
     std::string log_contents = Log::instance()->contents(100);
-    BOOST_CHECK_MESSAGE(log_contents.find("WAR:") == std::string::npos,
-                        "Expected no warning in log:\n"
-                            << log_contents);
+    ECF_CHECKM(log_contents.find("WAR:") == std::string::npos, {"Expected no warning in log:\n", log_contents});
 }
 
-BOOST_AUTO_TEST_CASE(test_label_parsing_rejects_short_lines) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a label line with a name but no value is refused.
+///
+ECF_TEST_CASE(test_label_parsing_rejects_short_lines) {
     std::vector<std::string> tokens;
     std::string line = "label name";
     ecf::algorithm::split_at(tokens, line);
     Label label;
-    BOOST_CHECK_THROW(label.parse(line, tokens, false), std::runtime_error);
+    ECF_CHECK_THROW(label.parse(line, tokens, false), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_label_equality) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that labels are equal only when the name, the default value and the current value are all the same.
+///
+ECF_TEST_CASE(test_label_equality) {
     Label a("name", "value", "new_value");
     Label same("name", "value", "new_value");
     Label different_name("other", "value", "new_value");
     Label different_value("name", "other", "new_value");
     Label different_new_value("name", "value", "other");
 
-    BOOST_CHECK(a == same);
-    BOOST_CHECK(!(a != same));
+    ECF_CHECK(a == same);
+    ECF_CHECK(!(a != same));
 
-    BOOST_CHECK(a != different_name);
-    BOOST_CHECK(!(a == different_name));
+    ECF_CHECK(a != different_name);
+    ECF_CHECK(!(a == different_name));
 
-    BOOST_CHECK(a != different_value);
-    BOOST_CHECK(!(a == different_value));
+    ECF_CHECK(a != different_value);
+    ECF_CHECK(!(a == different_value));
 
-    BOOST_CHECK(a != different_new_value);
-    BOOST_CHECK(!(a == different_new_value));
+    ECF_CHECK(a != different_new_value);
+    ECF_CHECK(!(a == different_new_value));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

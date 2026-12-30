@@ -6,10 +6,8 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/cfg/CliReader.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::cfg::Catalogue;
 using ecf::cfg::CliReader;
@@ -100,47 +98,53 @@ std::string error_of_read(const std::map<std::string, std::string>& options) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CfgCliReader)
+ECF_TEST_SUITE(T_CfgCliReader)
 
 //
 // Reading
 //
 
-BOOST_AUTO_TEST_CASE(test_read_given_options) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that options of the command line are read as typed values, and that a switch enables or disables its
+///        setting by its presence.
+///
+ECF_TEST_CASE(test_read_given_options) {
     const auto layer = read({{"port", "3142"}, {"http", ""}, {"dis_job_gen", ""}});
-    BOOST_CHECK_EQUAL(layer.name, std::string(layers::cli));
-    BOOST_REQUIRE_EQUAL(layer.entries.size(), 3U);
-    BOOST_CHECK(layer.entries.at(Key("test.variables@PORT")) == value_of<std::int64_t>(3142));
-    BOOST_CHECK(layer.entries.at(Key("test.http")) == value_of(true));
-    BOOST_CHECK(layer.entries.at(Key("test.job_generation")) == value_of(false));
+    ECF_CHECK_EQUAL(layer.name, std::string(layers::cli));
+    ECF_REQUIRE_EQUAL(layer.entries.size(), 3U);
+    ECF_CHECK(layer.entries.at(Key("test.variables@PORT")) == value_of<std::int64_t>(3142));
+    ECF_CHECK(layer.entries.at(Key("test.http")) == value_of(true));
+    ECF_CHECK(layer.entries.at(Key("test.job_generation")) == value_of(false));
 }
 
-BOOST_AUTO_TEST_CASE(test_read_only_the_options_given) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a command line without options gives an empty layer, without the default values.
+///
+ECF_TEST_CASE(test_read_only_the_options_given) {
     const auto layer = read({});
-    BOOST_CHECK_EQUAL(layer.name, std::string(layers::cli));
-    BOOST_CHECK(layer.entries.empty());
+    ECF_CHECK_EQUAL(layer.name, std::string(layers::cli));
+    ECF_CHECK(layer.entries.empty());
 }
 
-BOOST_AUTO_TEST_CASE(test_ignore_options_without_setting) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that options of the command line that match no setting, such as help and version, are ignored.
+///
+ECF_TEST_CASE(test_ignore_options_without_setting) {
     // Informational options, and names of other origins, are not settings of the command line
-    BOOST_CHECK(read({{"help", ""}, {"version", ""}, {"ECF_TEST_CFG_HOME", "/home"}}).entries.empty());
+    ECF_CHECK(read({{"help", ""}, {"version", ""}, {"ECF_TEST_CFG_HOME", "/home"}}).entries.empty());
 }
 
 //
 // Refusing
 //
 
-BOOST_AUTO_TEST_CASE(test_refuse_values_of_settings) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a port of the command line that is not an integer or is out of range is refused with a message
+///        naming the option, the value and the reason.
+///
+ECF_TEST_CASE(test_refuse_values_of_settings) {
     const std::vector<std::pair<std::string, std::string>> ports{
         {"80", "Invalid server command line: --port: invalid value '80': expected a value in [1024, 49150]"},
         {"49151", "Invalid server command line: --port: invalid value '49151': expected a value in [1024, 49150]"},
@@ -148,12 +152,12 @@ BOOST_AUTO_TEST_CASE(test_refuse_values_of_settings) {
         {"", "Invalid server command line: --port: invalid value '': expected an integer"},
     };
     for (const auto& [text, expected] : ports) {
-        BOOST_TEST_CONTEXT("--port: '" << text << "'") {
-            BOOST_CHECK_EQUAL(error_of_read({{"port", text}}), expected);
+        ECF_TEST_CONTEXT("--port: '" << text << "'") {
+            ECF_CHECK_EQUAL(error_of_read({{"port", text}}), expected);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -5,10 +5,9 @@
 #include <regex>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -38,13 +37,15 @@ bool logged_as_loaded(const fs::path& directory, const std::string& name, const 
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_PasswordsAndWhitelists)
+ECF_TEST_SUITE(T_PasswordsAndWhitelists)
 
-BOOST_AUTO_TEST_CASE(test_e2e_update_label_with_authentication_based_on_passwd_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server accepts users with the password held in the password file, and refuses users with a
+///        wrong password or missing from the file.
+///
+ECF_TEST_CASE(test_e2e_update_label_with_authentication_based_on_passwd_file) {
     /*
      * Description
      *
@@ -85,11 +86,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_update_label_with_authentication_based_on_passwd_f
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -109,7 +110,7 @@ endsuite;
     { // #authentication, using correct password -- load defs file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -117,38 +118,40 @@ endsuite;
 
     { // #authentication, using correct password -- check defs has been loaded % [success]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(RunClient::CommandGet{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(suite s)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(family f)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(task task)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(suite s)--"));
+        ECF_CHECK(c.stdout_contains(R"--(family f)--"));
+        ECF_CHECK(c.stdout_contains(R"--(task task)--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
 
         ECF_TEST_DBG("Output of --get:\n" << c.stdout_buffer);
     }
 
     { // #authentication, using incorrect password -- attempt to delete suite % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_c).with(cwd).execute(RunClient::CommandDelete{"/s"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
     }
 
     { // #authentication, using inexistent user -- attempt to delete suite % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_d).with(cwd).execute(RunClient::CommandDelete{"/s"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_update_label_with_authorisation_based_on_whitelist_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the whitelist grants reads and label updates to "rw" users and only reads to "r" users, and
+///        that users failing authentication are refused.
+///
+ECF_TEST_CASE(test_e2e_update_label_with_authorisation_based_on_whitelist_file) {
     /*
      * Description
      *
@@ -197,11 +200,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_update_label_with_authorisation_based_on_whitelist
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -219,17 +222,16 @@ endsuite;
     { // #authorisation, perform write operation with only "r" access -- load defs file % [failure]
         auto client =
             RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(!client.ok());
-        BOOST_CHECK(
-            client.reason().find(
-                "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
-            std::string::npos);
+        ECF_REQUIRE(!client.ok());
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
+                  std::string::npos);
     }
 
     { // #authorisation, perform write operation with "rw" access -- load defs file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -237,24 +239,24 @@ endsuite;
 
     { // #authorisation, perform read operation with only "r" access -- retrieve defs state  % [success]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(suite s)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(family f)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(task task)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(suite s)--"));
+        ECF_CHECK(c.stdout_contains(R"--(family f)--"));
+        ECF_CHECK(c.stdout_contains(R"--(task task)--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
 
     { // #authorisation, perform read operation with "rw" access -- retrieve defs state % [success]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(suite s)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(family f)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(task task)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(suite s)--"));
+        ECF_CHECK(c.stdout_contains(R"--(family f)--"));
+        ECF_CHECK(c.stdout_contains(R"--(task task)--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
@@ -262,7 +264,7 @@ endsuite;
     { // #authorisation, perform write operation with "rw" access -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
@@ -270,12 +272,12 @@ endsuite;
 
     { // ... check that previous update took effect
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(suite s)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(family f)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(task task)--"));
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(suite s)--"));
+        ECF_CHECK(c.stdout_contains(R"--(family f)--"));
+        ECF_CHECK(c.stdout_contains(R"--(task task)--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
@@ -283,19 +285,18 @@ endsuite;
     { // #authorisation, perform write operation with only "r" access -- update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "attempted_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(
-            client.reason().find(
-                "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
-            std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
+                  std::string::npos);
     }
 
     { // ... check that previous update did not take effect
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
@@ -303,18 +304,18 @@ endsuite;
     { // #authentication, using incorrect password -- attempt to update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_c).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "attempted_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
     }
 
     { // ... check that previous update did not take effect
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
@@ -322,26 +323,28 @@ endsuite;
     { // #authentication, inexistent user -- attempt to update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_d).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "attempted_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
     }
 
     { // ... check that previous update did not take effect
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
-        BOOST_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
+        ECF_CHECK(c.stdout_contains(R"--(label l "original_value" # "updated_value")--"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_reload_whitelist) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --reloadwsfile applies the modified whitelist, by swapping the read and write permissions of
+///        two users.
+///
+ECF_TEST_CASE(test_e2e_reload_whitelist) {
     /*
      * Description
      *
@@ -384,11 +387,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_reload_whitelist) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -406,7 +409,7 @@ endsuite;
     { // #authorisation, perform write operation with "rw" access -- load defs file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -415,7 +418,7 @@ endsuite;
     { // #authorisation, perform write operation with "rw" access -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
@@ -424,12 +427,11 @@ endsuite;
     { // #authorisation, perform write operation with only "r" access -- update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "another_updated_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(
-            client.reason().find(
-                "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
-            std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
+                  std::string::npos);
     }
 
     user_a = User{"alice", "somesecret", "r"};
@@ -443,7 +445,7 @@ endsuite;
     { // #authorisation, perform write operation with "rw" access -- reload whitelist file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandReloadWhitelist{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --reloadwsfile:\n" << c.stdout_buffer);
@@ -452,27 +454,28 @@ endsuite;
     { // #authorisation, perform write operation with only "r" access -- update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "another_updated_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(
-            client.reason().find(
-                "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
-            std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
+                  std::string::npos);
     }
 
     { // #authorisation, perform write operation with only "rw" access -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_reload_whitelist_created_after_server_is_launched) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every authenticated user can write while the whitelist file is missing, and that --reloadwsfile
+///        applies a file created after the server start.
+///
+ECF_TEST_CASE(test_e2e_reload_whitelist_created_after_server_is_launched) {
     /*
      * Description
      *
@@ -513,11 +516,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_reload_whitelist_created_after_server_is_launched)
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -535,7 +538,7 @@ endsuite;
     { // #authorisation, perform write operation (without whitelist) -- load defs file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -544,7 +547,7 @@ endsuite;
     { // #authorisation, perform write operation (without whitelist) -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
@@ -553,7 +556,7 @@ endsuite;
     { // #authorisation, perform write operation (without whitelist) -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "another_updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
@@ -567,7 +570,7 @@ endsuite;
     { // #authorisation, perform write operation (without whitelist) -- reload whitelist file % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(RunClient::CommandReloadWhitelist{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --reloadwsfile:\n" << c.stdout_buffer);
@@ -576,7 +579,7 @@ endsuite;
     { // #authorisation, perform write operation with "rw" access -- update label value % [success]
         auto client = RunClient{}.with(host).with(port).with(user_a).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "updated_value"});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto c = client.value();
 
         ECF_TEST_DBG("Output of --alter label:\n" << c.stdout_buffer);
@@ -585,18 +588,19 @@ endsuite;
     { // #authorisation, perform write operation with only "r" access -- update label value % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_b).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "another_updated_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(
-            client.reason().find(
-                "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
-            std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authorisation (user) failed, due to: Insufficient permissions") !=
+                  std::string::npos);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_rejection_message_includes_username) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the message for a request refused by authorisation or authentication includes the command, the
+///        user name and the client host.
+///
+ECF_TEST_CASE(test_e2e_rejection_message_includes_username) {
     /*
      * Description
      *
@@ -645,11 +649,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_rejection_message_includes_username) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -667,19 +671,19 @@ endsuite;
     { // #authorisation, load defs file with alice's "rw" access % [success]
         auto client =
             RunClient{}.with(host).with(port).with(user_alice).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
     }
 
     { // #authorisation, perform write operation with bob's "r" only access
         auto client = RunClient{}.with(host).with(port).with(user_bob).with(cwd).execute(
             RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "attempted_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find("Command not accepted, due to: Authorisation (user) failed, due to: "
-                                         "Insufficient permissions") != std::string::npos);
+        ECF_CHECK(client.reason().find("Command not accepted, due to: Authorisation (user) failed, due to: "
+                                       "Insufficient permissions") != std::string::npos);
         // The rejected command, originating user name and client host are present in the rejection message
-        BOOST_CHECK(client.reason().find("[--alter change label l attempted_value /s/f/task :bob@" + host.value() +
-                                         "]") != std::string::npos);
+        ECF_CHECK(client.reason().find("[--alter change label l attempted_value /s/f/task :bob@" + host.value() +
+                                       "]") != std::string::npos);
     }
 
     { // #authentication, perform operation with unknown user (i.e. not present in password file)
@@ -689,20 +693,22 @@ endsuite;
                           .with(user_charlie)
                           .with(cwd)
                           .execute(RunClient::CommandAlterUpdateLabel{"/s/f/task", "l", "attempted_value"});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
         // The rejected command, originating user name and client host are present in the rejection message
-        BOOST_CHECK(client.reason().find("[--alter change label l attempted_value /s/f/task :charlie@" + host.value() +
-                                         "]") != std::string::npos);
+        ECF_CHECK(client.reason().find("[--alter change label l attempted_value /s/f/task :charlie@" + host.value() +
+                                       "]") != std::string::npos);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that refused --news requests leave one record per line in the server log, with each refusal naming
+///        the command, the user and the host.
+///
+ECF_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
     /*
      * Description
      *
@@ -756,55 +762,55 @@ BOOST_AUTO_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     { // #authorisation, request news with alice's "rw" access % [success]
         auto client = RunClient{}.with(host).with(port).with(user_alice).with(cwd).execute(RunClient::CommandNews{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
     }
 
     { // #authorisation, request news with bob, who is not in the whitelist % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_bob).with(cwd).execute(RunClient::CommandNews{});
-        BOOST_REQUIRE(!client.ok());
-        BOOST_CHECK(client.reason().find("Command not accepted, due to: Authorisation (user) failed, due to: "
-                                         "Insufficient permissions") != std::string::npos);
+        ECF_REQUIRE(!client.ok());
+        ECF_CHECK(client.reason().find("Command not accepted, due to: Authorisation (user) failed, due to: "
+                                       "Insufficient permissions") != std::string::npos);
     }
 
     { // ... the next record must land on its own line, not on the (refused) news line
         auto client = RunClient{}.with(host).with(port).with(user_alice).with(cwd).execute(RunClient::CommandPing{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
     }
 
     { // #authentication, request news with charlie, who is not in the password file % [failure]
         auto client = RunClient{}.with(host).with(port).with(user_charlie).with(cwd).execute(RunClient::CommandNews{});
-        BOOST_REQUIRE(!client.ok());
-        BOOST_CHECK(client.reason().find(
-                        "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
-                    std::string::npos);
+        ECF_REQUIRE(!client.ok());
+        ECF_CHECK(client.reason().find(
+                      "Command not accepted, due to: Authentication (user) failed, due to: Incorrect credentials") !=
+                  std::string::npos);
     }
 
     { // ... the next record must land on its own line, not on the (refused) news line
         auto client = RunClient{}.with(host).with(port).with(user_alice).with(cwd).execute(RunClient::CommandPing{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
     }
 
     // Inspect the server log (flushed by the server after each request)
 
     std::vector<std::string> lines;
     {
-        BOOST_REQUIRE_MESSAGE(fs::exists(log_path), "The server log file exists at " << log_path);
+        ECF_REQUIREM(fs::exists(log_path), {"The server log file exists at ", log_path});
         std::ifstream ifs(log_path);
         for (std::string line; std::getline(ifs, line);) {
             if (!line.empty()) {
                 lines.push_back(line);
             }
         }
-        BOOST_REQUIRE(!lines.empty());
+        ECF_REQUIRE(!lines.empty());
     }
 
     const std::regex record_marker{R"(^(MSG|LOG|ERR|WAR|DBG|OTH):\[\d{1,2}:\d{2}:\d{2} \d{1,2}\.\d{1,2}\.\d{4}\])"};
@@ -823,9 +829,9 @@ BOOST_AUTO_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
     size_t refusals_charlie = 0;
     for (const auto& line : lines) {
         ECF_TEST_DBG("Log line: " << line);
-        BOOST_CHECK_MESSAGE(std::regex_search(line, record_marker), "Line starts with a record marker: " << line);
-        BOOST_CHECK_MESSAGE(!std::regex_search(line, embedded_record_marker),
-                            "Line holds a single record (no embedded record marker): " << line);
+        ECF_CHECKM(std::regex_search(line, record_marker), {"Line starts with a record marker: ", line});
+        ECF_CHECKM(!std::regex_search(line, embedded_record_marker),
+                   {"Line holds a single record (no embedded record marker): ", line});
         if (line.find(accepted_news_record) != std::string::npos) {
             accepted_news++;
         }
@@ -838,19 +844,21 @@ BOOST_AUTO_TEST_CASE(test_e2e_refused_news_leaves_log_well_formed) {
     }
 
     // The accepted --news is logged on its own (terminated) line
-    BOOST_CHECK_EQUAL(accepted_news, 1);
+    ECF_CHECK_EQUAL(accepted_news, 1);
     // Each refusal is logged on its own line, identifying the rejected command, the user and the client host
-    BOOST_CHECK_EQUAL(refusals_bob, 1);
-    BOOST_CHECK_EQUAL(refusals_charlie, 1);
+    ECF_CHECK_EQUAL(refusals_bob, 1);
+    ECF_CHECK_EQUAL(refusals_charlie, 1);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(T_PasswordFile)
+ECF_TEST_SUITE(T_PasswordFile)
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server loads the password files named after its host and port, when neither ECF_PASSWD nor
+///        ECF_CUSTOM_PASSWD is configured.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
     /*
      * Description
      *
@@ -892,11 +900,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
@@ -904,13 +912,15 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_using_just_defaults) {
 
     ECF_TEST_DBG("\n\n\n****\n\n" << out << "\n\n\n");
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server adds the host and port prefix to the password file names, when the environment
+///        variables hold the default names.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_value) {
     /*
      * Description
      *
@@ -956,23 +966,25 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_default_
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
     auto [out, err] = s.shutdown();
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_default_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server adds the host and port prefix to the password file names, when
+///        server_environment.cfg holds the default names.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_default_value) {
     /*
      * Description
      *
@@ -1023,23 +1035,25 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_default_val
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
     auto [out, err] = s.shutdown();
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", actual_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", actual_custom_passwd));
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server loads the password files with exactly the names given by the environment variables,
+///        when these are not the default names.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific_value) {
     /*
      * Description
      *
@@ -1083,11 +1097,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
@@ -1095,13 +1109,15 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_envvar_with_specific
 
     ECF_TEST_DBG("\n\n\n****\n\n" << out << "\n\n\n");
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server loads the password files with exactly the names given in server_environment.cfg,
+///        when these are not the default names.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value) {
     /*
      * Description
      *
@@ -1150,23 +1166,25 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_va
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
     auto [out, err] = s.shutdown();
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value_and_then_overriden_by_envvar) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the password file names given by the environment variables take precedence over those in
+///        server_environment.cfg.
+///
+ECF_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_value_and_then_overriden_by_envvar) {
     /*
      * Description
      *
@@ -1222,11 +1240,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_va
 
     auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto s          = server.get();
@@ -1234,10 +1252,10 @@ BOOST_AUTO_TEST_CASE(test_e2e_load_password_file_defined_in_cfg_with_specific_va
 
     ECF_TEST_DBG("\n\n\n****\n\n" << out << "\n\n\n");
 
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
-    BOOST_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_PASSWD", specific_passwd));
+    ECF_CHECK(logged_as_loaded(cwd.path(), "ECF_CUSTOM_PASSWD", specific_custom_passwd));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

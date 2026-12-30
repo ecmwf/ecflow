@@ -12,16 +12,15 @@
 #include <unistd.h>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 #include <sys/socket.h>
 
 #include "ecflow/base/Client.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 #ifdef ECF_OPENSSL
     #include "ecflow/base/SslClient.hpp"
 #endif
 #include "ecflow/base/cts/user/CtsCmd.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 
 ///
 /// \brief Tests that a client receives the reply of the peer when its socket is replaced while connecting
@@ -177,52 +176,61 @@ extern "C" int connect(int descriptor, const struct sockaddr* address, socklen_t
     return 0;
 }
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_ClientWithReplacedSocket)
+ECF_TEST_SUITE(T_ClientWithReplacedSocket)
 
-BOOST_AUTO_TEST_CASE(test_plain_client_receives_the_reply_on_the_original_socket) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a plain client notices a delayed reply on its own socket, and reports it as undecodable instead
+///        of timing out.
+///
+ECF_TEST_CASE(test_plain_client_receives_the_reply_on_the_original_socket) {
     LatePeer peer;
     const auto diagnosis = run_plain_request(peer);
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
 }
 
-BOOST_AUTO_TEST_CASE(test_plain_client_receives_the_reply_on_a_replaced_socket) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a plain client still notices a delayed reply, reported as undecodable, when its socket is
+///        replaced during connect.
+///
+ECF_TEST_CASE(test_plain_client_receives_the_reply_on_a_replaced_socket) {
     LatePeer peer;
     ReplaceSockets replace;
     const auto diagnosis = run_plain_request(peer);
 
-    BOOST_REQUIRE_EQUAL(replaced_sockets.load(), 1);
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
+    ECF_REQUIRE_EQUAL(replaced_sockets.load(), 1);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::UndecodableReply);
 }
 
 #ifdef ECF_OPENSSL
-BOOST_AUTO_TEST_CASE(test_ssl_client_receives_the_reply_on_the_original_socket) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that an SSL client notices a delayed reply that is not TLS on its own socket, and reports a failed
+///        handshake.
+///
+ECF_TEST_CASE(test_ssl_client_receives_the_reply_on_the_original_socket) {
     LatePeer peer;
     const auto diagnosis = run_ssl_request(peer);
 
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::HandshakeFailed);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::HandshakeFailed);
 }
 
-BOOST_AUTO_TEST_CASE(test_ssl_client_receives_the_reply_on_a_replaced_socket) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an SSL client still notices a delayed reply that is not TLS, reported as a failed handshake,
+///        when its socket is replaced during connect.
+///
+ECF_TEST_CASE(test_ssl_client_receives_the_reply_on_a_replaced_socket) {
     LatePeer peer;
     ReplaceSockets replace;
     const auto diagnosis = run_ssl_request(peer);
 
-    BOOST_REQUIRE_EQUAL(replaced_sockets.load(), 1);
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::HandshakeFailed);
+    ECF_REQUIRE_EQUAL(replaced_sockets.load(), 1);
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::HandshakeFailed);
 }
 #endif
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

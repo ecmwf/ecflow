@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <chrono>
 #include <fstream>
 #include <stdexcept>
 #include <string>
-
-#include <boost/test/unit_test.hpp>
 
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
@@ -13,13 +12,13 @@
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ClientTimeout)
+ECF_TEST_SUITE(T_ClientTimeout)
 
 // ************************************************************************************
 // Note : If you make edits to node tree, they will have no effect until the server is rebuilt /
@@ -30,9 +29,12 @@ BOOST_AUTO_TEST_SUITE(T_ClientTimeout)
 // The timeout feature allows the client to fail gracefully in the case where the server has died/crashed.
 // After timeout, the socket is closed allowing the server to be restarted without getting the `address in use` error.
 //
-BOOST_AUTO_TEST_CASE(test_client_timeout, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that loading a very large definition fails with a connect timeout of zero, and succeeds with one
+///        below 30 seconds; disabled, as no overall timeout can be set.
+///
+ECF_TEST_CASE(test_client_timeout, *ecf::test::disabled()) {
     //
     // Important: This test is disabled because ClientInvoker does not actually allow to set an overall timeout
     //            Until this functionality is available, this test cannot be effectively implemented
@@ -53,8 +55,8 @@ BOOST_AUTO_TEST_CASE(test_client_timeout, *boost::unit_test::disabled()) {
     theClient.set_connect_timeout(std::chrono::seconds{0});
 
     std::string path = File::test_data("libs/node/test/parser/data/single_defs/mega.def", "parser");
-    BOOST_REQUIRE_THROW(theClient.loadDefs(path),
-                        std::runtime_error); // Expect load defs to fail with a timeout of 1 second
+    ECF_REQUIRE_THROW(theClient.loadDefs(path),
+                      std::runtime_error); // Expect load defs to fail with a timeout of 1 second
 
     /// Now see what timeout value we succeed with
     bool loaded_defs = false;
@@ -70,9 +72,9 @@ BOOST_AUTO_TEST_CASE(test_client_timeout, *boost::unit_test::disabled()) {
         catch (...) {
         }
     }
-    BOOST_REQUIRE_MESSAGE(loaded_defs, "Expected load of defs to succeed\n");
+    ECF_REQUIREM(loaded_defs, "Expected load of defs to succeed\n");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

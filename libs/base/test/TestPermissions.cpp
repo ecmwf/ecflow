@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/server/AuthorisationService.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_Perms)
+ECF_TEST_SUITE(T_Perms)
 
-BOOST_AUTO_TEST_CASE(test_file_automatic_name_exists) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a test file with an automatic name exists during the life of its object, and is removed
+///        afterwards.
+///
+ECF_TEST_CASE(test_file_automatic_name_exists) {
     using namespace ecf::test::scaffold;
 
     std::vector<fs::path> paths;
@@ -23,16 +23,18 @@ BOOST_AUTO_TEST_CASE(test_file_automatic_name_exists) {
         auto path = fs::absolute(file.path());
         paths.push_back(path);
 
-        BOOST_CHECK(fs::exists(path));
+        ECF_CHECK(fs::exists(path));
     }
     for (const auto& path : paths) {
-        BOOST_CHECK(!fs::exists(path));
+        ECF_CHECK(!fs::exists(path));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_file_automatic_prefix_name_exists) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a test file with an automatic name built from a given prefix exists during the life of its
+///        object, and is removed afterwards.
+///
+ECF_TEST_CASE(test_file_automatic_prefix_name_exists) {
     using namespace ecf::test::scaffold;
 
     std::vector<fs::path> paths;
@@ -43,13 +45,13 @@ BOOST_AUTO_TEST_CASE(test_file_automatic_prefix_name_exists) {
         auto path = file.path();
         paths.push_back(path);
 
-        BOOST_CHECK(fs::exists(path));
+        ECF_CHECK(fs::exists(path));
     }
     for (const auto& path : paths) {
-        BOOST_CHECK(!fs::exists(path));
+        ECF_CHECK(!fs::exists(path));
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

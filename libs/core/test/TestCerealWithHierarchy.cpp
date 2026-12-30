@@ -1,11 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/Serialization.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -113,40 +111,40 @@ CEREAL_REGISTER_TYPE(Derived1)
 
 // =================================================================================
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CerealWithHierarchy)
+ECF_TEST_SUITE(T_CerealWithHierarchy)
 
-BOOST_AUTO_TEST_CASE(test_cereal_save_as_string_and_save_as_filename) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a command held through a pointer to its base class equals the original when restored from a
+///        file or from a string.
+///
+ECF_TEST_CASE(test_cereal_save_as_string_and_save_as_filename) {
     std::shared_ptr<BaseCmd> cmd = std::make_shared<Derived1>(10);
     CmdContainer originalCmd(cmd);
     std::string saved_cmd_as_string;
 
     // SAVE as string and file
     {
-        BOOST_REQUIRE_NO_THROW(ecf::save("core.txt", originalCmd)); // save as filename
-        ecf::save_as_string(saved_cmd_as_string, originalCmd); // save as string, this is buggy forgets trailing '}'
+        ECF_REQUIRE_NO_THROW(ecf::save("core.txt", originalCmd)); // save as filename
+        ecf::save_as_string(saved_cmd_as_string, originalCmd);    // save as string, this is buggy forgets trailing '}'
     }
 
     // RESTORE from filename and string
     {
         CmdContainer restoredCmd;
-        BOOST_REQUIRE_NO_THROW(ecf::restore("core.txt", restoredCmd)); // restore from filename
-        BOOST_REQUIRE_MESSAGE(restoredCmd == originalCmd,
-                              "restoredCmd " << restoredCmd << "  originalCmd " << originalCmd);
+        ECF_REQUIRE_NO_THROW(ecf::restore("core.txt", restoredCmd)); // restore from filename
+        ECF_REQUIREM(restoredCmd == originalCmd, {"restoredCmd ", restoredCmd, "  originalCmd ", originalCmd});
     }
     {
         CmdContainer restoredCmd;
         ecf::restore_from_string(saved_cmd_as_string, restoredCmd); // restore form string fails, due to missing '}'
-        BOOST_REQUIRE_MESSAGE(restoredCmd == originalCmd,
-                              "restoredCmd " << restoredCmd << "  originalCmd " << originalCmd);
+        ECF_REQUIREM(restoredCmd == originalCmd, {"restoredCmd ", restoredCmd, "  originalCmd ", originalCmd});
     }
 
     fs::remove("core.txt");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

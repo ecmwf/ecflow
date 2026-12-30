@@ -7,8 +7,6 @@
 #include <memory>
 #include <thread>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/NodeAttr.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
@@ -20,6 +18,7 @@
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 #include "ecflow/udp/UDPClient.hpp"
 
 namespace ecf::test {
@@ -34,7 +33,7 @@ namespace ecf::test {
 /// @return The file name, relative to the working directory of the test.
 ///
 inline fs::path server_output_file(const std::string& program) {
-    const std::string test = boost::unit_test::framework::current_test_case().p_name;
+    const std::string test = ecf::test::current_test()->name;
     return program + "." + test + ".out";
 }
 
@@ -49,8 +48,8 @@ public:
         : host_{std::move(host)},
           port_{port},
           server_{} {
-        BOOST_REQUIRE_MESSAGE(!host_.empty(), "determiner host name");
-        BOOST_REQUIRE_MESSAGE(port_ > 0, "port is be larger than 0");
+        ECF_REQUIREM(!host_.empty(), "determiner host name");
+        ECF_REQUIREM(port_ > 0, "port is be larger than 0");
 
         server_ = std::move(SERVER::launch(host_, port_, std::forward<Args>(args)...));
         ECF_TEST_DBG("   MOCK: " << SERVER::designation << " has been started!");
@@ -90,13 +89,13 @@ public:
         ClientInvoker client(ecf::string_constants::localhost, port());
         bound_replies(client);
         try {
-            BOOST_REQUIRE_MESSAGE(fs::exists(defs), "definitions file doesn't exist at: " + defs);
+            ECF_REQUIREM(fs::exists(defs), "definitions file doesn't exist at: " + defs);
             auto error = client.loadDefs(defs);
-            BOOST_REQUIRE_MESSAGE(!error, "load definitions, without error ");
+            ECF_REQUIREM(!error, "load definitions, without error ");
         }
         catch (std::exception& e) {
-            BOOST_REQUIRE_MESSAGE(
-                false, "load definitions, without throwing exception (but threw: " + std::string(e.what()) + ")");
+            ECF_REQUIREM(false,
+                         "load definitions, without throwing exception (but threw: " + std::string(e.what()) + ")");
         }
 
         ECF_TEST_DBG("   MOCK: reference ecFlow suite has been loaded");
@@ -151,7 +150,7 @@ private:
 
         // select node at intended path
         node_ptr node = defs->findAbsNode(path);
-        BOOST_REQUIRE_MESSAGE(node, "unable to find node");
+        ECF_REQUIREM(node, "unable to find node");
 
         return node;
     }
@@ -160,7 +159,7 @@ private:
     static ATTRIBUTE get_attribute_by_name(const std::vector<ATTRIBUTE>& attribs, const std::string& name) {
         auto found = std::find_if(
             std::begin(attribs), std::end(attribs), [&name](const ATTRIBUTE& attrib) { return attrib.name() == name; });
-        BOOST_REQUIRE_MESSAGE(found != std::end(attribs), "unable to find attribute");
+        ECF_REQUIREM(found != std::end(attribs), "unable to find attribute");
         return *found;
     }
 
@@ -173,8 +172,8 @@ public:
 
         std::string invoke_command = ecf::File::find_ecf_server_path();
 
-        BOOST_REQUIRE_MESSAGE(!invoke_command.empty(), "The server program could not be found");
-        BOOST_REQUIRE_MESSAGE(fs::exists(invoke_command), "Server exe does not exist at:" << invoke_command);
+        ECF_REQUIREM(!invoke_command.empty(), "The server program could not be found");
+        ECF_REQUIREM(fs::exists(invoke_command), {"Server exe does not exist at:", invoke_command});
 
         ECF_TEST_DBG("Launching ecflow_server @" << host << ":" << port << ", with: " << invoke_command);
 
@@ -186,7 +185,7 @@ public:
 
         ClientInvoker client(ecf::string_constants::localhost, port);
         if (!client.wait_for_server_reply(5)) {
-            BOOST_REQUIRE_MESSAGE(false, "could not launch ecflow server");
+            ECF_REQUIREM(false, "could not launch ecflow server");
         }
 
         return server;
@@ -280,7 +279,7 @@ public:
                 }
             }
         }
-        BOOST_REQUIRE_MESSAGE(false, "ecFlow UDP server did not handle the requests within 10 seconds");
+        ECF_REQUIREM(false, "ecFlow UDP server did not handle the requests within 10 seconds");
     }
 
 private:

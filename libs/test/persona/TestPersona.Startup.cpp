@@ -11,10 +11,9 @@
     #include <string>
     #include <vector>
 
-    #include <boost/test/unit_test.hpp>
     #include <sys/stat.h>
 
-    #include "ecflow/test/scaffold/Naming.hpp"
+    #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf::test::persona;
 
@@ -51,27 +50,25 @@ struct Helper
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Persona)
+ECF_TEST_SUITE(S_Persona)
 
-BOOST_AUTO_TEST_SUITE(T_Startup)
+ECF_TEST_SUITE(T_Startup)
 
 ///
 /// @brief A private executable with CAP_SETUID and CAP_SETGID permitted only passes the checks as the server account:
 ///        it raises them to its effective set, its ambient and inheritable sets are empty, and a command it starts
 ///        through popen holds no capability (R-CFG-0420, R-CFG-0460, R-CFG-0470).
 ///
-BOOST_AUTO_TEST_CASE(test_private_executable_with_permitted_capabilities_passes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_private_executable_with_permitted_capabilities_passes) {
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {});
-    BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapPrm"), setid_capabilities);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // raised
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapInh"), 0U);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
+    ECF_CHECK_EQUAL(capability(output, "self", "CapPrm"), setid_capabilities);
+    ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // raised
+    ECF_CHECK_EQUAL(capability(output, "self", "CapInh"), 0U);
+    ECF_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        BOOST_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
 }
 
@@ -79,23 +76,21 @@ BOOST_AUTO_TEST_CASE(test_private_executable_with_permitted_capabilities_passes)
 /// @brief Started with the capabilities as ambient ones, as the harness of the server runs it, the clearing empties the
 ///        ambient set: a command started through popen afterwards holds no capability (R-CFG-0460).
 ///
-BOOST_AUTO_TEST_CASE(test_ambient_capabilities_are_cleared) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_ambient_capabilities_are_cleared) {
     Helper helper(server_account, "", 0700);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {});
-    BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities);
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
+    ECF_CHECK_EQUAL(capability(output, "self", "CapAmb"), 0U);
+    ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities);
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        BOOST_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
 
     // The control: the same command, started with the ambient capabilities and without the checks, holds them
     const auto [plain_status, plain_output] =
         run_as(server_account, true, "/bin/grep", {"^CapAmb", "/proc/self/status"});
-    BOOST_REQUIRE_EQUAL(plain_status, 0);
-    BOOST_CHECK_EQUAL(capability("x " + plain_output, "x", "CapAmb"), setid_capabilities);
+    ECF_REQUIRE_EQUAL(plain_status, 0);
+    ECF_CHECK_EQUAL(capability("x " + plain_output, "x", "CapAmb"), setid_capabilities);
 }
 
 ///
@@ -104,9 +99,7 @@ BOOST_AUTO_TEST_CASE(test_ambient_capabilities_are_cleared) {
 ///        (R-CFG-0440), and owned by another account (R-CFG-0450); each with its reason on the standard error and exit
 ///        status 1 (R-CFG-0480, R-CFG-0490).
 ///
-BOOST_AUTO_TEST_CASE(test_refusals_of_a_real_process) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_refusals_of_a_real_process) {
     struct Case
     {
         std::string name;
@@ -152,16 +145,16 @@ BOOST_AUTO_TEST_CASE(test_refusals_of_a_real_process) {
          "not both in the permitted capability set"},
     };
     for (const auto& c : cases) {
-        BOOST_TEST_CONTEXT(c.name) {
+        ECF_TEST_CONTEXT(c.name) {
             Helper helper(c.owner == "root" ? server_account : c.owner, c.capabilities, c.mode);
             if (c.owner == "root" && ::chown(helper.copy.path().c_str(), 0, 0) != 0) {
-                BOOST_FAIL("Unable to give the helper to root");
+                ECF_FAIL("Unable to give the helper to root");
             }
             const auto [status, output] = c.account == "root" ? run(helper.copy.path(), {})
                                                               : run_as(c.account, c.ambient, helper.copy.path(), {});
-            BOOST_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-            BOOST_CHECK_MESSAGE(output.find(c.reason) != std::string::npos, output);
-            BOOST_CHECK_MESSAGE(output.find("Personas are enabled") != std::string::npos, output);
+            ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+            ECF_CHECKM(output.find(c.reason) != std::string::npos, output);
+            ECF_CHECKM(output.find("Personas are enabled") != std::string::npos, output);
         }
     }
 }
@@ -170,56 +163,48 @@ BOOST_AUTO_TEST_CASE(test_refusals_of_a_real_process) {
 /// @brief A private executable with file capabilities and an extended access control list (one that grants no
 ///        execution, so that the mode bits pass) is refused for its access control list (R-CFG-0430).
 ///
-BOOST_AUTO_TEST_CASE(test_extended_access_control_list_is_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_extended_access_control_list_is_refused) {
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [acl_status, acl_output] =
         run(required_executable("setfacl"), {"-m", "u:" + alice + ":r", helper.copy.path().string()});
-    BOOST_REQUIRE_MESSAGE(acl_status == 0, acl_output);
+    ECF_REQUIREM(acl_status == 0, acl_output);
     struct stat info{};
-    BOOST_REQUIRE_EQUAL(::stat(helper.copy.path().c_str(), &info), 0);
-    BOOST_REQUIRE_EQUAL(static_cast<unsigned>(info.st_mode) & static_cast<unsigned>(S_IXGRP | S_IXOTH), 0U);
+    ECF_REQUIRE_EQUAL(::stat(helper.copy.path().c_str(), &info), 0);
+    ECF_REQUIRE_EQUAL(static_cast<unsigned>(info.st_mode) & static_cast<unsigned>(S_IXGRP | S_IXOTH), 0U);
 
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {});
-    BOOST_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    BOOST_CHECK_MESSAGE(output.find("extended access control list") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("extended access control list") != std::string::npos, output);
 }
 
 ///
 /// @brief A process whose saved user id is 0, its real and effective ones not, is refused: the saved user id is read
 ///        from the system, not taken as the effective one (R-CFG-0400).
 ///
-BOOST_AUTO_TEST_CASE(test_saved_root_user_id_is_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_saved_root_user_id_is_refused) {
     Helper helper(server_account, "", 0700);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {"--saved-uid=0"});
-    BOOST_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    BOOST_CHECK_MESSAGE(output.find("saved user id is 0") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("saved user id is 0") != std::string::npos, output);
 }
 
 ///
 /// @brief A process whose saved user id is another account than its real and effective ones is refused: the server
 ///        must run as one account (CP2).
 ///
-BOOST_AUTO_TEST_CASE(test_mixed_user_ids_are_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_mixed_user_ids_are_refused) {
     Helper helper(server_account, "", 0700);
     const auto other            = std::to_string(ids_of(alice).first);
     const auto [status, output] = run_as(server_account, true, helper.copy.path(), {"--saved-uid=" + other});
-    BOOST_CHECK_MESSAGE(status == 1, "status " << status << ": " << output);
-    BOOST_CHECK_MESSAGE(output.find("user ids differ") != std::string::npos, output);
+    ECF_CHECKM(status == 1, {"status ", status, ": ", output});
+    ECF_CHECKM(output.find("user ids differ") != std::string::npos, output);
 }
 
 ///
 /// @brief After the checks, no_new_privs is set: a helper the process runs through popen cannot regain CAP_SETUID and
 ///        CAP_SETGID by executing a program carrying them as file capabilities, as it can without the checks (CP2).
 ///
-BOOST_AUTO_TEST_CASE(test_popen_helper_cannot_regain_capabilities) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_popen_helper_cannot_regain_capabilities) {
     // A program executable by the server account, carrying the two capabilities as file capabilities
     PrivateCopy granting("/bin/grep", server_account, "cap_setuid,cap_setgid=p");
     const std::string report = granting.path().string() + " -E '^(Cap|NoNewPrivs)' /proc/self/status";
@@ -227,22 +212,22 @@ BOOST_AUTO_TEST_CASE(test_popen_helper_cannot_regain_capabilities) {
     // The control: run by the server account without the checks, it gains them
     const auto [control_status, control_output] =
         run_as(server_account, false, "/bin/sh", {"-c", "sed 's/^/popen /' <<EOF\n$(" + report + ")\nEOF"});
-    BOOST_REQUIRE_MESSAGE(control_status == 0, control_output);
-    BOOST_REQUIRE_EQUAL(capability(control_output, "popen", "CapPrm"), setid_capabilities);
+    ECF_REQUIREM(control_status == 0, control_output);
+    ECF_REQUIRE_EQUAL(capability(control_output, "popen", "CapPrm"), setid_capabilities);
 
     Helper helper(server_account, "cap_setuid,cap_setgid=p", 0700);
     const auto [status, output] = run_as(server_account, false, helper.copy.path(), {"--popen=" + report});
-    BOOST_REQUIRE_MESSAGE(status == 0, "status " << status << ": " << output);
-    BOOST_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // the process keeps its own
+    ECF_REQUIREM(status == 0, {"status ", status, ": ", output});
+    ECF_CHECK_EQUAL(capability(output, "self", "CapEff"), setid_capabilities); // the process keeps its own
     for (const auto* field : {"CapInh", "CapPrm", "CapEff", "CapAmb"}) {
-        BOOST_CHECK_MESSAGE(capability(output, "popen", field) == 0U, field << ":\n" << output);
+        ECF_CHECKM(capability(output, "popen", field) == 0U, {field, ":\n", output});
     }
-    BOOST_CHECK_MESSAGE(output.find("self NoNewPrivs:\t1") != std::string::npos, output);
-    BOOST_CHECK_MESSAGE(output.find("popen NoNewPrivs:\t1") != std::string::npos, output);
+    ECF_CHECKM(output.find("self NoNewPrivs:\t1") != std::string::npos, output);
+    ECF_CHECKM(output.find("popen NoNewPrivs:\t1") != std::string::npos, output);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
 #endif // defined(__linux__)

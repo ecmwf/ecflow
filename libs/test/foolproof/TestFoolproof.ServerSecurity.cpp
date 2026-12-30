@@ -8,16 +8,15 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -62,7 +61,7 @@ void check_server_security(const std::array<std::string, 3>& kinds,
                                 fs::perms::owner_read | fs::perms::owner_write,
                                 fs::perm_options::replace,
                                 error);
-                BOOST_CHECK_MESSAGE(!error, "Unable to restore security-file permissions: " << error.message());
+                ECF_CHECKM(!error, {"Unable to restore security-file permissions: ", error.message()});
             }
         }
     });
@@ -143,19 +142,19 @@ void check_server_security(const std::array<std::string, 3>& kinds,
         const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
         reaped                              = true;
 
-        BOOST_REQUIRE_MESSAGE(exited, "Security failure did not stop startup: " << output);
-        BOOST_CHECK_EQUAL(status, 1);
-        BOOST_CHECK_MESSAGE(output.find(selected_paths[rejected_index].string()) != std::string::npos, output);
-        BOOST_CHECK_MESSAGE(output.find(cause) != std::string::npos, output);
+        ECF_REQUIREM(exited, {"Security failure did not stop startup: ", output});
+        ECF_CHECK_EQUAL(status, 1);
+        ECF_CHECKM(output.find(selected_paths[rejected_index].string()) != std::string::npos, output);
+        ECF_CHECKM(output.find(cause) != std::string::npos, output);
 
         const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-        BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                            "Security failure left a listener: " << error.message());
+        ECF_CHECKM(error == boost::asio::error::connection_refused,
+                   {"Security failure left a listener: ", error.message()});
         return;
     }
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Valid security configuration did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Valid security configuration did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -163,93 +162,87 @@ void check_server_security(const std::array<std::string, 3>& kinds,
     const bool regular_present = kinds[0] != "missing";
     client.set_user_name("");
     client.set_password(regular_present ? PasswordEncryption::encrypt(regular.password, regular.username) : "");
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs());
     for (size_t i = 0; i < names.size(); ++i) {
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(names[i]), selected_paths[i].string());
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(names[i]), selected_paths[i].string());
     }
 
     client.set_password(PasswordEncryption::encrypt("incorrect_regular_secret", regular.username));
-    BOOST_CHECK_NE(client.getDefs(), 0);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+    ECF_CHECK_NE(client.getDefs(), 0);
+    ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
     const bool custom_present = kinds[1] != "missing";
     const bool restricted     = kinds[2] == "valid";
     client.set_user_name(writer.username);
     client.set_password(PasswordEncryption::encrypt(writer.password, writer.username));
     if (!custom_present) {
-        BOOST_CHECK_NE(client.getDefs(), 0);
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECK_NE(client.getDefs(), 0);
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
     }
     else {
-        BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-        BOOST_CHECK_MESSAGE(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, client.errorMsg());
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+        ECF_CHECKM(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, client.errorMsg());
 
         client.set_password(PasswordEncryption::encrypt("incorrect_custom_secret", writer.username));
-        BOOST_CHECK_NE(client.getDefs(), 0);
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECK_NE(client.getDefs(), 0);
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
         client.set_user_name(reader.username);
         client.set_password(PasswordEncryption::encrypt(reader.password, reader.username));
-        BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-        BOOST_CHECK_EQUAL(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, !restricted);
+        ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+        ECF_CHECK_EQUAL(client.checkPtDefs(ecf::CheckPt::NEVER) == 0, !restricted);
         if (restricted) {
-            BOOST_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
         }
 
         client.set_user_name(excluded.username);
         client.set_password(PasswordEncryption::encrypt(excluded.password, excluded.username));
-        BOOST_CHECK_EQUAL(client.getDefs() == 0, !restricted);
+        ECF_CHECK_EQUAL(client.getDefs() == 0, !restricted);
         if (restricted) {
-            BOOST_CHECK_MESSAGE(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Authorisation") != std::string::npos, client.errorMsg());
         }
     }
 
     if (from_environment) {
         client.set_user_name(config_user.username);
         client.set_password(PasswordEncryption::encrypt(config_user.password, config_user.username));
-        BOOST_CHECK_NE(client.getDefs(), 0);
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECK_NE(client.getDefs(), 0);
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
 
         client.set_user_name("");
         client.set_password(PasswordEncryption::encrypt("config_regular_secret", regular.username));
-        BOOST_CHECK_NE(client.getDefs(), 0);
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
+        ECF_CHECK_NE(client.getDefs(), 0);
+        ECF_CHECKM(client.errorMsg().find("Authentication") != std::string::npos, client.errorMsg());
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerSecurity)
+ECF_TEST_SUITE(T_ServerSecurity)
 
 ///
 /// @brief Verifies accepted and refused read/write requests using config-selected security files.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_config_selection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_config_selection) {
     check_server_security({"valid", "valid", "valid"});
 }
 
 ///
 /// @brief Verifies that environment-selected credentials and permissions replace conflicting valid config files.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_environment_selection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_environment_selection) {
     check_server_security({"valid", "valid", "valid"}, true);
 }
 
 ///
 /// @brief Verifies all eight presence combinations and independent regular/custom authentication without a whitelist.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_missing_combinations) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_missing_combinations) {
     for (unsigned mask = 0; mask < 8; ++mask) {
-        BOOST_TEST_CONTEXT("Security-file presence mask: " << mask) {
+        ECF_TEST_CONTEXT("Security-file presence mask: " << mask) {
             check_server_security(
                 {mask & 1 ? "valid" : "missing", mask & 2 ? "valid" : "missing", mask & 4 ? "valid" : "missing"});
         }
@@ -259,12 +252,10 @@ BOOST_AUTO_TEST_CASE(test_server_security_missing_combinations) {
 ///
 /// @brief Verifies rejection of malformed, empty and version-only password files while the other file remains valid.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_invalid_password_content) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_invalid_password_content) {
     for (int index = 0; index < 2; ++index) {
         for (const std::string kind : {"malformed", "empty", "version"}) {
-            BOOST_TEST_CONTEXT("Password index " << index << ", content: " << kind) {
+            ECF_TEST_CONTEXT("Password index " << index << ", content: " << kind) {
                 std::array<std::string, 3> kinds = {"valid", "valid", "valid"};
                 kinds[index]                     = kind;
                 check_server_security(
@@ -277,9 +268,7 @@ BOOST_AUTO_TEST_CASE(test_server_security_invalid_password_content) {
 ///
 /// @brief Verifies malformed-whitelist rejection and unrestricted empty or version-only whitelist controls.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_whitelist_content) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_whitelist_content) {
     check_server_security({"valid", "valid", "malformed"}, false, 2, "Could not load ECF_LISTS file");
     check_server_security({"valid", "valid", "empty"});
     check_server_security({"valid", "valid", "version"});
@@ -289,11 +278,9 @@ BOOST_AUTO_TEST_CASE(test_server_security_whitelist_content) {
 /// @brief Verifies that the server does not start when a password or white list file holds a user name outside the
 ///        model, and that the error names the file, the line and the reason.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_invalid_user_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_invalid_user_name) {
     for (int index = 0; index < 3; ++index) {
-        BOOST_TEST_CONTEXT("Security file index " << index) {
+        ECF_TEST_CONTEXT("Security file index " << index) {
             std::array<std::string, 3> kinds = {"valid", "valid", "valid"};
             kinds[index]                     = "invalid_user";
             check_server_security(kinds, false, index, "invalid user name 'al:ice'");
@@ -304,12 +291,10 @@ BOOST_AUTO_TEST_CASE(test_server_security_invalid_user_name) {
 ///
 /// @brief Verifies rejection of each password-file kind containing only another host or port.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_password_host_port_mismatch) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_password_host_port_mismatch) {
     for (int index = 0; index < 2; ++index) {
         for (const std::string kind : {"wrong_host", "wrong_port"}) {
-            BOOST_TEST_CONTEXT("Password index " << index << ", mismatch: " << kind) {
+            ECF_TEST_CONTEXT("Password index " << index << ", mismatch: " << kind) {
                 std::array<std::string, 3> kinds = {"valid", "valid", "valid"};
                 kinds[index]                     = kind;
                 check_server_security(kinds, false, index, "does not contain any users");
@@ -321,11 +306,9 @@ BOOST_AUTO_TEST_CASE(test_server_security_password_host_port_mismatch) {
 ///
 /// @brief Verifies controlled rejection of directory-valued paths for all three security files.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_directory_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_directory_paths) {
     for (int index = 0; index < 3; ++index) {
-        BOOST_TEST_CONTEXT("Directory-valued security index: " << index) {
+        ECF_TEST_CONTEXT("Directory-valued security index: " << index) {
             std::array<std::string, 3> kinds = {"valid", "valid", "valid"};
             kinds[index]                     = "directory";
             check_server_security(kinds, false, index, "not a regular file");
@@ -336,11 +319,9 @@ BOOST_AUTO_TEST_CASE(test_server_security_directory_paths) {
 ///
 /// @brief Verifies controlled rejection of unreadable security files with explicit permission-enforcement skips.
 ///
-BOOST_AUTO_TEST_CASE(test_server_security_unreadable_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_security_unreadable_paths) {
     for (int index = 0; index < 3; ++index) {
-        BOOST_TEST_CONTEXT("Unreadable security index: " << index) {
+        ECF_TEST_CONTEXT("Unreadable security index: " << index) {
             std::array<std::string, 3> kinds = {"valid", "valid", "valid"};
             kinds[index]                     = "unreadable";
             check_server_security(kinds, false, index, "Could not open");
@@ -348,6 +329,6 @@ BOOST_AUTO_TEST_CASE(test_server_security_unreadable_paths) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -1,29 +1,29 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/DState.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/NState.hpp"
 #include "ecflow/core/TimeSeries.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Migration)
+ECF_TEST_SUITE(T_Migration)
 
 // If you are updating the tests, *MAKE SURE* to check out test/data/migration/* files
 // #define UPDATE_TESTS 1
 
-BOOST_AUTO_TEST_CASE(test_migration_restore_cereal) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that time slots, time series, a calendar and states saved with cereal 1.2.2 are restored with the
+///        expected values.
+///
+ECF_TEST_CASE(test_migration_restore_cereal) {
     std::string file_name = File::test_data("libs/core/test/data/migration/", "libs/core");
 
     // Note: default calendar constructor will init with current time: Hence set for comparison
@@ -57,6 +57,6 @@ BOOST_AUTO_TEST_CASE(test_migration_restore_cereal) {
 #endif
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

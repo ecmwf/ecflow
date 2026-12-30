@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -17,19 +15,21 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Today)
+ECF_TEST_SUITE(T_Today)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
-BOOST_AUTO_TEST_CASE(test_today_single_slot) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that a task whose today attribute is already in the past when the suite begins is free to run.
+///
+ECF_TEST_CASE(test_today_single_slot) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -83,9 +83,10 @@ BOOST_AUTO_TEST_CASE(test_today_single_slot) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_today_relative_time_series) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a today series relative to the start of the suite runs the task once per time slot.
+///
+ECF_TEST_CASE(test_today_relative_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -131,9 +132,11 @@ BOOST_AUTO_TEST_CASE(test_today_relative_time_series) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_today_real_time_series) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a today series given in absolute times runs the task once per time slot, and the suite then
+///        completes.
+///
+ECF_TEST_CASE(test_today_real_time_series) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -184,6 +187,6 @@ BOOST_AUTO_TEST_CASE(test_today_real_time_series) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

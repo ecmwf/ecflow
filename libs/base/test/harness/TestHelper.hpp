@@ -3,13 +3,12 @@
 
 #pragma once
 
-#include <boost/test/test_tools.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
 #include "ecflow/base/cts/ClientToServerCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
 #include "ecflow/node/Node.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 // defines static utility functions used by more than one test
 class TestHelper {
@@ -27,18 +26,17 @@ public:
 
         MockServer server(defs);
         STC_Cmd_ptr result = cmd_request.handleRequest(&server);
-        BOOST_CHECK_MESSAGE(result, "ClientToServerRequest " << cmd_request << " returned NULL\n");
-        BOOST_CHECK_MESSAGE(result->error().empty(), cmd_request << " " << result->error());
+        ECF_CHECKM(result, {"ClientToServerRequest ", cmd_request, " returned NULL\n"});
+        ECF_CHECKM(result->error().empty(), {cmd_request, " ", result->error()});
         if (check_change_numbers) {
-            BOOST_CHECK_MESSAGE(state_change_no != Ecf::state_change_no() ||
-                                    modify_change_no != Ecf::modify_change_no(),
-                                "State & modify change numbers unaltered by command " << cmd_request);
+            ECF_CHECKM(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
+                       {"State & modify change numbers unaltered by command ", cmd_request});
 
             // Some tests(TestSSyncCmd_CH1.cpp), create defs where invariants like change numbers are deliberately
             // different
             std::string error_msg;
-            BOOST_CHECK_MESSAGE(defs->checkInvariants(error_msg),
-                                "invokeRequest checkInvariants failed " << error_msg << " for cmd " << cmd_request);
+            ECF_CHECKM(defs->checkInvariants(error_msg),
+                       {"invokeRequest checkInvariants failed ", error_msg, " for cmd ", cmd_request});
         }
         if (result) {
             return result->get_string();
@@ -73,18 +71,17 @@ public:
         // std::cout << cmd_request << "\n";
 
         STC_Cmd_ptr result = cmd_request.handleRequest(server);
-        BOOST_CHECK_MESSAGE(result, "ClientToServerRequest " << cmd_request << " returned NULL\n");
-        BOOST_CHECK_MESSAGE(result->error().empty(), cmd_request << " " << result->error());
+        ECF_CHECKM(result, {"ClientToServerRequest ", cmd_request, " returned NULL\n"});
+        ECF_CHECKM(result->error().empty(), {cmd_request, " ", result->error()});
         if (check_change_numbers) {
-            BOOST_CHECK_MESSAGE(state_change_no != Ecf::state_change_no() ||
-                                    modify_change_no != Ecf::modify_change_no(),
-                                "State & modify change numbers unaltered by command " << cmd_request);
+            ECF_CHECKM(state_change_no != Ecf::state_change_no() || modify_change_no != Ecf::modify_change_no(),
+                       {"State & modify change numbers unaltered by command ", cmd_request});
 
             // Some tests(TestSSyncCmd_CH1.cpp), create defs where invariants like change numbers are deliberately
             // different
             std::string error_msg;
-            BOOST_CHECK_MESSAGE(server->defs()->checkInvariants(error_msg),
-                                "invokeRequest checkInvariants failed " << error_msg << " for cmd " << cmd_request);
+            ECF_CHECKM(server->defs()->checkInvariants(error_msg),
+                       {"invokeRequest checkInvariants failed ", error_msg, " for cmd ", cmd_request});
         }
         if (result) {
             return result->get_string();
@@ -100,7 +97,7 @@ public:
         MockServer server(defs);
 
         // We expect this to fail
-        BOOST_CHECK_THROW(cmd_request.handleRequest(&server), std::runtime_error);
+        ECF_CHECK_THROW(cmd_request.handleRequest(&server), std::runtime_error);
     }
 
     static void invokeFailureRequest(MockServer& server, Cmd_ptr theCmd) {
@@ -108,19 +105,27 @@ public:
         ClientToServerRequest cmd_request;
         cmd_request.set_cmd(theCmd);
 
-        BOOST_CHECK_THROW(cmd_request.handleRequest(&server), std::runtime_error);
+        ECF_CHECK_THROW(cmd_request.handleRequest(&server), std::runtime_error);
     }
 
     static void test_state(node_ptr n, NState::State expected) {
-        BOOST_REQUIRE_MESSAGE(n->state() == expected,
-                              "Expected state " << NState::toString(expected) << " but found "
-                                                << NState::toString(n->state()) << " for " << n->debugNodePath());
+        ECF_REQUIREM(n->state() == expected,
+                     {"Expected state ",
+                      NState::toString(expected),
+                      " but found ",
+                      NState::toString(n->state()),
+                      " for ",
+                      n->debugNodePath()});
     }
 
     static void test_state(node_ptr n, DState::State expected) {
-        BOOST_REQUIRE_MESSAGE(n->dstate() == expected,
-                              "Expected state " << DState::toString(expected) << " but found "
-                                                << DState::toString(n->dstate()) << " for " << n->debugNodePath());
+        ECF_REQUIREM(n->dstate() == expected,
+                     {"Expected state ",
+                      DState::toString(expected),
+                      " but found ",
+                      DState::toString(n->dstate()),
+                      " for ",
+                      n->debugNodePath()});
     }
 
 private:

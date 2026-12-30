@@ -3,8 +3,6 @@
 
 #include <functional>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "MyDefsFixture.hpp"
 #include "TestHelper.hpp"
@@ -24,15 +22,15 @@
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_SSyncCmd)
+ECF_TEST_SUITE(T_SSyncCmd)
 
 /// define a function which returns nothing, and takes a defs_ptr parameter
 using defs_change_cmd = std::function<void(defs_ptr)>;
@@ -62,8 +60,8 @@ static void test_sync_scaffold(defs_change_cmd the_defs_change_command,
     server_reply.set_client_defs(client_defs);
 
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        "Test:" << test_name << ": Starting point client and server defs should be the same");
+    ECF_CHECKM(*server_defs == *server_reply.client_defs(),
+               {"Test:", test_name, ": Starting point client and server defs should be the same"});
     Ecf::set_debug_equality(false); // only has effect in DEBUG build
 
     // Get change number before any changes
@@ -77,12 +75,15 @@ static void test_sync_scaffold(defs_change_cmd the_defs_change_command,
         the_defs_change_command(server_defs);
 
         std::string error_msg;
-        BOOST_REQUIRE_MESSAGE(server_defs->checkInvariants(error_msg),
-                              "Test:" << test_name << ": Invariants failed: " << error_msg);
-        BOOST_REQUIRE_MESSAGE(!(*server_reply.client_defs() == *server_defs),
-                              "Test:" << test_name << ": Expected client and server defs to differ\n"
-                                      << ecf::as_string(*server_reply.client_defs(), PrintStyle::DEFS) << "\n"
-                                      << "server defs   = " << ecf::as_string(*server_defs, PrintStyle::DEFS));
+        ECF_REQUIREM(server_defs->checkInvariants(error_msg), {"Test:", test_name, ": Invariants failed: ", error_msg});
+        ECF_REQUIREM(!(*server_reply.client_defs() == *server_defs),
+                     {"Test:",
+                      test_name,
+                      ": Expected client and server defs to differ\n",
+                      ecf::as_string(*server_reply.client_defs(), PrintStyle::DEFS),
+                      "\n",
+                      "server defs   = ",
+                      ecf::as_string(*server_defs, PrintStyle::DEFS)});
         Ecf::set_server(false);
     }
 
@@ -92,21 +93,19 @@ static void test_sync_scaffold(defs_change_cmd the_defs_change_command,
     SSyncCmd cmd(client_handle, client_state_change_no, client_modify_change_no, &mock_server);
 
     std::string error_msg;
-    BOOST_REQUIRE_MESSAGE(server_defs->checkInvariants(error_msg),
-                          "Test:" << test_name << ": Invariants failed: " << error_msg);
-    BOOST_CHECK_MESSAGE(news_cmd.get_news(), "Test:" << test_name << ": Expected server to change");
-    BOOST_CHECK_MESSAGE(cmd.do_sync(server_reply), "Test:" << test_name << ": Expected server to change");
-    BOOST_CHECK_MESSAGE(server_reply.in_sync(), "Test:" << test_name << ": Expected server to change");
-    BOOST_CHECK_MESSAGE(server_reply.full_sync() == full_sync,
-                        "Test:" << test_name << ": Expected sync not as expected");
+    ECF_REQUIREM(server_defs->checkInvariants(error_msg), {"Test:", test_name, ": Invariants failed: ", error_msg});
+    ECF_CHECKM(news_cmd.get_news(), {"Test:", test_name, ": Expected server to change"});
+    ECF_CHECKM(cmd.do_sync(server_reply), {"Test:", test_name, ": Expected server to change"});
+    ECF_CHECKM(server_reply.in_sync(), {"Test:", test_name, ": Expected server to change"});
+    ECF_CHECKM(server_reply.full_sync() == full_sync, {"Test:", test_name, ": Expected sync not as expected"});
 
     error_msg.clear();
-    BOOST_REQUIRE_MESSAGE(server_reply.client_defs()->checkInvariants(error_msg),
-                          "Test:" << test_name << ": Invariants failed: " << error_msg);
+    ECF_REQUIREM(server_reply.client_defs()->checkInvariants(error_msg),
+                 {"Test:", test_name, ": Invariants failed: ", error_msg});
 
     DebugEquality debug_equality; // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        "Test:" << test_name << ": Server and client should be same after sync");
+    ECF_CHECKM(*server_defs == *server_reply.client_defs(),
+               {"Test:", test_name, ": Server and client should be same after sync"});
     //	if (! (*server_defs == *server_reply.client_defs()) ) {
     //	   cout << "Server====================================================================\n";
     //	   cout << server_defs;
@@ -137,9 +136,9 @@ void delete_some_attributes(defs_ptr defs) {
             task->deleteLabel(l.name());
         }
 
-        BOOST_REQUIRE_MESSAGE(task->events().empty(), "Expected all events to be deleted");
-        BOOST_REQUIRE_MESSAGE(task->meters().empty(), "Expected all meters to be deleted");
-        BOOST_REQUIRE_MESSAGE(task->labels().empty(), "Expected all labels to be deleted");
+        ECF_REQUIREM(task->events().empty(), "Expected all events to be deleted");
+        ECF_REQUIREM(task->meters().empty(), "Expected all meters to be deleted");
+        ECF_REQUIREM(task->labels().empty(), "Expected all labels to be deleted");
     }
 }
 
@@ -172,11 +171,11 @@ void delete_time_attributes(defs_ptr defs) {
             node->delete_cron(t);
         }
 
-        BOOST_REQUIRE_MESSAGE(node->timeVec().empty(), "Expected all times to be deleted");
-        BOOST_REQUIRE_MESSAGE(node->todayVec().empty(), "Expected all todays to be deleted");
-        BOOST_REQUIRE_MESSAGE(node->days().empty(), "Expected all days to be deleted");
-        BOOST_REQUIRE_MESSAGE(node->dates().empty(), "Expected all dates to be deleted");
-        BOOST_REQUIRE_MESSAGE(node->crons().empty(), "Expected all crons to be deleted");
+        ECF_REQUIREM(node->timeVec().empty(), "Expected all times to be deleted");
+        ECF_REQUIREM(node->todayVec().empty(), "Expected all todays to be deleted");
+        ECF_REQUIREM(node->days().empty(), "Expected all days to be deleted");
+        ECF_REQUIREM(node->dates().empty(), "Expected all dates to be deleted");
+        ECF_REQUIREM(node->crons().empty(), "Expected all crons to be deleted");
     }
 }
 
@@ -195,8 +194,8 @@ void delete_misc_attributes(defs_ptr defs) {
         }
         // for(const VerifyAttr & t: verifys ) { node->delete_verify( t );}
 
-        BOOST_REQUIRE_MESSAGE(node->zombies().empty(), "Expected all zombies to be deleted");
-        // BOOST_REQUIRE_MESSAGE( node->verifys().empty(),"Expected all verifys to be deleted");
+        ECF_REQUIREM(node->zombies().empty(), "Expected all zombies to be deleted");
+        // ECF_REQUIREM( node->verifys().empty(),"Expected all verifys to be deleted");
     }
 }
 
@@ -214,7 +213,7 @@ void begin(defs_ptr defs) {
 
 void add_alias(defs_ptr defs) {
     auto tasks = ecf::get_all_tasks(*defs);
-    BOOST_REQUIRE_MESSAGE(!tasks.empty(), "Expected at least one task");
+    ECF_REQUIREM(!tasks.empty(), "Expected at least one task");
 
     SuiteChanged1 changed(tasks[0]->suite());
     tasks[0]->add_alias_only();
@@ -223,14 +222,14 @@ void add_alias(defs_ptr defs) {
 void remove_all_aliases(defs_ptr defs) {
 
     auto aliases = ecf::get_all_aliases(*defs);
-    BOOST_REQUIRE_MESSAGE(!aliases.empty(), "Expected at least one alias");
+    ECF_REQUIREM(!aliases.empty(), "Expected at least one alias");
 
     for (auto alias : aliases) {
         TestHelper::invokeRequest(defs.get(), Cmd_ptr(new DeleteCmd(alias->absNodePath())));
     }
 
     aliases = ecf::get_all_aliases(*defs);
-    BOOST_REQUIRE_MESSAGE(aliases.empty(), "Expected at no  alias");
+    ECF_REQUIREM(aliases.empty(), "Expected at no  alias");
 }
 
 void remove_all_tasks(defs_ptr defs) {
@@ -243,7 +242,7 @@ void remove_all_tasks(defs_ptr defs) {
     }
 
     tasks = ecf::get_all_tasks(*defs);
-    BOOST_REQUIRE_MESSAGE(tasks.empty(), "Failed to delete tasks");
+    ECF_REQUIREM(tasks.empty(), "Failed to delete tasks");
 }
 
 void remove_a_family(defs_ptr defs) {
@@ -251,14 +250,14 @@ void remove_a_family(defs_ptr defs) {
     // Remove tasks should force a incremental sync
     auto families      = ecf::get_all_families(*defs);
     size_t family_size = families.size();
-    BOOST_REQUIRE_MESSAGE(!families.empty(), "Expected at least one family");
+    ECF_REQUIREM(!families.empty(), "Expected at least one family");
     if (!families.empty()) {
         SuiteChanged1 changed(families[0]->suite());
         families[0]->remove();
     }
 
     families = ecf::get_all_families(*defs);
-    BOOST_REQUIRE_MESSAGE(families.size() < family_size, "Failed to delete family");
+    ECF_REQUIREM(families.size() < family_size, "Failed to delete family");
 }
 
 void change_clock_gain(defs_ptr defs) {
@@ -318,7 +317,7 @@ void change_limit_max(defs_ptr defs) {
             TestHelper::invokeRequest(
                 defs.get(), Cmd_ptr(new AlterCmd(suite->absNodePath(), AlterCmd::LIMIT_MAX, l->name(), "90")));
             limit_ptr v = suite->find_limit(l->name());
-            BOOST_CHECK_MESSAGE(v.get() && v->theLimit() == 90, "expected to find limit with max value of 90");
+            ECF_CHECKM(v.get() && v->theLimit() == 90, "expected to find limit with max value of 90");
         }
     }
 }
@@ -330,7 +329,7 @@ void change_limit_value(defs_ptr defs) {
             TestHelper::invokeRequest(
                 defs.get(), Cmd_ptr(new AlterCmd(suite->absNodePath(), AlterCmd::LIMIT_VAL, l->name(), "33")));
             limit_ptr v = suite->find_limit(l->name());
-            BOOST_CHECK_MESSAGE(v.get() && v->value() == 33, "expected to find limit with value of 33");
+            ECF_CHECKM(v.get() && v->value() == 33, "expected to find limit with value of 33");
         }
     }
 }
@@ -369,7 +368,7 @@ void update_calendar(defs_ptr defs) {
 
 void delete_suite(defs_ptr defs) {
     auto suites = defs->suites();
-    BOOST_REQUIRE_MESSAGE(!suites.empty(), "Expected suites");
+    ECF_REQUIREM(!suites.empty(), "Expected suites");
     suites[0]->remove();
 }
 
@@ -399,19 +398,19 @@ void delete_server_variable(defs_ptr defs) {
 
 void reorder_suites(defs_ptr defs) {
     auto suites = defs->suites();
-    BOOST_REQUIRE_MESSAGE(!suites.empty(), "Expected suites");
+    ECF_REQUIREM(!suites.empty(), "Expected suites");
     std::string path = "/" + suites[0]->name();
     TestHelper::invokeRequest(defs.get(), Cmd_ptr(new OrderNodeCmd(path, NOrder::ALPHA)));
 }
 
 void move_peers(defs_ptr defs) {
     auto suites = defs->suites();
-    BOOST_REQUIRE_MESSAGE(suites.size() >= 2, "Expected suites");
+    ECF_REQUIREM(suites.size() >= 2, "Expected suites");
     TestHelper::invokeRequest(defs.get(), Cmd_ptr(new PlugCmd(suites[0]->absNodePath(), suites[1]->absNodePath())));
 }
 void move_peers1(defs_ptr defs) {
     auto suites = defs->suites();
-    BOOST_REQUIRE_MESSAGE(suites.size() >= 2, "Expected suites");
+    ECF_REQUIREM(suites.size() >= 2, "Expected suites");
     TestHelper::invokeRequest(defs.get(), Cmd_ptr(new PlugCmd(suites[1]->absNodePath(), suites[0]->absNodePath())));
 }
 
@@ -423,10 +422,12 @@ void set_defs_state(defs_ptr defs) {
     defs->set_state(NState::ABORTED);
 }
 
-BOOST_AUTO_TEST_CASE(test_ssync_cmd) {
+///
+/// @brief Verifies that a client equals the server after synchronising each kind of change, with a full synchronisation
+///        only for begin, clock changes and the deletion of a suite.
+///
+ECF_TEST_CASE(test_ssync_cmd) {
     // To DEBUG: enable the defines in Memento.hpp
-    ECF_NAME_THIS_TEST();
-
     TestLog test_log("test_ssync_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     test_sync_scaffold(update_repeat, "update_repeat");
@@ -467,6 +468,6 @@ BOOST_AUTO_TEST_CASE(test_ssync_cmd) {
     test_sync_scaffold(set_defs_state, "set_defs_state");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -1,27 +1,21 @@
 
-XML format
-==========
-
-Moreover you can make Boost.Test to produce them in XML format using output_format=XML
-and use some automated tool that will format this information as you like.
-
 To run individual tests.
 ========================
 
-<unit-test> --log_level=test_suite --run_test=<test suite>/<test name>
+<unit-test> --run_test=<test suite>/<test name>
 
 i.e.
 
-bin/gcc-4.5/debug/u_acore --log_level=test_suite --run_test=CoreTestSuite/test_log
+bin/u_core --run_test=U_Core/T_Log/test_log
 
 To run Multiple tests in the same test suite
 ============================================
 
-<exe> --log_level=test_suite --run_test=<test suite>/<test name>,<test2>
+<exe> --run_test=<test suite>/<test name>,<test2>
 
 i.e
 
-bin/gcc-4.5/debug/u_acore --log_level=test_suite --run_test=CoreTestSuite/test_log,test_log_append
+bin/u_core --run_test=U_Core/T_Log/test_log,test_log_flusher
 
 
 If you have Multiple test suites,
@@ -29,22 +23,22 @@ If you have Multiple test suites,
 
 All test units within the referred test suites are going to be run.
 
-BOOST_AUTO_TEST_SUITE( s1 )
-BOOST_AUTO_TEST_CASE( test1 ){}
-BOOST_AUTO_TEST_CASE( lest2 ){}
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE( s1 )
+ECF_TEST_CASE( test1 ){}
+ECF_TEST_CASE( test2 ){}
+ECF_TEST_SUITE_END()
 
 
-BOOST_AUTO_TEST_SUITE( s2 )
-BOOST_AUTO_TEST_CASE( test1 ){}
-BOOST_AUTO_TEST_CASE( test11 ){}
+ECF_TEST_SUITE( s2 )
+ECF_TEST_CASE( test1 ){}
+ECF_TEST_CASE( test11 ){}
 
-<exe> --log_level=test_suite --run_test=<test suite>
+<exe> --run_test=<test suite>
 
-<exe> --log_level=test_suite --run_test=s2
+<exe> --run_test=s2
 
 Reference
 ===========
-See:
 
-http://www.boost.org/doc/libs/1_47_0/libs/test/doc/html/utf/user-guide/runtime-config/run-by-name.html
+The option --help lists the options, and --list_content lists the test cases. The names accept '*', which stands for
+any text. The assertions are described in libs/core/test/scaffold/ecflow/test/scaffold/UnitTest.hpp.

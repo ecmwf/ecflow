@@ -21,7 +21,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   CONDITION
     ENABLE_TESTS
   FORMAT
@@ -48,7 +47,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   CONDITION
     ENABLE_TESTS
   FORMAT
@@ -69,7 +67,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   CONDITION
     ENABLE_TESTS
   FORMAT
@@ -97,7 +94,6 @@ ecflow_add_test(
     aviso::ffi
     test_scaffold
     test_harness.aviso
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   ENVIRONMENT
     # The local Aviso server listens on a port reserved from this base (range 18000-18499; s_aviso uses 18500-18999)
     ECF_TEST_AVISO_PORT_BASE=18000
@@ -123,7 +119,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${ZLIB_FOUND}>:ZLIB::ZLIB>
   DEFINITIONS
     $<$<BOOL:${ZLIB_FOUND}>:ECF_HTTP_COMPRESSION>

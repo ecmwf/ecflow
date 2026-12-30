@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/task/MeterCmd.hpp"
 #include "ecflow/base/cts/user/BeginCmd.hpp"
@@ -18,19 +16,21 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_ResolveDependencies)
+ECF_TEST_SUITE(T_ResolveDependencies)
 
-BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task becomes complete, without running, when a meter reaches the value of its complete
+///        expression, although its trigger does not hold.
+///
+ECF_TEST_CASE(test_resolve_dependencies) {
     TestLog test_log(
         "test_resolve_dependencies.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -61,7 +61,7 @@ BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
         task_tt->add_trigger("t == complete");
 
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     // Ensure initial state is unknown
@@ -71,14 +71,14 @@ BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
     node_ptr node_tt       = defs.findAbsNode(suite_f_tt);
     suite_ptr suite        = defs.findSuite(suitename);
     family_ptr fam         = suite->findFamily(familyname);
-    BOOST_CHECK_MESSAGE(suite->state() == NState::UNKNOWN,
-                        "expected state NState::UNKNOWN, but found to be " << NState::toString(suite->state()));
-    BOOST_CHECK_MESSAGE(node_t->state() == NState::UNKNOWN,
-                        "expected state NState::UNKNOWN, but found to be " << NState::toString(node_t->state()));
-    BOOST_CHECK_MESSAGE(node_tt->state() == NState::UNKNOWN,
-                        "expected state NState::UNKNOWN, but found to be " << NState::toString(node_tt->state()));
-    BOOST_CHECK_MESSAGE(fam->state() == NState::UNKNOWN,
-                        "expected state NState::UNKNOWN, but found to be " << NState::toString(fam->state()));
+    ECF_CHECKM(suite->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(suite->state())});
+    ECF_CHECKM(node_t->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(node_t->state())});
+    ECF_CHECKM(node_tt->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(node_tt->state())});
+    ECF_CHECKM(fam->state() == NState::UNKNOWN,
+               {"expected state NState::UNKNOWN, but found to be ", NState::toString(fam->state())});
 
     // ***********************************************************************
     // Create a request to begin suite
@@ -88,14 +88,14 @@ BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
     //     2/ Begin job submission, and hence changes state to ACTIVE for submitted jobs
     {
         TestHelper::invokeRequest(&defs, Cmd_ptr(new BeginCmd(suitename)));
-        BOOST_CHECK_MESSAGE(suite->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(suite->state()));
-        BOOST_CHECK_MESSAGE(fam->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(fam->state()));
-        BOOST_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        BOOST_CHECK_MESSAGE(node_tt->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(suite->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(suite->state())});
+        ECF_CHECKM(fam->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(fam->state())});
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::QUEUED,
+                   {"expected state NState::QUEUED, but found to be ", NState::toString(node_tt->state())});
     }
 
     //*******************************************************************************
@@ -109,13 +109,13 @@ BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
     {
         JobsParam jobsParam; // create jobs = false, spawn jobs = false
         Jobs jobs(&defs);
-        BOOST_CHECK_MESSAGE(jobs.generate(jobsParam), jobsParam.getErrorMsg());
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "Expected 0 task to submit but found " << jobsParam.submitted().size());
-        BOOST_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        BOOST_CHECK_MESSAGE(node_tt->state() == NState::QUEUED,
-                            "expected state NState::QUEUED, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(jobs.generate(jobsParam), jobsParam.getErrorMsg());
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"Expected 0 task to submit but found ", jobsParam.submitted().size()});
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::QUEUED,
+                   {"expected state NState::QUEUED, but found to be ", NState::toString(node_tt->state())});
     }
 
     //**********************************************************************
@@ -132,27 +132,29 @@ BOOST_AUTO_TEST_CASE(test_resolve_dependencies) {
                                                        meterValue)));
         TestHelper::invokeRequest(&defs, Cmd_ptr(new CtsCmd(CtsCmd::FORCE_DEP_EVAL)));
         const Meter& theMeter = node_t->findMeter(metername);
-        BOOST_CHECK_MESSAGE(!theMeter.empty(), "Could not find the meter ");
-        BOOST_CHECK_MESSAGE(theMeter.value() == meterValue, "Meter value not set");
+        ECF_CHECKM(!theMeter.empty(), "Could not find the meter ");
+        ECF_CHECKM(theMeter.value() == meterValue, "Meter value not set");
 
-        BOOST_CHECK_MESSAGE(node_t->state() == NState::ACTIVE,
-                            "expected state NState::ACTIVE, but found to be " << NState::toString(node_t->state()));
-        BOOST_CHECK_MESSAGE(node_tt->state() == NState::COMPLETE,
-                            "expected state NState::COMPLETE, but found to be " << NState::toString(node_tt->state()));
+        ECF_CHECKM(node_t->state() == NState::ACTIVE,
+                   {"expected state NState::ACTIVE, but found to be ", NState::toString(node_t->state())});
+        ECF_CHECKM(node_tt->state() == NState::COMPLETE,
+                   {"expected state NState::COMPLETE, but found to be ", NState::toString(node_tt->state())});
     }
 
     {
         std::string errorMsg;
-        BOOST_CHECK_MESSAGE(defs.checkInvariants(errorMsg), errorMsg);
+        ECF_CHECKM(defs.checkInvariants(errorMsg), errorMsg);
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_trigger_after_delete) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that triggers on the state, event, meter, variable and repeat of nodes of another suite no longer
+///        hold after that suite is deleted.
+///
+ECF_TEST_CASE(test_trigger_after_delete) {
     ////////////////////////////////////////////////////////////////////////////////////////////////////
     // Create the defs file
     //   suite suite1    # the limit we want delete
@@ -253,11 +255,11 @@ BOOST_AUTO_TEST_CASE(test_trigger_after_delete) {
     {
         node_ptr suite2   = defs.findAbsNode("/suite2");
         auto suite2_tasks = ecf::get_all_tasks(*suite2);
-        BOOST_REQUIRE_MESSAGE(suite2_tasks.size() == 5, "Expected 5 tasks on suite2 but found " << suite2_tasks.size());
+        ECF_REQUIREM(suite2_tasks.size() == 5, {"Expected 5 tasks on suite2 but found ", suite2_tasks.size()});
 
         for (auto& suite2_task : suite2_tasks) {
-            BOOST_REQUIRE_MESSAGE(suite2_task->triggerAst()->evaluate(),
-                                  "Expected task " << suite2_task->absNodePath() << " to evaluate");
+            ECF_REQUIREM(suite2_task->triggerAst()->evaluate(),
+                         {"Expected task ", suite2_task->absNodePath(), " to evaluate"});
         }
     }
 
@@ -266,20 +268,20 @@ BOOST_AUTO_TEST_CASE(test_trigger_after_delete) {
     // *** scope, otherwise it will keep the 'suite' live, and NOT delete the limits
     {
         node_ptr suite1 = defs.findAbsNode("/suite1");
-        BOOST_REQUIRE_MESSAGE(suite1.get(), "Could not find the suite we want to delete?");
-        BOOST_REQUIRE_MESSAGE(defs.deleteChild(suite1.get()), "Deletion failed?");
-        BOOST_REQUIRE_MESSAGE(!defs.findAbsNode("/suite1").get(), "Deletion failed?");
+        ECF_REQUIREM(suite1.get(), "Could not find the suite we want to delete?");
+        ECF_REQUIREM(defs.deleteChild(suite1.get()), "Deletion failed?");
+        ECF_REQUIREM(!defs.findAbsNode("/suite1").get(), "Deletion failed?");
     }
 
     // revaluate the triggers in suite2. This should fail, since we have delete suite1
     {
         node_ptr suite2   = defs.findAbsNode("/suite2");
         auto suite2_tasks = ecf::get_all_tasks(*suite2);
-        BOOST_REQUIRE_MESSAGE(suite2_tasks.size() == 5, "Expected 5 tasks on suite2 but found " << suite2_tasks.size());
+        ECF_REQUIREM(suite2_tasks.size() == 5, {"Expected 5 tasks on suite2 but found ", suite2_tasks.size()});
 
         for (auto& suite2_task : suite2_tasks) {
-            BOOST_REQUIRE_MESSAGE(!suite2_task->triggerAst()->evaluate(),
-                                  "Expected task " << suite2_task->absNodePath() << " to fail evaluation");
+            ECF_REQUIREM(!suite2_task->triggerAst()->evaluate(),
+                         {"Expected task ", suite2_task->absNodePath(), " to fail evaluation"});
         }
     }
 
@@ -287,6 +289,6 @@ BOOST_AUTO_TEST_CASE(test_trigger_after_delete) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

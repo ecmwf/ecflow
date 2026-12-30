@@ -7,8 +7,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -24,8 +22,8 @@
 #include "ecflow/node/ClientSuiteMgr.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -94,7 +92,7 @@ int register_handle(MockServer& server,
                     const std::vector<std::string>& suites,
                     bool auto_add) {
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(0, suites, auto_add), user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     return static_cast<int>(server.defs()->client_suite_mgr().clientSuites().back().handle());
 }
 
@@ -104,7 +102,7 @@ int register_handle(MockServer& server,
 std::set<std::string> suites_received(MockServer& server, const std::string& user, int handle) {
     const auto command = std::make_shared<CSyncCmd>(handle);
     const auto reply   = request(server, command, user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
     ServerReply server_reply;
     const auto state_change_no  = Ecf::state_change_no();
     const auto modify_change_no = Ecf::modify_change_no();
@@ -141,7 +139,7 @@ void load(MockServer& server, const std::vector<std::string>& suites, const std:
         }
     }
     const auto reply = request(server, std::make_shared<LoadDefsCmd>(defs, true), "admin");
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
 ///
@@ -156,44 +154,48 @@ void replace_privsuite(MockServer& server, const std::string& attribute) {
     }
     const auto reply =
         request(server, std::make_shared<ReplaceNodeCmd>("/privsuite", false, replacement, true), "admin");
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 }
 
-#define CHECK_SUITES(actual, ...)                                              \
-    do {                                                                       \
-        const auto a = (actual);                                               \
-        const std::set<std::string> e __VA_ARGS__;                             \
-        BOOST_CHECK_EQUAL_COLLECTIONS(a.begin(), a.end(), e.begin(), e.end()); \
+///
+/// @brief Checks that a collection of suite names holds exactly the names expected.
+///
+/// @param actual Collection of the names obtained, in alphabetical order; evaluated once
+/// @param ...    Names expected, in braces and in any order: {"pub", "other"}
+///
+#define CHECK_SUITES(actual, ...)                                            \
+    do {                                                                     \
+        const auto a = (actual);                                             \
+        const std::set<std::string> e __VA_ARGS__;                           \
+        ECF_CHECK_EQUAL_COLLECTIONS(a.begin(), a.end(), e.begin(), e.end()); \
     } while (false)
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_HandleFiltering, LogFixture)
+ECF_TEST_SUITE_WITH(T_HandleFiltering, LogFixture)
 
 ///
 /// @brief Verifies that registering, or adding to a handle, a suite the requester cannot read is denied, naming the
 ///        suite, and changes no handle.
 ///
-BOOST_AUTO_TEST_CASE(test_register_unreadable_suite_is_denied) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_register_unreadable_suite_is_denied) {
     MockServer server(reference());
     const auto handles = server.defs()->client_suite_mgr().clientSuites().size();
 
     const auto refused = request(
         server, std::make_shared<ClientHandleCmd>(0, std::vector<std::string>{"pub", "privsuite"}, false), "bob");
-    BOOST_CHECK(denied(refused));
-    BOOST_CHECK_MESSAGE(refused->error().find("role r required at /privsuite") != std::string::npos, refused->error());
-    BOOST_CHECK_EQUAL(server.defs()->client_suite_mgr().clientSuites().size(), handles);
+    ECF_CHECK(denied(refused));
+    ECF_CHECKM(refused->error().find("role r required at /privsuite") != std::string::npos, refused->error());
+    ECF_CHECK_EQUAL(server.defs()->client_suite_mgr().clientSuites().size(), handles);
 
     const auto handle = register_handle(server, "bob", {"pub"}, false);
     const auto added =
         request(server,
                 std::make_shared<ClientHandleCmd>(handle, std::vector<std::string>{"privsuite"}, ClientHandleCmd::ADD),
                 "bob");
-    BOOST_CHECK(denied(added));
+    ECF_CHECK(denied(added));
     CHECK_SUITES(registered(server, handle), {"pub"});
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub"});
 
@@ -202,7 +204,7 @@ BOOST_AUTO_TEST_CASE(test_register_unreadable_suite_is_denied) {
                                std::make_shared<ClientHandleCmd>(
                                    handle, std::vector<std::string>{"future", "privsuite"}, ClientHandleCmd::ADD),
                                "bob");
-    BOOST_CHECK(denied(mixed));
+    ECF_CHECK(denied(mixed));
     CHECK_SUITES(registered(server, handle), {"pub"});
 
     // alice reads both
@@ -214,9 +216,7 @@ BOOST_AUTO_TEST_CASE(test_register_unreadable_suite_is_denied) {
 /// @brief Verifies that a registered suite that becomes unreadable is no longer sent, and is sent again once readable,
 ///        while it stays registered.
 ///
-BOOST_AUTO_TEST_CASE(test_registered_suite_follows_read) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_registered_suite_follows_read) {
     MockServer server(reference(true));
     const auto handle = register_handle(server, "bob", {"pub", "privsuite"}, false);
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub", "privsuite"});
@@ -231,9 +231,7 @@ BOOST_AUTO_TEST_CASE(test_registered_suite_follows_read) {
 ///
 /// @brief Verifies that the suites added automatically to a handle are sent only when readable.
 ///
-BOOST_AUTO_TEST_CASE(test_auto_added_suites_are_filtered) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_auto_added_suites_are_filtered) {
     MockServer server(reference());
     const auto handle = register_handle(server, "bob", {"pub"}, true);
 
@@ -243,7 +241,7 @@ BOOST_AUTO_TEST_CASE(test_auto_added_suites_are_filtered) {
     newpriv->add_task("t");
     newpriv->add_permissions(Permissions::parse_cli(alice_only));
     const auto loaded = request(server, std::make_shared<LoadDefsCmd>(more, false), "admin");
-    BOOST_REQUIRE_MESSAGE(loaded->error().empty(), loaded->error());
+    ECF_REQUIREM(loaded->error().empty(), loaded->error());
 
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub", "newpub"});
     CHECK_SUITES(registered(server, handle), {"pub", "newpub", "newpriv"}); // added, though not sent
@@ -257,34 +255,30 @@ BOOST_AUTO_TEST_CASE(test_auto_added_suites_are_filtered) {
 /// @brief Verifies that suites that do not exist yet can be registered and added, are listed, and once loaded are sent
 ///        only when readable.
 ///
-BOOST_AUTO_TEST_CASE(test_pre_registration) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_pre_registration) {
     MockServer server(reference());
     const auto handle = register_handle(server, "bob", {"pub", "future"}, false);
     const auto added =
         request(server,
                 std::make_shared<ClientHandleCmd>(handle, std::vector<std::string>{"future2"}, ClientHandleCmd::ADD),
                 "bob");
-    BOOST_REQUIRE_MESSAGE(added->error().empty(), added->error());
+    ECF_REQUIREM(added->error().empty(), added->error());
     CHECK_SUITES(registered(server, handle), {"pub", "future", "future2"});
 
     std::string wire;
     request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    BOOST_CHECK_MESSAGE(wire.find("future2") != std::string::npos, "the listing misses a suite not loaded yet");
+    ECF_CHECKM(wire.find("future2") != std::string::npos, "the listing misses a suite not loaded yet");
 
     load(server, {"future", "future2"}, {"future2"});
     CHECK_SUITES(suites_received(server, "bob", handle), {"pub", "future"});
     request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    BOOST_CHECK_MESSAGE(wire.find("future2") == std::string::npos, "the listing names an unreadable suite");
+    ECF_CHECKM(wire.find("future2") == std::string::npos, "the listing names an unreadable suite");
 }
 
 ///
 /// @brief Verifies that --ch_suites lists the requester's own handles, with the suites the requester can read.
 ///
-BOOST_AUTO_TEST_CASE(test_listing_of_handles) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_listing_of_handles) {
     MockServer server(reference(true));
     register_handle(server, "alice", {"pub", "privsuite"}, false);
     register_handle(server, "bob", {"pub", "privsuite"}, false);
@@ -292,12 +286,12 @@ BOOST_AUTO_TEST_CASE(test_listing_of_handles) {
 
     std::string wire;
     const auto reply = request(server, std::make_shared<ClientHandleCmd>(ClientHandleCmd::SUITES), "bob", &wire);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
-    BOOST_CHECK_MESSAGE(wire.find("alice") == std::string::npos, "the listing names the handles of alice");
-    BOOST_CHECK_MESSAGE(wire.find("privsuite") == std::string::npos, "the listing names an unreadable suite");
-    BOOST_CHECK_MESSAGE(wire.find("pub") != std::string::npos, "the listing misses the readable suite");
+    ECF_REQUIREM(reply->error().empty(), reply->error());
+    ECF_CHECKM(wire.find("alice") == std::string::npos, "the listing names the handles of alice");
+    ECF_CHECKM(wire.find("privsuite") == std::string::npos, "the listing names an unreadable suite");
+    ECF_CHECKM(wire.find("pub") != std::string::npos, "the listing misses the readable suite");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

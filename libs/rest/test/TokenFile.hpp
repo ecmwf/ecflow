@@ -113,7 +113,7 @@ inline TokenFile::~TokenFile() {
         ECF_TEST_ERR("Failed to remove token file " << tokenfile_);
     }
     else {
-        BOOST_TEST_MESSAGE("Removed token file " << tokenfile_);
+        ECF_TEST_MESSAGE("Removed token file " << tokenfile_);
     }
 }
 

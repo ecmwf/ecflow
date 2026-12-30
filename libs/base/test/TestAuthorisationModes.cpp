@@ -6,7 +6,6 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/resource.h>
 
 #include "MockServer.hpp"
@@ -45,9 +44,9 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/server/AuthorisationService.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::AuthorisationMode;
 using ecf::Permissions;
@@ -70,7 +69,7 @@ ecf::AuthorisationService whitelist(const std::string& content, bool grant_serve
     static WhiteListFile file; // the service keeps a reference to it
     WithTestFile source(AutomaticTestFile{"whitelist"}, content);
     std::string error;
-    BOOST_REQUIRE_MESSAGE(file.load(source.path().string(), error), error);
+    ECF_REQUIREM(file.load(source.path().string(), error), error);
     if (grant_server_user) {
         file.allow_write_access_for_server_user();
     }
@@ -225,17 +224,17 @@ private:
     ///
     void restore() noexcept {
         if (setrlimit(RLIMIT_FSIZE, &saved_) != 0) {
-            BOOST_TEST_MESSAGE("FileSizeLimitedLog: setrlimit(RLIMIT_FSIZE) could not be restored");
+            ECF_TEST_MESSAGE("FileSizeLimitedLog: setrlimit(RLIMIT_FSIZE) could not be restored");
         }
         if (std::signal(SIGXFSZ, previous_) == SIG_ERR) {
-            BOOST_TEST_MESSAGE("FileSizeLimitedLog: signal(SIGXFSZ) could not be restored");
+            ECF_TEST_MESSAGE("FileSizeLimitedLog: signal(SIGXFSZ) could not be restored");
         }
         try {
             ecf::Log::destroy();
             ecf::Log::create(log_path_);
         }
         catch (...) {
-            BOOST_TEST_MESSAGE("FileSizeLimitedLog: the log could not be restored");
+            ECF_TEST_MESSAGE("FileSizeLimitedLog: the log could not be restored");
         }
         std::error_code ignored;
         fs::remove(file_, ignored);
@@ -249,65 +248,59 @@ private:
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_AuthorisationModes, LogFixture)
+ECF_TEST_SUITE_WITH(T_AuthorisationModes, LogFixture)
 
 ///
 /// @brief Verifies the selection of the mode: the server attribute, else the white list, else no restriction.
 ///
-BOOST_AUTO_TEST_CASE(test_authorisation_mode_selection) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_authorisation_mode_selection) {
     {
         MockServer server(make_defs(""));
         server.set_authorisation(ecf::AuthorisationService::make_unrestricted().value());
-        BOOST_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Unrestricted);
+        ECF_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Unrestricted);
     }
     {
         MockServer server(make_defs(""));
         server.set_authorisation(whitelist("4.5.0\nalice\n"));
-        BOOST_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::WhiteList);
+        ECF_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::WhiteList);
     }
     {
         // the server attribute applies, and the white list is not used
         MockServer server(make_defs("alice:r"));
         server.set_authorisation(whitelist("4.5.0\nalice\n"));
-        BOOST_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Permissions);
+        ECF_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Permissions);
     }
     {
         MockServer server(make_defs("alice:r"));
         server.set_authorisation(ecf::AuthorisationService::make_unrestricted().value());
-        BOOST_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Permissions);
+        ECF_CHECK(ecf::authorisation_mode(server) == AuthorisationMode::Permissions);
     }
 }
 
 ///
 /// @brief Verifies that, in Permissions mode, a read needs r and an operation (--suspend) x, at the paths addressed.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_read_and_write) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_read_and_write) {
     MockServer server(make_defs("alice:r,bob:rwx", "alice:r,bob:r"));
 
-    BOOST_CHECK(allowed(get(server, "/s", "alice")));
-    BOOST_CHECK(denied(suspend(server, "/s/a", "alice")));
-    BOOST_CHECK(allowed(suspend(server, "/s/a", "bob")));
-    BOOST_CHECK(denied(suspend(server, "/s/b", "bob"))); // b restricts bob to r
-    BOOST_CHECK(denied(get(server, "/s", "carol")));     // not listed by the server
+    ECF_CHECK(allowed(get(server, "/s", "alice")));
+    ECF_CHECK(denied(suspend(server, "/s/a", "alice")));
+    ECF_CHECK(allowed(suspend(server, "/s/a", "bob")));
+    ECF_CHECK(denied(suspend(server, "/s/b", "bob"))); // b restricts bob to r
+    ECF_CHECK(denied(get(server, "/s", "carol")));     // not listed by the server
 
     // A path without a node is authorised at its closest existing ancestor
-    BOOST_CHECK(denied(suspend(server, "/s/missing", "alice")));
+    ECF_CHECK(denied(suspend(server, "/s/missing", "alice")));
     // Not a denial: the request runs, and fails on the missing node
-    BOOST_CHECK_THROW((void)suspend(server, "/s/missing", "bob"), std::runtime_error);
+    ECF_CHECK_THROW((void)suspend(server, "/s/missing", "bob"), std::runtime_error);
 }
 
 ///
 /// @brief Verifies that the reason of a denial, in the reply and the server log, names the target denied.
 ///
-BOOST_AUTO_TEST_CASE(test_denial_reason_names_the_target) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_denial_reason_names_the_target) {
     auto defs = make_defs("bob:r", "admin:r");
     MockServer server(defs);
     const auto bob = ecf::Identity::make_user("bob", "");
@@ -315,66 +308,58 @@ BOOST_AUTO_TEST_CASE(test_denial_reason_names_the_target) {
     CtsNodeCmd get(CtsNodeCmd::GET, "/s/b");
     get.set_identity(bob);
     const auto result = ecf::is_authorised(get, context);
-    BOOST_REQUIRE(!result.ok());
-    BOOST_CHECK_MESSAGE(result.reason().find("/s/b") != std::string::npos, result.reason());
+    ECF_REQUIRE(!result.ok());
+    ECF_CHECKM(result.reason().find("/s/b") != std::string::npos, result.reason());
 }
 
 ///
 /// @brief Verifies that, in Permissions mode, the white list grants nothing, the server user included.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_without_implicit_rights) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_without_implicit_rights) {
     const auto server_user = ecf::get_login_name();
     MockServer server(make_defs("alice:r"));
     server.set_authorisation(whitelist("4.5.0\nalice\ncarol\n", true));
 
-    BOOST_CHECK(denied(suspend(server, "/s/a", "alice")));     // read/write in the white list, r in the attribute
-    BOOST_CHECK(denied(get(server, "/s", "carol")));           // read/write in the white list, not listed
-    BOOST_CHECK(denied(suspend(server, "/s/a", server_user))); // granted by the white list, not listed
+    ECF_CHECK(denied(suspend(server, "/s/a", "alice")));     // read/write in the white list, r in the attribute
+    ECF_CHECK(denied(get(server, "/s", "carol")));           // read/write in the white list, not listed
+    ECF_CHECK(denied(suspend(server, "/s/a", server_user))); // granted by the white list, not listed
 
     // The same white list, without server attribute, still grants them
     MockServer unrestricted(make_defs(""));
     unrestricted.set_authorisation(whitelist("4.5.0\nalice\ncarol\n", true));
-    BOOST_CHECK(allowed(suspend(unrestricted, "/s/a", "alice")));
-    BOOST_CHECK(allowed(suspend(unrestricted, "/s/a", server_user)));
+    ECF_CHECK(allowed(suspend(unrestricted, "/s/a", "alice")));
+    ECF_CHECK(allowed(suspend(unrestricted, "/s/a", server_user)));
 }
 
 ///
 /// @brief Verifies that --ping is allowed to every user in Permissions mode.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_ping) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_ping) {
     MockServer server(make_defs("alice:r"));
-    BOOST_CHECK(allowed(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::PING), "carol")));
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::STATS), "carol")));
+    ECF_CHECK(allowed(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::PING), "carol")));
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::STATS), "carol")));
 
     // --show requires r at the server level
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<ShowCmd>(), "carol")));
-    BOOST_CHECK(allowed(TestHelper::invokeRequestAs(&server, std::make_shared<ShowCmd>(), "alice")));
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<ShowCmd>(), "carol")));
+    ECF_CHECK(allowed(TestHelper::invokeRequestAs(&server, std::make_shared<ShowCmd>(), "alice")));
 }
 
 ///
 /// @brief Verifies that task requests are not subject to Permissions.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_task_requests) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_task_requests) {
     auto defs = make_defs("alice:r");
     MockServer server(defs);
     auto meter = std::make_shared<MeterCmd>(
         "/s/f/t", Submittable::DUMMY_JOBS_PASSWORD(), Submittable::DUMMY_PROCESS_OR_REMOTE_ID(), 1, "m", 42);
-    BOOST_CHECK(allowed(TestHelper::invokeRequestAs(&server, meter, "carol")));
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s/f/t")->findMeter("m").value(), 42);
+    ECF_CHECK(allowed(TestHelper::invokeRequestAs(&server, meter, "carol")));
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s/f/t")->findMeter("m").value(), 42);
 }
 
 ///
 /// @brief Verifies that, in Permissions mode, each sub-command of a group is authorised just before it runs.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_group) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_group) {
     auto defs = make_defs("bob:rwx", "bob:r");
     MockServer server(defs);
     auto group = std::make_shared<GroupCTSCmd>();
@@ -385,32 +370,29 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group) {
     const auto reply = TestHelper::invokeRequestAs(&server, group, "bob");
 
     // The earlier and later sub-commands ran; the denied one did not
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
-    BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/f")->isSuspended());
 
     // The reply holds the denial of the sub-command, which the client reports as a denial
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK_MESSAGE(
-        replies->cmdVec()[0]->error().rfind("Command not accepted, due to: Authorisation (user) failed, due "
-                                            "to: Insufficient permissions (role x required at /s/b) "
-                                            "[--suspend /s/b :bob@",
-                                            0) == 0,
-        replies->cmdVec()[0]->error());
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECKM(replies->cmdVec()[0]->error().rfind("Command not accepted, due to: Authorisation (user) failed, due "
+                                                   "to: Insufficient permissions (role x required at /s/b) "
+                                                   "[--suspend /s/b :bob@",
+                                                   0) == 0,
+               replies->cmdVec()[0]->error());
     ServerReply client_reply;
-    BOOST_CHECK(!reply->handle_server_response(client_reply, group, false));
-    BOOST_CHECK(client_reply.permission_denied());
+    ECF_CHECK(!reply->handle_server_response(client_reply, group, false));
+    ECF_CHECK(client_reply.permission_denied());
 }
 
 ///
 /// @brief Verifies that, in white-list mode, a group with a denied sub-command is denied as a whole, as before.
 ///
-BOOST_AUTO_TEST_CASE(test_whitelist_mode_group_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_whitelist_mode_group_unchanged) {
     auto defs = make_defs("");
     MockServer server(defs);
     server.set_authorisation(whitelist("4.5.0\nbob /s/a\n"));
@@ -418,9 +400,9 @@ BOOST_AUTO_TEST_CASE(test_whitelist_mode_group_unchanged) {
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
 
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, group, "bob")));
-    BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, group, "bob")));
+    ECF_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
 }
 
 namespace {
@@ -470,31 +452,27 @@ std::shared_ptr<GroupCTSCmd> make_nested_group() {
 /// @brief Verifies that, in Permissions mode, each sub-command of a nested group is authorised on its own: the
 /// forbidden child of the inner group is refused, and the other sub-commands run.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_nested_group) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_nested_group) {
     auto defs = make_defs("bob:rwx", "bob:r"); // bob may only read /s/b
     MockServer server(defs);
     const auto group = make_nested_group();
 
     const auto reply = send_as(server, group, "bob");
 
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
-    BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
-    BOOST_CHECK_MESSAGE(reply->error().find("role x required at /s/b") != std::string::npos, reply->error());
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_CHECKM(reply->error().find("role x required at /s/b") != std::string::npos, reply->error());
     ServerReply client_reply;
-    BOOST_CHECK(!reply->handle_server_response(client_reply, group, false));
-    BOOST_CHECK(client_reply.permission_denied());
+    ECF_CHECK(!reply->handle_server_response(client_reply, group, false));
+    ECF_CHECK(client_reply.permission_denied());
 }
 
 ///
 /// @brief Verifies that, in audit-only mode, the forbidden child of a nested group is audited and executed, like a
 /// forbidden command sent on its own.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_nested_group) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only_nested_group) {
     auto defs = make_defs("bob:rwx", "bob:r"); // bob may only read /s/b
     MockServer server(defs);
     server.set_audit_only(true);
@@ -505,67 +483,61 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_nested_group) {
     const auto reply = send_as(server, group, "bob");
 
     // The client reads the reply as a success, with no denial
-    BOOST_CHECK(allowed(reply));
+    ECF_CHECK(allowed(reply));
     ServerReply client_reply;
-    BOOST_CHECK(reply->handle_server_response(client_reply, group, false));
-    BOOST_CHECK(!client_reply.permission_denied());
+    ECF_CHECK(reply->handle_server_response(client_reply, group, false));
+    ECF_CHECK(!client_reply.permission_denied());
 
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
-    BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
-    BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended()); // audited
-    BOOST_CHECK_EQUAL(stats.audited_["--suspend"], audited + 1);
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/b")->isSuspended()); // audited
+    ECF_CHECK_EQUAL(stats.audited_["--suspend"], audited + 1);
 }
 
 ///
 /// @brief Verifies that, in white-list mode, a nested group with a forbidden child is denied as a whole, and that a
 /// nested group whose children are all allowed runs.
 ///
-BOOST_AUTO_TEST_CASE(test_whitelist_mode_nested_group) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_whitelist_mode_nested_group) {
     {
         auto defs = make_defs("");
         MockServer server(defs);
         server.set_authorisation(whitelist("4.5.0\nbob /s/a,/s/f\n")); // bob may not write to /s/b
-        BOOST_CHECK(denied(send_as(server, make_nested_group(), "bob")));
-        BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
-        BOOST_CHECK(!defs->findAbsNode("/s/f")->isSuspended());
-        BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+        ECF_CHECK(denied(send_as(server, make_nested_group(), "bob")));
+        ECF_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
+        ECF_CHECK(!defs->findAbsNode("/s/f")->isSuspended());
+        ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
     }
     {
         auto defs = make_defs("");
         MockServer server(defs);
         server.set_authorisation(whitelist("4.5.0\nbob /s/a,/s/f,/s/b\n"));
-        BOOST_CHECK(allowed(send_as(server, make_nested_group(), "bob")));
-        BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
-        BOOST_CHECK(defs->findAbsNode("/s/f")->isSuspended());
-        BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended());
+        ECF_CHECK(allowed(send_as(server, make_nested_group(), "bob")));
+        ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+        ECF_CHECK(defs->findAbsNode("/s/f")->isSuspended());
+        ECF_CHECK(defs->findAbsNode("/s/b")->isSuspended());
     }
 }
 
 ///
 /// @brief Verifies that an error while evaluating permissions denies the request.
 ///
-BOOST_AUTO_TEST_CASE(test_fail_closed) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_fail_closed) {
     const auto thrown = ecf::fail_closed([]() -> ecf::authorisation_t { throw std::runtime_error("broken"); });
-    BOOST_CHECK(!thrown.ok());
-    BOOST_CHECK(thrown.reason().find("evaluating permissions") != std::string::npos);
+    ECF_CHECK(!thrown.ok());
+    ECF_CHECK(thrown.reason().find("evaluating permissions") != std::string::npos);
 
     const auto unknown = ecf::fail_closed([]() -> ecf::authorisation_t { throw 42; });
-    BOOST_CHECK(!unknown.ok());
+    ECF_CHECK(!unknown.ok());
 
-    BOOST_CHECK(ecf::fail_closed([] { return ecf::authorisation_t::success(true); }).ok());
-    BOOST_CHECK(!ecf::fail_closed([] { return ecf::authorisation_t::failure("no"); }).ok());
+    ECF_CHECK(ecf::fail_closed([] { return ecf::authorisation_t::success(true); }).ok());
+    ECF_CHECK(!ecf::fail_closed([] { return ecf::authorisation_t::failure("no"); }).ok());
 }
 
 ///
 /// @brief Verifies that an attribute path (path:name) is authorised at its node, with or without a leading slash.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_attribute_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_attribute_paths) {
     auto defs  = Defs::create();
     auto suite = defs->add_suite("s");
     suite->addEvent(Event("e"));
@@ -576,18 +548,18 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_attribute_paths) {
     const auto bob = ecf::Identity::make_user("bob", "");
     const ecf::RequestContext context(bob, server);
     for (const auto* path : {"s:e", "/s:e", "s", "/s", "/s/missing:e"}) {
-        BOOST_TEST_CONTEXT("path " << path) {
-            BOOST_CHECK_EQUAL(context.roles_at(path).to_string(), "r");
+        ECF_TEST_CONTEXT("path " << path) {
+            ECF_CHECK_EQUAL(context.roles_at(path).to_string(), "r");
         }
     }
-    BOOST_CHECK_EQUAL(context.roles_at("/").to_string(), "rwx");
-    BOOST_CHECK_EQUAL(context.roles_at("").to_string(), "rwx");
+    ECF_CHECK_EQUAL(context.roles_at("/").to_string(), "rwx");
+    ECF_CHECK_EQUAL(context.roles_at("").to_string(), "rwx");
 
     for (const auto* path : {"s:e", "/s:e"}) {
-        BOOST_TEST_CONTEXT("path " << path) {
+        ECF_TEST_CONTEXT("path " << path) {
             auto force = std::make_shared<ForceCmd>(path, "set", false, false);
-            BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, force, "bob")));
-            BOOST_CHECK(!suite->findEvent(Event("e")).value());
+            ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, force, "bob")));
+            ECF_CHECK(!suite->findEvent(Event("e")).value());
         }
     }
 }
@@ -596,68 +568,62 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_attribute_paths) {
 /// @brief Verifies that an error while evaluating permissions denies a request, alone or in a group, which then goes on
 ///.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_fail_closed_requests) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_fail_closed_requests) {
     auto defs = make_defs("bob:rwx");
     MockServer server(defs);
 
     auto throwing = std::make_shared<ThrowingCmd>();
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, throwing, "bob")));
-    BOOST_CHECK_EQUAL(throwing->runs, 0);
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, throwing, "bob")));
+    ECF_CHECK_EQUAL(throwing->runs, 0);
 
     auto group = std::make_shared<GroupCTSCmd>();
     group->addChild(throwing);
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
     const auto reply    = TestHelper::invokeRequestAs(&server, group, "bob");
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK_EQUAL(throwing->runs, 0);
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK_EQUAL(throwing->runs, 0);
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
 }
 
 ///
 /// @brief Verifies that, in audit-only mode, a denial is executed, and an error while evaluating still
 ///        refuses the request, alone or within a group.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only) {
     auto defs = make_defs("bob:r");
     MockServer server(defs);
     server.set_audit_only(true);
 
     // Denied by the attributes (bob lacks x): executed, and counted
-    BOOST_CHECK(
+    ECF_CHECK(
         !denied(TestHelper::invokeRequestAs(&server, std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"), "bob")));
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
 
     // An error while evaluating: refused, never executed
     auto throwing = std::make_shared<ThrowingCmd>();
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, throwing, "bob")));
-    BOOST_CHECK_EQUAL(throwing->runs, 0);
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, throwing, "bob")));
+    ECF_CHECK_EQUAL(throwing->runs, 0);
 
     auto group = std::make_shared<GroupCTSCmd>();
     group->addChild(throwing);
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
     const auto reply    = TestHelper::invokeRequestAs(&server, group, "bob");
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK_EQUAL(throwing->runs, 0);
-    BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended()); // audited
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK_EQUAL(throwing->runs, 0);
+    ECF_CHECK(defs->findAbsNode("/s/b")->isSuspended()); // audited
 }
 
 ///
 /// @brief Verifies that, in audit-only mode, a request denied for want of the role r is refused, alone or within a
 ///        group, while a request lacking another role is executed, also at a node the requester cannot read.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
     // bob holds r at server level and nothing at /s/b; carol holds x at server level, without r
     auto defs = make_defs("bob:r,carol:x", "admin:r");
     MockServer server(defs);
@@ -669,14 +635,14 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
     CtsNodeCmd read(CtsNodeCmd::GET, "/s/b");
     read.set_identity(bob);
     const auto result = ecf::is_authorised_or_audited(read, context);
-    BOOST_REQUIRE(!result.ok());
-    BOOST_CHECK_MESSAGE(result.reason().find("(role r required at /s/b)") != std::string::npos, result.reason());
-    BOOST_CHECK(denied(get(server, "/s/b", "bob")));
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::STATS), "carol")));
+    ECF_REQUIRE(!result.ok());
+    ECF_CHECKM(result.reason().find("(role r required at /s/b)") != std::string::npos, result.reason());
+    ECF_CHECK(denied(get(server, "/s/b", "bob")));
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, std::make_shared<CtsCmd>(CtsCmd::STATS), "carol")));
 
     // Lacking x only, at a node bob cannot read: executed
-    BOOST_CHECK(allowed(suspend(server, "/s/b", "bob")));
-    BOOST_CHECK(defs->findAbsNode("/s/b")->isSuspended());
+    ECF_CHECK(allowed(suspend(server, "/s/b", "bob")));
+    ECF_CHECK(defs->findAbsNode("/s/b")->isSuspended());
 
     // Within a group: the read is refused, the other command executed
     auto group = std::make_shared<GroupCTSCmd>();
@@ -684,10 +650,10 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
     const auto reply    = TestHelper::invokeRequestAs(&server, group, "bob");
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
 }
 
 ///
@@ -695,9 +661,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_reads_enforced) {
 ///        the owner of the handle and the role r, and that, in audit-only mode, such a request is refused and counted
 ///        as denied, alone or within a group.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_suite) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_suite) {
     auto defs = make_defs("bob:r,victim:r");
     defs->add_suite("u")->add_permissions(Permissions::parse_cli("admin:r"));
     MockServer server(defs);
@@ -717,7 +681,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_sui
     for (const bool audit : {false, true}) {
         server.set_audit_only(audit);
         for (const auto api : {ClientHandleCmd::ADD, ClientHandleCmd::REGISTER}) {
-            BOOST_TEST_CONTEXT("audit only: " << audit << ", api: " << api) {
+            ECF_TEST_CONTEXT("audit only: " << audit << ", api: " << api) {
                 const auto command =
                     api == ClientHandleCmd::ADD
                         ? std::make_shared<ClientHandleCmd>(handle, std::vector<std::string>{"u"}, ClientHandleCmd::ADD)
@@ -728,18 +692,18 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_sui
                 command->set_identity(bob);
                 const ecf::RequestContext context(bob, server);
                 const auto result = ecf::is_authorised_or_audited(*command, context);
-                BOOST_REQUIRE(!result.ok());
-                BOOST_CHECK_MESSAGE(both(result.reason()), result.reason());
-                BOOST_CHECK(ecf::is_role_denial(result.reason(), ecf::Role::Read));
+                ECF_REQUIRE(!result.ok());
+                ECF_CHECKM(both(result.reason()), result.reason());
+                ECF_CHECK(ecf::is_role_denial(result.reason(), ecf::Role::Read));
 
                 // Refused in both modes, never executed, and counted as denied
                 const auto denials = stats.denials_[name];
                 const auto reply   = TestHelper::invokeRequestAs(&server, command, "bob");
-                BOOST_CHECK(denied(reply));
-                BOOST_CHECK_MESSAGE(both(reply->error()), reply->error());
-                BOOST_CHECK_EQUAL(stats.denials_[name], denials + 1);
-                BOOST_CHECK_EQUAL(stats.audited_.count(name), 0U);
-                BOOST_CHECK(suites() == std::vector<std::string>{"s"});
+                ECF_CHECK(denied(reply));
+                ECF_CHECKM(both(reply->error()), reply->error());
+                ECF_CHECK_EQUAL(stats.denials_[name], denials + 1);
+                ECF_CHECK_EQUAL(stats.audited_.count(name), 0U);
+                ECF_CHECK(suites() == std::vector<std::string>{"s"});
             }
         }
     }
@@ -752,27 +716,25 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user_unreadable_sui
     const auto denials  = stats.denials_.size();
     const auto reply    = TestHelper::invokeRequestAs(&server, group, "bob");
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 2U);
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 2U);
     for (const auto& refused : replies->cmdVec()) {
-        BOOST_CHECK(denied(refused));
-        BOOST_CHECK_MESSAGE(both(refused->error()), refused->error());
+        ECF_CHECK(denied(refused));
+        ECF_CHECKM(both(refused->error()), refused->error());
     }
-    BOOST_CHECK(suites() == std::vector<std::string>{"s"});
-    BOOST_CHECK(defs->findAbsNode("/s/a")->isSuspended());
-    BOOST_CHECK_EQUAL(stats.denials_.size(), denials);
-    BOOST_CHECK_EQUAL(stats.denials_["--ch_add"], 3U);
-    BOOST_CHECK_EQUAL(stats.denials_["--ch_register"], 3U);
-    BOOST_CHECK_EQUAL(stats.audited_["--suspend"], 1U);
+    ECF_CHECK(suites() == std::vector<std::string>{"s"});
+    ECF_CHECK(defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK_EQUAL(stats.denials_.size(), denials);
+    ECF_CHECK_EQUAL(stats.denials_["--ch_add"], 3U);
+    ECF_CHECK_EQUAL(stats.denials_["--ch_register"], 3U);
+    ECF_CHECK_EQUAL(stats.audited_["--suspend"], 1U);
 }
 
 ///
 /// @brief Verifies that registering or adding a readable suite on the handle of another user is denied naming the
 ///        owner of the handle only, and that, in audit-only mode, such a request is audited and executed.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_handle_of_another_user) {
     auto defs = make_defs("bob:r,victim:r");
     defs->add_suite("v");
     MockServer server(defs);
@@ -788,32 +750,30 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_handle_of_another_user) {
     // Permissions mode: refused, naming the owner of the handle only
     for (const auto& command : {add, replace}) {
         const auto result = ecf::is_authorised(*command, context);
-        BOOST_REQUIRE(!result.ok());
-        BOOST_CHECK_EQUAL(result.reason(), "Authorisation (user) failed, due to: the handle belongs to another user");
-        BOOST_CHECK(!ecf::is_role_denial(result.reason(), ecf::Role::Read));
+        ECF_REQUIRE(!result.ok());
+        ECF_CHECK_EQUAL(result.reason(), "Authorisation (user) failed, due to: the handle belongs to another user");
+        ECF_CHECK(!ecf::is_role_denial(result.reason(), ecf::Role::Read));
     }
 
     // Audit-only mode: audited and executed
     server.set_audit_only(true);
-    BOOST_CHECK(allowed(TestHelper::invokeRequestAs(&server, add, "bob")));
-    BOOST_CHECK_EQUAL(stats.audited_[ecf::command_name(*add)], 1U);
+    ECF_CHECK(allowed(TestHelper::invokeRequestAs(&server, add, "bob")));
+    ECF_CHECK_EQUAL(stats.audited_[ecf::command_name(*add)], 1U);
     std::vector<std::string> names;
     defs->client_suite_mgr().suites(handle, names);
-    BOOST_CHECK(names == (std::vector<std::string>{"s", "v"}));
+    ECF_CHECK(names == (std::vector<std::string>{"s", "v"}));
 
-    BOOST_CHECK(allowed(TestHelper::invokeRequestAs(&server, replace, "bob")));
-    BOOST_CHECK_EQUAL(stats.audited_[ecf::command_name(*replace)], 1U);
-    BOOST_CHECK_EQUAL(stats.denials_.size(), 0U);
-    BOOST_CHECK(defs->client_suite_mgr().clientSuites().front().user() == "bob");
+    ECF_CHECK(allowed(TestHelper::invokeRequestAs(&server, replace, "bob")));
+    ECF_CHECK_EQUAL(stats.audited_[ecf::command_name(*replace)], 1U);
+    ECF_CHECK_EQUAL(stats.denials_.size(), 0U);
+    ECF_CHECK(defs->client_suite_mgr().clientSuites().front().user() == "bob");
 }
 
 ///
 /// @brief Verifies that, in audit-only mode, a would-be denial that cannot be written to the log is enforced, alone or
 ///        within a group.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_unrecorded) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only_unrecorded) {
     auto defs = make_defs("bob:r");
     MockServer server(defs);
     server.set_audit_only(true);
@@ -832,22 +792,20 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_unrecorded) {
     ecf::Log::destroy();
     ecf::Log::create(log_path);
 
-    BOOST_CHECK(alone);
-    BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(alone);
+    ECF_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
 }
 
 ///
 /// @brief Verifies the statistics of the replies filtered per requester: counted for each kind of filtered reply, with
 ///        their cost, and never without a server attribute.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_filtered_reply_statistics) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_filtered_reply_statistics) {
     // A large definition, so that building a filtered reply takes measurable time; bob cannot read /s/b
     auto defs = make_defs("admin:rwxp,bob:r", "admin:rwxp");
     auto big  = defs->add_suite("big");
@@ -858,33 +816,33 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_filtered_reply_statistics) {
     auto& stats = server.stats();
 
     (void)TestHelper::invokeRequestAs(&server, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET), "bob");
-    BOOST_CHECK_EQUAL(stats.filtered_replies_, 1U);
-    BOOST_CHECK_GT(stats.filtering_time_us_, 0U);
+    ECF_CHECK_EQUAL(stats.filtered_replies_, 1U);
+    ECF_CHECK_GT(stats.filtering_time_us_, 0U);
     (void)TestHelper::invokeRequestAs(&server, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET, "/s"), "bob");
-    BOOST_CHECK_EQUAL(stats.filtered_replies_, 2U);
+    ECF_CHECK_EQUAL(stats.filtered_replies_, 2U);
     (void)TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(CSyncCmd::SYNC, 0, 0, 0), "bob");
-    BOOST_CHECK_EQUAL(stats.filtered_replies_, 3U);
+    ECF_CHECK_EQUAL(stats.filtered_replies_, 3U);
     (void)TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(CSyncCmd::SYNC_CLOCK, 0, 0, 0), "bob");
-    BOOST_CHECK_EQUAL(stats.filtered_replies_, 4U);
+    ECF_CHECK_EQUAL(stats.filtered_replies_, 4U);
     (void)TestHelper::invokeRequestAs(&server, std::make_shared<CSyncCmd>(0), "bob"); // full synchronisation
-    BOOST_CHECK_EQUAL(stats.filtered_replies_, 5U);
+    ECF_CHECK_EQUAL(stats.filtered_replies_, 5U);
 
     // Without a server attribute, nothing is filtered, hence nothing counted
     {
         MockServer unrestricted(make_defs(""));
         (void)TestHelper::invokeRequestAs(&unrestricted, std::make_shared<CtsNodeCmd>(CtsNodeCmd::GET), "bob");
         (void)TestHelper::invokeRequestAs(&unrestricted, std::make_shared<CSyncCmd>(0), "bob");
-        BOOST_CHECK_EQUAL(unrestricted.stats().filtered_replies_, 0U);
-        BOOST_CHECK_EQUAL(unrestricted.stats().filtering_time_us_, 0U);
+        ECF_CHECK_EQUAL(unrestricted.stats().filtered_replies_, 0U);
+        ECF_CHECK_EQUAL(unrestricted.stats().filtering_time_us_, 0U);
     }
 
     // The mode and the readable sets, as --stats reports them
     ecf::update_authorisation_statistics(server);
-    BOOST_CHECK_EQUAL(stats.authorisation_mode_, "permissions");
-    BOOST_CHECK_GE(stats.readable_sets_, 1U);
+    ECF_CHECK_EQUAL(stats.authorisation_mode_, "permissions");
+    ECF_CHECK_GE(stats.readable_sets_, 1U);
     server.set_audit_only(true);
     ecf::update_authorisation_statistics(server);
-    BOOST_CHECK_EQUAL(stats.authorisation_mode_, "permissions (audit only)");
+    ECF_CHECK_EQUAL(stats.authorisation_mode_, "permissions (audit only)");
 }
 
 ///
@@ -892,9 +850,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_filtered_reply_statistics) {
 /// a
 ///        full file system) is enforced, alone or within a group.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_flush_fails) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only_flush_fails) {
     auto defs = make_defs("bob:r");
     MockServer server(defs);
     server.set_audit_only(true);
@@ -912,72 +868,66 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_flush_fails) {
         reply = TestHelper::invokeRequestAs(&server, group, "bob");
     }
 
-    BOOST_CHECK(alone);
-    BOOST_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
+    ECF_CHECK(alone);
+    ECF_CHECK(!defs->findAbsNode("/s/a")->isSuspended());
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
 }
 
 ///
 /// @brief Verifies that, in audit-only mode, a would-be denial whose recording throws is enforced, alone or within a
 ///        group.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_audit_only_recording_throws) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_audit_only_recording_throws) {
     MockServer server(make_defs("bob:r"));
     server.set_audit_only(true);
 
     auto alone = std::make_shared<DeniedOncePrintThrowingCmd>();
-    BOOST_CHECK(denied(TestHelper::invokeRequestAs(&server, alone, "bob")));
-    BOOST_CHECK(alone->printed);
-    BOOST_CHECK_EQUAL(alone->runs, 0);
+    ECF_CHECK(denied(TestHelper::invokeRequestAs(&server, alone, "bob")));
+    ECF_CHECK(alone->printed);
+    ECF_CHECK_EQUAL(alone->runs, 0);
 
     auto within = std::make_shared<DeniedOncePrintThrowingCmd>();
     auto group  = std::make_shared<GroupCTSCmd>();
     group->addChild(within);
     const auto reply    = TestHelper::invokeRequestAs(&server, group, "bob");
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
-    BOOST_CHECK(within->printed);
-    BOOST_CHECK_EQUAL(within->runs, 0);
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
+    ECF_CHECK(within->printed);
+    ECF_CHECK_EQUAL(within->runs, 0);
 }
 
 ///
 /// @brief Verifies that the server checks the user diagnosed by --permissions effective, for a request built directly,
 ///        which no client has checked.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_effective_user_checked_by_the_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_effective_user_checked_by_the_server) {
     MockServer server(make_defs("bob:r"));
     // The server refuses the request while handling it (the server turns the exception into an error reply)
     for (const std::string name : {"a:b", "*", "al ice"}) {
-        BOOST_TEST_CONTEXT("user '" << name << "'") {
-            BOOST_CHECK_EXCEPTION((void)TestHelper::invokeRequestAs(
-                                      &server, std::make_shared<PermissionsCmd>("effective", "/s", name), "bob"),
-                                  std::runtime_error,
-                                  [](const std::runtime_error& e) {
-                                      return std::string(e.what()).find("invalid user name") != std::string::npos;
-                                  });
+        ECF_TEST_CONTEXT("user '" << name << "'") {
+            ECF_CHECK_EXCEPTION((void)TestHelper::invokeRequestAs(
+                                    &server, std::make_shared<PermissionsCmd>("effective", "/s", name), "bob"),
+                                std::runtime_error,
+                                [](const std::runtime_error& e) {
+                                    return std::string(e.what()).find("invalid user name") != std::string::npos;
+                                });
         }
     }
     const auto reply =
         TestHelper::invokeRequestAs(&server, std::make_shared<PermissionsCmd>("effective", "/s", "bob"), "bob");
-    BOOST_CHECK(dynamic_cast<const ErrorCmd*>(reply.get()) == nullptr);
+    ECF_CHECK(dynamic_cast<const ErrorCmd*>(reply.get()) == nullptr);
 }
 
 ///
 /// @brief Verifies that each sub-command of a group is authorised on the definitions as left by the earlier ones.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_group_fresh_evaluation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_group_fresh_evaluation) {
     // b grants bob rwxp (p to replace a node carrying an attribute); the replacement of b grants bob r only, and keeps
     // p for admin, so that the validation of changes accepts it
     auto defs = make_defs("admin:rwxp,bob:rwxp", "admin:rwxp,bob:rwxp");
@@ -990,27 +940,25 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_fresh_evaluation) {
     group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
     const auto reply = TestHelper::invokeRequestAs(&server, group, "bob");
 
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s/b")->permissions()->to_cli(), "admin:rwxp,bob:r");
-    BOOST_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s/b")->permissions()->to_cli(), "admin:rwxp,bob:r");
+    ECF_CHECK(!defs->findAbsNode("/s/b")->isSuspended());
     const auto* replies = dynamic_cast<const GroupSTCCmd*>(reply.get());
-    BOOST_REQUIRE(replies != nullptr);
-    BOOST_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
-    BOOST_CHECK(denied(replies->cmdVec()[0]));
+    ECF_REQUIRE(replies != nullptr);
+    ECF_REQUIRE_EQUAL(replies->cmdVec().size(), 1U);
+    ECF_CHECK(denied(replies->cmdVec()[0]));
 }
 
 ///
 /// @brief Verifies that the changes of a group are notified for checkpointing, once, even when a sub-command is denied.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_mode_group_checkpoint) {
     {
         MockServer server(make_defs("bob:rwx", "bob:r"));
         auto group = std::make_shared<GroupCTSCmd>();
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
         (void)TestHelper::invokeRequestAs(&server, group, "bob");
-        BOOST_CHECK_EQUAL(server.node_tree_state_changes(), 1);
+        ECF_CHECK_EQUAL(server.node_tree_state_changes(), 1);
     }
     {
         MockServer server(make_defs("bob:rwx"));
@@ -1018,7 +966,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/a"));
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
         (void)TestHelper::invokeRequestAs(&server, group, "bob");
-        BOOST_CHECK_EQUAL(server.node_tree_state_changes(), 1);
+        ECF_CHECK_EQUAL(server.node_tree_state_changes(), 1);
     }
     {
         // A command classified as a write by its arguments, which its clean-up empties
@@ -1027,7 +975,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::EDIT_HISTORY, "clear"));
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
         (void)TestHelper::invokeRequestAs(&server, group, "bob");
-        BOOST_CHECK_EQUAL(server.node_tree_state_changes(), 1);
+        ECF_CHECK_EQUAL(server.node_tree_state_changes(), 1);
     }
     {
         // The same command in a group that succeeds, with nothing to return
@@ -1036,7 +984,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::EDIT_HISTORY, "clear"));
         group->addChild(std::make_shared<CtsCmd>(CtsCmd::PING));
         (void)TestHelper::invokeRequestAs(&server, group, "bob");
-        BOOST_CHECK_EQUAL(server.node_tree_state_changes(), 1);
+        ECF_CHECK_EQUAL(server.node_tree_state_changes(), 1);
     }
     {
         // Nothing changed: nothing notified
@@ -1044,7 +992,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
         auto group = std::make_shared<GroupCTSCmd>();
         group->addChild(std::make_shared<PathsCmd>(PathsCmd::SUSPEND, "/s/b"));
         (void)TestHelper::invokeRequestAs(&server, group, "bob");
-        BOOST_CHECK_EQUAL(server.node_tree_state_changes(), 0);
+        ECF_CHECK_EQUAL(server.node_tree_state_changes(), 0);
     }
 }
 
@@ -1052,11 +1000,9 @@ BOOST_AUTO_TEST_CASE(test_permissions_mode_group_checkpoint) {
 /// @brief Verifies that handles are created for, and dropped by, the authenticated requester, whatever user the request
 ///        names.
 ///
-BOOST_AUTO_TEST_CASE(test_handles_follow_the_authenticated_requester) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handles_follow_the_authenticated_requester) {
     for (const auto* server_attribute : {"bob:r,victim:r", ""}) {
-        BOOST_TEST_CONTEXT("server attribute: " << server_attribute) {
+        ECF_TEST_CONTEXT("server attribute: " << server_attribute) {
             auto defs = make_defs(server_attribute);
             MockServer server(defs);
             (void)defs->client_suite_mgr().create_client_suite(false, {"s"}, "victim");
@@ -1070,27 +1016,27 @@ BOOST_AUTO_TEST_CASE(test_handles_follow_the_authenticated_requester) {
                 group->addChild(child);
                 // As the server does on receiving the request: the identity of the group, given to its sub-commands
                 group->set_identity(ecf::Identity::make_user("bob", ""));
-                BOOST_REQUIRE_EQUAL(child->identity().username().value(), "bob");
-                BOOST_REQUIRE_EQUAL(dynamic_cast<const UserCmd&>(*child).user(), "victim");
+                ECF_REQUIRE_EQUAL(child->identity().username().value(), "bob");
+                ECF_REQUIRE_EQUAL(dynamic_cast<const UserCmd&>(*child).user(), "victim");
                 ClientToServerRequest request;
                 request.set_cmd(group);
                 const auto reply = request.handleRequest(&server);
-                BOOST_REQUIRE_EQUAL(dynamic_cast<const UserCmd&>(*child).user(), "victim"); // the mismatch held
+                ECF_REQUIRE_EQUAL(dynamic_cast<const UserCmd&>(*child).user(), "victim"); // the mismatch held
                 return reply;
             };
 
             // A handle registered by bob belongs to bob, whatever user the sub-command names
             const auto registered = send(std::make_shared<ClientHandleCmd>(0, std::vector<std::string>{"s"}, false));
-            BOOST_CHECK(registered->ok());
+            ECF_CHECK(registered->ok());
             const auto& handles = defs->client_suite_mgr().clientSuites();
-            BOOST_REQUIRE_EQUAL(handles.size(), 2U);
-            BOOST_CHECK_EQUAL(handles.back().user(), "bob");
+            ECF_REQUIRE_EQUAL(handles.size(), 2U);
+            ECF_CHECK_EQUAL(handles.back().user(), "bob");
 
             // An implicit --ch_drop_user drops bob's handles, not victim's
             const auto dropped = send(std::make_shared<ClientHandleCmd>(std::string{}));
-            BOOST_CHECK(dropped->ok());
-            BOOST_REQUIRE_EQUAL(handles.size(), 1U);
-            BOOST_CHECK_EQUAL(handles.front().user(), "victim");
+            ECF_CHECK(dropped->ok());
+            ECF_REQUIRE_EQUAL(handles.size(), 1U);
+            ECF_CHECK_EQUAL(handles.front().user(), "victim");
         }
     }
 }
@@ -1099,30 +1045,28 @@ BOOST_AUTO_TEST_CASE(test_handles_follow_the_authenticated_requester) {
 /// @brief Verifies that a command forwarded on behalf of a requester carries the requester's credentials and kind
 ///, through serialisation too.
 ///
-BOOST_AUTO_TEST_CASE(test_forwarded_identity) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_forwarded_identity) {
     for (const bool custom : {true, false}) {
-        BOOST_TEST_CONTEXT("custom: " << custom) {
+        ECF_TEST_CONTEXT("custom: " << custom) {
             const auto identity =
                 custom ? ecf::Identity::make_custom_user("bob", "pw") : ecf::Identity::make_user("bob", "pw");
             MoveCmd move;
             move.setup_user_authentification(identity);
-            BOOST_CHECK_EQUAL(move.user(), "bob");
-            BOOST_CHECK_EQUAL(move.passwd(), "pw");
-            BOOST_CHECK_EQUAL(move.is_custom_user(), custom);
-            BOOST_CHECK_EQUAL(move.identity().is_custom(), custom);
+            ECF_CHECK_EQUAL(move.user(), "bob");
+            ECF_CHECK_EQUAL(move.passwd(), "pw");
+            ECF_CHECK_EQUAL(move.is_custom_user(), custom);
+            ECF_CHECK_EQUAL(move.identity().is_custom(), custom);
 
             std::string data;
             ecf::save_as_string(data, move);
             MoveCmd received;
             ecf::restore_from_string(data, received);
-            BOOST_CHECK_EQUAL(received.user(), "bob");
-            BOOST_CHECK_EQUAL(received.is_custom_user(), custom);
+            ECF_CHECK_EQUAL(received.user(), "bob");
+            ECF_CHECK_EQUAL(received.is_custom_user(), custom);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

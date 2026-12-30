@@ -3,8 +3,6 @@
 
 #include <functional>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/ClientHandleCmd.hpp"
@@ -19,8 +17,8 @@
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
@@ -28,11 +26,11 @@ using ecf::test::scaffold::TestLog;
 // The client handle commands do not change state & modify change number, hence need to bypass these checks
 static bool bypass_state_modify_change_check = false;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
 auto to_name = [](const auto& node) { return node->name(); };
 
-BOOST_AUTO_TEST_SUITE(T_SSyncCmdOrder)
+ECF_TEST_SUITE(T_SSyncCmdOrder)
 
 /// define a function which returns nothing, and takes a defs_ptr parameter
 using defs_change_cmd = std::function<void(defs_ptr)>;
@@ -71,8 +69,7 @@ static void test_sync_scaffold(defs_change_cmd the_defs_change_command,
     server_reply.set_client_defs(create_defs());
 
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        "Starting point client and server defs should be the same");
+    ECF_CHECKM(*server_defs == *server_reply.client_defs(), "Starting point client and server defs should be the same");
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
     // Get change number before any changes
@@ -87,30 +84,32 @@ static void test_sync_scaffold(defs_change_cmd the_defs_change_command,
 
         the_defs_change_command(server_defs);
         std::string errorMsg;
-        BOOST_REQUIRE_MESSAGE(server_defs->checkInvariants(errorMsg), "Invariants failed " << errorMsg);
-        BOOST_REQUIRE_MESSAGE(!(*server_reply.client_defs() == *server_defs),
-                              "Expected client and server defs to differ "
-                                  << ecf::as_string(*server_reply.client_defs(), PrintStyle::DEFS) << "\n"
-                                  << "server defs   = " << ecf::as_string(*server_defs, PrintStyle::DEFS));
+        ECF_REQUIREM(server_defs->checkInvariants(errorMsg), {"Invariants failed ", errorMsg});
+        ECF_REQUIREM(!(*server_reply.client_defs() == *server_defs),
+                     {"Expected client and server defs to differ ",
+                      ecf::as_string(*server_reply.client_defs(), PrintStyle::DEFS),
+                      "\n",
+                      "server defs   = ",
+                      ecf::as_string(*server_defs, PrintStyle::DEFS)});
         Ecf::set_server(false);
     }
 
     MockServer mock_server(server_defs);
     SSyncCmd cmd(client_handle, client_state_change_no, client_modify_change_no, &mock_server);
     std::string error_msg;
-    BOOST_REQUIRE_MESSAGE(mock_server.defs()->checkInvariants(error_msg), error_msg);
-    BOOST_CHECK_MESSAGE(cmd.do_sync(server_reply), "Expected server to change");
-    BOOST_CHECK_MESSAGE(server_reply.in_sync(), "Expected to be in sync");
-    BOOST_CHECK_MESSAGE(server_reply.full_sync() == full_sync, "Expected full sync");
+    ECF_REQUIREM(mock_server.defs()->checkInvariants(error_msg), error_msg);
+    ECF_CHECKM(cmd.do_sync(server_reply), "Expected server to change");
+    ECF_CHECKM(server_reply.in_sync(), "Expected to be in sync");
+    ECF_CHECKM(server_reply.full_sync() == full_sync, "Expected full sync");
 
     DebugEquality debug_equality; // only has affect in DEBUG build
     if (0 == test_equality) {
-        BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(), "Server and client should be same after sync");
+        ECF_CHECKM(*server_defs == *server_reply.client_defs(), "Server and client should be same after sync");
     }
     else {
-        BOOST_CHECK_MESSAGE(server_reply.client_defs()->suites().size() == test_equality,
-                            "Expected suite of size " << test_equality << " but found "
-                                                      << server_reply.client_defs()->suites().size());
+        ECF_CHECKM(
+            server_reply.client_defs()->suites().size() == test_equality,
+            {"Expected suite of size ", test_equality, " but found ", server_reply.client_defs()->suites().size()});
     }
 }
 
@@ -118,9 +117,9 @@ static void reorder_suites(defs_ptr theDefs) {
 
     TestHelper::invokeRequest(theDefs.get(), Cmd_ptr(new OrderNodeCmd("/a", NOrder::ALPHA)));
     auto names = ecf::algorithm::transform_to_vector(theDefs->suites(), to_name);
-    BOOST_REQUIRE_MESSAGE(names == vector_abcd(),
-                          "NOrder::ALPHA expected " << ecf::algorithm::join(vector_abcd())
-                                                    << " but found: " << ecf::algorithm::join(names));
+    ECF_REQUIREM(
+        names == vector_abcd(),
+        {"NOrder::ALPHA expected ", ecf::algorithm::join(vector_abcd()), " but found: ", ecf::algorithm::join(names)});
 }
 
 static void reorder_family(defs_ptr theDefs) {
@@ -129,9 +128,9 @@ static void reorder_family(defs_ptr theDefs) {
 
     auto families = ecf::get_all_families(*theDefs->findAbsNode("/d"));
     auto names    = ecf::algorithm::transform_to_vector(families, to_name);
-    BOOST_REQUIRE_MESSAGE(names == vector_abcd(),
-                          "NOrder::ALPHA  expected " << ecf::algorithm::join(vector_abcd())
-                                                     << " but found: " << ecf::algorithm::join(names));
+    ECF_REQUIREM(
+        names == vector_abcd(),
+        {"NOrder::ALPHA  expected ", ecf::algorithm::join(vector_abcd()), " but found: ", ecf::algorithm::join(names)});
 }
 
 static void reorder_task(defs_ptr theDefs) {
@@ -141,9 +140,9 @@ static void reorder_task(defs_ptr theDefs) {
 
     auto tasks = ecf::get_all_tasks(*theDefs->findAbsNode("/d/d"));
     auto names = ecf::algorithm::transform_to_vector(tasks, to_name);
-    BOOST_REQUIRE_MESSAGE(names == vector_abcd(),
-                          "NOrder::ALPHA  expected " << ecf::algorithm::join(vector_abcd())
-                                                     << " but found: " << ecf::algorithm::join(names));
+    ECF_REQUIREM(
+        names == vector_abcd(),
+        {"NOrder::ALPHA  expected ", ecf::algorithm::join(vector_abcd()), " but found: ", ecf::algorithm::join(names)});
 }
 
 static void reorder_suites_using_handles(defs_ptr theDefs) {
@@ -157,14 +156,14 @@ static void reorder_suites_using_handles(defs_ptr theDefs) {
     std::vector<std::string> suite_names = vector_abcd();
     TestHelper::invokeRequest(
         theDefs.get(), Cmd_ptr(new ClientHandleCmd(0, suite_names, false)), bypass_state_modify_change_check);
-    BOOST_CHECK_MESSAGE(theDefs->client_suite_mgr().clientSuites().size() == 1,
-                        "Expected 1 Client suites but found " << theDefs->client_suite_mgr().clientSuites().size());
+    ECF_CHECKM(theDefs->client_suite_mgr().clientSuites().size() == 1,
+               {"Expected 1 Client suites but found ", theDefs->client_suite_mgr().clientSuites().size()});
 
     TestHelper::invokeRequest(theDefs.get(), Cmd_ptr(new OrderNodeCmd("/a", NOrder::ALPHA)));
     auto names = ecf::algorithm::transform_to_vector(theDefs->suites(), to_name);
-    BOOST_REQUIRE_MESSAGE(names == vector_abcd(),
-                          "NOrder::ALPHA  expected " << ecf::algorithm::join(vector_abcd())
-                                                     << " but found: " << ecf::algorithm::join(names));
+    ECF_REQUIREM(
+        names == vector_abcd(),
+        {"NOrder::ALPHA  expected ", ecf::algorithm::join(vector_abcd()), " but found: ", ecf::algorithm::join(names)});
 }
 
 static void reorder_family_using_handles(defs_ptr theDefs) {
@@ -178,8 +177,8 @@ static void reorder_family_using_handles(defs_ptr theDefs) {
         std::vector<std::string> suite_names{"d"}; // client handle for suite 'd' ONLY
         TestHelper::invokeRequest(
             theDefs.get(), Cmd_ptr(new ClientHandleCmd(0, suite_names, false)), bypass_state_modify_change_check);
-        BOOST_CHECK_MESSAGE(theDefs->client_suite_mgr().clientSuites().size() == 1,
-                            "Expected 1 Client suites but found " << theDefs->client_suite_mgr().clientSuites().size());
+        ECF_CHECKM(theDefs->client_suite_mgr().clientSuites().size() == 1,
+                   {"Expected 1 Client suites but found ", theDefs->client_suite_mgr().clientSuites().size()});
     }
 
     {
@@ -187,24 +186,27 @@ static void reorder_family_using_handles(defs_ptr theDefs) {
         /// The suite should stay the same, only suite d's family should change
         TestHelper::invokeRequest(theDefs.get(), Cmd_ptr(new OrderNodeCmd("/d/d", NOrder::ALPHA)));
         auto names = ecf::algorithm::transform_to_vector(theDefs->suites(), to_name);
-        BOOST_REQUIRE_MESSAGE(names == vector_dcba(),
-                              "expected " << ecf::algorithm::join(vector_dcba())
-                                          << " but found: " << ecf::algorithm::join(names));
+        ECF_REQUIREM(names == vector_dcba(),
+                     {"expected ", ecf::algorithm::join(vector_dcba()), " but found: ", ecf::algorithm::join(names)});
     }
 
     {
         suite_ptr suite_a = theDefs->findSuite("d");
         auto families     = ecf::get_all_families(*suite_a);
         auto names        = ecf::algorithm::transform_to_vector(families, to_name);
-        BOOST_REQUIRE_MESSAGE(names == vector_abcd(),
-                              "NOrder::ALPHA  expected " << ecf::algorithm::join(vector_abcd())
-                                                         << " but found: " << ecf::algorithm::join(names));
+        ECF_REQUIREM(names == vector_abcd(),
+                     {"NOrder::ALPHA  expected ",
+                      ecf::algorithm::join(vector_abcd()),
+                      " but found: ",
+                      ecf::algorithm::join(names)});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ssync_cmd_test_order) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a new order of suites, families or tasks reaches the client incrementally without a handle, and
+///        that reordering suites or families with a new handle causes a full synchronisation.
+///
+ECF_TEST_CASE(test_ssync_cmd_test_order) {
     TestLog test_log(
         "test_ssync_cmd_test_order.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -222,6 +224,6 @@ BOOST_AUTO_TEST_CASE(test_ssync_cmd_test_order) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

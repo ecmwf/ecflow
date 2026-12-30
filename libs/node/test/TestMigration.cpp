@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "MyDefsFixture.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/File.hpp"
@@ -11,20 +9,22 @@
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 // #define UPDATE_TESTS 1
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_Migration)
+ECF_TEST_SUITE(T_Migration)
 
-BOOST_AUTO_TEST_CASE(test_default_constructor_persistence) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that default constructed definitions survive a save and restore, and that the stored files of an
+///        empty suite, family, task and limit still restore to default objects.
+///
+ECF_TEST_CASE(test_default_constructor_persistence) {
     std::string file_name = File::test_data("libs/node/test/data/migration/", "libs/node");
 
     Defs defs;
@@ -53,9 +53,11 @@ BOOST_AUTO_TEST_CASE(test_default_constructor_persistence) {
     fs::remove(file_name + "Defs.def"); // Remove the file. Comment out for debugging
 }
 
-BOOST_AUTO_TEST_CASE(test_compare_cereal_and_defs_checkpt_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the fixture definition is restored unchanged both from a cereal archive and from a checkpoint
+///        file in the definition format.
+///
+ECF_TEST_CASE(test_compare_cereal_and_defs_checkpt_file) {
     std::string file_name = File::test_data("libs/node/test/data/migration/", "libs/node");
 
     // Cannot save these tests since server variable use HOST which is different for each platform
@@ -68,12 +70,12 @@ BOOST_AUTO_TEST_CASE(test_compare_cereal_and_defs_checkpt_file) {
 
     Defs defs;
     defs.restore(file_name + "defs.checkpt");
-    BOOST_CHECK_MESSAGE(defs == fixture.fixtureDefsFile(), " ");
+    ECF_CHECKM(defs == fixture.fixtureDefsFile(), " ");
 
     fs::remove(file_name + "defs.checkpt");   // Remove the file. Comment out for debugging
     fs::remove(file_name + "cereal.checkpt"); // Remove the file. Comment out for debugging
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

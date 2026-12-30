@@ -9,11 +9,10 @@
 #include <thread>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/client/ClientInvoker.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using namespace ecf::test::scaffold;
@@ -86,13 +85,15 @@ private:
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ClientHttpTimeout)
+ECF_TEST_SUITE(T_ClientHttpTimeout)
 
-BOOST_AUTO_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_timeout) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an HTTP client gives up after the configured connect timeout, and reports a timeout, when the
+///        peer accepts the request but never replies.
+///
+ECF_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_timeout) {
     // No tokens file exists at this location, so no token is read from the user configuration
     auto directory = MakeDirectory{}.create();
     WithTestEnvironmentVariable tokens("ECF_AUTHTOKENS", (directory.path() / "missing.ecflowapirc").string());
@@ -108,28 +109,26 @@ BOOST_AUTO_TEST_CASE(test_http_client_gives_up_after_the_configured_connect_time
     client.set_connect_timeout(std::chrono::seconds{1});
 
     const auto start = std::chrono::steady_clock::now();
-    BOOST_REQUIRE_MESSAGE(client.pingServer() == 1, "expected the request to fail");
+    ECF_REQUIREM(client.pingServer() == 1, "expected the request to fail");
     const auto elapsed =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
 
     // The request reached the peer, so the failure is not one that happened before any exchange
-    BOOST_CHECK_MESSAGE(peer.received() > 0, "expected the request to reach the peer: " << client.errorMsg());
+    ECF_CHECKM(peer.received() > 0, {"expected the request to reach the peer: ", client.errorMsg()});
 
     // The reply did not arrive in time, on a connection that the peer kept open
     const auto& diagnosis = client.connection_diagnosis();
-    BOOST_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
-    BOOST_CHECK(!diagnosis.is_protocol_mismatch());
+    ECF_CHECK_EQUAL(diagnosis.failure, ConnectionFailure::Timeout);
+    ECF_CHECK(!diagnosis.is_protocol_mismatch());
 
     // The client waited for the configured timeout, and not for the timeout of the ping command (10 seconds), nor
     // for the former fixed timeout (120 seconds); the upper bound leaves room for a loaded machine
-    BOOST_CHECK_MESSAGE(elapsed >= std::chrono::milliseconds{900},
-                        "expected the request to wait for about 1 second, but it failed after " << elapsed.count()
-                                                                                                << "ms");
-    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds{5},
-                        "expected the request to time out after about 1 second, but it took " << elapsed.count()
-                                                                                              << "ms");
+    ECF_CHECKM(elapsed >= std::chrono::milliseconds{900},
+               {"expected the request to wait for about 1 second, but it failed after ", elapsed.count(), "ms"});
+    ECF_CHECKM(elapsed < std::chrono::seconds{5},
+               {"expected the request to time out after about 1 second, but it took ", elapsed.count(), "ms"});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

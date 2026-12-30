@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#define BOOST_TEST_MODULE Test_Server
-#include <boost/test/included/unit_test.hpp>
-
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTestMain.hpp"
 
 ///
 /// @brief Clears an empty ECF_PASSWD and ECF_CUSTOM_PASSWD for the whole run of the unit tests.
@@ -18,4 +16,4 @@ struct WithoutEmptyPasswordFileVariablesFixture
     ecf::test::scaffold::WithoutEmptyPasswordFileVariables without_empty_password_file_variables;
 };
 
-BOOST_TEST_GLOBAL_FIXTURE(WithoutEmptyPasswordFileVariablesFixture);
+ECF_TEST_GLOBAL_FIXTURE(WithoutEmptyPasswordFileVariablesFixture);

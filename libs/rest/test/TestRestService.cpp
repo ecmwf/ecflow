@@ -24,7 +24,6 @@
 #include <unistd.h>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -40,8 +39,8 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/test/scaffold/BoundPorts.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -112,8 +111,8 @@ bool is_refusal(const httplib::Result& response) {
 /// @param[in] what The request, named in the messages of failed checks
 ///
 void check_refused(const httplib::Result& response, const std::string& what) {
-    BOOST_REQUIRE_MESSAGE(response, what << ": no response");
-    BOOST_CHECK_MESSAGE(is_refusal(response), what << ": status " << response->status << ", " << response->body);
+    ECF_REQUIREM(response, {what, ": no response"});
+    ECF_CHECKM(is_refusal(response), {what, ": status ", response->status, ", ", response->body});
 }
 
 ///
@@ -142,7 +141,7 @@ void check_every_request_refused(const RestService& service) {
     check_refused(service.send("PUT", "/v1/server/status", R"({"action": "reload_whitelist_file"})"),
                   "PUT /v1/server/status");
     check_refused(service.send("DELETE", "/v1/suites/s/definition", ""), "DELETE /v1/suites/s/definition");
-    BOOST_CHECK(service.is_running());
+    ECF_CHECK(service.is_running());
 }
 
 ///
@@ -153,13 +152,13 @@ void check_every_request_refused(const RestService& service) {
 void check_served(const RestService& service) {
     for (const auto* path : {"/v1/suites", "/v1/suites/s/tree", "/v1/server/ping", "/v1/statistics"}) {
         auto response = service.get(path);
-        BOOST_REQUIRE_MESSAGE(response, path);
-        BOOST_CHECK_MESSAGE(response->status == 200, path << ": status " << response->status);
-        BOOST_CHECK_MESSAGE(response->body.find(refusal) == std::string::npos, path << ": " << response->body);
+        ECF_REQUIREM(response, path);
+        ECF_CHECKM(response->status == 200, {path, ": status ", response->status});
+        ECF_CHECKM(response->body.find(refusal) == std::string::npos, {path, ": ", response->body});
     }
     auto suites = service.get("/v1/suites");
-    BOOST_REQUIRE(suites);
-    BOOST_CHECK_MESSAGE(suites->body.find("\"s\"") != std::string::npos, suites->body);
+    ECF_REQUIRE(suites);
+    ECF_CHECKM(suites->body.find("\"s\"") != std::string::npos, suites->body);
 }
 
 ///
@@ -195,7 +194,7 @@ bool stays(const RestService& service, bool refused) {
     while (std::chrono::steady_clock::now() < end) {
         auto response = service.get("/v1/suites");
         if (refused != is_refusal(response)) {
-            BOOST_TEST_MESSAGE("unexpected answer: " << (response ? response->body : std::string("none")));
+            ECF_TEST_MESSAGE("unexpected answer: " << (response ? response->body : std::string("none")));
             return false;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
@@ -212,7 +211,7 @@ void load(const PermissionsServer& server) {
     auto defs = Defs::create();
     defs->add_suite("s")->add_task("t");
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
 }
 
 ///
@@ -226,7 +225,7 @@ void load(const PermissionsServer& server) {
 ///
 bool refused_as_in_use(const std::string& port) {
     const int sock = ::socket(AF_INET, SOCK_STREAM, 0);
-    BOOST_REQUIRE_MESSAGE(sock >= 0, "socket(2) failed: " << std::strerror(errno));
+    ECF_REQUIREM(sock >= 0, {"socket(2) failed: ", std::strerror(errno)});
     sockaddr_in address{};
     address.sin_family      = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -234,7 +233,7 @@ bool refused_as_in_use(const std::string& port) {
     const int bound         = ::bind(sock, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
     const int error         = errno;
     ::close(sock);
-    BOOST_REQUIRE_MESSAGE(bound == 0 || error == EADDRINUSE, "bind(2) failed: " << std::strerror(error));
+    ECF_REQUIREM(bound == 0 || error == EADDRINUSE, {"bind(2) failed: ", std::strerror(error)});
     return bound != 0;
 }
 
@@ -333,7 +332,7 @@ public:
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
         while (std::chrono::steady_clock::now() < deadline) {
             if (exit_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-                BOOST_TEST_MESSAGE("the service exited: " << output());
+                ECF_TEST_MESSAGE("the service exited: " << output());
                 return false;
             }
             // The timeouts of a request are bounded by the time left, and an answer is accepted only before the
@@ -534,9 +533,10 @@ std::unique_ptr<ecf::test::scaffold::Port> reserve_port() {
 ///
 void check_reported_promptly(std::chrono::steady_clock::time_point start) {
     const auto elapsed = std::chrono::steady_clock::now() - start;
-    BOOST_CHECK_MESSAGE(elapsed < std::chrono::seconds(20),
-                        "the start failure took " << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count()
-                                                  << " s, more than 20 s, although the failing service exits at once");
+    ECF_CHECKM(elapsed < std::chrono::seconds(20),
+               {"the start failure took ",
+                std::chrono::duration_cast<std::chrono::seconds>(elapsed).count(),
+                " s, more than 20 s, although the failing service exits at once"});
 }
 
 ///
@@ -545,12 +545,12 @@ void check_reported_promptly(std::chrono::steady_clock::time_point start) {
 ///
 /// @param[in] port The port of the service
 /// @param[in] output A text that the reported output of the service contains; empty for any text
-/// @return The check, for BOOST_CHECK_EXCEPTION.
+/// @return The check, for ECF_CHECK_EXCEPTION.
 ///
 std::function<bool(const std::runtime_error&)> exited_before_reporting(const std::string& port,
                                                                        const std::string& output = {}) {
     return [port, output](const std::runtime_error& e) {
-        BOOST_TEST_MESSAGE("start failure: " << e.what());
+        ECF_TEST_MESSAGE("start failure: " << e.what());
         const std::string message = e.what();
         return message.find("RestService: the service (process ") == 0 &&
                message.find(", port " + port + ") exited before reporting that it listens, output:\n") !=
@@ -561,16 +561,14 @@ std::function<bool(const std::runtime_error&)> exited_before_reporting(const std
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Http)
+ECF_TEST_SUITE(S_Http)
 
-BOOST_AUTO_TEST_SUITE(T_RestService)
+ECF_TEST_SUITE(T_RestService)
 
 ///
 /// @brief Verifies that the REST service runs against a server of the harness open to the login user.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_against_configured_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_against_configured_server) {
     PermissionsServer server(
         Credentials{"admin", "admin-secret"}, {}, "", std::chrono::seconds(30), std::nullopt, std::nullopt, true);
 
@@ -580,57 +578,51 @@ BOOST_AUTO_TEST_CASE(test_rest_service_against_configured_server) {
         lock.emplace(ecf::test::scaffold::LockFile::port_lock_path(service.port()));
 
         auto response = service.get("/v1/suites");
-        BOOST_REQUIRE(response);
-        BOOST_CHECK_EQUAL(response->status, 200);
+        ECF_REQUIRE(response);
+        ECF_CHECK_EQUAL(response->status, 200);
     }
     // The reservation of the port is released
-    BOOST_CHECK(lock->removed());
+    ECF_CHECK(lock->removed());
 }
 
 ///
 /// @brief Verifies that a service started with --listen_report_file reports its process id and port once bound.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_reports_that_it_listens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_reports_that_it_listens) {
     auto server = start_server("");
 
     RestService service(*server, service_port_min, service_port_max, http_backend);
 
     std::ifstream file(service.listen_report_file());
-    BOOST_REQUIRE(file);
+    ECF_REQUIRE(file);
     const std::string content{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-    BOOST_CHECK_EQUAL(content, std::to_string(service.pid()) + " " + service.port() + "\n");
+    ECF_CHECK_EQUAL(content, std::to_string(service.pid()) + " " + service.port() + "\n");
 }
 
 ///
 /// @brief Verifies that a service removes its listen report when it is shut down.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_removes_its_listen_report_on_shutdown) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_removes_its_listen_report_on_shutdown) {
     auto server = start_server("");
 
     RestService service(*server, service_port_min, service_port_max, http_backend);
-    BOOST_REQUIRE(fs::exists(service.listen_report_file()));
+    ECF_REQUIRE(fs::exists(service.listen_report_file()));
 
-    BOOST_REQUIRE(service.get("/v1/shutdown"));
+    ECF_REQUIRE(service.get("/v1/shutdown"));
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (fs::exists(service.listen_report_file()) && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    BOOST_CHECK(!fs::exists(service.listen_report_file()));
+    ECF_CHECK(!fs::exists(service.listen_report_file()));
 }
 
 ///
 /// @brief Verifies that the help of the service lists --listen_report_file.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_help_lists_the_listen_report_option) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_help_lists_the_listen_report_option) {
     ecf::test::scaffold::Process help(RestService::executable(), {"--help"});
-    BOOST_REQUIRE_EQUAL(help.wait(), 0);
-    BOOST_CHECK(help.read_stdout().find("--listen_report_file") != std::string::npos);
+    ECF_REQUIRE_EQUAL(help.wait(), 0);
+    ECF_CHECK(help.read_stdout().find("--listen_report_file") != std::string::npos);
 }
 
 ///
@@ -654,12 +646,10 @@ std::optional<int> exit_status_within_10s(ecf::test::scaffold::Process& process)
 ///
 /// @brief Verifies that the service refuses an empty --listen_report_file, at once.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_refuses_an_empty_listen_report_file) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_refuses_an_empty_listen_report_file) {
     ecf::test::scaffold::Process service(RestService::executable(), {"--port", "8080", "--listen_report_file", ""});
-    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
-    BOOST_CHECK(service.read_stderr().find("--listen_report_file requires a file name") != std::string::npos);
+    ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+    ECF_CHECK(service.read_stderr().find("--listen_report_file requires a file name") != std::string::npos);
 }
 
 ///
@@ -667,14 +657,12 @@ BOOST_AUTO_TEST_CASE(test_rest_service_refuses_an_empty_listen_report_file) {
 ///
 /// The service is refused also with --listen_report_file, and writes no report.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_refuses_the_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_refuses_the_port) {
     for (const std::string value : {"0", "http", ""}) {
         for (const bool from_environment : {false, true}) {
             for (const bool report : {false, true}) {
                 const std::string origin = from_environment ? "Environment variable ECF_RESTAPI_PORT" : "--port";
-                BOOST_TEST_CONTEXT(origin << " '" << value << "'" << (report ? " with a listen report" : "")) {
+                ECF_TEST_CONTEXT(origin << " '" << value << "'" << (report ? " with a listen report" : "")) {
                     // In a directory of the test, so that a service that accepts the port leaves no report elsewhere
                     auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
                     const auto file = directory.path() / "listen";
@@ -688,11 +676,11 @@ BOOST_AUTO_TEST_CASE(test_rest_service_refuses_the_port) {
                         arguments.insert(arguments.end(), {"--listen_report_file", file.string()});
                     }
                     ecf::test::scaffold::Process service(RestService::executable(), arguments);
-                    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
-                    BOOST_CHECK_EQUAL(service.read_stderr(),
-                                      origin + ": invalid value '" + value +
-                                          "': expected 80, 443 or a value in [1024, 49151]\n");
-                    BOOST_CHECK(!fs::exists(file));
+                    ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+                    ECF_CHECK_EQUAL(service.read_stderr(),
+                                    origin + ": invalid value '" + value +
+                                        "': expected 80, 443 or a value in [1024, 49151]\n");
+                    ECF_CHECK(!fs::exists(file));
                 }
             }
         }
@@ -703,9 +691,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_refuses_the_port) {
 /// @brief Verifies that the help and the version are printed whatever number --port has, and whatever the variable
 /// holds.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_information_ignores_the_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_information_ignores_the_port) {
     const auto version = "version(" + ecf::Version::full() + ")";
     for (const std::string option : {"--help", "--version"}) {
         for (const bool from_environment : {false, true}) {
@@ -714,7 +700,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_information_ignores_the_port) {
                 ports.insert(ports.end(), {"http", ""}); // Refused as the text of --port, as verified below
             }
             for (const auto& port : ports) {
-                BOOST_TEST_CONTEXT(option << " with " << (from_environment ? "ECF_RESTAPI_PORT=" : "--port=") << port) {
+                ECF_TEST_CONTEXT(option << " with " << (from_environment ? "ECF_RESTAPI_PORT=" : "--port=") << port) {
                     ecf::test::scaffold::WithTestEnvironmentVariable variable("ECF_RESTAPI_PORT",
                                                                               from_environment ? port : "8080");
                     std::vector<std::string> arguments{option};
@@ -722,10 +708,10 @@ BOOST_AUTO_TEST_CASE(test_rest_service_information_ignores_the_port) {
                         arguments.push_back("--port=" + port);
                     }
                     ecf::test::scaffold::Process service(RestService::executable(), arguments);
-                    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 0);
+                    ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 0);
                     const auto output = service.read_stdout();
-                    BOOST_CHECK_MESSAGE(
-                        output.find(option == "--help" ? "Allowed options" : version) != std::string::npos, output);
+                    ECF_CHECKM(output.find(option == "--help" ? "Allowed options" : version) != std::string::npos,
+                               output);
                 }
             }
         }
@@ -735,16 +721,14 @@ BOOST_AUTO_TEST_CASE(test_rest_service_information_ignores_the_port) {
 ///
 /// @brief Verifies that the help and the version are refused with a --port that is not a number.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_information_refuses_a_port_that_is_no_number) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_information_refuses_a_port_that_is_no_number) {
     for (const std::string option : {"--help", "--version"}) {
         for (const std::string port : {"http", ""}) {
-            BOOST_TEST_CONTEXT(option << " with --port '" << port << "'") {
+            ECF_TEST_CONTEXT(option << " with --port '" << port << "'") {
                 ecf::test::scaffold::Process service(RestService::executable(), {option, "--port", port});
-                BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
-                BOOST_CHECK_EQUAL(service.read_stderr(),
-                                  "the argument ('" + port + "') for option '--port' is invalid\n");
+                ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+                ECF_CHECK_EQUAL(service.read_stderr(),
+                                "the argument ('" + port + "') for option '--port' is invalid\n");
             }
         }
     }
@@ -753,24 +737,19 @@ BOOST_AUTO_TEST_CASE(test_rest_service_information_refuses_a_port_that_is_no_num
 ///
 /// @brief Verifies that the port is checked before the name of the listen report.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_checks_the_port_first) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_checks_the_port_first) {
     ecf::test::scaffold::Process service(RestService::executable(), {"--port", "0", "--listen_report_file", ""});
-    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
-    BOOST_CHECK_EQUAL(service.read_stderr(),
-                      "--port: invalid value '0': expected 80, 443 or a value in [1024, 49151]\n");
+    ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), 1);
+    ECF_CHECK_EQUAL(service.read_stderr(), "--port: invalid value '0': expected 80, 443 or a value in [1024, 49151]\n");
 }
 
 ///
 /// @brief Verifies that the service listens on the port that each origin selects, and on no other port.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
     auto server = start_server("");
     for (const bool option : {false, true}) {
-        BOOST_TEST_CONTEXT("Port selected by " << (option ? "--port" : "ECF_RESTAPI_PORT")) {
+        ECF_TEST_CONTEXT("Port selected by " << (option ? "--port" : "ECF_RESTAPI_PORT")) {
             const auto environment_port = reserve_port();
             const auto option_port      = reserve_port();
             const auto selected         = std::to_string((option ? option_port : environment_port)->value());
@@ -781,9 +760,9 @@ BOOST_AUTO_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
             const auto file = directory.path() / "listen";
             Launched service(*server, selected, directory.path(), {"--listen_report_file", file.string()}, option);
 
-            BOOST_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << selected);
-            BOOST_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(selected)));
-            BOOST_CHECK(ecf::test::scaffold::listening_tcp_ports(service.pid()) == std::set<int>{std::stoi(selected)});
+            ECF_REQUIREM(service.answers(), {"the service does not answer on port ", selected});
+            ECF_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(selected)));
+            ECF_CHECK(ecf::test::scaffold::listening_tcp_ports(service.pid()) == std::set<int>{std::stoi(selected)});
         }
     }
 }
@@ -791,31 +770,27 @@ BOOST_AUTO_TEST_CASE(test_rest_service_listens_on_the_port_of_each_origin) {
 ///
 /// @brief Verifies that a service killed from outside the helper is reported as not running.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_reports_killed_service) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_reports_killed_service) {
     auto server = start_server("");
     RestService service(*server, service_port_min, service_port_max, http_backend);
-    BOOST_REQUIRE(service.is_running());
+    ECF_REQUIRE(service.is_running());
 
-    BOOST_REQUIRE_EQUAL(::kill(service.pid(), SIGKILL), 0);
+    ECF_REQUIRE_EQUAL(::kill(service.pid(), SIGKILL), 0);
 
     // The process is not reaped by the helper until it is stopped
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (service.is_running() && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    BOOST_CHECK(!service.is_running());
+    ECF_CHECK(!service.is_running());
     // A service that is killed cannot remove its listen report
-    BOOST_CHECK(fs::exists(service.listen_report_file()));
+    ECF_CHECK(fs::exists(service.listen_report_file()));
 }
 
 ///
 /// @brief Verifies that a service that cannot refresh its copy of the tree is reported, killed, and its port released.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_cleans_up) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_start_failure_cleans_up) {
     // A server that requires a password from the login user: the service cannot authenticate, and stops
     PermissionsServer server(Credentials{"admin", "admin-secret"},
                              {},
@@ -832,20 +807,18 @@ BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_cleans_up) {
     const LockWitness lock(port->lock_location());
 
     const auto start = std::chrono::steady_clock::now();
-    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
-                          std::runtime_error,
-                          exited_before_reporting(std::to_string(number), "Authentication (user) failed"));
+    ECF_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
+                        std::runtime_error,
+                        exited_before_reporting(std::to_string(number), "Authentication (user) failed"));
     check_reported_promptly(start);
-    BOOST_CHECK_MESSAGE(lock.removed(), "the port of the service is still locked: " << number);
+    ECF_CHECKM(lock.removed(), {"the port of the service is still locked: ", number});
 }
 
 ///
 /// @brief Verifies that a service that cannot authenticate is reported as exited, while another process answers on
 /// its port.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_with_foreign_listener) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_start_failure_with_foreign_listener) {
     // A server that requires a password from the login user: the service cannot authenticate, and never binds
     PermissionsServer server(Credentials{"admin", "admin-secret"},
                              {},
@@ -861,19 +834,17 @@ BOOST_AUTO_TEST_CASE(test_rest_service_start_failure_with_foreign_listener) {
     ForeignListener foreign(static_cast<int>(port->value()));
 
     const auto start = std::chrono::steady_clock::now();
-    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
-                          std::runtime_error,
-                          exited_before_reporting(number, "Authentication (user) failed"));
+    ECF_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend),
+                        std::runtime_error,
+                        exited_before_reporting(number, "Authentication (user) failed"));
     check_reported_promptly(start);
-    BOOST_CHECK(foreign.answers());
+    ECF_CHECK(foreign.answers());
 }
 
 ///
 /// @brief Verifies that a service that cannot bind its port, held by another process, is reported as exited.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_bind_failure_with_foreign_listener) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_bind_failure_with_foreign_listener) {
     auto server = start_server("");
 
     auto port         = reserve_port();
@@ -881,11 +852,11 @@ BOOST_AUTO_TEST_CASE(test_rest_service_bind_failure_with_foreign_listener) {
     ForeignListener foreign(static_cast<int>(port->value()));
 
     const auto start = std::chrono::steady_clock::now();
-    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend),
-                          std::runtime_error,
-                          exited_before_reporting(number, "Failed to bind to port " + number));
+    ECF_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend),
+                        std::runtime_error,
+                        exited_before_reporting(number, "Failed to bind to port " + number));
     check_reported_promptly(start);
-    BOOST_CHECK(foreign.answers());
+    ECF_CHECK(foreign.answers());
 }
 
 ///
@@ -894,9 +865,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_bind_failure_with_foreign_listener) {
 /// The listener closes its connections first, which leaves its port in TIME_WAIT. The probe of the reservation and the
 /// service both bind with SO_REUSEADDR, so that they agree on whether such a port can be bound.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_starts_after_a_foreign_listener_closed_its_connections) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_starts_after_a_foreign_listener_closed_its_connections) {
     auto server = start_server("");
 
     auto port         = reserve_port();
@@ -911,47 +880,43 @@ BOOST_AUTO_TEST_CASE(test_rest_service_starts_after_a_foreign_listener_closed_it
         {
             ForeignListener foreign(number);
             auto response = idle.Get("/");
-            BOOST_REQUIRE(response);
+            ECF_REQUIRE(response);
         }
         idle.stop();
     }
-    BOOST_REQUIRE_MESSAGE(refused_as_in_use(std::to_string(number)),
-                          "no connection on port " << number << " in TIME_WAIT: the test cannot verify the start");
+    ECF_REQUIREM(refused_as_in_use(std::to_string(number)),
+                 {"no connection on port ", number, " in TIME_WAIT: the test cannot verify the start"});
     // Released for the service to reserve it again: a concurrent test that takes the port in between makes this test
     // fail ("no free port"), never pass on another port
     port.reset();
 
     // The range holds that port only: a reservation that refused it would fail
     RestService service(*server, number, number, http_backend);
-    BOOST_CHECK_EQUAL(service.port(), std::to_string(number));
+    ECF_CHECK_EQUAL(service.port(), std::to_string(number));
 }
 
 ///
 /// @brief Verifies that the helper passes a report given by a relative path to the service as an absolute path, and
 /// that the service replaces an earlier file there.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_reports_that_it_listens_in_a_given_file) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_reports_that_it_listens_in_a_given_file) {
     auto server = start_server("");
 
     auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
     const auto file = directory.path() / "listen";
     std::ofstream(file) << "left by an earlier run\n";
     const auto given = fs::relative(file);
-    BOOST_REQUIRE(given.is_relative());
+    ECF_REQUIRE(given.is_relative());
 
     RestService service(*server, reserve_port(), http_backend, given);
-    BOOST_CHECK(service.listen_report_file().is_absolute());
-    BOOST_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(service.port())));
+    ECF_CHECK(service.listen_report_file().is_absolute());
+    ECF_CHECK(ecf::ListenReport::reports(file, service.pid(), std::stoi(service.port())));
 }
 
 ///
 /// @brief Verifies that a service that cannot write its listen report is reported as exited, with the cause.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_write_failure) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_listen_report_write_failure) {
     auto server = start_server("");
 
     // The report is to be written in a directory that does not exist
@@ -959,18 +924,16 @@ BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_write_failure) {
     auto port         = reserve_port();
     const auto number = std::to_string(port->value());
     const auto start  = std::chrono::steady_clock::now();
-    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, directory.path() / "missing" / "listen"),
-                          std::runtime_error,
-                          exited_before_reporting(number, "Failed to write the listen report"));
+    ECF_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, directory.path() / "missing" / "listen"),
+                        std::runtime_error,
+                        exited_before_reporting(number, "Failed to write the listen report"));
     check_reported_promptly(start);
 }
 
 ///
 /// @brief Verifies that a report left at the given file by an earlier run is removed before the service starts.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_removes_an_earlier_report) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_removes_an_earlier_report) {
     // A server that requires a password from the login user: the service stops before it binds, and reports nothing
     PermissionsServer server(Credentials{"admin", "admin-secret"},
                              {},
@@ -987,18 +950,16 @@ BOOST_AUTO_TEST_CASE(test_rest_service_removes_an_earlier_report) {
     auto port         = reserve_port();
     const auto number = std::to_string(port->value());
 
-    BOOST_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend, file),
-                          std::runtime_error,
-                          exited_before_reporting(number, "Authentication (user) failed"));
-    BOOST_CHECK(!fs::exists(file));
+    ECF_CHECK_EXCEPTION(RestService(server, std::move(port), http_backend, file),
+                        std::runtime_error,
+                        exited_before_reporting(number, "Authentication (user) failed"));
+    ECF_CHECK(!fs::exists(file));
 }
 
 ///
 /// @brief Verifies that a service that cannot write its listen report exits with status 1, naming the cause.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_exit_status_when_its_listen_report_cannot_be_written) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_exit_status_when_its_listen_report_cannot_be_written) {
     auto server     = start_server("");
     const auto held = reserve_port();
     auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
@@ -1006,18 +967,16 @@ BOOST_AUTO_TEST_CASE(test_rest_service_exit_status_when_its_listen_report_cannot
 
     Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
     const auto status = service.exit_within(std::chrono::seconds(30));
-    BOOST_REQUIRE_MESSAGE(status, "the service still runs, although it cannot write its listen report");
-    BOOST_CHECK_EQUAL(status.value_or(-1), 1);
-    BOOST_CHECK(service.output().find("Failed to write the listen report") != std::string::npos);
+    ECF_REQUIREM(status, "the service still runs, although it cannot write its listen report");
+    ECF_CHECK_EQUAL(status.value_or(-1), 1);
+    ECF_CHECK(service.output().find("Failed to write the listen report") != std::string::npos);
 }
 
 ///
 /// @brief Verifies that a service that cannot rename its listen report is reported as exited, and leaves no temporary
 /// file behind.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_rename_failure) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_listen_report_rename_failure) {
     auto server = start_server("");
 
     // A directory takes the place of the report
@@ -1028,36 +987,32 @@ BOOST_AUTO_TEST_CASE(test_rest_service_listen_report_rename_failure) {
     const auto number = std::to_string(port->value());
 
     const auto start = std::chrono::steady_clock::now();
-    BOOST_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, file),
-                          std::runtime_error,
-                          exited_before_reporting(number, "Failed to create the listen report"));
+    ECF_CHECK_EXCEPTION(RestService(*server, std::move(port), http_backend, file),
+                        std::runtime_error,
+                        exited_before_reporting(number, "Failed to create the listen report"));
     check_reported_promptly(start);
-    BOOST_CHECK(fs::is_directory(file));
+    ECF_CHECK(fs::is_directory(file));
     // The directory of the report holds nothing else
-    BOOST_CHECK_EQUAL(std::distance(fs::directory_iterator(directory.path()), fs::directory_iterator()), 1);
+    ECF_CHECK_EQUAL(std::distance(fs::directory_iterator(directory.path()), fs::directory_iterator()), 1);
 }
 
 ///
 /// @brief Verifies that a service without a reserved port, or with an empty listen report file, is refused, without
 /// starting it.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_requires_a_port) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_requires_a_port) {
     PermissionsServer server(
         Credentials{"admin", "admin-secret"}, {}, "", std::chrono::seconds(30), std::nullopt, std::nullopt, true);
 
-    BOOST_CHECK_THROW(RestService(server, std::unique_ptr<ecf::test::scaffold::Port>{}), std::invalid_argument);
+    ECF_CHECK_THROW(RestService(server, std::unique_ptr<ecf::test::scaffold::Port>{}), std::invalid_argument);
     // Nor with an empty listen report file
-    BOOST_CHECK_THROW(RestService(server, reserve_port(), false, fs::path{}), std::invalid_argument);
+    ECF_CHECK_THROW(RestService(server, reserve_port(), false, fs::path{}), std::invalid_argument);
 }
 
 ///
 /// @brief Verifies that a range without a free port is reported, without starting a service.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_range_exhausted) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_range_exhausted) {
     using namespace ecf::test::scaffold;
 
     PermissionsServer server(
@@ -1067,7 +1022,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_range_exhausted) {
     auto held       = MakePort{}.with(AutomaticPortValue{static_cast<Port::port_t>(service_port_min)}).create_owned();
     const auto port = static_cast<int>(held->value());
 
-    BOOST_CHECK_EXCEPTION(RestService(server, port, port), std::runtime_error, [](const std::runtime_error& e) {
+    ECF_CHECK_EXCEPTION(RestService(server, port, port), std::runtime_error, [](const std::runtime_error& e) {
         return std::string(e.what()).find("no free port") != std::string::npos;
     });
 }
@@ -1075,9 +1030,7 @@ BOOST_AUTO_TEST_CASE(test_rest_service_range_exhausted) {
 ///
 /// @brief Verifies that a service cannot bind the port of a running service, and exits reporting it.
 ///
-BOOST_AUTO_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_service) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_service) {
     auto server = start_server("");
     RestService first(*server, service_port_min, service_port_max, http_backend);
 
@@ -1085,14 +1038,14 @@ BOOST_AUTO_TEST_CASE(test_second_service_cannot_bind_the_port_of_a_running_servi
     Launched second(*server, first.port(), directory.path());
 
     const auto status = second.exit_within(std::chrono::seconds(30));
-    BOOST_REQUIRE_MESSAGE(status, "the second service still runs on port " << first.port());
-    BOOST_CHECK_NE(status.value_or(0), 0);
+    ECF_REQUIREM(status, {"the second service still runs on port ", first.port()});
+    ECF_CHECK_NE(status.value_or(0), 0);
     const auto output = second.output();
-    BOOST_CHECK_MESSAGE(output.find("Failed to bind to port " + first.port()) != std::string::npos, output);
+    ECF_CHECKM(output.find("Failed to bind to port " + first.port()) != std::string::npos, output);
 
     auto response = first.get("/v1/server/ping");
-    BOOST_REQUIRE(response);
-    BOOST_CHECK_EQUAL(response->status, 200);
+    ECF_REQUIRE(response);
+    ECF_CHECK_EQUAL(response->status, 200);
 }
 
 ///
@@ -1108,21 +1061,20 @@ void check_clean_stop_on(int signal) {
     const auto file = directory.path() / "listen";
 
     Launched service(*server, std::to_string(held->value()), directory.path(), {"--listen_report_file", file.string()});
-    BOOST_REQUIRE_MESSAGE(service.answers(), "the service does not answer on port " << held->value());
-    BOOST_REQUIRE(ecf::ListenReport::reports(file, service.pid(), static_cast<int>(held->value())));
+    ECF_REQUIREM(service.answers(), {"the service does not answer on port ", held->value()});
+    ECF_REQUIRE(ecf::ListenReport::reports(file, service.pid(), static_cast<int>(held->value())));
 
-    BOOST_REQUIRE_EQUAL(::kill(service.pid(), signal), 0);
+    ECF_REQUIRE_EQUAL(::kill(service.pid(), signal), 0);
     const auto status = service.exit_within(std::chrono::seconds(10));
-    BOOST_REQUIRE_MESSAGE(status, "the service still runs after signal " << signal);
-    BOOST_CHECK_EQUAL(status.value_or(-1), 0);
-    BOOST_CHECK(!fs::exists(file));
+    ECF_REQUIREM(status, {"the service still runs after signal ", signal});
+    ECF_CHECK_EQUAL(status.value_or(-1), 0);
+    ECF_CHECK(!fs::exists(file));
 }
 
 ///
 /// @brief Verifies that a service that listens stops cleanly on SIGTERM.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_stops_cleanly_on_sigterm) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_rest_service_stops_cleanly_on_sigterm) {
     check_clean_stop_on(SIGTERM);
 }
 
@@ -1131,9 +1083,8 @@ BOOST_AUTO_TEST_CASE(test_rest_service_stops_cleanly_on_sigterm) {
 ///
 /// Skipped when the test program started with SIGINT ignored, which the service would inherit, and keep.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_stops_cleanly_on_sigint,
-                     *boost::unit_test::precondition(ecf::test::rest::sigint_reaches_children)) {
-    ECF_NAME_THIS_TEST();
+ECF_TEST_CASE(test_rest_service_stops_cleanly_on_sigint,
+              *ecf::test::precondition(ecf::test::rest::sigint_reaches_children)) {
     check_clean_stop_on(SIGINT);
 }
 
@@ -1201,9 +1152,7 @@ private:
 /// The signal is sent once the service attempts to connect to its server, after it sets up the handling of the stop
 /// signals.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_ends_on_sigterm_before_it_listens) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_ends_on_sigterm_before_it_listens) {
     // The server port has a listener that never answers: the service waits for its server, and so never listens
     const auto port   = reserve_port();
     const auto absent = reserve_port();
@@ -1220,13 +1169,13 @@ BOOST_AUTO_TEST_CASE(test_rest_service_ends_on_sigterm_before_it_listens) {
                                           "--listen_report_file",
                                           (directory.path() / "listen").string()},
                                          directory.path());
-    BOOST_REQUIRE_MESSAGE(silent.connection_within(std::chrono::seconds(30)),
-                          "the service did not attempt to connect to its server");
+    ECF_REQUIREM(silent.connection_within(std::chrono::seconds(30)),
+                 "the service did not attempt to connect to its server");
 
-    BOOST_REQUIRE_EQUAL(::kill(service.pid(), SIGTERM), 0);
+    ECF_REQUIRE_EQUAL(::kill(service.pid(), SIGTERM), 0);
     // The status of a child ended by a signal is the number of the signal
-    BOOST_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), SIGTERM);
-    BOOST_CHECK(!fs::exists(directory.path() / "listen"));
+    ECF_CHECK_EQUAL(exit_status_within_10s(service).value_or(-1), SIGTERM);
+    ECF_CHECK(!fs::exists(directory.path() / "listen"));
 }
 
 ///
@@ -1264,9 +1213,7 @@ private:
 /// @brief Verifies that a service started with SIGTERM and SIGINT ignored keeps them ignored, and still stops through
 ///        the shutdown route.
 ///
-BOOST_AUTO_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) {
     auto server     = start_server("");
     const auto held = reserve_port();
     auto directory  = ecf::test::scaffold::MakeDirectory{}.create();
@@ -1281,28 +1228,26 @@ BOOST_AUTO_TEST_CASE(test_rest_service_keeps_the_stop_signals_ignored_at_start) 
                                              directory.path(),
                                              std::vector<std::string>{"--listen_report_file", file.string()});
     }
-    BOOST_REQUIRE_MESSAGE(service->answers(), "the service does not answer on port " << held->value());
-    BOOST_REQUIRE(ecf::ListenReport::reports(file, service->pid(), static_cast<int>(held->value())));
+    ECF_REQUIREM(service->answers(), {"the service does not answer on port ", held->value()});
+    ECF_REQUIRE(ecf::ListenReport::reports(file, service->pid(), static_cast<int>(held->value())));
 
-    BOOST_REQUIRE_EQUAL(::kill(service->pid(), SIGTERM), 0);
-    BOOST_REQUIRE_EQUAL(::kill(service->pid(), SIGINT), 0);
+    ECF_REQUIRE_EQUAL(::kill(service->pid(), SIGTERM), 0);
+    ECF_REQUIRE_EQUAL(::kill(service->pid(), SIGINT), 0);
     // A signal handled would stop the service at once: it still runs, and answers, after a bounded wait for its exit
-    BOOST_CHECK(!service->exit_within(std::chrono::seconds(2)));
-    BOOST_REQUIRE(service->answers());
+    ECF_CHECK(!service->exit_within(std::chrono::seconds(2)));
+    ECF_REQUIRE(service->answers());
 
-    BOOST_REQUIRE(Launched::get(std::to_string(held->value()), "/v1/shutdown"));
+    ECF_REQUIRE(Launched::get(std::to_string(held->value()), "/v1/shutdown"));
     const auto status = service->exit_within(std::chrono::seconds(10));
-    BOOST_REQUIRE_MESSAGE(status, "the service still runs after the shutdown request");
-    BOOST_CHECK_EQUAL(status.value_or(-1), 0);
-    BOOST_CHECK(!fs::exists(file));
+    ECF_REQUIREM(status, "the service still runs after the shutdown request");
+    ECF_CHECK_EQUAL(status.value_or(-1), 0);
+    ECF_CHECK(!fs::exists(file));
 }
 
 ///
 /// @brief Verifies that a service starts on the port of a service just stopped, whose connections are in TIME_WAIT.
 ///
-BOOST_AUTO_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
     auto server     = start_server("");
     const auto held = reserve_port();
     const auto port = std::to_string(held->value());
@@ -1317,32 +1262,30 @@ BOOST_AUTO_TEST_CASE(test_service_restarts_on_the_port_of_a_stopped_service) {
         idle.set_read_timeout(std::chrono::seconds(10));
         {
             Launched first(*server, port, first_directory.path());
-            BOOST_REQUIRE_MESSAGE(first.answers(), "the first service does not answer on port " << port);
+            ECF_REQUIREM(first.answers(), {"the first service does not answer on port ", port});
             auto response = idle.Get("/v1/server/ping");
-            BOOST_REQUIRE(response);
-            BOOST_REQUIRE_EQUAL(response->status, 200);
+            ECF_REQUIRE(response);
+            ECF_REQUIRE_EQUAL(response->status, 200);
         }
         idle.stop();
     }
-    BOOST_REQUIRE_MESSAGE(refused_as_in_use(port),
-                          "no connection on port " << port << " in TIME_WAIT: the test cannot verify the restart");
+    ECF_REQUIREM(refused_as_in_use(port),
+                 {"no connection on port ", port, " in TIME_WAIT: the test cannot verify the restart"});
 
     auto second_directory = ecf::test::scaffold::MakeDirectory{}.create();
     Launched second(*server, port, second_directory.path());
-    BOOST_CHECK_MESSAGE(second.answers(), "the second service does not answer on port " << port);
+    ECF_CHECKM(second.answers(), {"the second service does not answer on port ", port});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(T_RestPermissions)
+ECF_TEST_SUITE(T_RestPermissions)
 
 ///
 /// @brief Verifies that a service whose refresh is refused, the server using Permissions and not listing the account
 ///        of the service, starts, and refuses every request, from the start.
 ///
-BOOST_AUTO_TEST_CASE(test_refresh_refused) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_refresh_refused) {
     auto server = start_server(R"([{"user": "admin", "permissions": "rwxlops"}])");
     load(*server);
 
@@ -1354,9 +1297,7 @@ BOOST_AUTO_TEST_CASE(test_refresh_refused) {
 /// @brief Verifies that a service whose account is listed, and whose copy of the tree therefore carries the server
 ///        Permissions attribute, refuses every request.
 ///
-BOOST_AUTO_TEST_CASE(test_server_attribute_in_the_tree) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_attribute_in_the_tree) {
     auto server = start_server(listing_login_user());
     load(*server);
 
@@ -1367,9 +1308,7 @@ BOOST_AUTO_TEST_CASE(test_server_attribute_in_the_tree) {
 ///
 /// @brief Verifies that against a server without Permissions, the service works as before.
 ///
-BOOST_AUTO_TEST_CASE(test_unrestricted_server) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_unrestricted_server) {
     auto server = start_server("");
     load(*server);
 
@@ -1383,9 +1322,7 @@ BOOST_AUTO_TEST_CASE(test_unrestricted_server) {
 ///        and while the server is unreachable, and the service usable again once a refresh succeeds against a server
 ///        without Permissions.
 ///
-BOOST_AUTO_TEST_CASE(test_transitions) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_transitions) {
     using namespace ecf::test::scaffold;
 
     // The servers succeed one another on the same port, held by the test
@@ -1402,29 +1339,28 @@ BOOST_AUTO_TEST_CASE(test_transitions) {
     server.reset();
     server = start_server(R"([{"user": "admin", "permissions": "rwxlops"}])", port);
     load(*server);
-    BOOST_REQUIRE(eventually(service, true));
+    ECF_REQUIRE(eventually(service, true));
     check_every_request_refused(service);
 
     // The account of the service is listed: the refresh succeeds, the tree carries the server attribute
     auto admin = server->administrator();
-    BOOST_REQUIRE_MESSAGE(admin->permissions("update", "/", listing_login_user(), false) == 0, admin->errorMsg());
-    BOOST_CHECK(stays(service, true));
+    ECF_REQUIREM(admin->permissions("update", "/", listing_login_user(), false) == 0, admin->errorMsg());
+    ECF_CHECK(stays(service, true));
 
     // The account is no longer listed: its news are denied, and so is its refresh
-    BOOST_REQUIRE_MESSAGE(
-        admin->permissions("update", "/", R"([{"user": "admin", "permissions": "rwxlops"}])", false) == 0,
-        admin->errorMsg());
-    BOOST_CHECK(stays(service, true));
+    ECF_REQUIREM(admin->permissions("update", "/", R"([{"user": "admin", "permissions": "rwxlops"}])", false) == 0,
+                 admin->errorMsg());
+    ECF_CHECK(stays(service, true));
 
     // The server is unreachable: the refusal holds
     server->stop();
     server.reset();
-    BOOST_CHECK(stays(service, true));
+    ECF_CHECK(stays(service, true));
 
     // The server restarts without Permissions: the service is usable again
     server = start_server("", port);
     load(*server);
-    BOOST_REQUIRE(eventually(service, false));
+    ECF_REQUIRE(eventually(service, false));
     check_served(service);
 
     // The server restarts with Permissions, the account of the service keeping r, with the same suites (and change
@@ -1433,11 +1369,11 @@ BOOST_AUTO_TEST_CASE(test_transitions) {
     server.reset();
     server = start_server(listing_login_user(), port);
     load(*server);
-    BOOST_REQUIRE(eventually(service, true));
+    ECF_REQUIRE(eventually(service, true));
     check_every_request_refused(service);
-    BOOST_CHECK(stays(service, true));
+    ECF_CHECK(stays(service, true));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

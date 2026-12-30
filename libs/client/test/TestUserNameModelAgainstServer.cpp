@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
-
-#include <boost/test/unit_test.hpp>
 
 #include "PermissionsServer.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
@@ -20,7 +19,7 @@
 #include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/User.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -64,61 +63,57 @@ send_with_headers(const std::string& port, CtsCmd::Api api, const std::string& u
     httplib::Headers headers{{"X-Auth-Username", user},
                              {"X-Auth-Password", ecf::test::encrypted_password(password, user)}};
     auto result = client.Post("/v1/ecflow", headers, body, "application/json");
-    BOOST_REQUIRE_MESSAGE(result, "no HTTP reply");
-    BOOST_REQUIRE_EQUAL(result->status, 200);
+    ECF_REQUIREM(result, "no HTTP reply");
+    ECF_REQUIRE_EQUAL(result->status, 200);
     ServerToClientResponse response;
     ecf::restore_from_string(result->body, response);
-    BOOST_REQUIRE(response.get_cmd());
+    ECF_REQUIRE(response.get_cmd());
     return response.get_cmd()->error();
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_UserNameModel)
+ECF_TEST_SUITE(T_UserNameModel)
 
 ///
 /// @brief Verifies that the client library refuses a user name outside the model before sending any request.
 ///
-BOOST_AUTO_TEST_CASE(test_invalid_user_name_refused_by_client) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_invalid_user_name_refused_by_client) {
     PermissionsServer server(admin, {alice}, "");
     for (const auto& name : invalid_names()) {
         auto client = server.client(Credentials{name, "secret"});
-        BOOST_CHECK_MESSAGE(client->pingServer() != 0, "accepted: " << ecf::printable_user_name(name));
-        BOOST_CHECK_MESSAGE(client->errorMsg().find("invalid user name") != std::string::npos,
-                            ecf::printable_user_name(name) << ": " << client->errorMsg());
+        ECF_CHECKM(client->pingServer() != 0, {"accepted: ", ecf::printable_user_name(name)});
+        ECF_CHECKM(client->errorMsg().find("invalid user name") != std::string::npos,
+                   {ecf::printable_user_name(name), ": ", client->errorMsg()});
     }
     // Nothing reached the server: no authentication refusal was logged
-    BOOST_CHECK_MESSAGE(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
-                        "a request reached the server");
+    ECF_CHECKM(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
+               "a request reached the server");
 
     auto valid = server.client(alice);
-    BOOST_CHECK_MESSAGE(valid->pingServer() == 0, valid->errorMsg());
+    ECF_CHECKM(valid->pingServer() == 0, valid->errorMsg());
 }
 
 ///
 /// @brief Verifies that the server refuses a request whose HTTP identity headers carry a user name outside the model.
 ///
-BOOST_AUTO_TEST_CASE(test_invalid_user_name_refused_by_server_over_http) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_invalid_user_name_refused_by_server_over_http) {
     PermissionsServer server(
         admin, {alice}, "", std::chrono::seconds(30), std::nullopt, std::nullopt, false, R"("http": true)");
 
     for (const auto api : {CtsCmd::PING, CtsCmd::STATS}) {
-        BOOST_CHECK_EQUAL(send_with_headers(server.port(), api, alice.user, alice.password), "");
+        ECF_CHECK_EQUAL(send_with_headers(server.port(), api, alice.user, alice.password), "");
         for (const auto& name : invalid_names()) {
             if (name.find_first_of("\x01\xff") != std::string::npos) {
                 continue; // not representable in an HTTP header field
             }
             const auto error = send_with_headers(server.port(), api, name, "secret");
-            BOOST_CHECK_MESSAGE(error.find("Authentication (user) failed") != std::string::npos,
-                                ecf::printable_user_name(name) << ": " << error);
-            BOOST_CHECK_MESSAGE(error.find("invalid user name") != std::string::npos,
-                                ecf::printable_user_name(name) << ": " << error);
+            ECF_CHECKM(error.find("Authentication (user) failed") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
+            ECF_CHECKM(error.find("invalid user name") != std::string::npos,
+                       {ecf::printable_user_name(name), ": ", error});
         }
     }
 }
@@ -153,23 +148,20 @@ bool authenticated(ClientInvoker& client) {
 /// @brief Verifies that reloading a custom password file holding a user name outside the model fails, naming the line,
 ///        and leaves the previous content in force: the previous password of a user is still accepted, the new one not.
 ///
-BOOST_AUTO_TEST_CASE(test_reload_custom_password_file_with_invalid_user_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_reload_custom_password_file_with_invalid_user_name) {
     PermissionsServer server(admin, {alice}, "");
     const auto file = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), Ecf::CUSTOM_PASSWD_FILE());
     const auto line = write_password_file(
         file, server.port(), {{admin.user, admin.password}, {alice.user, "alice-replacement"}}, true);
 
     auto client = server.administrator();
-    BOOST_CHECK(client->reloadcustompasswdfile() != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos,
-                        client->errorMsg());
+    ECF_CHECK(client->reloadcustompasswdfile() != 0);
+    ECF_CHECKM(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
 
-    BOOST_CHECK_MESSAGE(authenticated(*server.client(alice)), "previous password refused");
-    BOOST_CHECK_MESSAGE(!authenticated(*server.client(Credentials{alice.user, "alice-replacement"})),
-                        "replacement password accepted");
+    ECF_CHECKM(authenticated(*server.client(alice)), "previous password refused");
+    ECF_CHECKM(!authenticated(*server.client(Credentials{alice.user, "alice-replacement"})),
+               "replacement password accepted");
 }
 
 ///
@@ -177,22 +169,19 @@ BOOST_AUTO_TEST_CASE(test_reload_custom_password_file_with_invalid_user_name) {
 ///        leaves the previous content in force: the previous password of the login user is still accepted, the new
 ///        one not.
 ///
-BOOST_AUTO_TEST_CASE(test_reload_password_file_with_invalid_user_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_reload_password_file_with_invalid_user_name) {
     PermissionsServer server(admin, {alice}, "");
     const auto login = ecf::get_login_name();
     const auto file  = server.home() / ecf::Host{}.prefix_host_and_port(server.port(), Ecf::PASSWD_FILE());
 
     auto client = server.administrator();
     write_password_file(file, server.port(), {{login, "login-previous"}}, false);
-    BOOST_REQUIRE_MESSAGE(client->reloadpasswdfile() == 0, client->errorMsg());
+    ECF_REQUIREM(client->reloadpasswdfile() == 0, client->errorMsg());
 
     const auto line = write_password_file(file, server.port(), {{login, "login-replacement"}}, true);
-    BOOST_CHECK(client->reloadpasswdfile() != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos,
-                        client->errorMsg());
+    ECF_CHECK(client->reloadpasswdfile() != 0);
+    ECF_CHECKM(client->errorMsg().find("invalid user name 'al:ice'") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line " + std::to_string(line)) != std::string::npos, client->errorMsg());
 
     auto as_login = [&](const std::string& password) {
         auto c = server.client(alice);
@@ -200,17 +189,15 @@ BOOST_AUTO_TEST_CASE(test_reload_password_file_with_invalid_user_name) {
         c->set_password(PasswordEncryption::encrypt(password, login));
         return authenticated(*c);
     };
-    BOOST_CHECK_MESSAGE(as_login("login-previous"), "previous password refused");
-    BOOST_CHECK_MESSAGE(!as_login("login-replacement"), "replacement password accepted");
+    ECF_CHECKM(as_login("login-previous"), "previous password refused");
+    ECF_CHECKM(!as_login("login-replacement"), "replacement password accepted");
 }
 
 ///
 /// @brief Verifies that the command line refuses a user name outside the model given with --user, ECF_USER or
 ///        --ch_drop_user, before anything is sent.
 ///
-BOOST_AUTO_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
     PermissionsServer server(admin, {alice}, "");
     const std::vector<std::string> base{"ecflow_client", "--host=localhost", "--port=" + server.port()};
 
@@ -222,9 +209,8 @@ BOOST_AUTO_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
         if (option.rfind("--user", 0) == 0) {
             args.emplace_back("--ping");
         }
-        BOOST_CHECK_MESSAGE(client.invoke(args) != 0, option << " accepted");
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("invalid user name") != std::string::npos,
-                            option << ": " << client.errorMsg());
+        ECF_CHECKM(client.invoke(args) != 0, {option, " accepted"});
+        ECF_CHECKM(client.errorMsg().find("invalid user name") != std::string::npos, {option, ": ", client.errorMsg()});
     }
     {
         ecf::test::scaffold::WithTestEnvironmentVariable user("ECF_USER", "a;b");
@@ -232,39 +218,36 @@ BOOST_AUTO_TEST_CASE(test_invalid_user_name_refused_by_command_line) {
         client.set_throw_on_error(false);
         auto args = base;
         args.emplace_back("--ping");
-        BOOST_CHECK_MESSAGE(client.invoke(args) != 0, "ECF_USER accepted");
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("invalid user name 'a;b'") != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.invoke(args) != 0, "ECF_USER accepted");
+        ECF_CHECKM(client.errorMsg().find("invalid user name 'a;b'") != std::string::npos, client.errorMsg());
     }
-    BOOST_CHECK_MESSAGE(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
-                        "a request reached the server");
+    ECF_CHECKM(read_file(server.home() / "server.log").find("invalid user name") == std::string::npos,
+               "a request reached the server");
 }
 
 ///
 /// @brief Verifies that reloading a white list holding a user name outside the model fails, naming the line, and
 ///        leaves the previous content in force.
 ///
-BOOST_AUTO_TEST_CASE(test_reload_white_list_with_invalid_user_name) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_reload_white_list_with_invalid_user_name) {
     PermissionsServer server(admin, {alice, Credentials{"bob", "bob-secret"}}, "");
     const auto file = server.home() / ecf::Host{}.ecf_lists_file(server.port());
     std::ofstream(file) << "4.4.14\nadmin\nalice\n";
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->reloadwsfile() == 0, client->errorMsg());
+    ECF_REQUIREM(client->reloadwsfile() == 0, client->errorMsg());
 
     std::ofstream(file) << "4.4.14\nadmin\nalice\nbob\n-a"
                            "\xc2\xa0"
                            "b\n";
-    BOOST_CHECK(client->reloadwsfile() != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("line 5") != std::string::npos, client->errorMsg());
+    ECF_CHECK(client->reloadwsfile() != 0);
+    ECF_CHECKM(client->errorMsg().find("invalid user name") != std::string::npos, client->errorMsg());
+    ECF_CHECKM(client->errorMsg().find("line 5") != std::string::npos, client->errorMsg());
 
     // The previous content stays in force: alice may write, bob may not
-    BOOST_CHECK_MESSAGE(server.client(alice)->checkPtDefs(ecf::CheckPt::NEVER) == 0, "alice refused");
-    BOOST_CHECK_MESSAGE(server.client(Credentials{"bob", "bob-secret"})->checkPtDefs(ecf::CheckPt::NEVER) != 0,
-                        "bob accepted");
+    ECF_CHECKM(server.client(alice)->checkPtDefs(ecf::CheckPt::NEVER) == 0, "alice refused");
+    ECF_CHECKM(server.client(Credentials{"bob", "bob-secret"})->checkPtDefs(ecf::CheckPt::NEVER) != 0, "bob accepted");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
-
-#include <boost/test/unit_test.hpp>
 
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -18,21 +17,18 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-boost::test_tools::assertion_result is_testing_on_cray([[maybe_unused]] boost::unit_test::test_unit_id id) {
-    return ecf::environment::has("ECFLOW_CRAY_BATCH");
-}
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(T_EcfFile)
 
-BOOST_AUTO_TEST_SUITE(T_EcfFile)
-
-BOOST_AUTO_TEST_CASE(test_ecf_file_with_bad_ECF_MICRO) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a script cannot be created for a task whose ECF_MICRO is empty or longer than one character.
+///
+ECF_TEST_CASE(test_ecf_file_with_bad_ECF_MICRO) {
     // Create the defs file corresponding to the text below
     // suite suite
     //  task t1
@@ -54,13 +50,14 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_with_bad_ECF_MICRO) {
 
     // Check we throw for bad ECF_MICRO chars
     std::string ecf_file_location;
-    BOOST_REQUIRE_THROW(EcfFile ecfFile(task_t1.get(), ecf_file_location), std::runtime_error);
-    BOOST_REQUIRE_THROW(EcfFile ecfFile(task_t2.get(), ecf_file_location), std::runtime_error);
+    ECF_REQUIRE_THROW(EcfFile ecfFile(task_t1.get(), ecf_file_location), std::runtime_error);
+    ECF_REQUIRE_THROW(EcfFile ecfFile(task_t2.get(), ecf_file_location), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_simple_include_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job file is generated with the content of the header and tail files found in ECF_INCLUDE.
+///
+ECF_TEST_CASE(test_ecf_simple_include_file) {
     // The specific files are specified in ECF_INCLUDE and common files
     // are specified in ECF_HOME. This test will ensure that if the file common.h
     // is not found in ECF_INCLUDE we then look at ECF_HOME
@@ -107,11 +104,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_include_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -125,30 +122,30 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_include_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     std::string expected_job_file_contents = "#head.h\n#body\n#tail.h";
-    BOOST_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                        "Expected\n"
-                            << expected_job_file_contents << "' but found \n"
-                            << job_file_contents << "'");
+    ECF_CHECKM(job_file_contents == expected_job_file_contents,
+               {"Expected\n", expected_job_file_contents, "' but found \n", job_file_contents, "'"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ECFLOW_495) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a nested include is expanded, and that a line with several variables takes their default values
+///        in the job file.
+///
+ECF_TEST_CASE(test_ECFLOW_495) {
     // This tests for a regression where, *NOT* all the include file were processed.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
@@ -184,11 +181,11 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_495) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -201,29 +198,31 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_495) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file and check job file contents match what we expected
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     std::string expected_job_file_contents =
         "#a.h\n#b.h\nparallel --gnu --verbose -j $PAR_THR ${run:-0} ::: $(seq 0 50)";
-    BOOST_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                        "Expected\n'" << expected_job_file_contents << "' but found \n'" << job_file_contents << "'");
+    ECF_CHECKM(job_file_contents == expected_job_file_contents,
+               {"Expected\n'", expected_job_file_contents, "' but found \n'", job_file_contents, "'"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a script given by ECF_SCRIPT_CMD yields the expected job, manual and script output, and that
+///        pre-processing the same text, passed as a user file, gives the same result.
+///
+ECF_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
             << " **** SKIPPING test, until HPC team can  fix File::createMissingDirectories.(like mkdir -p)  *****\n";
@@ -277,11 +276,11 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
     // *******************************************************************************************************
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     /// Check generation of job files
     JobsParam jobsParam(true); // spawn_jobs = false
@@ -292,20 +291,19 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.create_job(jobsParam);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
         }
 
         std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-        BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+        ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
         // Open the job file and check contents
         std::string job_file_contents;
-        BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                            "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+        ECF_CHECKM(File::open(job_file_location, job_file_contents),
+                   {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
         std::string expected_job_file_contents = "#head.h\n#body\n#tail.h";
-        BOOST_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                            "Expected\n'" << expected_job_file_contents << "' but found:\n'" << job_file_contents
-                                          << "'");
+        ECF_CHECKM(job_file_contents == expected_job_file_contents,
+                   {"Expected\n'", expected_job_file_contents, "' but found:\n'", job_file_contents, "'"});
     }
 
     /// Check pre-processing arbitrary file, should return same result as task pre-processing for job generation
@@ -314,21 +312,21 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
 
         std::string ecf_file_location = ecf_home + task_t1->absNodePath() + ".ecf";
         std::vector<std::string> user_edit_file;
-        BOOST_CHECK_MESSAGE(File::splitFileIntoLines(ecf_file_location, user_edit_file),
-                            "Could not open file " << ecf_file_location);
+        ECF_CHECKM(File::splitFileIntoLines(ecf_file_location, user_edit_file),
+                   {"Could not open file ", ecf_file_location});
 
         std::string processed_file;
         try {
             ecfFile.pre_process_user_file(user_edit_file, processed_file);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected pre-processing succeed " << e.what());
+            ECF_CHECKM(false, {"Expected pre-processing succeed ", e.what()});
         }
 
         // because we have read file, as a vector of lines, expect extra \n at the end
         std::string expected_job_file_contents = "#head.h\n#body\n#tail.h\n";
-        BOOST_CHECK_MESSAGE(processed_file == expected_job_file_contents,
-                            "Expected\n'" << expected_job_file_contents << "' but found:\n'" << processed_file << "'");
+        ECF_CHECKM(processed_file == expected_job_file_contents,
+                   {"Expected\n'", expected_job_file_contents, "' but found:\n'", processed_file, "'"});
     }
 
     /// Check manual extraction
@@ -338,12 +336,11 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.manual(manual);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected manual extraction to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected manual extraction to succeed ", e.what()});
         }
 
         std::string expected_manual = "This is a manual\n";
-        BOOST_CHECK_MESSAGE(manual == expected_manual,
-                            "Expected:\n'" << expected_manual << "' but found:\n'" << manual << "'");
+        ECF_CHECKM(manual == expected_manual, {"Expected:\n'", expected_manual, "' but found:\n'", manual, "'"});
     }
 
     /// Check script
@@ -353,20 +350,21 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD_ECFLOW_427) {
             ecfFile.script(script);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected script extraction to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected script extraction to succeed ", e.what()});
         }
         std::string the_ecf_file = ecfFile.ecf_file_origin_dump() + "\n" + ecf_file;
-        BOOST_CHECK_MESSAGE(script == the_ecf_file,
-                            "Expected:\n'" << the_ecf_file << "' but found:\n'" << script << "'");
+        ECF_CHECKM(script == the_ecf_file, {"Expected:\n'", the_ecf_file, "' but found:\n'", script, "'"});
     }
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_include_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job file is generated when an included file is missing from ECF_INCLUDE but exists in
+///        ECF_HOME; the content is not checked.
+///
+ECF_TEST_CASE(test_ecf_include_file) {
     // The specific files are specified in ECF_INCLUDE and common files
     // are specified in ECF_HOME. This test will ensure that if the file common.h
     // is not found in ECF_INCLUDE we then look at ECF_HOME
@@ -418,11 +416,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -437,22 +435,24 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job file is generated when an included file exists only in the last of the paths of
+///        ECF_INCLUDE; the content is not checked.
+///
+ECF_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
     // The specific files are specified in ECF_INCLUDE with multiple paths
 
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
@@ -501,11 +501,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -520,22 +520,24 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_multi_paths_ECFLOW_261) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_include_ECFLOW_274) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job file is generated when a quoted include names a file next to the script; the content is
+///        not checked.
+///
+ECF_TEST_CASE(test_ecf_include_ECFLOW_274) {
     // Test .ecf scripts with includes like %include "../bill.h"
     // In this case we expect to find bill.h in the same directory as the script
 
@@ -583,18 +585,18 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_ECFLOW_274) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     //   std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // generate bill.h
     std::string header_file          = "# in t1.h";
     std::string header_file_location = ecf_home + task_t1->absNodePath() + ".h";
     //   std::cout << "file_location = " << header_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::create(header_file_location, header_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(header_file_location), "Expected File " << header_file_location << " to exist");
+    ECF_CHECKM(File::create(header_file_location, header_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(header_file_location), {"Expected File ", header_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -609,14 +611,14 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_ECFLOW_274) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     /// Remove the directories that were generated. This occasionally fails on ecgb and lxg ???
     try {
@@ -627,9 +629,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_include_ECFLOW_274) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the variables offered for editing are the user variables used by an included file, without the
+///        generated ones.
+///
+ECF_TEST_CASE(test_ecf_simple_used_variables) {
     // Test that used variables are as expected
     // This should PRUNE the generated variables from the used variables list
     // Additionally it should NOT affect variables like ESUITE but should ignore generated variable SUITE
@@ -672,11 +676,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables) {
     std::string ecf_file          = "%include <used_variables.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -688,18 +692,18 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables) {
     ecfFile.edit_used_variables(file_with_used_variables);
     std::string expected_used_variables =
         "%comment - ecf user variables\nESUITE = suite\n%end - ecf user variables\n%include <used_variables.h>\n";
-    BOOST_CHECK_MESSAGE(file_with_used_variables == expected_used_variables,
-                        "Expected\n"
-                            << expected_used_variables << "\nBut found:\n"
-                            << file_with_used_variables);
+    ECF_CHECKM(file_with_used_variables == expected_used_variables,
+               {"Expected\n", expected_used_variables, "\nBut found:\n", file_with_used_variables});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the variables offered for editing include user variables that are used only in comment and
+///        manual blocks.
+///
+ECF_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     // Test that used variables are as expected
     // This should PRUNE the generated variables from the used variables list
     // Additionally it should NOT affect variables like ETASK but should ignore generated variable TASK
@@ -748,11 +752,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     std::string ecf_file          = "%include <used_variables_with_comments.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -764,18 +768,17 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_with_comments) {
     ecfFile.edit_used_variables(file_with_used_variables);
     std::string expected_used_variables = "%comment - ecf user variables\nETASK = suite\nFRED = fred\n%end - ecf user "
                                           "variables\n%include <used_variables_with_comments.h>\n";
-    BOOST_CHECK_MESSAGE(file_with_used_variables == expected_used_variables,
-                        "Expected\n"
-                            << expected_used_variables << "\nBut found:\n"
-                            << file_with_used_variables);
+    ECF_CHECKM(file_with_used_variables == expected_used_variables,
+               {"Expected\n", expected_used_variables, "\nBut found:\n", file_with_used_variables});
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_errors) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that listing the used variables throws when an included file uses a variable that is not defined.
+///
+ECF_TEST_CASE(test_ecf_simple_used_variables_errors) {
     // Test that used variables are as expected
     // This is similar to test_ecf_simple_used_variables_with_comments
     // BUT we DO NOT define variable FRED, hence we expect failure
@@ -819,11 +822,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_errors) {
     std::string ecf_file          = "%include <used_variables_with_comments.h>\n";
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -833,15 +836,17 @@ BOOST_AUTO_TEST_CASE(test_ecf_simple_used_variables_errors) {
 
     // Expect a throw since %FRED% is not defined, on the suite, but exists in used_variables_with_comments.h
     std::string file_with_used_variables;
-    BOOST_REQUIRE_THROW(ecfFile.edit_used_variables(file_with_used_variables), std::runtime_error);
+    ECF_REQUIRE_THROW(ecfFile.edit_used_variables(file_with_used_variables), std::runtime_error);
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the manual, the script, the used variables and the pre-processed text of a script, and the job
+///        generated from its user-edited version.
+///
+ECF_TEST_CASE(test_ecf_file) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
@@ -920,11 +925,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     //	cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -943,10 +948,10 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
         ecfFile.manual(theExtractedManual);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, e.what());
+        ECF_CHECKM(false, e.what());
     }
-    BOOST_CHECK_MESSAGE(theExtractedManual == expected_manual,
-                        "Expected \n'" << expected_manual << "' but found \n'" << theExtractedManual << "'");
+    ECF_CHECKM(theExtractedManual == expected_manual,
+               {"Expected \n'", expected_manual, "' but found \n'", theExtractedManual, "'"});
 
     /// Test script extraction
     std::string theExtractedScript;
@@ -954,24 +959,28 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
         ecfFile.script(theExtractedScript);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, e.what());
+        ECF_CHECKM(false, e.what());
     }
-    BOOST_CHECK_MESSAGE(theExtractedScript == ecf_file,
-                        "\nExpected\n"
-                            << ecf_file << "\nsize = " << ecf_file.size() << " but found-----------------\n"
-                            << theExtractedScript << "\nsize = " << theExtractedScript.size());
+    ECF_CHECKM(theExtractedScript == ecf_file,
+               {"\nExpected\n",
+                ecf_file,
+                "\nsize = ",
+                ecf_file.size(),
+                " but found-----------------\n",
+                theExtractedScript,
+                "\nsize = ",
+                theExtractedScript.size()});
 
     /// Test User edit script, this should return all the used variables, between %comment -%end
     std::string file_with_used_variables;
     ecfFile.edit_used_variables(file_with_used_variables);
     //    std::cout << "file_with_used_variables:----------------------------------------------------------------\n" <<
     //    file_with_used_variables << "\n";
-    BOOST_CHECK_MESSAGE(file_with_used_variables.find("%comment") == 0,
-                        "Expected to find variable %comment on the very first line: but found at: "
-                            << file_with_used_variables.find("%comment"));
+    ECF_CHECKM(file_with_used_variables.find("%comment") == 0,
+               {"Expected to find variable %comment on the very first line: but found at: ",
+                file_with_used_variables.find("%comment")});
     for (std::pair<std::string, std::string> p : expected_used_variables) {
-        BOOST_CHECK_MESSAGE(file_with_used_variables.find(p.first) != std::string::npos,
-                            "Expected to find variable" << p.first);
+        ECF_CHECKM(file_with_used_variables.find(p.first) != std::string::npos, {"Expected to find variable", p.first});
     }
 
     /// Test extraction of all the used variables
@@ -980,17 +989,16 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
     NameValueMap extracted_used_variables;
     EcfFile::extract_used_variables(extracted_used_variables, script_lines);
     for (std::pair<std::string, std::string> p : expected_used_variables) {
-        BOOST_CHECK_MESSAGE(extracted_used_variables.find(p.first) != extracted_used_variables.end(),
-                            " expected to find variable " << p.first << " in the extracted variables\n");
+        ECF_CHECKM(extracted_used_variables.find(p.first) != extracted_used_variables.end(),
+                   {" expected to find variable ", p.first, " in the extracted variables\n"});
     }
 
     /// Test pre-processing
     std::string pre_processed_file;
     ecfFile.pre_process(pre_processed_file);
     //	cout << "pre_processed_file\n" << pre_processed_file << "\n";
-    BOOST_CHECK_MESSAGE(!pre_processed_file.empty(), "Expected file not to be empty");
-    BOOST_CHECK_MESSAGE(pre_processed_file.find("%include") == std::string::npos,
-                        "Expected all includes to be removed");
+    ECF_CHECKM(!pre_processed_file.empty(), "Expected file not to be empty");
+    ECF_CHECKM(pre_processed_file.find("%include") == std::string::npos, "Expected all includes to be removed");
 
     /// Check generation of '.usr' and job files
     std::string man_file_location = ecf_home + task_t1->absNodePath() + File::MAN_EXTN();
@@ -1003,35 +1011,28 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
-    BOOST_CHECK_MESSAGE(fs::exists(usr_file_location), "Expected File " << usr_file_location << " to exist");
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(usr_file_location), {"Expected File ", usr_file_location, " to exist"});
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     // Open the job file/
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     // Test the contents of the job file.
     //    std::cout << "\n" << job_file_contents << "\n";
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_PORT%") == std::string::npos,
-                        "Expected variables to be substituted:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_HOST%") == std::string::npos,
-                        "Expected variables to be substituted:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_NAME%") == std::string::npos,
-                        "Expected variables to be substituted:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_PASS%") == std::string::npos,
-                        "Expected variables to be substituted");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_TRYNO%") == std::string::npos,
-                        "Expected variables to be substituted");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%include") == std::string::npos,
-                        "Expected all includes to be expanded");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%manual") == std::string::npos, "%manual should have been removed");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%comment") == std::string::npos, "%comment should have been removed:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%end") == std::string::npos, "%end should have been removed:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ecfmicro") == std::string::npos,
-                        "%ecfmicro should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PORT%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_HOST%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_NAME%") == std::string::npos, "Expected variables to be substituted:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PASS%") == std::string::npos, "Expected variables to be substituted");
+    ECF_CHECKM(job_file_contents.find("%ECF_TRYNO%") == std::string::npos, "Expected variables to be substituted");
+    ECF_CHECKM(job_file_contents.find("%include") == std::string::npos, "Expected all includes to be expanded");
+    ECF_CHECKM(job_file_contents.find("%manual") == std::string::npos, "%manual should have been removed");
+    ECF_CHECKM(job_file_contents.find("%comment") == std::string::npos, "%comment should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%end") == std::string::npos, "%end should have been removed:");
+    ECF_CHECKM(job_file_contents.find("%ecfmicro") == std::string::npos, "%ecfmicro should have been removed:");
 
     /// Remove all the generated files
     fs::remove(man_file_location);
@@ -1041,9 +1042,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file) {
     fs::remove(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_includenoop) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that includenopp inserts a file without substituting its variables, and without removing its
+///        comments and manuals.
+///
+ECF_TEST_CASE(test_ecf_file_includenoop) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
@@ -1084,12 +1087,12 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_includenoop) {
     ecf_file += tail;
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location),
-                        "Could not create missing dir " << ecf_file_location << "\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location),
+               {"Could not create missing dir ", ecf_file_location, "\n"});
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables. Then EcfFile
     task_t1->update_generated_variables();
@@ -1103,31 +1106,29 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_includenoop) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     // Open the job file and check the contents
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected job File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected job File ", job_file_location, " to exist"});
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
 
     // Test the contents of the job file. We expect includenopp to be expanded
     // The contents should be left as is: i.e no pre_processing,hence expect to find %manual %comment, %VARIABLES%
     // std::cout << "\n" << job_file_contents << "\n";
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%includenopp") == std::string::npos,
-                        "Expected all includes to be removed");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_PORT%") != std::string::npos, "Expected variables as is:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_HOST%") != std::string::npos, "Expected variables as is:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_NAME%") != std::string::npos, "Expected variables as is:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_PASS%") != std::string::npos, "Expected variables as is:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%ECF_TRYNO%") != std::string::npos, "Expected variables as is:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%manual") != std::string::npos,
-                        "%manual should exist inside %nopp/%end pair:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%comment") != std::string::npos,
-                        "%comment should exist inside %nopp/%end pair:");
-    BOOST_CHECK_MESSAGE(job_file_contents.find("%end") != std::string::npos,
-                        "%end associated with comment and manual should exist:");
+    ECF_CHECKM(job_file_contents.find("%includenopp") == std::string::npos, "Expected all includes to be removed");
+    ECF_CHECKM(job_file_contents.find("%ECF_PORT%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_HOST%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_NAME%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_PASS%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%ECF_TRYNO%") != std::string::npos, "Expected variables as is:");
+    ECF_CHECKM(job_file_contents.find("%manual") != std::string::npos, "%manual should exist inside %nopp/%end pair:");
+    ECF_CHECKM(job_file_contents.find("%comment") != std::string::npos,
+               "%comment should exist inside %nopp/%end pair:");
+    ECF_CHECKM(job_file_contents.find("%end") != std::string::npos,
+               "%end associated with comment and manual should exist:");
 
     // Remove all the generated files
     fs::remove(ecf_file_location);
@@ -1136,9 +1137,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_includenoop) {
     fs::remove(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_override_ECF_JOB) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job is written to the path given by a user-defined ECF_JOB, with the missing directories
+///        created.
+///
+ECF_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     // This test FAIL's randomly on the cray in BATCH mode, but passes in interactive mode.
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
         std::cout
@@ -1184,12 +1187,12 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     ecf_file += tail;
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location),
-                        "Could not create missing dir " << ecf_file_location << "\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location),
+               {"Could not create missing dir ", ecf_file_location, "\n"});
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables. Then EcfFile
     task_t1->update_generated_variables();
@@ -1201,15 +1204,15 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_override_ECF_JOB) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     // Open the job file and check the contents
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected job File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected job File ", job_file_location, " to exist"});
     std::string job_file_contents;
-    BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                        "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
-    BOOST_CHECK_MESSAGE(!job_file_contents.empty(), "Job should not be empty");
+    ECF_CHECKM(File::open(job_file_location, job_file_contents),
+               {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
+    ECF_CHECKM(!job_file_contents.empty(), "Job should not be empty");
 
     // Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
@@ -1219,9 +1222,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_override_ECF_JOB) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_CASE(test_manual_files) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the manuals of a task, a family and a suite are found with their includes expanded, also when a
+///        manual file has no manual directive.
+///
+ECF_TEST_CASE(test_manual_files) {
     // The specific files are specified in ECF_INCLUDE and common files are specified in ECF_HOME.
 
     // SET ECF_HOME
@@ -1263,18 +1268,15 @@ BOOST_AUTO_TEST_CASE(test_manual_files) {
         std::string manual;
         EcfFile ecf_file = task_t1->locatedEcfFile(); // will throw std::runtime_error for errors
         ecf_file.manual(manual);                      // will throw std::runtime_error for errors
-        BOOST_REQUIRE_MESSAGE(!manual.empty(), "Manual not found");
-        BOOST_CHECK_MESSAGE(manual.find("ECF_MICRO=%") != std::string::npos,
-                            "Variable pre-processing failed during manual extraction");
-        BOOST_CHECK_MESSAGE(manual.find("manual-1") != std::string::npos,
-                            "Pre-processing of ecfmicro in manuals failed, expected to find std::string 'manual-1'\n"
-                                << manual);
-        BOOST_CHECK_MESSAGE(manual.find("end-1") != std::string::npos,
-                            "Pre-processing of ecfmicro in manuals failed, expected to find std::string 'end-1'\n"
-                                << manual);
-        BOOST_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                            "%include <manual.h> pre-processing failed inside manual->end\n"
-                                << manual);
+        ECF_REQUIREM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("ECF_MICRO=%") != std::string::npos,
+                   "Variable pre-processing failed during manual extraction");
+        ECF_CHECKM(manual.find("manual-1") != std::string::npos,
+                   {"Pre-processing of ecfmicro in manuals failed, expected to find std::string 'manual-1'\n", manual});
+        ECF_CHECKM(manual.find("end-1") != std::string::npos,
+                   {"Pre-processing of ecfmicro in manuals failed, expected to find std::string 'end-1'\n", manual});
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   {"%include <manual.h> pre-processing failed inside manual->end\n", manual});
     }
 
     {
@@ -1287,11 +1289,11 @@ BOOST_AUTO_TEST_CASE(test_manual_files) {
         std::string manual;
         ecf_file.manual(manual);
         // std::cout << manual << "\n";
-        BOOST_CHECK_MESSAGE(!manual.empty(), "Manual not found");
-        BOOST_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                            "Pre-processing in manual failed");
-        BOOST_CHECK_MESSAGE(manual.find("Special case where there are no manual directives") != std::string::npos,
-                            "family manual extraction failed");
+        ECF_CHECKM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   "Pre-processing in manual failed");
+        ECF_CHECKM(manual.find("Special case where there are no manual directives") != std::string::npos,
+                   "family manual extraction failed");
     }
 
     {
@@ -1302,16 +1304,18 @@ BOOST_AUTO_TEST_CASE(test_manual_files) {
         std::string manual;
         ecf_file.manual(manual);
         // std::cout << manual << "\n";
-        BOOST_CHECK_MESSAGE(!manual.empty(), "Manual not found");
-        BOOST_CHECK_MESSAGE(manual.find("Test manual files are pre-processed") != std::string::npos,
-                            "Pre-processing in manual failed");
-        BOOST_CHECK_MESSAGE(manual.find("suite manual") != std::string::npos, "Suite manual extraction failed");
+        ECF_CHECKM(!manual.empty(), "Manual not found");
+        ECF_CHECKM(manual.find("Test manual files are pre-processed") != std::string::npos,
+                   "Pre-processing in manual failed");
+        ECF_CHECKM(manual.find("suite manual") != std::string::npos, "Suite manual extraction failed");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_ECFLOW_672) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a job is generated when the same file is included several times through different files,
+///        without being taken as recursion.
+///
+ECF_TEST_CASE(test_ECFLOW_672) {
     // test for recursive includes that are not recursive
 
     if (ecf::environment::has("ECFLOW_CRAY_BATCH")) {
@@ -1340,7 +1344,7 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_672) {
     theDefs.beginAll();
 
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -1353,11 +1357,11 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_672) {
         ecfFile.create_job(jobsParam);
     }
     catch (std::exception& e) {
-        BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+        ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
     }
 
     std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-    BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+    ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
     /// Remove generate file
     fs::remove(job_file_location);
@@ -1409,11 +1413,11 @@ static void basic_test_template(const std::string& test_name,
     std::string ecf_file          = ecf_file1;
     std::string ecf_file_location = ecf_home + task_t1->absNodePath() + File::ECF_EXTN();
     // std::cout << "file_location = " << ecf_file_location << "\n";
-    BOOST_CHECK_MESSAGE(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
+    ECF_CHECKM(File::createMissingDirectories(ecf_file_location), "Could not create missing dir\n");
 
     std::string errormsg;
-    BOOST_CHECK_MESSAGE(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
-    BOOST_CHECK_MESSAGE(fs::exists(ecf_file_location), "Expected File " << ecf_file_location << " to exist");
+    ECF_CHECKM(File::create(ecf_file_location, ecf_file, errormsg), errormsg);
+    ECF_CHECKM(fs::exists(ecf_file_location), {"Expected File ", ecf_file_location, " to exist"});
 
     // Create the generated variables
     task_t1->update_generated_variables();
@@ -1429,39 +1433,39 @@ static void basic_test_template(const std::string& test_name,
             ecfFile.edit_used_variables(file_with_used_variables);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected edit_used_variables to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected edit_used_variables to succeed ", e.what()});
         }
 
         try {
             ecfFile.create_job(jobsParam);
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Expected job creation to succeed " << e.what());
+            ECF_CHECKM(false, {"Expected job creation to succeed ", e.what()});
         }
 
         std::string job_file_location = ecf_home + task_t1->absNodePath() + File::JOB_EXTN() + task_t1->tryNo();
-        BOOST_CHECK_MESSAGE(fs::exists(job_file_location), "Expected File " << job_file_location << " to exist");
+        ECF_CHECKM(fs::exists(job_file_location), {"Expected File ", job_file_location, " to exist"});
 
         // Open the job file, make sure it matches our expected file
         std::string job_file_contents;
-        BOOST_CHECK_MESSAGE(File::open(job_file_location, job_file_contents),
-                            "Could not open job file " << job_file_location << " (" << strerror(errno) << ")");
-        BOOST_CHECK_MESSAGE(job_file_contents == expected_job_file_contents,
-                            "Expected\n"
-                                << expected_job_file_contents << "' but found \n"
-                                << job_file_contents << "'");
+        ECF_CHECKM(File::open(job_file_location, job_file_contents),
+                   {"Could not open job file ", job_file_location, " (", strerror(errno), ")"});
+        ECF_CHECKM(job_file_contents == expected_job_file_contents,
+                   {"Expected\n", expected_job_file_contents, "' but found \n", job_file_contents, "'"});
     }
     else {
-        BOOST_REQUIRE_THROW(ecfFile.create_job(jobsParam), std::runtime_error);
+        ECF_REQUIRE_THROW(ecfFile.create_job(jobsParam), std::runtime_error);
     }
 
     /// Remove all the generated files
     fs::remove_all(ecf_home + suite->absNodePath());
 }
 
-BOOST_AUTO_TEST_CASE(test_includeonce) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a repeated includeonce of a file is ignored, while a plain include of the same file still
+///        inserts it.
+///
+ECF_TEST_CASE(test_includeonce) {
     // simplest test of include once, no hierarchy
     // generate the ecf file;
     std::string ecf_file = "%includeonce <simple_head.h>\n";
@@ -1476,9 +1480,11 @@ BOOST_AUTO_TEST_CASE(test_includeonce) {
     basic_test_template("test_includeonce", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_includeonce_hierarchical) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that includeonce expands nested files depth first, so that files already included by the first one
+///        are not inserted again.
+///
+ECF_TEST_CASE(test_includeonce_hierarchical) {
     // Test the pre-processing is done depth first, ( < 4.1.1 it was done breadth first)
     // generate the ecf file;
     std::string ecf_file = "%includeonce <AA.h>\n";
@@ -1490,9 +1496,10 @@ BOOST_AUTO_TEST_CASE(test_includeonce_hierarchical) {
     basic_test_template("test_includeonce_hierarchical", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_include_with_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that variables inside the file name of an include are substituted.
+///
+ECF_TEST_CASE(test_include_with_variables) {
     // Test includes with variables %include <%head%.h> ECFLOW-765
 
     std::string ecf_file;
@@ -1505,9 +1512,10 @@ BOOST_AUTO_TEST_CASE(test_include_with_variables) {
     basic_test_template("test_include_with_variables", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_include_with_variable_alternative) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the default value of an undefined variable is used as the file name of an include.
+///
+ECF_TEST_CASE(test_include_with_variable_alternative) {
     std::string ecf_file;
     ecf_file += "%include %FRED:<simple_head.h>%\n";
     ecf_file += "#body\n";
@@ -1518,9 +1526,11 @@ BOOST_AUTO_TEST_CASE(test_include_with_variable_alternative) {
     basic_test_template("test_include_with_variable_alternative", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_include_with_variables_change_micro) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the ecfmicro directive changes the micro character, more than once in a script, for includes
+///        and their variables.
+///
+ECF_TEST_CASE(test_include_with_variables_change_micro) {
     std::string ecf_file;
     ecf_file += "%ecfmicro &\n"; // ecf_micro in script OVERRIDES ECF_MICRO variable, but *only* in script
     ecf_file += "&include <&simple&_head.h>\n";
@@ -1533,9 +1543,11 @@ BOOST_AUTO_TEST_CASE(test_include_with_variables_change_micro) {
     basic_test_template("test_include_with_variables_change_micro", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_script_override_ecf_micro) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the ecfmicro directive of a script overrides ECF_MICRO for the lines after it, including the
+///        substitution of variables.
+///
+ECF_TEST_CASE(test_script_override_ecf_micro) {
     std::string ecf_file;        // ecf_micro in script OVERRIDES ECF_MICRO variable, but *only* in script
     ecf_file += "$simple$\n";    // ECF_MICRO is set to $
     ecf_file += "$ecfmicro &\n"; // ecfmicro change from $ -> &
@@ -1549,9 +1561,10 @@ BOOST_AUTO_TEST_CASE(test_script_override_ecf_micro) {
     basic_test_template("test_script_override_ecf_micro", ecf_file, expected_job_file_contents, "$");
 }
 
-BOOST_AUTO_TEST_CASE(test_mistyped_ecf_micro) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that job generation throws when the ecfmicro directive is misspelt.
+///
+ECF_TEST_CASE(test_mistyped_ecf_micro) {
     // same test as above, but we have mistyped ecf_micro. Make sure we do not ignore this.
     std::string ecf_file;
     ecf_file += "$simple$\n";
@@ -1566,9 +1579,10 @@ BOOST_AUTO_TEST_CASE(test_mistyped_ecf_micro) {
     basic_test_template("test_mistyped_ecf_micro", ecf_file, expected_job_file_contents, "$", false);
 }
 
-BOOST_AUTO_TEST_CASE(test_include_with_variables_mismatched_micros) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that job generation throws when the file name of an include has an unmatched micro character.
+///
+ECF_TEST_CASE(test_include_with_variables_mismatched_micros) {
     // generate the ecf file, where include file has missmatched ecf_micro
     std::string ecf_file;
     ecf_file += "%include <%simple%_head%.h>\n";
@@ -1584,9 +1598,10 @@ BOOST_AUTO_TEST_CASE(test_include_with_variables_mismatched_micros) {
                         false /*expect failure*/);
 }
 
-BOOST_AUTO_TEST_CASE(test_include_with_variable_not_defined) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that job generation throws when an include names an undefined variable without a default value.
+///
+ECF_TEST_CASE(test_include_with_variable_not_defined) {
     std::string ecf_file;
     ecf_file += "%include %simple_head.h%\n";
     ecf_file += "#body\n";
@@ -1601,9 +1616,10 @@ BOOST_AUTO_TEST_CASE(test_include_with_variable_not_defined) {
                         false /*expect failure*/);
 }
 
-BOOST_AUTO_TEST_CASE(test_nopp_preserves_contents) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that comment and manual blocks inside a nopp block are kept in the job file.
+///
+ECF_TEST_CASE(test_nopp_preserves_contents) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
     ecf_file += "#body\n";
@@ -1623,9 +1639,11 @@ BOOST_AUTO_TEST_CASE(test_nopp_preserves_contents) {
     basic_test_template("test_nopp_preserves_contents", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_nopp_preserves_contents2) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an ecfmicro directive inside a nopp block is kept in the job file, and does not change the
+///        micro character.
+///
+ECF_TEST_CASE(test_nopp_preserves_contents2) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
     ecf_file += "#body\n";
@@ -1639,9 +1657,10 @@ BOOST_AUTO_TEST_CASE(test_nopp_preserves_contents2) {
     basic_test_template("test_nopp_preserves_contents2", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_comment_and_manual_removal) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that comment and manual blocks, with their content, are absent from the job file.
+///
+ECF_TEST_CASE(test_comment_and_manual_removal) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
     ecf_file += "#body\n";
@@ -1658,9 +1677,10 @@ BOOST_AUTO_TEST_CASE(test_comment_and_manual_removal) {
     basic_test_template("test_comment_and_manual_removal", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_unterminated_manual) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that job generation throws when a manual block has no end.
+///
+ECF_TEST_CASE(test_unterminated_manual) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
     ecf_file += "#body\n";
@@ -1675,9 +1695,11 @@ BOOST_AUTO_TEST_CASE(test_unterminated_manual) {
     basic_test_template("test_unterminated_manual", ecf_file, expected_job_file_contents, "", false);
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_micro_with_comments_ECFLOW_1686) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a hash sign inside a default value is kept, and that a comment directive that does not start
+///        its line is ignored.
+///
+ECF_TEST_CASE(test_ecf_micro_with_comments_ECFLOW_1686) {
     std::string ecf_file;
     ecf_file += "%include <simple_head.h>\n";
     ecf_file += "var=%XXXX:2 # fred%\n";
@@ -1690,9 +1712,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_micro_with_comments_ECFLOW_1686) {
     basic_test_template("test_ecf_micro_with_comments_ECFLOW_1686", ecf_file, expected_job_file_contents);
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_single_ecf_include_with_dollar) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a path of ECF_INCLUDE is resolved when it mixes a variable with a dollar sign and one between
+///        micro characters.
+///
+ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include_with_dollar) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                      // suite suite
     s->add_variable("CORE", "/path/to/core");                //   edit CORE /path/to/core
@@ -1703,13 +1727,14 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_single_ecf_include_with_dollar) {
     EcfFile ecf(t1.get(), ecf_file_location);
 
     auto ecf_include_paths = EcfFile::get_ecf_include_paths(ecf);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths.size(), 1u);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
+    ECF_REQUIRE_EQUAL(ecf_include_paths.size(), 1u);
+    ECF_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_single_ecf_include) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a single path of ECF_INCLUDE is resolved with several variables between micro characters.
+///
+ECF_TEST_CASE(test_ecf_file_resolve_single_ecf_include) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                       // suite suite
     s->add_variable("CORE", "/path/to/core");                 //   edit CORE /path/to/core
@@ -1720,13 +1745,15 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_single_ecf_include) {
     EcfFile ecf(t1.get(), ecf_file_location);
 
     auto ecf_include_paths = EcfFile::get_ecf_include_paths(ecf);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths.size(), 1u);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
+    ECF_REQUIRE_EQUAL(ecf_include_paths.size(), 1u);
+    ECF_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
 }
 
-BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_multiple_ecf_include) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ECF_INCLUDE with paths separated by a colon gives each path in order, with its variables
+///        substituted.
+///
+ECF_TEST_CASE(test_ecf_file_resolve_multiple_ecf_include) {
     Defs d;
     suite_ptr s = d.add_suite("suite");                                   // suite suite
     s->add_variable("CORE", "/path/to/core");                             //   edit CORE /path/to/core
@@ -1737,11 +1764,11 @@ BOOST_AUTO_TEST_CASE(test_ecf_file_resolve_multiple_ecf_include) {
     EcfFile ecf(t1.get(), location);
 
     auto ecf_include_paths = EcfFile::get_ecf_include_paths(ecf);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths.size(), 2u);
-    BOOST_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
-    BOOST_REQUIRE_EQUAL(ecf_include_paths[1], "/path/to/core/more");
+    ECF_REQUIRE_EQUAL(ecf_include_paths.size(), 2u);
+    ECF_REQUIRE_EQUAL(ecf_include_paths[0], "/path/to/core/suite/include");
+    ECF_REQUIRE_EQUAL(ecf_include_paths[1], "/path/to/core/more");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

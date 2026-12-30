@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_Basic)
+ECF_TEST_SUITE(T_Basic)
 
-BOOST_AUTO_TEST_CASE(test_client_help) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ecflow_client --help prints the version and the list of commands, whether ECF_SSL is unset,
+///        enabled or set to an arbitrary value.
+///
+ECF_TEST_CASE(test_client_help) {
     using namespace ecf::test::scaffold;
 
     using command_t = RunClient::CommandHelp;
@@ -22,43 +23,45 @@ BOOST_AUTO_TEST_CASE(test_client_help) {
 
     {
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --help:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
-        BOOST_CHECK(c.stdout_contains(commands));
+        ECF_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(commands));
     }
     {
         WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
 
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --help:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
-        BOOST_CHECK(c.stdout_contains(commands));
+        ECF_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(commands));
     }
     {
         WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "x");
 
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --help:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
-        BOOST_CHECK(c.stdout_contains(commands));
+        ECF_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(commands));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_client_version) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ecflow_client --version prints the version, whether ECF_SSL is unset, enabled or set to an
+///        arbitrary value.
+///
+ECF_TEST_CASE(test_client_version) {
     using namespace ecf::test::scaffold;
 
     using command_t = RunClient::CommandVersion;
@@ -67,40 +70,41 @@ BOOST_AUTO_TEST_CASE(test_client_version) {
 
     {
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --version:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(version));
     }
     {
         WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
 
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --version:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(version));
     }
     {
         WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "x");
 
         auto client = RunClient{}.execute(command_t{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --version:\n" << c.stdout_buffer);
 
-        BOOST_CHECK(c.stdout_contains(version));
+        ECF_CHECK(c.stdout_contains(version));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_ping) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a launched server listens on the reserved port and answers a --ping request.
+///
+ECF_TEST_CASE(test_e2e_ping) {
     using namespace ecf::test::scaffold;
 
     auto cwd = MakeDirectory{}.create();
@@ -110,16 +114,16 @@ BOOST_AUTO_TEST_CASE(test_e2e_ping) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     {
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandPing{});
-        BOOST_CHECK(client.ok());
+        ECF_CHECK(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --ping:\n" << c.stdout_buffer);
@@ -131,9 +135,10 @@ BOOST_AUTO_TEST_CASE(test_e2e_ping) {
     // . remove working directory
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_load) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a definition loaded with --load is returned by both --get and --get_state.
+///
+ECF_TEST_CASE(test_e2e_load) {
     using namespace ecf::test::scaffold;
 
     auto cwd = MakeDirectory{}.create();
@@ -143,11 +148,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_load) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     auto defs = MakeTestFile{}
@@ -164,7 +169,7 @@ endsuite;
 
     {
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
 
         ECF_TEST_DBG("Output of --load:\n" << c.stdout_buffer);
@@ -172,27 +177,27 @@ endsuite;
 
     {
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandGet{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
-        BOOST_CHECK(c.stdout_contains("suite s"));
-        BOOST_CHECK(c.stdout_contains("family f"));
-        BOOST_CHECK(c.stdout_contains("task task"));
+        ECF_CHECK(c.stdout_contains("suite s"));
+        ECF_CHECK(c.stdout_contains("family f"));
+        ECF_CHECK(c.stdout_contains("task task"));
 
         ECF_TEST_DBG("Output of --get:\n" << c.stdout_buffer);
     }
 
     {
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandGetState{});
-        BOOST_REQUIRE(client.ok());
+        ECF_REQUIRE(client.ok());
         auto& c = client.value();
-        BOOST_CHECK(c.stdout_contains("suite s"));
-        BOOST_CHECK(c.stdout_contains("family f"));
-        BOOST_CHECK(c.stdout_contains("task task"));
+        ECF_CHECK(c.stdout_contains("suite s"));
+        ECF_CHECK(c.stdout_contains("family f"));
+        ECF_CHECK(c.stdout_contains("task task"));
 
         ECF_TEST_DBG("Output of --get_state:\n" << c.stdout_buffer);
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

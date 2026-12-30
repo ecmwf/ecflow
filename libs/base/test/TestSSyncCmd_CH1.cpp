@@ -3,8 +3,6 @@
 
 #include <functional>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/user/AlterCmd.hpp"
@@ -19,8 +17,8 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
@@ -41,9 +39,9 @@ using ecf::test::scaffold::TestLog;
 // The client handle commands do not change state & modify change number, hence need to bypass these checks
 static bool bypass_state_modify_change_check = false;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_SSyncCmd_CH1)
+ECF_TEST_SUITE(T_SSyncCmd_CH1)
 
 static defs_ptr create_client_defs(defs_ptr defs) {
     for (size_t j = 0; j < 5; j++) {
@@ -83,11 +81,13 @@ void test_sync_scaffold(defs_change_cmd the_defs_change_command, const std::stri
     server_reply.set_client_defs(create_client_defs(Defs::create()));
 
     Ecf::set_debug_equality(true); // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        test_name << ": Starting point client and server defs should be the same : "
-                                  << "SERVER\n"
-                                  << server_defs << "CLIENT\n"
-                                  << server_reply.client_defs());
+    ECF_CHECKM(*server_defs == *server_reply.client_defs(),
+               {test_name,
+                ": Starting point client and server defs should be the same : ",
+                "SERVER\n",
+                server_defs,
+                "CLIENT\n",
+                server_reply.client_defs()});
     Ecf::set_debug_equality(false); // only has affect in DEBUG build
 
     // set handle and change numbers, before any changes
@@ -109,38 +109,37 @@ void test_sync_scaffold(defs_change_cmd the_defs_change_command, const std::stri
         TestHelper::invokeRequest(
             server_defs.get(), Cmd_ptr(new ClientHandleCmd(0, suite_names, false)), bypass_state_modify_change_check);
 
-        BOOST_CHECK_MESSAGE(server_defs->client_suite_mgr().clientSuites().size() == 1,
-                            test_name << ": Expected 1 Client suites but found "
-                                      << server_defs->client_suite_mgr().clientSuites().size());
+        ECF_CHECKM(server_defs->client_suite_mgr().clientSuites().size() == 1,
+                   {test_name,
+                    ": Expected 1 Client suites but found ",
+                    server_defs->client_suite_mgr().clientSuites().size()});
         client_handle = server_defs->client_suite_mgr().clientSuites().front().handle();
-        BOOST_CHECK_MESSAGE(client_handle == 1, "");
+        ECF_CHECKM(client_handle == 1, "");
 
         /// Check that handle_changed set, required for syncing, i.e needed for full sync , without change state/modify
         /// numbers
-        BOOST_CHECK_MESSAGE(server_defs->client_suite_mgr().handle_changed(client_handle) == true,
-                            "Expected handle_changed to be set when suites are registered ");
+        ECF_CHECKM(server_defs->client_suite_mgr().handle_changed(client_handle) == true,
+                   "Expected handle_changed to be set when suites are registered ");
 
         /// called create Defs should clear the flag. make sure server state, is synced
         defs_ptr the_client_defs = server_defs->client_suite_mgr().create_defs(client_handle, server_defs);
-        BOOST_CHECK_MESSAGE(the_client_defs->suites().size() == 2, test_name << ": Expected 2 suites");
-        BOOST_CHECK_MESSAGE(server_defs->client_suite_mgr().handle_changed(client_handle) == false,
-                            test_name << ": Expected handle_changed to be cleared after create_defs()");
-        BOOST_CHECK_MESSAGE(server_defs->server_state().compare(the_client_defs->server_state()),
-                            test_name << ": Server state does not match");
+        ECF_CHECKM(the_client_defs->suites().size() == 2, {test_name, ": Expected 2 suites"});
+        ECF_CHECKM(server_defs->client_suite_mgr().handle_changed(client_handle) == false,
+                   {test_name, ": Expected handle_changed to be cleared after create_defs()"});
+        ECF_CHECKM(server_defs->server_state().compare(the_client_defs->server_state()),
+                   {test_name, ": Server state does not match"});
 
         Ecf::set_server(true);
         expected_change = the_defs_change_command(server_defs);
         std::string error_msg;
-        BOOST_REQUIRE_MESSAGE(server_defs->checkInvariants(error_msg),
-                              test_name << ": Invariants failed: " << error_msg);
+        ECF_REQUIREM(server_defs->checkInvariants(error_msg), {test_name, ": Invariants failed: ", error_msg});
         Ecf::set_server(false);
 
         /// Call create defs again, after change in server defs, check server state is synced
         the_client_defs = server_defs->client_suite_mgr().create_defs(client_handle, server_defs);
-        BOOST_CHECK_MESSAGE(server_defs->server_state().compare(the_client_defs->server_state()),
-                            test_name << ": Server state does not match");
-        BOOST_CHECK_MESSAGE(server_defs->get_flag() == the_client_defs->get_flag(),
-                            test_name << ": Server flags do not match");
+        ECF_CHECKM(server_defs->server_state().compare(the_client_defs->server_state()),
+                   {test_name, ": Server state does not match"});
+        ECF_CHECKM(server_defs->get_flag() == the_client_defs->get_flag(), {test_name, ": Server flags do not match"});
     }
 
     MockServer mock_server(server_defs);
@@ -148,20 +147,26 @@ void test_sync_scaffold(defs_change_cmd the_defs_change_command, const std::stri
     SSyncCmd cmd(client_handle, client_state_change_no, client_modify_change_no, &mock_server);
 
     if (expected_change) {
-        BOOST_CHECK_MESSAGE(news_cmd.get_news(), test_name << " : get_news : Expected server to change");
-        BOOST_CHECK_MESSAGE(cmd.do_sync(server_reply), test_name << " : do_sync : Expected server to change");
-        BOOST_CHECK_MESSAGE(server_reply.in_sync(), test_name << " : in_sync : Expected client server to be in sync");
-        BOOST_CHECK_MESSAGE(server_reply.full_sync() == full_sync,
-                            test_name << ": Expected sync not as expected. client: " << server_reply.full_sync()
-                                      << " full_sync: " << full_sync);
-        BOOST_CHECK_MESSAGE(server_defs->state() == server_reply.client_defs()->state(),
-                            test_name << ": Expected server State(" << NState::toString(server_defs->state())
-                                      << ") to be same as client state("
-                                      << NState::toString(server_reply.client_defs()->state()) << ")");
+        ECF_CHECKM(news_cmd.get_news(), {test_name, " : get_news : Expected server to change"});
+        ECF_CHECKM(cmd.do_sync(server_reply), {test_name, " : do_sync : Expected server to change"});
+        ECF_CHECKM(server_reply.in_sync(), {test_name, " : in_sync : Expected client server to be in sync"});
+        ECF_CHECKM(server_reply.full_sync() == full_sync,
+                   {test_name,
+                    ": Expected sync not as expected. client: ",
+                    server_reply.full_sync(),
+                    " full_sync: ",
+                    full_sync});
+        ECF_CHECKM(server_defs->state() == server_reply.client_defs()->state(),
+                   {test_name,
+                    ": Expected server State(",
+                    NState::toString(server_defs->state()),
+                    ") to be same as client state(",
+                    NState::toString(server_reply.client_defs()->state()),
+                    ")"});
         if (full_sync) {
             Ecf::set_debug_equality(true); // only has affect in DEBUG build
-            BOOST_CHECK_MESSAGE(server_defs->server_state().compare(server_reply.client_defs()->server_state()),
-                                test_name << ": Server state does not match");
+            ECF_CHECKM(server_defs->server_state().compare(server_reply.client_defs()->server_state()),
+                       {test_name, ": Server state does not match"});
         }
 
         // * Note we expect client defs to fail invariant checking when doing a full sync with handles
@@ -182,18 +187,18 @@ void test_sync_scaffold(defs_change_cmd the_defs_change_command, const std::stri
                                         server_reply.client_defs()->modify_change_no(),
                                         &mock_server);
         Ecf::set_server(false);
-        /* client side */ BOOST_CHECK_MESSAGE(!news_cmd1.get_news(),
-                                              test_name << ": Expected no changes to client, we should be in sync");
-        /* client side */ BOOST_CHECK_MESSAGE(!cmd1.do_sync(server_reply),
-                                              test_name << ": Expected no changes to client, we should be in sync");
+        /* client side */ ECF_CHECKM(!news_cmd1.get_news(),
+                                     {test_name, ": Expected no changes to client, we should be in sync"});
+        /* client side */ ECF_CHECKM(!cmd1.do_sync(server_reply),
+                                     {test_name, ": Expected no changes to client, we should be in sync"});
     }
     else {
 
-        BOOST_CHECK_MESSAGE(!news_cmd.get_news(), test_name << ": Expected no change");
-        BOOST_CHECK_MESSAGE(!cmd.do_sync(server_reply), test_name << ": Expected no change");
-        BOOST_CHECK_MESSAGE(!server_reply.in_sync(), test_name << ": Expected no change");
-        BOOST_CHECK_MESSAGE(!(*server_defs == *server_reply.client_defs()),
-                            test_name << ": Server and client defs expected to differ");
+        ECF_CHECKM(!news_cmd.get_news(), {test_name, ": Expected no change"});
+        ECF_CHECKM(!cmd.do_sync(server_reply), {test_name, ": Expected no change"});
+        ECF_CHECKM(!server_reply.in_sync(), {test_name, ": Expected no change"});
+        ECF_CHECKM(!(*server_defs == *server_reply.client_defs()),
+                   {test_name, ": Server and client defs expected to differ"});
     }
 }
 
@@ -349,11 +354,11 @@ static bool s0_delete_some_attributes(defs_ptr defs) {
     /// Ok now make state change to s4, which **is** in the handle
     /// We need MockSuiteChangedServer, so that change is propagated to the suite.
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     auto tasks = ecf::get_all_tasks(*suite);
-    BOOST_REQUIRE_MESSAGE(!tasks.empty(), "Expected at least one task");
+    ECF_REQUIREM(!tasks.empty(), "Expected at least one task");
 
     for (Task* task : tasks) {
         SuiteChanged1 changed(task->suite());
@@ -364,11 +369,11 @@ static bool s0_delete_some_attributes(defs_ptr defs) {
 
 static bool s0_add_some_attributes(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     auto tasks = ecf::get_all_tasks(*suite);
-    BOOST_REQUIRE_MESSAGE(!tasks.empty(), "Expected at least one task");
+    ECF_REQUIREM(!tasks.empty(), "Expected at least one task");
 
     for (auto task : tasks) {
         SuiteChanged1 changed(suite.get());
@@ -379,7 +384,7 @@ static bool s0_add_some_attributes(defs_ptr defs) {
 
 static bool s0_begin(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     suite->begin();
@@ -388,11 +393,11 @@ static bool s0_begin(defs_ptr defs) {
 
 static bool s0_add_alias(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     auto tasks = ecf::get_all_tasks(*suite);
-    BOOST_REQUIRE_MESSAGE(!tasks.empty(), "Expected at least one task");
+    ECF_REQUIREM(!tasks.empty(), "Expected at least one task");
 
     SuiteChanged1 changed(tasks[0]->suite());
     tasks[0]->add_alias_only();
@@ -401,43 +406,43 @@ static bool s0_add_alias(defs_ptr defs) {
 
 static bool s0_remove_all_tasks(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     // Remove tasks should force a incremental sync
     auto tasks = ecf::get_all_tasks(*suite);
-    BOOST_REQUIRE_MESSAGE(!tasks.empty(), "Expected at least one task");
+    ECF_REQUIREM(!tasks.empty(), "Expected at least one task");
     for (auto task : tasks) {
         SuiteChanged1 changed(task->suite());
         task->remove();
     }
 
     tasks = ecf::get_all_tasks(*suite);
-    BOOST_REQUIRE_MESSAGE(tasks.empty(), "Failed to delete tasks");
+    ECF_REQUIREM(tasks.empty(), "Failed to delete tasks");
     return true;
 }
 
 static bool s0_remove_a_family(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     auto families      = ecf::get_all_families(*suite);
     size_t family_size = families.size();
-    BOOST_REQUIRE_MESSAGE(!families.empty(), "Expected at least one family");
+    ECF_REQUIREM(!families.empty(), "Expected at least one family");
     if (!families.empty()) {
         SuiteChanged1 changed(families[0]->suite());
         families[0]->remove();
     }
 
     families = ecf::get_all_families(*suite);
-    BOOST_REQUIRE_MESSAGE(families.size() < family_size, "Failed to delete family");
+    ECF_REQUIREM(families.size() < family_size, "Failed to delete family");
     return true;
 }
 
 static bool s0_change_clock_gain(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     suite->changeClockGain("100001");
@@ -446,7 +451,7 @@ static bool s0_change_clock_gain(defs_ptr defs) {
 
 static bool s0_change_clock_type_to_real(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     suite->changeClockType("hybrid");
@@ -455,7 +460,7 @@ static bool s0_change_clock_type_to_real(defs_ptr defs) {
 
 static bool s0_change_clock_date(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
 
     suite->changeClockDate("1.1.2001");
     return true;
@@ -463,7 +468,7 @@ static bool s0_change_clock_date(defs_ptr defs) {
 
 static bool s0_change_clock_sync(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     suite->changeClockSync();
@@ -475,24 +480,24 @@ static bool s0_change_clock_sync(defs_ptr defs) {
 /// max value, however because we had, changed value as well it got masked.
 static bool s0_change_limit_max(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     // Note: we ONLY* need MockSuiteChangedServer, when we make changes via functions and not commands
 
     std::vector<limit_ptr> theLimits = suite->limits();
-    BOOST_REQUIRE_MESSAGE(!theLimits.empty(), "The limit are empty on suite s0 " << defs);
+    ECF_REQUIREM(!theLimits.empty(), {"The limit are empty on suite s0 ", defs});
     for (limit_ptr l : theLimits) {
         // std::cout << "found " << l->toString() << "\n";
         TestHelper::invokeRequest(defs.get(),
                                   Cmd_ptr(new AlterCmd(suite->absNodePath(), AlterCmd::LIMIT_MAX, l->name(), "90")));
         limit_ptr v = suite->find_limit(l->name());
-        BOOST_CHECK_MESSAGE(v.get() && v->theLimit() == 90, "expected to find limit with max value of 90");
+        ECF_CHECKM(v.get() && v->theLimit() == 90, "expected to find limit with max value of 90");
     }
     return true;
 }
 
 static bool s0_change_limit_value(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     // Note: we ONLY* need MockSuiteChangedServer, when we make changes via functions and not commands
 
     std::vector<limit_ptr> theLimits = suite->limits();
@@ -500,14 +505,14 @@ static bool s0_change_limit_value(defs_ptr defs) {
         TestHelper::invokeRequest(defs.get(),
                                   Cmd_ptr(new AlterCmd(suite->absNodePath(), AlterCmd::LIMIT_VAL, l->name(), "33")));
         limit_ptr v = suite->find_limit(l->name());
-        BOOST_CHECK_MESSAGE(v.get() && v->value() == 33, "expected to find limit with value of 33");
+        ECF_CHECKM(v.get() && v->value() == 33, "expected to find limit with value of 33");
     }
     return true;
 }
 
 static bool s0_update_repeat(defs_ptr defs) {
     suite_ptr suite = defs->findSuite("s0");
-    BOOST_REQUIRE_MESSAGE(suite, "Could not find suite");
+    ECF_REQUIREM(suite, "Could not find suite");
     MockSuiteChangedServer mockServer(suite); // Increment suite state/modify change number
 
     SuiteChanged1 changed(suite.get());
@@ -515,9 +520,11 @@ static bool s0_update_repeat(defs_ptr defs) {
     return true;
 }
 
-BOOST_AUTO_TEST_CASE(test_ssync_using_handle) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a client with a handle receives the changes to its suites and to the server, but not those to
+///        other suites, and is in sync afterwards.
+///
+ECF_TEST_CASE(test_ssync_using_handle) {
     TestLog test_log(
         "test_ssync_using_handle.log"); // will create log file, and destroy log and remove file at end of scope
 
@@ -588,15 +595,17 @@ static defs_ptr create_the_server_defs() {
     return defs;
 }
 
-BOOST_AUTO_TEST_CASE(test_ssync_full_sync_using_handle) {
+///
+/// @brief Verifies that a client with a handle on all the suites receives the global change numbers, so that the next
+///        synchronisation finds no change.
+///
+ECF_TEST_CASE(test_ssync_full_sync_using_handle) {
     /// This test checks that when user has registered with all the suites.
     /// Syncing should use the global change numbers
     /// **ADDITIONALLY* the newsCmd  must reflect this.
     /// This is handled in ClientSuites::create_defs, in that we *MUST* update the
     /// local change numbers to be the same as the global change numbers
     /// This is important since the NewsCmd must be in *SYNC* with SYNCCmd
-
-    ECF_NAME_THIS_TEST();
 
     TestLog test_log("test_ssync_full_sync_using_handle.log"); // will create log file, and destroy log and remove file
                                                                // at end of scope
@@ -610,10 +619,12 @@ BOOST_AUTO_TEST_CASE(test_ssync_full_sync_using_handle) {
 
     // Server & client should be the same, since we ignore change numbers in the comparison
     DebugEquality debug_equality; // only as affect in DEBUG build
-    BOOST_CHECK_MESSAGE(*server_defs == *server_reply.client_defs(),
-                        "Starting point client and server defs should be the same" << "SERVER\n"
-                                                                                   << server_defs << "CLIENT\n"
-                                                                                   << server_reply.client_defs());
+    ECF_CHECKM(*server_defs == *server_reply.client_defs(),
+               {"Starting point client and server defs should be the same",
+                "SERVER\n",
+                server_defs,
+                "CLIENT\n",
+                server_reply.client_defs()});
 
     /// register interest in **ALL** the suites
     std::vector<std::string> suite_names;
@@ -626,18 +637,18 @@ BOOST_AUTO_TEST_CASE(test_ssync_full_sync_using_handle) {
         server_defs.get(), Cmd_ptr(new ClientHandleCmd(0, suite_names, false)), bypass_state_modify_change_check);
 
     /// make sure handle created.
-    BOOST_CHECK_MESSAGE(server_defs->client_suite_mgr().clientSuites().size() == 1,
-                        "Expected 1 Client suites but found " << server_defs->client_suite_mgr().clientSuites().size());
+    ECF_CHECKM(server_defs->client_suite_mgr().clientSuites().size() == 1,
+               {"Expected 1 Client suites but found ", server_defs->client_suite_mgr().clientSuites().size()});
     unsigned int client_handle = server_defs->client_suite_mgr().clientSuites().front().handle();
-    BOOST_CHECK_MESSAGE(client_handle == 1, "");
+    ECF_CHECKM(client_handle == 1, "");
 
     // make sure server suites have different state/modify numbers from the client
     {
         unsigned int server_state_change_no  = 0;
         unsigned int server_modify_change_no = 0;
         server_defs->client_suite_mgr().max_change_no(client_handle, server_state_change_no, server_modify_change_no);
-        BOOST_CHECK_MESSAGE(server_state_change_no == 4, "");
-        BOOST_CHECK_MESSAGE(server_modify_change_no == 4, "");
+        ECF_CHECKM(server_state_change_no == 4, "");
+        ECF_CHECKM(server_modify_change_no == 4, "");
 
         // *MAKE* sure global change numbers are different to handle suite change numbers
         // This is the key part of this test.
@@ -664,26 +675,32 @@ BOOST_AUTO_TEST_CASE(test_ssync_full_sync_using_handle) {
     unsigned int server_modify_change_no = 0;
     {
         server_defs->client_suite_mgr().max_change_no(client_handle, server_state_change_no, server_modify_change_no);
-        BOOST_CHECK_MESSAGE(server_state_change_no == 14, "");
-        BOOST_CHECK_MESSAGE(server_modify_change_no == 24, "");
+        ECF_CHECKM(server_state_change_no == 14, "");
+        ECF_CHECKM(server_modify_change_no == 24, "");
     }
 
     // SYNC the client, via do_sync( this should transfer change numbers to the client )
-    BOOST_CHECK_MESSAGE(news_cmd.get_news(), "Expected server to change");
-    BOOST_CHECK_MESSAGE(cmd.do_sync(server_reply), "Expected server to change");
-    BOOST_CHECK_MESSAGE(server_reply.in_sync(), "Expected server to change");
-    BOOST_CHECK_MESSAGE(server_defs->state() == server_reply.client_defs()->state(),
-                        "Expected server State(" << NState::toString(server_defs->state())
-                                                 << ") to be same as client state("
-                                                 << NState::toString(server_reply.client_defs()->state()) << ")");
+    ECF_CHECKM(news_cmd.get_news(), "Expected server to change");
+    ECF_CHECKM(cmd.do_sync(server_reply), "Expected server to change");
+    ECF_CHECKM(server_reply.in_sync(), "Expected server to change");
+    ECF_CHECKM(server_defs->state() == server_reply.client_defs()->state(),
+               {"Expected server State(",
+                NState::toString(server_defs->state()),
+                ") to be same as client state(",
+                NState::toString(server_reply.client_defs()->state()),
+                ")"});
 
     // After do_sync client and server change number should be in sync
-    BOOST_CHECK_MESSAGE(server_reply.client_defs()->state_change_no() == server_state_change_no,
-                        "Expected " << server_reply.client_defs()->state_change_no()
-                                    << " state change number but found " << server_state_change_no);
-    BOOST_CHECK_MESSAGE(server_reply.client_defs()->modify_change_no() == server_modify_change_no,
-                        "Expected " << server_reply.client_defs()->modify_change_no()
-                                    << " modify change number but found " << server_modify_change_no);
+    ECF_CHECKM(server_reply.client_defs()->state_change_no() == server_state_change_no,
+               {"Expected ",
+                server_reply.client_defs()->state_change_no(),
+                " state change number but found ",
+                server_state_change_no});
+    ECF_CHECKM(server_reply.client_defs()->modify_change_no() == server_modify_change_no,
+               {"Expected ",
+                server_reply.client_defs()->modify_change_no(),
+                " modify change number but found ",
+                server_modify_change_no});
 
     // Do final sync, there should not be ANY changes
     Ecf::set_server(true);
@@ -696,11 +713,10 @@ BOOST_AUTO_TEST_CASE(test_ssync_full_sync_using_handle) {
                                     server_reply.client_defs()->modify_change_no(),
                                     &mock_server);
     Ecf::set_server(false);
-    /* client side */ BOOST_CHECK_MESSAGE(!news_cmd1.get_news(), "Expected no changes to client, we should be in sync");
-    /* client side */ BOOST_CHECK_MESSAGE(!cmd1.do_sync(server_reply),
-                                          "Expected no changes to client, we should be in sync");
+    /* client side */ ECF_CHECKM(!news_cmd1.get_news(), "Expected no changes to client, we should be in sync");
+    /* client side */ ECF_CHECKM(!cmd1.do_sync(server_reply), "Expected no changes to client, we should be in sync");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/ClockAttr.hpp"
@@ -20,21 +18,23 @@
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/attribute/ZombieAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 // Globals used throughout the test
 static std::string fileName = "test.txt";
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_AttrSerialization)
+ECF_TEST_SUITE(T_AttrSerialization)
 
-BOOST_AUTO_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a default-constructed attribute of each kind, from VerifyAttr to GenericAttr, is equal to the
+///        original after being saved and restored.
+///
+ECF_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
     doSaveAndRestore<VerifyAttr>(fileName);
     doSaveAndRestore<TodayAttr>(fileName);
     doSaveAndRestore<TimeAttr>(fileName);
@@ -60,16 +60,20 @@ BOOST_AUTO_TEST_CASE(test_AttrDefaultConstructor_serialisation) {
     doSaveAndRestore<GenericAttr>(fileName);
 }
 
-BOOST_AUTO_TEST_CASE(test_VerifyAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a verify attribute with a state and an expected count is unchanged after being saved and
+///        restored.
+///
+ECF_TEST_CASE(test_VerifyAttr_serialisation) {
     VerifyAttr saved(NState::COMPLETE, 10);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_TodayAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a today attribute, with either a single time slot or a range with an increment, is unchanged
+///        after being saved and restored.
+///
+ECF_TEST_CASE(test_TodayAttr_serialisation) {
     {
         TodayAttr saved(TimeSlot(10, 12));
         doSaveAndRestore(fileName, saved);
@@ -88,9 +92,11 @@ BOOST_AUTO_TEST_CASE(test_TodayAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_TimeAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a time attribute, with either a single time slot or a range with an increment, is unchanged
+///        after being saved and restored.
+///
+ECF_TEST_CASE(test_TimeAttr_serialisation) {
     {
         TimeAttr saved(TimeSlot(10, 12));
         doSaveAndRestore(fileName, saved);
@@ -105,9 +111,11 @@ BOOST_AUTO_TEST_CASE(test_TimeAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_RepeatAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that date, date list, integer, enumerated and string repeats are unchanged after being saved and
+///        restored, both directly and inside the Repeat wrapper.
+///
+ECF_TEST_CASE(test_RepeatAttr_serialisation) {
     {
         RepeatDate saved("varname", 20101210, 20101230, 3);
         doSaveAndRestore(fileName, saved);
@@ -161,9 +169,11 @@ BOOST_AUTO_TEST_CASE(test_RepeatAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_LateAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a late attribute with submitted, active and relative complete times is unchanged after being
+///        saved and restored.
+///
+ECF_TEST_CASE(test_LateAttr_serialisation) {
     LateAttr saved;
     saved.addSubmitted(TimeSlot(10, 12));
     saved.addActive(TimeSlot(10, 12));
@@ -171,9 +181,10 @@ BOOST_AUTO_TEST_CASE(test_LateAttr_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_DayAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a day attribute is unchanged after being saved and restored, for every day of the week.
+///
+ECF_TEST_CASE(test_DayAttr_serialisation) {
     std::vector<DayAttr::Day_t> dvec;
     dvec.push_back(DayAttr::SUNDAY);
     dvec.push_back(DayAttr::MONDAY);
@@ -188,16 +199,20 @@ BOOST_AUTO_TEST_CASE(test_DayAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_DateAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a date attribute with an explicit day, month and year is unchanged after being saved and
+///        restored.
+///
+ECF_TEST_CASE(test_DateAttr_serialisation) {
     DateAttr saved(1, 1, 2010);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_CronAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a cron with week days, days of the month, months and a time range is unchanged after being
+///        saved and restored.
+///
+ECF_TEST_CASE(test_CronAttr_serialisation) {
     CronAttr saved;
     std::vector<int> weekDays;
     weekDays.push_back(1);
@@ -216,9 +231,11 @@ BOOST_AUTO_TEST_CASE(test_CronAttr_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_ClockAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a clock attribute, with either a date and a gain or the current time, is unchanged after being
+///        saved and restored.
+///
+ECF_TEST_CASE(test_ClockAttr_serialisation) {
     {
         ClockAttr saved(false);
         saved.date(1, 1, 2009);
@@ -232,9 +249,11 @@ BOOST_AUTO_TEST_CASE(test_ClockAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_AutoCancelAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an autocancel attribute, given in days or as a relative time, is unchanged after being saved
+///        and restored.
+///
+ECF_TEST_CASE(test_AutoCancelAttr_serialisation) {
     {
         AutoCancelAttr saved(100);
         doSaveAndRestore(fileName, saved);
@@ -245,9 +264,11 @@ BOOST_AUTO_TEST_CASE(test_AutoCancelAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_AutoArchiveAttr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an autoarchive attribute, given in days or as a relative time, with and without the idle
+///        option, is unchanged after being saved and restored.
+///
+ECF_TEST_CASE(test_AutoArchiveAttr_serialisation) {
     {
         AutoArchiveAttr saved(100);
         doSaveAndRestore(fileName, saved);
@@ -266,25 +287,30 @@ BOOST_AUTO_TEST_CASE(test_AutoArchiveAttr_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Label_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a label with a name and a value is unchanged after being saved and restored.
+///
+ECF_TEST_CASE(test_Label_serialisation) {
     {
         Label saved("labelName", "some text");
         doSaveAndRestore(fileName, saved);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Variable_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable whose value contains spaces and an equals sign is unchanged after being saved and
+///        restored.
+///
+ECF_TEST_CASE(test_Variable_serialisation) {
     auto saved = Variable::new_variable("varname", "var value 123 12 =");
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_Event_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an event is unchanged after being saved and restored, with a number only, with a name, and with
+///        either initial value.
+///
+ECF_TEST_CASE(test_Event_serialisation) {
     {
         Event saved(3);
         doSaveAndRestore(fileName, saved);
@@ -303,16 +329,18 @@ BOOST_AUTO_TEST_CASE(test_Event_serialisation) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_Meter_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a meter with a range and a colour change is unchanged after being saved and restored.
+///
+ECF_TEST_CASE(test_Meter_serialisation) {
     Meter saved("meter", 0, 20, 20);
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_queue_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a queue attribute with two items is unchanged after being saved and restored.
+///
+ECF_TEST_CASE(test_queue_serialisation) {
     std::vector<std::string> queue_items;
     queue_items.emplace_back("a");
     queue_items.emplace_back("b");
@@ -320,9 +348,10 @@ BOOST_AUTO_TEST_CASE(test_queue_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_generic_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a generic attribute with two values is unchanged after being saved and restored.
+///
+ECF_TEST_CASE(test_generic_serialisation) {
     std::vector<std::string> queue_items;
     queue_items.emplace_back("a");
     queue_items.emplace_back("b");
@@ -330,9 +359,11 @@ BOOST_AUTO_TEST_CASE(test_generic_serialisation) {
     doSaveAndRestore(fileName, saved);
 }
 
-BOOST_AUTO_TEST_CASE(test_zombie_attr_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a zombie attribute with all child commands is unchanged after being saved and restored, for six
+///        pairs of zombie type and action.
+///
+ECF_TEST_CASE(test_zombie_attr_serialisation) {
     std::vector<ecf::Child::CmdType> child_cmds = ecf::Child::list();
 
     doSaveAndRestore(fileName, ZombieAttr(ecf::Child::USER, child_cmds, ecf::ZombieCtrlAction::FOB, 10));
@@ -343,6 +374,6 @@ BOOST_AUTO_TEST_CASE(test_zombie_attr_serialisation) {
     doSaveAndRestore(fileName, ZombieAttr(ecf::Child::ECF_PASSWD, child_cmds, ecf::ZombieCtrlAction::ADOPT, 10));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

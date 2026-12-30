@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Jobs.hpp"
@@ -12,39 +10,49 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_SetState)
+ECF_TEST_SUITE(T_SetState)
 
 static void set_state(node_ptr n, NState::State set, NState::State expected) {
     n->set_state(set);
-    BOOST_REQUIRE_MESSAGE(n->state() == expected,
-                          "Expected state " << NState::toString(expected) << " but found "
-                                            << NState::toString(n->state()) << " for " << n->debugNodePath());
+    ECF_REQUIREM(n->state() == expected,
+                 {"Expected state ",
+                  NState::toString(expected),
+                  " but found ",
+                  NState::toString(n->state()),
+                  " for ",
+                  n->debugNodePath()});
 }
 
 static void test_state(node_ptr n, NState::State expected) {
-    BOOST_REQUIRE_MESSAGE(n->state() == expected,
-                          "Expected state " << NState::toString(expected) << " but found "
-                                            << NState::toString(n->state()) << " for " << n->debugNodePath());
+    ECF_REQUIREM(n->state() == expected,
+                 {"Expected state ",
+                  NState::toString(expected),
+                  " but found ",
+                  NState::toString(n->state()),
+                  " for ",
+                  n->debugNodePath()});
 }
 
-BOOST_AUTO_TEST_CASE(test_set_state) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every state set on a definition, a childless suite, a childless family or a task is kept, and
+///        that the state of a task propagates to its family and suite.
+///
+ECF_TEST_CASE(test_set_state) {
     std::vector<NState::State> stateVec = NState::states();
 
     // 	cout << "Defs setState\n";
     Defs theDefs;
     for (NState::State state : stateVec) {
         theDefs.set_state(state);
-        BOOST_REQUIRE_MESSAGE(theDefs.state() == state,
-                              "Expected defs state " << NState::toString(state) << " but found "
-                                                     << NState::toString(theDefs.state()));
+        ECF_REQUIREM(
+            theDefs.state() == state,
+            {"Expected defs state ", NState::toString(state), " but found ", NState::toString(theDefs.state())});
     }
     //  	theDefs.resume();                   // unset the suspended state. Start with default, for next set of
     //  test
@@ -87,10 +95,12 @@ BOOST_AUTO_TEST_CASE(test_set_state) {
     /// meaningless, since it will always be the computed state.
 }
 
-BOOST_AUTO_TEST_CASE(test_set_aborted) {
+///
+/// @brief Verifies that a complete task and a task aborted by force are not submitted, whereas a requeued task that
+///        then aborts is submitted again.
+///
+ECF_TEST_CASE(test_set_aborted) {
     // see ECFLOW-344
-    ECF_NAME_THIS_TEST();
-
     Defs defs;
     suite_ptr suite = defs.add_suite("s1");
     task_ptr t1     = suite->add_task("t1");
@@ -101,9 +111,10 @@ BOOST_AUTO_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "No jobs should be submitted when task is complete but found "
-                                << jobsParam.submitted().size() << " submitted");
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"No jobs should be submitted when task is complete but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
     }
 
     t1->setStateOnly(NState::ABORTED, true /*force*/);
@@ -111,9 +122,10 @@ BOOST_AUTO_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 0,
-                            "No jobs should be submitted when task is forcibly aborted but found "
-                                << jobsParam.submitted().size() << " submitted");
+        ECF_CHECKM(jobsParam.submitted().size() == 0,
+                   {"No jobs should be submitted when task is forcibly aborted but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
     }
 
     Node::Requeue_args args;
@@ -124,16 +136,17 @@ BOOST_AUTO_TEST_CASE(test_set_aborted) {
         Jobs jobs(&defs);
         JobsParam jobsParam;
         jobs.generate(jobsParam);
-        BOOST_CHECK_MESSAGE(jobsParam.submitted().size() == 1,
-                            "Expected 1 job, when job aborts and ECF_TRIES > 1 but found "
-                                << jobsParam.submitted().size() << " submitted");
-        BOOST_CHECK_MESSAGE(t1->try_no() == 1, " expected try_no to be 1 but found " << t1->try_no());
+        ECF_CHECKM(jobsParam.submitted().size() == 1,
+                   {"Expected 1 job, when job aborts and ECF_TRIES > 1 but found ",
+                    jobsParam.submitted().size(),
+                    " submitted"});
+        ECF_CHECKM(t1->try_no() == 1, {" expected try_no to be 1 but found ", t1->try_no()});
     }
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

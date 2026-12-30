@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/AutoArchiveAttr.hpp"
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 #include "ecflow/attribute/ClockAttr.hpp"
@@ -22,26 +20,29 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/TimeSlot.hpp"
 #include "ecflow/core/cereal_boost_time.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
 // #define UPDATE_TESTS 1
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_Migration)
+ECF_TEST_SUITE(T_Migration)
 
 // These test are used for future release. They help to ensure that we have
 // backward compatibility.i.e future release can open file, created by an earlier release
 //
-BOOST_AUTO_TEST_CASE(test_migration_restore_def_con) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that the default attributes saved with cereal 1.2.2 can still be restored and equal the current
+///        defaults.
+///
+ECF_TEST_CASE(test_migration_restore_def_con) {
     std::string file_name =
         File::test_data("libs/attribute/test/data/migration/default_constructor_1_2_2/", "libs/attribute");
-    // BOOST_CHECK_MESSAGE(File::createDirectories(file_name ),"Could not create directory " << file_name);
+    // ECF_CHECKM(File::createDirectories(file_name ),{"Could not create directory ", file_name});
 
     // Create migration data
 #ifdef UPDATE_TESTS
@@ -92,11 +93,13 @@ BOOST_AUTO_TEST_CASE(test_migration_restore_def_con) {
     do_restore<GenericAttr>(file_name + "GenericAttr", GenericAttr());
 }
 
-BOOST_AUTO_TEST_CASE(test_migration_restore) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the attributes with values saved with cereal 1.2.2 can still be restored and equal the ones
+///        built in code.
+///
+ECF_TEST_CASE(test_migration_restore) {
     std::string file_name = File::test_data("libs/attribute/test/data/migration/1_2_2/", "libs/attribute");
-    // BOOST_CHECK_MESSAGE(File::createDirectories(file_name ),"Could not create directory " << file_name);
+    // ECF_CHECKM(File::createDirectories(file_name ),{"Could not create directory ", file_name});
 
     std::vector<std::string> theVec;
     theVec.emplace_back("a");
@@ -262,9 +265,11 @@ private:
 };
 } // namespace version_new_data_member
 
-BOOST_AUTO_TEST_CASE(test_day_migration) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a day attribute saved without the newer data members can be restored by a class that has them,
+///        and that a class without them ignores the unknown members.
+///
+ECF_TEST_CASE(test_day_migration) {
     // OLD -> NEW  i.e. OLD SERVER --> NEW CLIENT
     {
         const version_old::DayAttr t = version_old::DayAttr();
@@ -273,7 +278,7 @@ BOOST_AUTO_TEST_CASE(test_day_migration) {
     {
         version_new_data_member::DayAttr t;
         ecf::restore("test_day_migration", t);
-        BOOST_CHECK_MESSAGE(t == version_new_data_member::DayAttr(), "Should be the same");
+        ECF_CHECKM(t == version_new_data_member::DayAttr(), "Should be the same");
     }
 
     // NEW->OLD  i.e. NEW SERVER --> OLD CLIENT
@@ -304,26 +309,25 @@ BOOST_AUTO_TEST_CASE(test_day_migration) {
     {
         version_old::DayAttr def = version_old::DayAttr();
         ecf::restore("test_day_migration_def", def);
-        BOOST_CHECK_MESSAGE(def == version_old::DayAttr(), "Should be the same");
+        ECF_CHECKM(def == version_old::DayAttr(), "Should be the same");
 
         version_old::DayAttr def_free = version_old::DayAttr();
         ecf::restore("test_day_migration_free", def_free);
         version_old::DayAttr cdef_free;
         cdef_free.set_free();
-        BOOST_CHECK_MESSAGE(def_free == cdef_free, "Should be the same");
+        ECF_CHECKM(def_free == cdef_free, "Should be the same");
 
         version_old::DayAttr def_expired = version_old::DayAttr();
         ecf::restore("test_day_migration_expired", def_expired);
-        BOOST_CHECK_MESSAGE(def_expired == version_old::DayAttr(), "No expired, should be same as default");
+        ECF_CHECKM(def_expired == version_old::DayAttr(), "No expired, should be same as default");
 
         version_old::DayAttr def_free_and_expired = version_old::DayAttr();
         ecf::restore("test_day_migration_free_and_expired", def_free_and_expired);
-        BOOST_CHECK_MESSAGE(def_free_and_expired == cdef_free, "No expired,But free should be set,Should be the same");
+        ECF_CHECKM(def_free_and_expired == cdef_free, "No expired,But free should be set,Should be the same");
 
         version_old::DayAttr def_free_expired_date = version_old::DayAttr();
         ecf::restore("test_day_migration_free_expired_date", def_free_expired_date);
-        BOOST_CHECK_MESSAGE(def_free_and_expired == cdef_free,
-                            "No expired,No date,But free should be set,Should be the same");
+        ECF_CHECKM(def_free_and_expired == cdef_free, "No expired,No date,But free should be set,Should be the same");
     }
 
     // remove the generated filea, comment out to debug.
@@ -335,6 +339,6 @@ BOOST_AUTO_TEST_CASE(test_day_migration) {
     fs::remove("test_day_migration_free_expired_date");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

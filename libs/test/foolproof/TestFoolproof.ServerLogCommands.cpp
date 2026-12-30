@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -18,9 +17,9 @@
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -73,7 +72,7 @@ defs_ptr definition(const std::string& job_cmd) {
 /// @return The lines, each as `<type>: <text>`.
 ///
 std::vector<std::string> server_log(ClientInvoker& client, const fs::path& log) {
-    BOOST_REQUIRE_MESSAGE(client.pingServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.pingServer() == 0, client.errorMsg());
     std::vector<std::string> lines;
     std::istringstream contents(ecf::test::foolproof::read_file_bytes(log));
     for (std::string line; std::getline(contents, line);) {
@@ -106,24 +105,22 @@ wait_for_lines(ClientInvoker& client, const fs::path& log, const std::vector<std
         if (missing == prefixes.end()) {
             return lines;
         }
-        BOOST_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < deadline, "Missing in the log: " << *missing);
+        ECF_REQUIREM(std::chrono::steady_clock::now() < deadline, {"Missing in the log: ", *missing});
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerLogCommands)
+ECF_TEST_SUITE(T_ServerLogCommands)
 
 ///
 /// @brief Verifies that a server configured to log commands records the spawn, context and termination of each
 /// command, without the value of a credential.
 ///
-BOOST_AUTO_TEST_CASE(test_server_logs_the_commands_when_enabled) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_logs_the_commands_when_enabled) {
     using namespace ecf::test::scaffold;
 
     auto startup = MakeDirectory{}.create();
@@ -140,20 +137,20 @@ BOOST_AUTO_TEST_CASE(test_server_logs_the_commands_when_enabled) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
-    BOOST_REQUIRE_MESSAGE(client.load(definition("true submit %API_TOKEN% %ECF_JOB%")) == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(definition("true submit %API_TOKEN% %ECF_JOB%")) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
 
     const auto log = startup.path() / "home" / "server.log";
     wait_for_lines(client, log, {"EXT: ECF_JOB_CMD exit "});
-    BOOST_REQUIRE_MESSAGE(client.kill("/s/t") == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.status("/s/t") == 0, client.errorMsg());
+    ECF_REQUIREM(client.kill("/s/t") == 0, client.errorMsg());
+    ECF_REQUIREM(client.status("/s/t") == 0, client.errorMsg());
 
     const std::vector<std::string> expected{"EXT: ECF_JOB_CMD spawn ",
                                             "EXT: ECF_JOB_CMD context ",
@@ -167,15 +164,15 @@ BOOST_AUTO_TEST_CASE(test_server_logs_the_commands_when_enabled) {
     const auto lines = wait_for_lines(client, log, expected);
 
     for (const auto& line : lines) {
-        BOOST_CHECK_MESSAGE(line.find("abc123") == std::string::npos, "Credential in the log: " << line);
+        ECF_CHECKM(line.find("abc123") == std::string::npos, {"Credential in the log: ", line});
         if (line.rfind("EXT: ", 0) == 0) {
-            BOOST_CHECK_MESSAGE(line.find("path(/s/t)") != std::string::npos, "Unexpected record: " << line);
+            ECF_CHECKM(line.find("path(/s/t)") != std::string::npos, {"Unexpected record: ", line});
         }
         if (line.rfind("EXT: ECF_STATUS_CMD spawn ", 0) == 0) {
-            BOOST_CHECK_MESSAGE(line.find("cmd[ true status *** ]") != std::string::npos, line);
+            ECF_CHECKM(line.find("cmd[ true status *** ]") != std::string::npos, line);
         }
         if (line.rfind("EXT: ECF_STATUS_CMD context ", 0) == 0) {
-            BOOST_CHECK_MESSAGE(line.find(R"("API_TOKEN":"***")") != std::string::npos, line);
+            ECF_CHECKM(line.find(R"("API_TOKEN":"***")") != std::string::npos, line);
         }
     }
 }
@@ -183,9 +180,7 @@ BOOST_AUTO_TEST_CASE(test_server_logs_the_commands_when_enabled) {
 ///
 /// @brief Verifies that a server not configured to log commands writes no record of them.
 ///
-BOOST_AUTO_TEST_CASE(test_server_logs_no_command_by_default) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_logs_no_command_by_default) {
     using namespace ecf::test::scaffold;
 
     auto startup = MakeDirectory{}.create();
@@ -202,29 +197,27 @@ BOOST_AUTO_TEST_CASE(test_server_logs_no_command_by_default) {
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
     // The job command fails, so that its termination is recorded by the existing ERR record
-    BOOST_REQUIRE_MESSAGE(client.load(definition("exit 1")) == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.begin("s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(definition("exit 1")) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.begin("s") == 0, client.errorMsg());
 
     const auto lines = wait_for_lines(client, startup.path() / "home" / "server.log", {"ERR: ECF_JOB_CMD PID("});
     for (const auto& line : lines) {
-        BOOST_CHECK_MESSAGE(line.rfind("EXT: ", 0) != 0, "Unexpected record: " << line);
+        ECF_CHECKM(line.rfind("EXT: ", 0) != 0, {"Unexpected record: ", line});
     }
 }
 
 ///
 /// @brief Verifies that a server refuses a value of the log of commands that is not a boolean.
 ///
-BOOST_AUTO_TEST_CASE(test_server_refuses_an_invalid_log_of_commands) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_refuses_an_invalid_log_of_commands) {
     using namespace ecf::test::scaffold;
 
     auto startup = MakeDirectory{}.create();
@@ -238,18 +231,18 @@ BOOST_AUTO_TEST_CASE(test_server_refuses_an_invalid_log_of_commands) {
 
     auto process = ecf::test::foolproof::launch_server({"--port=" + std::to_string(port.value())}, startup.path());
     const auto [exited, status, output] = ecf::test::foolproof::wait_for_exit(process);
-    BOOST_REQUIRE_MESSAGE(exited, "An invalid log of commands did not stop start-up: " << output);
-    BOOST_CHECK_EQUAL(status, 1);
-    BOOST_CHECK_MESSAGE(output.find(file.filename().string() +
-                                    ": /ecflow/server/log/commands/enabled: expected a boolean, not a string") !=
-                            std::string::npos,
-                        output);
+    ECF_REQUIREM(exited, {"An invalid log of commands did not stop start-up: ", output});
+    ECF_CHECK_EQUAL(status, 1);
+    ECF_CHECKM(output.find(file.filename().string() +
+                           ": /ecflow/server/log/commands/enabled: expected a boolean, not a string") !=
+                   std::string::npos,
+               output);
 
     const auto error = ecf::test::foolproof::probe_no_listener(port.value());
-    BOOST_CHECK_MESSAGE(error == boost::asio::error::connection_refused,
-                        "Expected connection refusal after failed startup, found: " << error.message());
+    ECF_CHECKM(error == boost::asio::error::connection_refused,
+               {"Expected connection refusal after failed startup, found: ", error.message()});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

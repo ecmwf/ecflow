@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Timer.hpp"
@@ -14,13 +12,13 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Complete)
+ECF_TEST_SUITE(T_Complete)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
@@ -37,9 +35,12 @@ BOOST_AUTO_TEST_SUITE(T_Complete)
 // Note: When we use a complete expression. Node resolution will set complete
 //      hierarchically
 // **************************************************************************
-BOOST_AUTO_TEST_CASE(test_complete) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that a complete expression set by an event completes a repeating family on each iteration, although
+///        one of its tasks can never run.
+///
+ECF_TEST_CASE(test_complete) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -94,9 +95,10 @@ BOOST_AUTO_TEST_CASE(test_complete) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_complete_does_not_hold) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a complete expression that is never true does not prevent a family or a task from running.
+///
+ECF_TEST_CASE(test_complete_does_not_hold) {
     DurationTimer timer;
 
     /// This test shows that a complete expression should not hold a node
@@ -131,9 +133,11 @@ BOOST_AUTO_TEST_CASE(test_complete_does_not_hold) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_complete_with_empty_family) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a family without children completes once its complete expression is satisfied by the tasks of
+///        another family.
+///
+ECF_TEST_CASE(test_complete_with_empty_family) {
     DurationTimer timer;
 
     // Test a family with a complete expression and that has no children
@@ -166,6 +170,6 @@ BOOST_AUTO_TEST_CASE(test_complete_with_empty_family) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

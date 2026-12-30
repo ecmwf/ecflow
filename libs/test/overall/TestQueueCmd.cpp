@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/QueueAttr.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -15,21 +13,23 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_QueueCmd)
+ECF_TEST_SUITE(T_QueueCmd)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
 
-BOOST_AUTO_TEST_CASE(test_queue) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that jobs process the queues of a task and of its family, and that triggers on both queues release
+///        other tasks.
+///
+ECF_TEST_CASE(test_queue) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -92,6 +92,6 @@ BOOST_AUTO_TEST_CASE(test_queue) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

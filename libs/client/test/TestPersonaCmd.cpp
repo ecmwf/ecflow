@@ -17,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/stat.h>
 
 #include "InvokeServer.hpp"
@@ -34,14 +33,14 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PersonaCmd)
+ECF_TEST_SUITE(T_PersonaCmd)
 
 namespace {
 
@@ -80,15 +79,15 @@ struct Credentials
 
 std::string server_defs(ClientInvoker& client, const std::string& login) {
     client.set_user_name(login);
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     return ecf::as_string(*client.defs(), PrintStyle::MIGRATE);
 }
 
 /// Checks that the server accepts a read by the user, with the expected reply
 void check_read(ClientInvoker& client, const std::string& user, const std::string& path, const std::string& expected) {
     client.set_user_name(user);
-    BOOST_REQUIRE_MESSAGE(client.persona("read", path) == 0, user << " read " << path << ": " << client.errorMsg());
-    BOOST_CHECK_EQUAL(client.get_string(), expected);
+    ECF_REQUIREM(client.persona("read", path) == 0, {user, " read ", path, ": ", client.errorMsg()});
+    ECF_CHECK_EQUAL(client.get_string(), expected);
 }
 
 /// Checks that the server refuses the operation for the expected reason, leaving its definitions unchanged
@@ -101,23 +100,23 @@ void check_refused(ClientInvoker& client,
                    const std::string& expected_in_reason) {
     const std::string before = server_defs(client, login);
     client.set_user_name(user);
-    BOOST_CHECK_MESSAGE(client.persona(op, path, value) == 1, "Expected " << user << " " << op << " to be refused");
-    BOOST_CHECK_MESSAGE(client.errorMsg().find(expected_in_reason) != std::string::npos,
-                        "Unexpected error for " << user << " " << op << ": " << client.errorMsg());
-    BOOST_CHECK_EQUAL(server_defs(client, login), before);
+    ECF_CHECKM(client.persona(op, path, value) == 1, {"Expected ", user, " ", op, " to be refused"});
+    ECF_CHECKM(client.errorMsg().find(expected_in_reason) != std::string::npos,
+               {"Unexpected error for ", user, " ", op, ": ", client.errorMsg()});
+    ECF_CHECK_EQUAL(server_defs(client, login), before);
 }
 
 /// Returns the server log
 std::string server_log(ClientInvoker& client, const std::string& login) {
     client.set_user_name(login);
-    BOOST_REQUIRE_MESSAGE(client.getLog() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getLog() == 0, client.errorMsg());
     return client.get_string();
 }
 
 /// Returns the edit history of the node, one entry per line
 std::vector<std::string> history_of(ClientInvoker& client, const std::string& login, const std::string& path) {
     client.set_user_name(login);
-    BOOST_REQUIRE_MESSAGE(client.edit_history(path) == 0, client.errorMsg());
+    ECF_REQUIREM(client.edit_history(path) == 0, client.errorMsg());
     return client.server_reply().get_string_vec();
 }
 
@@ -132,18 +131,18 @@ std::size_t persona_entries(ClientInvoker& client, const std::string& login, con
 /// Returns the Persona of a node of the server, or <n/a>
 std::string persona_on_server(ClientInvoker& client, const std::string& login, const std::string& path) {
     client.set_user_name(login);
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     auto node = client.defs()->findAbsNode(path);
-    BOOST_REQUIRE_MESSAGE(node, path);
+    ECF_REQUIREM(node, path);
     return node->get_persona() ? node->get_persona()->user() : std::string("<n/a>");
 }
 
 /// Returns whether the message flag of a node of the server is set
 bool message_flag_on_server(ClientInvoker& client, const std::string& login, const std::string& path) {
     client.set_user_name(login);
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
     auto node = client.defs()->findAbsNode(path);
-    BOOST_REQUIRE_MESSAGE(node, path);
+    ECF_REQUIREM(node, path);
     return node->get_flag().is_set(ecf::Flag::MESSAGE);
 }
 
@@ -155,17 +154,19 @@ void check_group_refused(ClientInvoker& client,
                          const std::string& expected_in_reason) {
     const std::string before = server_defs(client, login);
     client.set_user_name(user);
-    BOOST_CHECK_MESSAGE(client.group(group) == 1, "Expected " << user << " --group=" << group << " to be refused");
-    BOOST_CHECK_MESSAGE(client.errorMsg().find(expected_in_reason) != std::string::npos,
-                        "Unexpected error for " << user << " --group=" << group << ": " << client.errorMsg());
-    BOOST_CHECK_EQUAL(server_defs(client, login), before);
+    ECF_CHECKM(client.group(group) == 1, {"Expected ", user, " --group=", group, " to be refused"});
+    ECF_CHECKM(client.errorMsg().find(expected_in_reason) != std::string::npos,
+               {"Unexpected error for ", user, " --group=", group, ": ", client.errorMsg()});
+    ECF_CHECK_EQUAL(server_defs(client, login), before);
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the results of --persona, alone and in a group, and that the server refuses it for wrong credentials
+///        or users without the access needed in the white list.
+///
+ECF_TEST_CASE(test_persona_operations_with_the_white_list) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_operations_with_the_white_list ignored when HOST specified\n";
         return; // the password and white list files must be set up for the server
@@ -182,8 +183,8 @@ BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
     ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", passwd.path().string());
 
     InvokeServer invokeServer("Client:: ...test_persona_operations_with_the_white_list", credentials.port);
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
@@ -192,22 +193,22 @@ BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
     defs_ptr defs = Defs::create();
     defs->add_suite("s")->add_family("f")->add_task("t");
     defs->add_suite("open")->add_family("f");
-    BOOST_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
 
     // Each operation, by a user with write access; a user without an OS account is accepted (R-MOD-0050)
     check_read(client, writer, "/s/f/t", "persona=<n/a>\neffective=<n/a>\norigin=<n/a>");
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/s", "ecfnosuchaccount1958") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("create", "/s", "ecfnosuchaccount1958") == 0, client.errorMsg());
     check_read(client, writer, "/s/f/t", "persona=<n/a>\neffective=ecfnosuchaccount1958\norigin=/s");
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("update", "/s", "alice") == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/s/f/t", "bob") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("update", "/s", "alice") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("create", "/s/f/t", "bob") == 0, client.errorMsg());
     check_read(client, writer, "/s", "persona=alice\neffective=alice\norigin=/s");
     check_read(client, writer, "/s/f", "persona=<n/a>\neffective=alice\norigin=/s");
     check_read(client, writer, "/s/f/t", "persona=bob\neffective=bob\norigin=/s/f/t");
-    BOOST_CHECK(server_defs(client, login).find("persona bob") != std::string::npos);
+    ECF_CHECK(server_defs(client, login).find("persona bob") != std::string::npos);
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("remove", "/s/f/t") == 0, client.errorMsg());
+    ECF_REQUIREM(client.persona("remove", "/s/f/t") == 0, client.errorMsg());
     check_read(client, writer, "/s/f/t", "persona=<n/a>\neffective=alice\norigin=/s");
 
     // Refusals of the server, reported to the client
@@ -221,12 +222,12 @@ BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
         const std::string before = server_defs(client, login);
         client.set_user_name(writer);
         client.set_password("wrong");
-        BOOST_CHECK_MESSAGE(client.persona(op, path, value) == 1, "Expected " << op << " to be refused");
-        BOOST_CHECK_MESSAGE(client.errorMsg().find("Command not accepted") != std::string::npos &&
-                                client.errorMsg().find("uthentication") != std::string::npos,
-                            "Unexpected error for " << op << ": " << client.errorMsg());
+        ECF_CHECKM(client.persona(op, path, value) == 1, {"Expected ", op, " to be refused"});
+        ECF_CHECKM(client.errorMsg().find("Command not accepted") != std::string::npos &&
+                       client.errorMsg().find("uthentication") != std::string::npos,
+                   {"Unexpected error for ", op, ": ", client.errorMsg()});
         client.set_user_name(login); // reloads the password of the login
-        BOOST_CHECK_EQUAL(server_defs(client, login), before);
+        ECF_CHECK_EQUAL(server_defs(client, login), before);
     }
 
     // R-CMD-0300 and R-CMD-0310 with the white list: read needs read access, the changes write access
@@ -240,28 +241,30 @@ BOOST_AUTO_TEST_CASE(test_persona_operations_with_the_white_list) {
     // R-CMD-0360 with the white list: within --group as when alone. A grouped change and a grouped read, its output
     // returned to the client
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.group("persona create /s/f charlie; persona read /s/f") == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(client.get_string(), "persona=charlie\neffective=charlie\norigin=/s/f");
-    BOOST_CHECK_EQUAL(persona_on_server(client, login, "/s/f"), "charlie");
+    ECF_REQUIREM(client.group("persona create /s/f charlie; persona read /s/f") == 0, client.errorMsg());
+    ECF_CHECK_EQUAL(client.get_string(), "persona=charlie\neffective=charlie\norigin=/s/f");
+    ECF_CHECK_EQUAL(persona_on_server(client, login, "/s/f"), "charlie");
     client.set_user_name(reader);
-    BOOST_REQUIRE_MESSAGE(client.group("persona read /s/f") == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(client.get_string(), "persona=charlie\neffective=charlie\norigin=/s/f");
+    ECF_REQUIREM(client.group("persona read /s/f") == 0, client.errorMsg());
+    ECF_CHECK_EQUAL(client.get_string(), "persona=charlie\neffective=charlie\norigin=/s/f");
     check_group_refused(client, login, reader, "persona update /s/f bob", "Insufficient permissions");
     check_group_refused(client, login, stranger, "persona read /s/f", "Insufficient permissions");
     // A group mixing an allowed change with a forbidden target is refused as a whole, before any command runs
     check_group_refused(
         client, login, limited, "persona create /open/f bob; persona update /s/f bob", "Insufficient permissions");
-    BOOST_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "<n/a>");
+    ECF_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "<n/a>");
     client.set_user_name(limited);
-    BOOST_REQUIRE_MESSAGE(client.group("persona create /open/f bob") == 0, client.errorMsg());
-    BOOST_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "bob");
+    ECF_REQUIREM(client.group("persona create /open/f bob") == 0, client.errorMsg());
+    ECF_CHECK_EQUAL(persona_on_server(client, login, "/open/f"), "bob");
 
     client.set_user_name(login);
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_log_and_edit_history) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that each change of a Persona is logged with its requester and recorded in the edit history of its
+///        node, and that reads and refused requests add nothing to that history.
+///
+ECF_TEST_CASE(test_persona_log_and_edit_history) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_log_and_edit_history ignored when HOST specified\n";
         return; // the password file must be set up for the server
@@ -275,68 +278,69 @@ BOOST_AUTO_TEST_CASE(test_persona_log_and_edit_history) {
     ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", passwd.path().string());
 
     InvokeServer invokeServer("Client:: ...test_persona_log_and_edit_history", credentials.port);
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
     client.set_user_name(login);
     defs_ptr defs = Defs::create();
     defs->add_suite("s")->add_family("f")->add_task("t");
-    BOOST_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
     const std::size_t root_entries = persona_entries(client, login, "/");
-    BOOST_REQUIRE(!message_flag_on_server(client, login, "/s"));
-    BOOST_REQUIRE(!message_flag_on_server(client, login, "/s/f"));
+    ECF_REQUIRE(!message_flag_on_server(client, login, "/s"));
+    ECF_REQUIRE(!message_flag_on_server(client, login, "/s/f"));
 
     // R-CMD-0320 and R-CMD-0330: a change alone, recorded with the requester, the operation, the path and the user
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/s", "alice") == 0, client.errorMsg());
-    BOOST_CHECK(server_log(client, login).find("--persona=create /s alice :" + writer + "@") != std::string::npos);
-    BOOST_REQUIRE_EQUAL(persona_entries(client, login, "/s"), 1U);
-    BOOST_CHECK(history_of(client, login, "/s").back().find("--persona=create /s alice") != std::string::npos);
-    BOOST_CHECK(message_flag_on_server(client, login, "/s"));
+    ECF_REQUIREM(client.persona("create", "/s", "alice") == 0, client.errorMsg());
+    ECF_CHECK(server_log(client, login).find("--persona=create /s alice :" + writer + "@") != std::string::npos);
+    ECF_REQUIRE_EQUAL(persona_entries(client, login, "/s"), 1U);
+    ECF_CHECK(history_of(client, login, "/s").back().find("--persona=create /s alice") != std::string::npos);
+    ECF_CHECK(message_flag_on_server(client, login, "/s"));
 
     // A read and a rejected request leave the history as it is
     check_read(client, writer, "/s", "persona=alice\neffective=alice\norigin=/s");
     check_refused(client, login, writer, "create", "/s", "bob", "already");
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s"), 1U);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s"), 1U);
 
     // An update to the same value is recorded
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("update", "/s", "alice") == 0, client.errorMsg());
-    BOOST_CHECK(server_log(client, login).find("--persona=update /s alice :" + writer + "@") != std::string::npos);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s"), 2U);
+    ECF_REQUIREM(client.persona("update", "/s", "alice") == 0, client.errorMsg());
+    ECF_CHECK(server_log(client, login).find("--persona=update /s alice :" + writer + "@") != std::string::npos);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s"), 2U);
 
     // Within a group: the change is logged and recorded on its node; the read of the group is recorded nowhere
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.group("persona create /s/f bob; persona read /s") == 0, client.errorMsg());
+    ECF_REQUIREM(client.group("persona create /s/f bob; persona read /s") == 0, client.errorMsg());
     const std::string log = server_log(client, login);
-    BOOST_CHECK_MESSAGE(log.find("--persona=create /s/f bob; --persona=read /s :" + writer + "@") != std::string::npos,
-                        log);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s/f"), 1U);
-    BOOST_CHECK(message_flag_on_server(client, login, "/s/f"));
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s"), 2U);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/"), root_entries);
+    ECF_CHECKM(log.find("--persona=create /s/f bob; --persona=read /s :" + writer + "@") != std::string::npos, log);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s/f"), 1U);
+    ECF_CHECK(message_flag_on_server(client, login, "/s/f"));
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s"), 2U);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/"), root_entries);
 
     // Within a group in which a later command is refused: the change is recorded, the refused command nowhere
     client.set_user_name(writer);
-    BOOST_CHECK(client.group("persona update /s bob; persona remove /s/f/t") == 1);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s"), 3U);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s/f/t"), 0U);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/"), root_entries);
+    ECF_CHECK(client.group("persona update /s bob; persona remove /s/f/t") == 1);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s"), 3U);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s/f/t"), 0U);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/"), root_entries);
 
     // A removal
     client.set_user_name(writer);
-    BOOST_REQUIRE_MESSAGE(client.persona("remove", "/s/f") == 0, client.errorMsg());
-    BOOST_CHECK(server_log(client, login).find("--persona=remove /s/f :" + writer + "@") != std::string::npos);
-    BOOST_CHECK_EQUAL(persona_entries(client, login, "/s/f"), 2U);
+    ECF_REQUIREM(client.persona("remove", "/s/f") == 0, client.errorMsg());
+    ECF_CHECK(server_log(client, login).find("--persona=remove /s/f :" + writer + "@") != std::string::npos);
+    ECF_CHECK_EQUAL(persona_entries(client, login, "/s/f"), 2U);
 
     client.set_user_name(login);
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a change of a Persona, alone or in a group that fails later, is written by the next periodic
+///        checkpoint.
+///
+ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     if (!ClientEnvironment::hostSpecified().empty()) {
         std::cout << "...Client:: ...test_persona_change_is_written_by_the_next_checkpoint ignored when HOST "
                      "specified\n";
@@ -351,18 +355,18 @@ BOOST_AUTO_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     ecf::test::scaffold::WithTestEnvironmentVariable check("ECF_CHECK", checkpt);
     ecf::test::scaffold::WithTestEnvironmentVariable check_old("ECF_CHECKOLD", checkpt + ".b");
     InvokeServer invokeServer("Client:: ...test_persona_change_is_written_by_the_next_checkpoint", SCPort::next());
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
     client.set_throw_on_error(false);
     defs_ptr defs = Defs::create();
     defs->add_suite("s")->add_family("f")->add_task("t");
-    BOOST_REQUIRE_MESSAGE(client.load(defs) == 0, client.errorMsg());
+    ECF_REQUIREM(client.load(defs) == 0, client.errorMsg());
     // The mode is set explicitly, as a configuration file could select another; the periodic checkpoint runs while the
     // server runs, from its restart; the suite is not begun, so no job is submitted
-    BOOST_REQUIRE_MESSAGE(client.checkPtDefs(ecf::CheckPt::ON_TIME, 1) == 0, client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(client.restartServer() == 0, client.errorMsg());
+    ECF_REQUIREM(client.checkPtDefs(ecf::CheckPt::ON_TIME, 1) == 0, client.errorMsg());
+    ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
 
     // Each checkpoint is a new file, written aside and renamed into place: its identity tells one checkpoint from the
     // next
@@ -382,7 +386,7 @@ BOOST_AUTO_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
         auto stable  = std::chrono::steady_clock::now();
         auto timeout = stable + std::chrono::seconds(20);
         while (std::chrono::steady_clock::now() - stable < std::chrono::milliseconds(2500)) {
-            BOOST_REQUIRE_MESSAGE(std::chrono::steady_clock::now() < timeout, "The checkpoints never settle");
+            ECF_REQUIREM(std::chrono::steady_clock::now() < timeout, "The checkpoints never settle");
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             if (auto now = checkpoint_id(); now != id) {
                 id     = now;
@@ -418,52 +422,50 @@ BOOST_AUTO_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
                     return true;
                 }();
                 ::close(fd);
-                BOOST_REQUIRE_MESSAGE(read, "Unable to read the checkpoint " << checkpt);
+                ECF_REQUIREM(read, {"Unable to read the checkpoint ", checkpt});
                 const FileId read_id{st.st_dev, st.st_ino};
                 if (before && read_id == *before) {
                     continue;
                 }
 
-                BOOST_CHECK_MESSAGE(
-                    file_id(checkpt + ".b") == before,
-                    "The backup is not the checkpoint before the change: another one was published between");
+                ECF_CHECKM(file_id(checkpt + ".b") == before,
+                           "The backup is not the checkpoint before the change: another one was published between");
 
                 Defs restored;
                 std::string error, warning;
-                BOOST_REQUIRE_MESSAGE(restored.restore_from_string(content, error, warning),
-                                      "The next checkpoint does not parse: " << error);
+                ECF_REQUIREM(restored.restore_from_string(content, error, warning),
+                             {"The next checkpoint does not parse: ", error});
                 for (const auto& [path, user] : expected) {
                     auto node = restored.findAbsNode(path);
-                    BOOST_CHECK_MESSAGE(node && node->get_persona() && node->get_persona()->user() == user,
-                                        "The next checkpoint does not give " << path << " the Persona " << user << ":\n"
-                                                                             << content);
+                    ECF_CHECKM(node && node->get_persona() && node->get_persona()->user() == user,
+                               {"The next checkpoint does not give ", path, " the Persona ", user, ":\n", content});
                 }
 
                 std::this_thread::sleep_for(std::chrono::milliseconds(2500));
-                BOOST_CHECK_MESSAGE(checkpoint_id() == std::optional<FileId>(read_id),
-                                    "Another checkpoint followed the one read: it may not have been the next one");
+                ECF_CHECKM(checkpoint_id() == std::optional<FileId>(read_id),
+                           "Another checkpoint followed the one read: it may not have been the next one");
                 return;
             }
-            BOOST_ERROR("No checkpoint written after the change in " << checkpt);
+            ECF_CHECKM(false, {"No checkpoint written after the change in ", checkpt});
         };
 
     // A change alone reaches the next checkpoint
     auto before = quiescent_checkpoint();
-    BOOST_REQUIRE_MESSAGE(before, "No checkpoint before the change");
-    BOOST_REQUIRE_MESSAGE(client.persona("create", "/s", "alice") == 0, client.errorMsg());
+    ECF_REQUIREM(before, "No checkpoint before the change");
+    ECF_REQUIREM(client.persona("create", "/s", "alice") == 0, client.errorMsg());
     next_checkpoint_holds(before, {{"/s", "alice"}});
 
     // A change within a group in which a later command fails: the change is kept, and reaches the next checkpoint
     before = quiescent_checkpoint();
-    BOOST_REQUIRE_MESSAGE(before, "No checkpoint before the change");
-    BOOST_CHECK(client.group("persona create /s/f bob; persona remove /s/f/t") == 1);
-    BOOST_CHECK_MESSAGE(client.errorMsg().find("no Persona") != std::string::npos, client.errorMsg());
+    ECF_REQUIREM(before, "No checkpoint before the change");
+    ECF_CHECK(client.group("persona create /s/f bob; persona remove /s/f/t") == 1);
+    ECF_CHECKM(client.errorMsg().find("no Persona") != std::string::npos, client.errorMsg());
     next_checkpoint_holds(before, {{"/s", "alice"}, {"/s/f", "bob"}});
-    BOOST_REQUIRE_MESSAGE(client.getDefs() == 0, client.errorMsg());
-    BOOST_REQUIRE(client.defs()->findAbsNode("/s/f")->get_persona());
-    BOOST_CHECK_EQUAL(client.defs()->findAbsNode("/s/f")->get_persona()->user(), "bob");
+    ECF_REQUIREM(client.getDefs() == 0, client.errorMsg());
+    ECF_REQUIRE(client.defs()->findAbsNode("/s/f")->get_persona());
+    ECF_CHECK_EQUAL(client.defs()->findAbsNode("/s/f")->get_persona()->user(), "bob");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

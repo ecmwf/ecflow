@@ -6,7 +6,6 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
 #include <nlohmann/json.hpp>
 
 #include "ecflow/attribute/Permissions.hpp"
@@ -19,7 +18,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -307,56 +306,50 @@ defs_ptr parse(const std::string& text) {
     auto defs = Defs::create();
     std::string error;
     std::string warning;
-    BOOST_REQUIRE_MESSAGE(defs->restore_from_string(text, error, warning), error);
+    ECF_REQUIREM(defs->restore_from_string(text, error, warning), error);
     return defs;
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsAttr)
+ECF_TEST_SUITE(T_PermissionsAttr)
 
 ///
 /// @brief Verifies that a node carries at most one attribute, and that a node without one reports none.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_add_to_node) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_add_to_node) {
     Task task("t");
-    BOOST_CHECK(task.permissions() == nullptr);
+    ECF_CHECK(task.permissions() == nullptr);
 
     task.add_permissions(Permissions::parse_cli("alice:r"));
-    BOOST_REQUIRE(task.permissions() != nullptr);
-    BOOST_CHECK_EQUAL(task.permissions()->to_cli(), "alice:r");
+    ECF_REQUIRE(task.permissions() != nullptr);
+    ECF_CHECK_EQUAL(task.permissions()->to_cli(), "alice:r");
 
-    BOOST_CHECK_THROW(task.add_permissions(Permissions::parse_cli("bob:r")), std::runtime_error);
+    ECF_CHECK_THROW(task.add_permissions(Permissions::parse_cli("bob:r")), std::runtime_error);
 }
 
 ///
 /// @brief Verifies that the attribute is parsed on suites, families and tasks, and printed in the JSON form.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_parse_definitions) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_parse_definitions) {
     auto defs = parse(definitions);
 
-    BOOST_REQUIRE(defs->findAbsNode("/s")->permissions() != nullptr);
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s")->permissions()->to_cli(), "alice:rwxops,bob:r");
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s/f")->permissions()->to_cli(), "alice:rw");
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s/f/t")->permissions()->to_cli(), "alice:r");
-    BOOST_CHECK(defs->findAbsNode("/s/u")->permissions() == nullptr);
+    ECF_REQUIRE(defs->findAbsNode("/s")->permissions() != nullptr);
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s")->permissions()->to_cli(), "alice:rwxops,bob:r");
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s/f")->permissions()->to_cli(), "alice:rw");
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s/f/t")->permissions()->to_cli(), "alice:r");
+    ECF_CHECK(defs->findAbsNode("/s/u")->permissions() == nullptr);
 
     const auto text = ecf::as_string(*defs, PrintStyle::DEFS);
-    BOOST_CHECK_MESSAGE(text.find(R"(permissions [{"permissions":"rw","user":"alice"}])") != std::string::npos, text);
+    ECF_CHECKM(text.find(R"(permissions [{"permissions":"rw","user":"alice"}])") != std::string::npos, text);
 }
 
 ///
 /// @brief Verifies that the attribute survives a write and parse round trip in every print style.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_round_trip_in_every_style) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_round_trip_in_every_style) {
     auto defs = parse(definitions);
 
     for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
@@ -364,9 +357,9 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_round_trip_in_every_style) {
         for (const std::string path : {"/s", "/s/f", "/s/f/t", "/s/u"}) {
             const auto* expected = defs->findAbsNode(path)->permissions();
             const auto* actual   = copy->findAbsNode(path)->permissions();
-            BOOST_REQUIRE_EQUAL(expected == nullptr, actual == nullptr);
+            ECF_REQUIRE_EQUAL(expected == nullptr, actual == nullptr);
             if (expected) {
-                BOOST_CHECK_MESSAGE(*expected == *actual, path << " in style " << PrintStyle::to_string(style));
+                ECF_CHECKM(*expected == *actual, {path, " in style ", PrintStyle::to_string(style)});
             }
         }
     }
@@ -375,28 +368,24 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_round_trip_in_every_style) {
 ///
 /// @brief Verifies that an alias carries the attribute through the state styles.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_on_alias) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_on_alias) {
     auto defs = parse(definitions);
     auto task = defs->findAbsNode("/s/f/t")->isTask();
-    BOOST_REQUIRE(task);
+    ECF_REQUIRE(task);
     auto alias = task->add_alias_only();
     alias->add_permissions(Permissions::parse_cli("carol:rx"));
 
     auto copy         = parse(ecf::as_string(*defs, PrintStyle::MIGRATE));
     auto copied_alias = copy->findAbsNode(alias->absNodePath());
-    BOOST_REQUIRE(copied_alias);
-    BOOST_REQUIRE(copied_alias->permissions() != nullptr);
-    BOOST_CHECK_EQUAL(copied_alias->permissions()->to_cli(), "carol:rx");
+    ECF_REQUIRE(copied_alias);
+    ECF_REQUIRE(copied_alias->permissions() != nullptr);
+    ECF_CHECK_EQUAL(copied_alias->permissions()->to_cli(), "carol:rx");
 }
 
 ///
 /// @brief Verifies that invalid attributes in definitions are rejected, with the offending line.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_parse_rejects_invalid) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_parse_rejects_invalid) {
     const std::vector<std::string> invalid{
         "suite s\n  permissions\nendsuite\n",
         "suite s\n  permissions []\nendsuite\n",
@@ -411,85 +400,79 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_parse_rejects_invalid) {
         auto defs = Defs::create();
         std::string error;
         std::string warning;
-        BOOST_CHECK_MESSAGE(!defs->restore_from_string(text, error, warning), "accepted:\n" << text);
-        BOOST_CHECK_MESSAGE(error.find("permissions") != std::string::npos, error);
+        ECF_CHECKM(!defs->restore_from_string(text, error, warning), {"accepted:\n", text});
+        ECF_CHECKM(error.find("permissions") != std::string::npos, error);
     }
 }
 
 ///
 /// @brief Verifies that copies of nodes and definitions, and assignment, carry an equal attribute.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_copy_and_assignment) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_copy_and_assignment) {
     auto defs = parse(definitions);
 
     Defs copy(*defs);
-    BOOST_CHECK(copy == *defs);
-    BOOST_REQUIRE(copy.findAbsNode("/s/f")->permissions() != nullptr);
-    BOOST_CHECK(*copy.findAbsNode("/s/f")->permissions() == *defs->findAbsNode("/s/f")->permissions());
+    ECF_CHECK(copy == *defs);
+    ECF_REQUIRE(copy.findAbsNode("/s/f")->permissions() != nullptr);
+    ECF_CHECK(*copy.findAbsNode("/s/f")->permissions() == *defs->findAbsNode("/s/f")->permissions());
 
     const auto& suite = *defs->findSuite("s");
     Suite suite_copy(suite);
-    BOOST_REQUIRE(suite_copy.permissions() != nullptr);
-    BOOST_CHECK(*suite_copy.permissions() == *suite.permissions());
+    ECF_REQUIRE(suite_copy.permissions() != nullptr);
+    ECF_CHECK(*suite_copy.permissions() == *suite.permissions());
 
     Suite assigned("other");
     assigned = suite;
-    BOOST_REQUIRE(assigned.permissions() != nullptr);
-    BOOST_CHECK(*assigned.permissions() == *suite.permissions());
+    ECF_REQUIRE(assigned.permissions() != nullptr);
+    ECF_CHECK(*assigned.permissions() == *suite.permissions());
 
     Task task("t");
     task.add_permissions(Permissions::parse_cli("alice:r"));
     Task task_assigned("t");
     task_assigned = task;
-    BOOST_REQUIRE(task_assigned.permissions() != nullptr);
+    ECF_REQUIRE(task_assigned.permissions() != nullptr);
     Task task_with_attribute("t");
     task_with_attribute.add_permissions(Permissions::parse_cli("bob:r"));
     task_with_attribute = Task("t");
-    BOOST_CHECK(task_with_attribute.permissions() == nullptr);
+    ECF_CHECK(task_with_attribute.permissions() == nullptr);
 }
 
 ///
 /// @brief Verifies that definitions that differ only in an attribute compare unequal.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_inequality) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_inequality) {
     auto a = parse(definitions);
     auto b = parse(definitions);
-    BOOST_CHECK(*a == *b);
+    ECF_CHECK(*a == *b);
 
     b->findAbsNode("/s/u")->add_permissions(Permissions::parse_cli("alice:r"));
-    BOOST_CHECK(!(*a == *b));
+    ECF_CHECK(!(*a == *b));
 
     auto c = parse(definitions);
     auto d = parse(std::string(definitions).replace(std::string(definitions).find("\"r\"}]\n  family"), 5, "\"w\"}]"));
-    BOOST_CHECK(!(*c == *d));
+    ECF_CHECK(!(*c == *d));
 }
 
 ///
 /// @brief Verifies that nodes differing only in the attribute compare unequal, whatever other attributes they hold.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_inequality_with_every_attribute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_inequality_with_every_attribute) {
     auto a = parse(rich_definitions);
     auto b = parse(rich_definitions);
-    BOOST_REQUIRE(*a == *b);
+    ECF_REQUIRE(*a == *b);
 
     const auto& ta = *a->findAbsNode("/s/f/t");
     auto& tb       = *b->findAbsNode("/s/f/t");
     tb.add_permissions(Permissions::parse_cli("alice:r"));
-    BOOST_CHECK(!(ta == tb));
-    BOOST_CHECK(!(tb == ta));
-    BOOST_CHECK(!(*a == *b));
-    BOOST_CHECK(!(*b == *a));
+    ECF_CHECK(!(ta == tb));
+    ECF_CHECK(!(tb == ta));
+    ECF_CHECK(!(*a == *b));
+    ECF_CHECK(!(*b == *a));
 
     auto c = parse(rich_definitions);
     c->findAbsNode("/s/f/t")->add_permissions(Permissions::parse_cli("alice:w"));
-    BOOST_CHECK(!(tb == *c->findAbsNode("/s/f/t")));
-    BOOST_CHECK(!(*b == *c));
+    ECF_CHECK(!(tb == *c->findAbsNode("/s/f/t")));
+    ECF_CHECK(!(*b == *c));
 }
 
 ///
@@ -497,9 +480,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_inequality_with_every_attribute) {
 ///
 /// The attribute has no memento: its changes reach clients through a full synchronisation.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_kept_when_attributes_are_rebuilt) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_kept_when_attributes_are_rebuilt) {
     auto defs = parse(definitions);
     defs->findAbsNode("/s/f")->addVariable(Variable("V", "1"));
 
@@ -507,36 +488,34 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_kept_when_attributes_are_rebuilt) {
     memento.clear_attributes();
     memento.incremental_sync(defs);
 
-    BOOST_CHECK(defs->findAbsNode("/s/f")->variables().empty()); // the attributes were rebuilt
-    BOOST_REQUIRE(defs->findAbsNode("/s/f")->permissions() != nullptr);
-    BOOST_CHECK_EQUAL(defs->findAbsNode("/s/f")->permissions()->to_cli(), "alice:rw");
+    ECF_CHECK(defs->findAbsNode("/s/f")->variables().empty()); // the attributes were rebuilt
+    ECF_REQUIRE(defs->findAbsNode("/s/f")->permissions() != nullptr);
+    ECF_CHECK_EQUAL(defs->findAbsNode("/s/f")->permissions()->to_cli(), "alice:rw");
 }
 
 ///
 /// @brief Verifies that a node without the attribute serialises exactly as before the attribute existed, and that
 ///        the earlier form loads unchanged.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_unchanged_without_attribute) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_cereal_unchanged_without_attribute) {
     auto defs  = parse(rich_definitions);
     auto& task = *defs->findAbsNode("/s/f/t")->isTask();
     std::string actual;
     ecf::save_as_string(actual, task);
-    BOOST_CHECK(same_members(actual, rich_task_fixture));
+    ECF_CHECK(same_members(actual, rich_task_fixture));
 
     Task restored;
     ecf::restore_from_string(rich_task_fixture, restored);
-    BOOST_CHECK(restored.permissions() == nullptr);
+    ECF_CHECK(restored.permissions() == nullptr);
 
     // A node that held an attribute, read from the earlier form, holds none
     Task reused;
     reused.add_permissions(ecf::Permissions::parse_cli("alice:r"));
     ecf::restore_from_string(rich_task_fixture, reused);
-    BOOST_CHECK(reused.permissions() == nullptr);
+    ECF_CHECK(reused.permissions() == nullptr);
     std::string again;
     ecf::save_as_string(again, restored);
-    BOOST_CHECK(same_members(again, rich_task_fixture));
+    ECF_CHECK(same_members(again, rich_task_fixture));
 }
 
 ///
@@ -545,9 +524,7 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_unchanged_without_attribute) {
 /// Together with test_permissions_attr_cereal_unknown_last_member_is_skipped, this guarantees that a reader
 /// unaware of the attribute reads every other member unchanged.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_is_last_member) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_cereal_is_last_member) {
     auto defs  = parse(rich_definitions);
     auto& task = *defs->findAbsNode("/s/f/t")->isTask();
     task.add_permissions(Permissions::parse_cli("alice:r"));
@@ -573,38 +550,36 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_is_last_member) {
 
     const auto json  = nlohmann::ordered_json::parse(data);
     const auto* node = holder(json);
-    BOOST_REQUIRE_MESSAGE(node != nullptr, data);
-    BOOST_CHECK(node->contains("auto_restore_"));
-    BOOST_CHECK(node->contains("auto_cancel_"));
-    BOOST_CHECK(node->contains("misc_attrs_"));
-    BOOST_CHECK(node->contains("repeat_"));
-    BOOST_CHECK_EQUAL(std::prev(node->end()).key(), "permissions_");
+    ECF_REQUIREM(node != nullptr, data);
+    ECF_CHECK(node->contains("auto_restore_"));
+    ECF_CHECK(node->contains("auto_cancel_"));
+    ECF_CHECK(node->contains("misc_attrs_"));
+    ECF_CHECK(node->contains("repeat_"));
+    ECF_CHECK_EQUAL(std::prev(node->end()).key(), "permissions_");
 }
 
 ///
 /// @brief Verifies the cereal form: absent without the attribute, last member with it, and a lossless round trip.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_cereal) {
     auto defs = parse(definitions);
 
     std::string without;
     ecf::save_as_string(without, *defs->findAbsNode("/s/u"));
-    BOOST_CHECK_MESSAGE(without.find("permissions_") == std::string::npos, without);
+    ECF_CHECKM(without.find("permissions_") == std::string::npos, without);
 
     Task task("t");
     task.addVariable(Variable("V", "1"));
     task.add_permissions(Permissions::parse_cli("alice:rs,bob:r"));
     std::string with;
     ecf::save_as_string(with, task);
-    BOOST_REQUIRE_MESSAGE(with.find("\"permissions_\"") != std::string::npos, with);
+    ECF_REQUIREM(with.find("\"permissions_\"") != std::string::npos, with);
 
     Task restored;
     ecf::restore_from_string(with, restored);
-    BOOST_REQUIRE(restored.permissions() != nullptr);
-    BOOST_CHECK(*restored.permissions() == *task.permissions());
-    BOOST_CHECK_EQUAL(restored.variables().size(), 1u);
+    ECF_REQUIRE(restored.permissions() != nullptr);
+    ECF_CHECK(*restored.permissions() == *task.permissions());
+    ECF_CHECK_EQUAL(restored.variables().size(), 1u);
 }
 
 namespace {
@@ -661,26 +636,22 @@ struct OldHolder
 ///
 /// This is the property the placement of the member, after every other member of Node, relies on.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_unknown_last_member_is_skipped) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_cereal_unknown_last_member_is_skipped) {
     Holder holder{After{1, "x", "[...]"}, 7};
     std::string data;
     ecf::save_as_string(data, holder);
 
     OldHolder old;
     ecf::restore_from_string(data, old);
-    BOOST_CHECK_EQUAL(old.node.a, 1);
-    BOOST_CHECK_EQUAL(old.node.b, "x");
-    BOOST_CHECK_EQUAL(old.next, 7);
+    ECF_CHECK_EQUAL(old.node.a, 1);
+    ECF_CHECK_EQUAL(old.node.b, "x");
+    ECF_CHECK_EQUAL(old.next, 7);
 }
 
 ///
 /// @brief Verifies that a cereal form holding an invalid attribute is rejected rather than read as no attribute.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_rejects_invalid) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_attr_cereal_rejects_invalid) {
     Task task("t");
     task.add_permissions(Permissions::parse_cli("alice:r"));
     std::string with;
@@ -688,14 +659,14 @@ BOOST_AUTO_TEST_CASE(test_permissions_attr_cereal_rejects_invalid) {
 
     const std::string valid = R"(\"permissions\":\"r\")";
     const auto at           = with.find(valid);
-    BOOST_REQUIRE_MESSAGE(at != std::string::npos, with);
+    ECF_REQUIREM(at != std::string::npos, with);
     std::string corrupted = with;
     corrupted.replace(at, valid.size(), R"(\"permissions\":\"q\")");
 
     Task restored;
-    BOOST_CHECK_THROW(ecf::restore_from_string(corrupted, restored), std::exception);
+    ECF_CHECK_THROW(ecf::restore_from_string(corrupted, restored), std::exception);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

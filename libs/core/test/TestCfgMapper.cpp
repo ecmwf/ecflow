@@ -6,13 +6,11 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/cfg/Catalogue.hpp"
 #include "ecflow/core/cfg/JsonReader.hpp"
 #include "ecflow/core/cfg/Mapper.hpp"
 #include "ecflow/core/cfg/ServerCatalogue.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::cfg::Catalogue;
 using ecf::cfg::ConfigurationError;
@@ -98,11 +96,11 @@ Layer map(const std::string& text) {
 /// @param[in] fragments Texts expected in the message of the error, besides the origin
 ///
 void check_refused(const std::string& text, std::vector<std::string> fragments) {
-    BOOST_TEST_CONTEXT("text: " << text) {
+    ECF_TEST_CONTEXT("text: " << text) {
         fragments.push_back(origin);
-        BOOST_CHECK_EXCEPTION((void)map(text), ConfigurationError, [&](const ConfigurationError& e) {
+        ECF_CHECK_EXCEPTION((void)map(text), ConfigurationError, [&](const ConfigurationError& e) {
             const std::string message = e.what();
-            BOOST_TEST_INFO("message: " << message);
+            ECF_TEST_INFO("message: " << message);
             for (const auto& fragment : fragments) {
                 if (message.find(fragment) == std::string::npos) {
                     return false;
@@ -115,17 +113,19 @@ void check_refused(const std::string& text, std::vector<std::string> fragments) 
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_CfgMapper)
+ECF_TEST_SUITE(T_CfgMapper)
 
 //
 // Mapping
 //
 
-BOOST_AUTO_TEST_CASE(test_map_settings_to_keys) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the settings of a JSON configuration are mapped to their keys, with values of the expected
+///        types.
+///
+ECF_TEST_CASE(test_map_settings_to_keys) {
     const auto layer = map(R"({
         "version": 1,
         "ecflow": {
@@ -136,29 +136,32 @@ BOOST_AUTO_TEST_CASE(test_map_settings_to_keys) {
         }
     })");
 
-    BOOST_CHECK_EQUAL(layer.name, std::string(layers::ecf_cfg));
-    BOOST_REQUIRE_EQUAL(layer.entries.size(), 3U);
-    BOOST_CHECK(layer.entries.at(Key("ecflow.server.variables@ECF_PORT")) == value_of<std::int64_t>(3142));
-    BOOST_CHECK(layer.entries.at(Key("ecflow.server.variables@ECF_HOME")) == value_of<std::string>("/home"));
-    BOOST_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(true));
+    ECF_CHECK_EQUAL(layer.name, std::string(layers::ecf_cfg));
+    ECF_REQUIRE_EQUAL(layer.entries.size(), 3U);
+    ECF_CHECK(layer.entries.at(Key("ecflow.server.variables@ECF_PORT")) == value_of<std::int64_t>(3142));
+    ECF_CHECK(layer.entries.at(Key("ecflow.server.variables@ECF_HOME")) == value_of<std::string>("/home"));
+    ECF_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(true));
 }
 
-BOOST_AUTO_TEST_CASE(test_map_only_the_settings_present) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that mapping a JSON configuration adds only the settings it states, without the default values.
+///
+ECF_TEST_CASE(test_map_only_the_settings_present) {
     // Neither defaults nor anything else is added: the layer holds what the file states
-    BOOST_CHECK(map(R"({ "version": 1 })").entries.empty());
-    BOOST_CHECK(map(R"({ "version": 1, "ecflow": {} })").entries.empty());
-    BOOST_CHECK(map(R"({ "version": 1, "ecflow": { "server": { "variables": {} } } })").entries.empty());
+    ECF_CHECK(map(R"({ "version": 1 })").entries.empty());
+    ECF_CHECK(map(R"({ "version": 1, "ecflow": {} })").entries.empty());
+    ECF_CHECK(map(R"({ "version": 1, "ecflow": { "server": { "variables": {} } } })").entries.empty());
 
     const auto layer = map(R"({ "ecflow": { "server": { "http": false } }, "version": 1 })");
-    BOOST_REQUIRE_EQUAL(layer.entries.size(), 1U);
-    BOOST_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(false));
+    ECF_REQUIRE_EQUAL(layer.entries.size(), 1U);
+    ECF_CHECK(layer.entries.at(Key("ecflow.server.http")) == value_of(false));
 }
 
-BOOST_AUTO_TEST_CASE(test_map_every_setting_of_the_server) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every setting of the server catalogue can be set in the JSON configuration file, except ECF_SSL
+///        in a build without SSL.
+///
+ECF_TEST_CASE(test_map_every_setting_of_the_server) {
     // Every setting of the server can be set in the file (R10); without SSL support, the file can only leave SSL
     // disabled, hence omits ECF_SSL
 #ifdef ECF_OPENSSL
@@ -216,13 +219,13 @@ BOOST_AUTO_TEST_CASE(test_map_every_setting_of_the_server) {
     const auto& catalogue = ecf::cfg::server_catalogue();
     const auto layer      = Mapper(catalogue).map(tree, layers::ecf_cfg, origin);
     const auto omitted    = ssl_variable.empty() ? 1U : 0U;
-    BOOST_CHECK_EQUAL(layer.entries.size(), catalogue.settings().size() - omitted);
+    ECF_CHECK_EQUAL(layer.entries.size(), catalogue.settings().size() - omitted);
     for (const auto& setting : catalogue.settings()) {
         if (ssl_variable.empty() && setting.key() == Key("ecflow.server.variables@ECF_SSL")) {
             continue;
         }
-        BOOST_TEST_CONTEXT("key: " << setting.key().key()) {
-            BOOST_CHECK(layer.entries.count(setting.key()) == 1);
+        ECF_TEST_CONTEXT("key: " << setting.key().key()) {
+            ECF_CHECK(layer.entries.count(setting.key()) == 1);
         }
     }
 }
@@ -231,9 +234,11 @@ BOOST_AUTO_TEST_CASE(test_map_every_setting_of_the_server) {
 // Refusing
 //
 
-BOOST_AUTO_TEST_CASE(test_refuse_missing_or_unsupported_version) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a JSON configuration is refused when its version is missing, nested, or anything but the
+///        integer 1.
+///
+ECF_TEST_CASE(test_refuse_missing_or_unsupported_version) {
     check_refused(R"({})", {"missing the version"});
     check_refused(R"({ "ecflow": {} })", {"missing the version"});
     check_refused(R"({ "ecflow": { "version": 1 } })", {"missing the version"});
@@ -242,17 +247,20 @@ BOOST_AUTO_TEST_CASE(test_refuse_missing_or_unsupported_version) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_refuse_root_other_than_object) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a JSON configuration is refused when its root is null, a number, a text, an array or a boolean.
+///
+ECF_TEST_CASE(test_refuse_root_other_than_object) {
     for (const std::string text : {"null", "1", R"("text")", "[]", "true"}) {
         check_refused(text, {"expected an object"});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_refuse_unknown_settings) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an unknown name in a JSON configuration is refused with its path, including a name in another
+///        case and one joining several segments.
+///
+ECF_TEST_CASE(test_refuse_unknown_settings) {
     check_refused(R"({ "version": 1, "unknown": 1 })", {"/unknown", "unknown setting"});
     check_refused(R"({ "version": 1, "ecflow": { "client": {} } })", {"/ecflow/client", "unknown setting"});
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_NONE": "x" } } } })",
@@ -270,9 +278,11 @@ BOOST_AUTO_TEST_CASE(test_refuse_unknown_settings) {
     check_refused(R"({ "version": 1, "ecflow": { "": {} } })", {"/ecflow/", "unknown setting"});
 }
 
-BOOST_AUTO_TEST_CASE(test_refuse_values_of_another_type) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a value of the wrong JSON type is refused for integer, text and boolean settings, without any
+///        conversion.
+///
+ECF_TEST_CASE(test_refuse_values_of_another_type) {
     const std::string port = R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": %s } } } })";
     const std::string home = R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_HOME": %s } } } })";
     const std::string http = R"({ "version": 1, "ecflow": { "server": { "http": %s } } })";
@@ -289,18 +299,22 @@ BOOST_AUTO_TEST_CASE(test_refuse_values_of_another_type) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_refuse_values_failing_the_check) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a port out of range and an empty home in a JSON configuration are refused with their path and
+///        the reason.
+///
+ECF_TEST_CASE(test_refuse_values_failing_the_check) {
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": 80 } } } })",
                   {"/ecflow/server/variables/ECF_PORT", "[1024, 49151]"});
     check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_HOME": "" } } } })",
                   {"/ecflow/server/variables/ECF_HOME", "empty"});
 }
 
-BOOST_AUTO_TEST_CASE(test_refuse_values_where_an_object_is_expected) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a JSON configuration is refused when a value or an array stands where a group of settings is
+///        expected.
+///
+ECF_TEST_CASE(test_refuse_values_where_an_object_is_expected) {
     for (const std::string value : {"1", "true", "null", R"("server")", "[]"}) {
         check_refused(R"({ "version": 1, "ecflow": )" + value + " }", {"/ecflow", "expected an object"});
         check_refused(R"({ "version": 1, "ecflow": { "server": { "variables": )" + value + " } } }",
@@ -308,9 +322,11 @@ BOOST_AUTO_TEST_CASE(test_refuse_values_where_an_object_is_expected) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_error_messages) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the exact message of each kind of refusal of a JSON configuration: wrong type, unknown setting,
+///        version and invalid value.
+///
+ECF_TEST_CASE(test_error_messages) {
     const std::vector<std::pair<std::string, std::string>> cases{
         {R"({ "version": 1, "ecflow": { "server": { "variables": { "ECF_PORT": "3141" } } } })",
          origin + ": /ecflow/server/variables/ECF_PORT: expected an integer, not a string"},
@@ -328,7 +344,7 @@ BOOST_AUTO_TEST_CASE(test_error_messages) {
          origin + ": /ecflow/server/variables/ECF_HOME: invalid value '': expected a non-empty value"},
     };
     for (const auto& [text, expected] : cases) {
-        BOOST_TEST_CONTEXT("text: " << text) {
+        ECF_TEST_CONTEXT("text: " << text) {
             std::string message = "(no error)";
             try {
                 (void)map(text);
@@ -336,7 +352,7 @@ BOOST_AUTO_TEST_CASE(test_error_messages) {
             catch (const ConfigurationError& e) {
                 message = e.what();
             }
-            BOOST_CHECK_EQUAL(message, expected);
+            ECF_CHECK_EQUAL(message, expected);
         }
     }
 }
@@ -344,9 +360,7 @@ BOOST_AUTO_TEST_CASE(test_error_messages) {
 ///
 /// @brief Verifies that a setting that states what it expects refuses a wrong type and a wrong value alike.
 ///
-BOOST_AUTO_TEST_CASE(test_setting_that_states_what_it_expects) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_setting_that_states_what_it_expects) {
     // The value, and how the refusal names it: only a value that is known as it was written is repeated
     const std::vector<std::pair<std::string, std::string>> refusals = {{"0", " '0'"},
                                                                        {"-1", " '-1'"},
@@ -361,7 +375,7 @@ BOOST_AUTO_TEST_CASE(test_setting_that_states_what_it_expects) {
                                                                        {"[8e1]", ", an array"},
                                                                        {"{}", ", an object"}};
     for (const auto& [value, named] : refusals) {
-        BOOST_TEST_CONTEXT("value: " << value) {
+        ECF_TEST_CONTEXT("value: " << value) {
             std::string message = "(no error)";
             try {
                 (void)map(R"({ "version": 1, "ecflow": { "server": { "port": )" + value + " } } }");
@@ -369,13 +383,13 @@ BOOST_AUTO_TEST_CASE(test_setting_that_states_what_it_expects) {
             catch (const ConfigurationError& e) {
                 message = e.what();
             }
-            BOOST_CHECK_EQUAL(message,
-                              origin + ": /ecflow/server/port: invalid value" + named +
-                                  ": expected 80, 443 or a value in [1024, 49151]");
+            ECF_CHECK_EQUAL(message,
+                            origin + ": /ecflow/server/port: invalid value" + named +
+                                ": expected 80, 443 or a value in [1024, 49151]");
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

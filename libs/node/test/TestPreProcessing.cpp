@@ -4,8 +4,6 @@
 #include <iostream>
 #include <set>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/File.hpp"
@@ -17,7 +15,7 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -68,8 +66,8 @@ void findVariable(std::string& line, std::set<std::string>& variables) {
 void autoDiscoverVariables(const std::string& directory, std::set<std::string>& variables) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     // std::cout << "\nIn directory: " << full_path << "\n\n";
     fs::directory_iterator end_iter;
@@ -101,9 +99,9 @@ void autoDiscoverVariables(const std::string& directory, std::set<std::string>& 
     }
 }
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_PreProcessing)
+ECF_TEST_SUITE(T_PreProcessing)
 
 // *Auto* discover the good/bad sms files
 void test_sms_preprocessing(const std::string& directory, bool pass) {
@@ -111,8 +109,8 @@ void test_sms_preprocessing(const std::string& directory, bool pass) {
     std::string ecf_home = directory;
 
     auto full_path = fs::absolute(directory);
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     // Create a defs file, where the task name mirrors the sms files in the given directory
     Defs theDefs;
@@ -177,28 +175,32 @@ void test_sms_preprocessing(const std::string& directory, bool pass) {
         bool ok = task->submitJob(jobsParam);
 
         if (pass) { // Test expected to pass
-            BOOST_CHECK_MESSAGE(ok, "Failed to create jobs. " << jobsParam.getErrorMsg());
+            ECF_CHECKM(ok, {"Failed to create jobs. ", jobsParam.getErrorMsg()});
         }
         else { // test expected to fail
-            BOOST_CHECK_MESSAGE(!ok, "Expected failure " << jobsParam.getErrorMsg());
-            BOOST_CHECK_MESSAGE(!ok, "expected no passes but found " << task->absNodePath() << " passes");
+            ECF_CHECKM(!ok, {"Expected failure ", jobsParam.getErrorMsg()});
+            ECF_CHECKM(!ok, {"expected no passes but found ", task->absNodePath(), " passes"});
             // cerr << "\n" << jobsParam.getErrorMsg() << " \n"; // un-comment to ensure correct error message
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_good_sms) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every script of the directory of good scripts is pre-processed and its variables substituted
+///        without error.
+///
+ECF_TEST_CASE(test_good_sms) {
     std::string path = File::test_data("libs/node/test/data/SMSHOME2/good", "libs/node");
 
     // All the sms in this directory are expected to pass
     test_sms_preprocessing(path, true);
 }
 
-BOOST_AUTO_TEST_CASE(test_bad_sms) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that every script of the directory of bad scripts, which includes recursive includes, fails to be
+///        pre-processed.
+///
+ECF_TEST_CASE(test_bad_sms) {
     std::string path = File::test_data("libs/node/test/data/SMSHOME2/bad", "libs/node");
 
     // All the sms in this directory are expected to fail
@@ -208,6 +210,6 @@ BOOST_AUTO_TEST_CASE(test_bad_sms) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

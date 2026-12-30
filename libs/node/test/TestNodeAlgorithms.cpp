@@ -3,14 +3,12 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Node.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 void populate(Defs& defs) {
 
@@ -37,31 +35,35 @@ void populate(Defs& defs) {
     auto a = t2->add_alias("a");
 }
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_NodeAlgorithms)
+ECF_TEST_SUITE(T_NodeAlgorithms)
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_nodes finds the suite, family, tasks and alias of a definition, given as constant or
+///        not.
+///
+ECF_TEST_CASE(can_get_all_nodes_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_nodes(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{5});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{5});
     }
 
     {
         const Defs& cdefs = defs;
         auto found        = ecf::get_all_nodes(cdefs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{5});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{5});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_nodes called on a node counts the node itself and all its descendants, aliases
+///        included.
+///
+ECF_TEST_CASE(can_get_all_nodes_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -69,59 +71,62 @@ BOOST_AUTO_TEST_CASE(can_get_all_nodes_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{5});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{5});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{4});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{4});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_families_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_families finds the single family of a definition, given as constant or not.
+///
+ECF_TEST_CASE(can_get_all_families_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_families(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         const Defs& cdefs = defs;
         auto found        = ecf::get_all_families(cdefs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_families_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_families finds the family from its suite and from the family itself, and none from a
+///        task or an alias.
+///
+ECF_TEST_CASE(can_get_all_families_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -129,59 +134,62 @@ BOOST_AUTO_TEST_CASE(can_get_all_families_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_families(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_families(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_families(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_families(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_families(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_tasks_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_tasks finds the two tasks of a definition, given as constant or not, without counting
+///        the alias.
+///
+ECF_TEST_CASE(can_get_all_tasks_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_tasks(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         const Defs& cdefs = defs;
         auto found        = ecf::get_all_tasks(cdefs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_tasks_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_tasks finds the tasks at or below a suite, family or task, and none from an alias.
+///
+ECF_TEST_CASE(can_get_all_tasks_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -189,7 +197,7 @@ BOOST_AUTO_TEST_CASE(can_get_all_tasks_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_tasks(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
@@ -197,53 +205,56 @@ BOOST_AUTO_TEST_CASE(can_get_all_tasks_from_a_node) {
         const Node& cnode = *node;
 
         auto found = ecf::get_all_tasks(cnode);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_tasks(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_tasks(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_tasks(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_tasks(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_aliases_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_aliases finds the single alias of a definition.
+///
+ECF_TEST_CASE(can_get_all_aliases_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_aliases(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_aliases_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_aliases finds the alias from itself and from each of its ancestors, and none from a
+///        task without aliases.
+///
+ECF_TEST_CASE(can_get_all_aliases_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -251,7 +262,7 @@ BOOST_AUTO_TEST_CASE(can_get_all_aliases_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_aliases(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
@@ -259,59 +270,63 @@ BOOST_AUTO_TEST_CASE(can_get_all_aliases_from_a_node) {
         const Node& cnode = *node;
 
         auto found = ecf::get_all_aliases(cnode);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_aliases(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_aliases(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_aliases(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_aliases(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_ast_nodes finds the single node referenced by the trigger and complete expressions of a
+///        definition, given as constant or not.
+///
+ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_ast_nodes(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         const Defs& cdefs = defs;
         auto found        = ecf::get_all_ast_nodes(cdefs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_ast_nodes finds the node referenced by the expressions at or below a node, and none
+///        when these expressions reference no node.
+///
+ECF_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -319,7 +334,7 @@ BOOST_AUTO_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_ast_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
@@ -327,41 +342,42 @@ BOOST_AUTO_TEST_CASE(can_get_all_nodes_referenced_in_ast_from_a_node) {
         const Node& cnode = *node;
 
         auto found = ecf::get_all_ast_nodes(cnode);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_ast_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_ast_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_ast_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_ast_nodes(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{0});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{0});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_active_submittable_nodes_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_active_submittables finds both an active task and a submitted alias in a definition.
+///
+ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_defs) {
     Defs defs;
     populate(defs);
 
@@ -377,13 +393,15 @@ BOOST_AUTO_TEST_CASE(can_get_all_active_submittable_nodes_from_a_defs) {
 
     {
         auto found = ecf::get_all_active_submittables(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_active_submittable_nodes_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_active_submittables finds the active task and the submitted alias at or below each
+///        given node.
+///
+ECF_TEST_CASE(can_get_all_active_submittable_nodes_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -401,53 +419,56 @@ BOOST_AUTO_TEST_CASE(can_get_all_active_submittable_nodes_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_active_submittables(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_active_submittables(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_active_submittables(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_active_submittables(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_active_submittables(*node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_ptr_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_nodes_ptr finds the suite, family, tasks and alias of a definition.
+///
+ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_nodes_ptr(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{5});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{5});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_nodes_ptr_from_a_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_nodes_ptr called on a node counts the node itself and all its descendants, aliases
+///        included.
+///
+ECF_TEST_CASE(can_get_all_nodes_ptr_from_a_node) {
     Defs defs;
     populate(defs);
 
@@ -455,50 +476,51 @@ BOOST_AUTO_TEST_CASE(can_get_all_nodes_ptr_from_a_node) {
         auto node = defs.findAbsNode("/s");
 
         auto found = ecf::get_all_nodes_ptr(node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{5});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{5});
     }
 
     {
         auto node = defs.findAbsNode("/s/f");
 
         auto found = ecf::get_all_nodes_ptr(node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{4});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{4});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t1");
 
         auto found = ecf::get_all_nodes_ptr(node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2");
 
         auto found = ecf::get_all_nodes_ptr(node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 
     {
         auto node = defs.findAbsNode("/s/f/t2/a");
 
         auto found = ecf::get_all_nodes_ptr(node);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{1});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{1});
     }
 }
 
-BOOST_AUTO_TEST_CASE(can_get_all_tasks_ptr_from_a_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that get_all_tasks_ptr finds the two tasks of a definition, without counting the alias.
+///
+ECF_TEST_CASE(can_get_all_tasks_ptr_from_a_defs) {
     Defs defs;
     populate(defs);
 
     {
         auto found = ecf::get_all_tasks_ptr(defs);
-        BOOST_CHECK_EQUAL(found.size(), std::size_t{2});
+        ECF_CHECK_EQUAL(found.size(), std::size_t{2});
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

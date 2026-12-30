@@ -4,8 +4,6 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/base/cts/task/MeterCmd.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -13,19 +11,21 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_MeterCmd)
+ECF_TEST_SUITE(T_MeterCmd)
 
-BOOST_AUTO_TEST_CASE(test_meter_cmd) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that MeterCmd accepts higher and lower values within the range of a meter, and ignores an unknown
+///        meter or a value out of range.
+///
+ECF_TEST_CASE(test_meter_cmd) {
     TestLog test_log("test_meter_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     // Create the defs file.
@@ -69,9 +69,9 @@ BOOST_AUTO_TEST_CASE(test_meter_cmd) {
                                                    meter_name,
                                                    meter_value)));
     const Meter& the_meter = t1->findMeter(meter_name);
-    BOOST_CHECK_MESSAGE(!the_meter.empty(), "Meter not found");
-    BOOST_CHECK_MESSAGE(the_meter.value() == meter_value,
-                        "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(!the_meter.empty(), "Meter not found");
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Set a meter value less than the current value.
     meter_value = 9;
@@ -82,8 +82,8 @@ BOOST_AUTO_TEST_CASE(test_meter_cmd) {
                                                    1,
                                                    meter_name,
                                                    meter_value)));
-    BOOST_CHECK_MESSAGE(the_meter.value() == meter_value,
-                        "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Set a meter value greater than max meter, this should be ignored
     /// Avoid failing task, if meter,  value is out of range. Just log a warning message
@@ -96,7 +96,7 @@ BOOST_AUTO_TEST_CASE(test_meter_cmd) {
                                                    meter_name,
                                                    meter_value)),
                               false /* expect change number not to change */);
-    BOOST_CHECK_MESSAGE(the_meter.value() == 9, "Expected meter value 9 but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == 9, {"Expected meter value 9 but found ", the_meter.value()});
 
     /// Set to valid value
     meter_value = 20;
@@ -107,13 +107,13 @@ BOOST_AUTO_TEST_CASE(test_meter_cmd) {
                                                    1,
                                                    meter_name,
                                                    meter_value)));
-    BOOST_CHECK_MESSAGE(the_meter.value() == meter_value,
-                        "Expected meter value " << meter_value << " but found " << the_meter.value());
+    ECF_CHECKM(the_meter.value() == meter_value,
+               {"Expected meter value ", meter_value, " but found ", the_meter.value()});
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

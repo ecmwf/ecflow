@@ -4,8 +4,6 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/attribute/QueueAttr.hpp"
 #include "ecflow/base/cts/task/QueueCmd.hpp"
@@ -14,19 +12,21 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_QueueCmd)
+ECF_TEST_SUITE(T_QueueCmd)
 
-BOOST_AUTO_TEST_CASE(test_queue_cmd) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that QueueCmd returns the steps of a queue in order and then the text for no step, for queues of the
+///        task itself, of its family by path, and of its suite.
+///
+ECF_TEST_CASE(test_queue_cmd) {
     TestLog test_log("test_queue_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     // Create the defs file.
@@ -45,25 +45,25 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
     QueueAttr q1("q1", {"s1", "s2", "s3"});
     s->add_queue(q1);
     QueueAttr& q1_ref = s->findQueue("q1");
-    BOOST_REQUIRE_MESSAGE(!q1_ref.empty(), "queue not found");
-    BOOST_CHECK_MESSAGE(q1_ref.index_or_value() == 0, "Expected to 0 index but found " << q1_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q1_ref.value() == "s1", "Expected to s1 but found " << q1_ref.value());
+    ECF_REQUIREM(!q1_ref.empty(), "queue not found");
+    ECF_CHECKM(q1_ref.index_or_value() == 0, {"Expected to 0 index but found ", q1_ref.index_or_value()});
+    ECF_CHECKM(q1_ref.value() == "s1", {"Expected to s1 but found ", q1_ref.value()});
 
     family_ptr f = s->add_family("f");
     QueueAttr q2("q2", {"f1", "f2", "f3"});
     f->add_queue(q2);
     QueueAttr& q2_ref = f->findQueue("q2");
-    BOOST_REQUIRE_MESSAGE(!q2_ref.empty(), "queue not found");
-    BOOST_CHECK_MESSAGE(q2_ref.index_or_value() == 0, "Expected to 0 index but found " << q2_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q2_ref.value() == "f1", "Expected to f1 but found " << q2_ref.value());
+    ECF_REQUIREM(!q2_ref.empty(), "queue not found");
+    ECF_CHECKM(q2_ref.index_or_value() == 0, {"Expected to 0 index but found ", q2_ref.index_or_value()});
+    ECF_CHECKM(q2_ref.value() == "f1", {"Expected to f1 but found ", q2_ref.value()});
 
     task_ptr t = f->add_task("t");
     QueueAttr q3("q3", {"t1", "t2", "t3"});
     t->add_queue(q3);
     QueueAttr& q3_ref = t->findQueue("q3");
-    BOOST_REQUIRE_MESSAGE(!q3_ref.empty(), "queue not found");
-    BOOST_CHECK_MESSAGE(q3_ref.index_or_value() == 0, "Expected to 0 index but found " << q3_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q3_ref.value() == "t1", "Expected to t1 but found " << q3_ref.value());
+    ECF_REQUIREM(!q3_ref.empty(), "queue not found");
+    ECF_CHECKM(q3_ref.index_or_value() == 0, {"Expected to 0 index but found ", q3_ref.index_or_value()});
+    ECF_CHECKM(q3_ref.value() == "t1", {"Expected to t1 but found ", q3_ref.value()});
 
     // cout << defs;
 
@@ -76,17 +76,17 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                                       1,
                                                                       "q1",
                                                                       "active")));
-    BOOST_CHECK_MESSAGE(step == "s1", "Expected step s1 but found " << step);
-    BOOST_CHECK_MESSAGE(NState::ACTIVE == q1_ref.state(step),
-                        "Expected ACTIVE step but found " << NState::toString(q1_ref.state(step)));
+    ECF_CHECKM(step == "s1", {"Expected step s1 but found ", step});
+    ECF_CHECKM(NState::ACTIVE == q1_ref.state(step),
+               {"Expected ACTIVE step but found ", NState::toString(q1_ref.state(step))});
     q1_ref.aborted(step);
-    BOOST_CHECK_MESSAGE(NState::ABORTED == q1_ref.state(step),
-                        "Expected ABORTED step but found " << NState::toString(q1_ref.state(step)));
+    ECF_CHECKM(NState::ABORTED == q1_ref.state(step),
+               {"Expected ABORTED step but found ", NState::toString(q1_ref.state(step))});
     q1_ref.complete(step);
-    BOOST_CHECK_MESSAGE(NState::COMPLETE == q1_ref.state(step),
-                        "Expected COMPLETE step but found " << NState::toString(q1_ref.state(step)));
-    BOOST_CHECK_MESSAGE(q1_ref.index_or_value() == 1, "Expected 1 for index but found " << q1_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q1_ref.value() == "s2", "Expected s2 for value but found " << q1_ref.value());
+    ECF_CHECKM(NState::COMPLETE == q1_ref.state(step),
+               {"Expected COMPLETE step but found ", NState::toString(q1_ref.state(step))});
+    ECF_CHECKM(q1_ref.index_or_value() == 1, {"Expected 1 for index but found ", q1_ref.index_or_value()});
+    ECF_CHECKM(q1_ref.value() == "s2", {"Expected s2 for value but found ", q1_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -95,18 +95,17 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           1,
                                                           "q1",
                                                           "active")));
-    BOOST_CHECK_MESSAGE(step == "s2", "Expected step s2 but found " << step);
-    BOOST_CHECK_MESSAGE(NState::ACTIVE == q1_ref.state(step),
-                        "Expected ACTIVE step but found " << NState::toString(q1_ref.state(step)));
+    ECF_CHECKM(step == "s2", {"Expected step s2 but found ", step});
+    ECF_CHECKM(NState::ACTIVE == q1_ref.state(step),
+               {"Expected ACTIVE step but found ", NState::toString(q1_ref.state(step))});
     q1_ref.aborted(step);
-    BOOST_CHECK_MESSAGE(NState::ABORTED == q1_ref.state(step),
-                        "Expected ABORTED step but found " << NState::toString(q1_ref.state(step)));
-    BOOST_CHECK_MESSAGE(q1_ref.no_of_aborted() == "1", "Expected  1 aborted step but found " << q1_ref.no_of_aborted());
+    ECF_CHECKM(NState::ABORTED == q1_ref.state(step),
+               {"Expected ABORTED step but found ", NState::toString(q1_ref.state(step))});
+    ECF_CHECKM(q1_ref.no_of_aborted() == "1", {"Expected  1 aborted step but found ", q1_ref.no_of_aborted()});
     q1_ref.complete(step);
-    BOOST_CHECK_MESSAGE(q1_ref.no_of_aborted() == "",
-                        "Expected *NO* aborted step but found " << q1_ref.no_of_aborted());
-    BOOST_CHECK_MESSAGE(q1_ref.index_or_value() == 2, "Expected 2 for index but found " << q1_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q1_ref.value() == "s3", "Expected to s3 but found " << q1_ref.value());
+    ECF_CHECKM(q1_ref.no_of_aborted() == "", {"Expected *NO* aborted step but found ", q1_ref.no_of_aborted()});
+    ECF_CHECKM(q1_ref.index_or_value() == 2, {"Expected 2 for index but found ", q1_ref.index_or_value()});
+    ECF_CHECKM(q1_ref.value() == "s3", {"Expected to s3 but found ", q1_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -115,15 +114,15 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           1,
                                                           "q1",
                                                           "active")));
-    BOOST_CHECK_MESSAGE(step == "s3", "Expected step s3 but found " << step);
-    BOOST_CHECK_MESSAGE(NState::ACTIVE == q1_ref.state(step),
-                        "Expected ACTIVE step but found " << NState::toString(q1_ref.state(step)));
+    ECF_CHECKM(step == "s3", {"Expected step s3 but found ", step});
+    ECF_CHECKM(NState::ACTIVE == q1_ref.state(step),
+               {"Expected ACTIVE step but found ", NState::toString(q1_ref.state(step))});
     q1_ref.aborted(step);
-    BOOST_CHECK_MESSAGE(NState::ABORTED == q1_ref.state(step),
-                        "Expected ABORTED step but found " << NState::toString(q1_ref.state(step)));
+    ECF_CHECKM(NState::ABORTED == q1_ref.state(step),
+               {"Expected ABORTED step but found ", NState::toString(q1_ref.state(step))});
     q1_ref.complete(step);
-    BOOST_CHECK_MESSAGE(q1_ref.index_or_value() == 3, "Expected 3 for index but found " << q1_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q1_ref.value() == "<NULL>", "Expected to <NULL> but found " << q1_ref.value());
+    ECF_CHECKM(q1_ref.index_or_value() == 3, {"Expected 3 for index but found ", q1_ref.index_or_value()});
+    ECF_CHECKM(q1_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q1_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -133,9 +132,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "q1",
                                                           "active")),
                                      false);
-    BOOST_CHECK_MESSAGE(step == "<NULL>", "Expected step <NULL> but found " << step);
-    BOOST_CHECK_MESSAGE(q1_ref.index_or_value() == 3, "Expected 3 for index but found " << q1_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q1_ref.value() == "<NULL>", "Expected to <NULL> but found " << q1_ref.value());
+    ECF_CHECKM(step == "<NULL>", {"Expected step <NULL> but found ", step});
+    ECF_CHECKM(q1_ref.index_or_value() == 3, {"Expected 3 for index but found ", q1_ref.index_or_value()});
+    ECF_CHECKM(q1_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q1_ref.value()});
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////
     // Update q2, this on the family, In this we sill specify path to the queue
@@ -148,9 +147,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "active",
                                                           "",
                                                           "/suite/f")));
-    BOOST_CHECK_MESSAGE(step == "f1", "Expected step f1 but found " << step);
-    BOOST_CHECK_MESSAGE(q2_ref.index_or_value() == 1, "Expected 1 for index but found " << q2_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q2_ref.value() == "f2", "Expected to f2 but found " << q2_ref.value());
+    ECF_CHECKM(step == "f1", {"Expected step f1 but found ", step});
+    ECF_CHECKM(q2_ref.index_or_value() == 1, {"Expected 1 for index but found ", q2_ref.index_or_value()});
+    ECF_CHECKM(q2_ref.value() == "f2", {"Expected to f2 but found ", q2_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -161,9 +160,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "active",
                                                           "",
                                                           "/suite/f")));
-    BOOST_CHECK_MESSAGE(step == "f2", "Expected step f2 but found " << step);
-    BOOST_CHECK_MESSAGE(q2_ref.index_or_value() == 2, "Expected 2 for index but found " << q2_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q2_ref.value() == "f3", "Expected to f3 but found " << q2_ref.value());
+    ECF_CHECKM(step == "f2", {"Expected step f2 but found ", step});
+    ECF_CHECKM(q2_ref.index_or_value() == 2, {"Expected 2 for index but found ", q2_ref.index_or_value()});
+    ECF_CHECKM(q2_ref.value() == "f3", {"Expected to f3 but found ", q2_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -174,9 +173,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "active",
                                                           "",
                                                           "/suite/f")));
-    BOOST_CHECK_MESSAGE(step == "f3", "Expected step f3 but found " << step);
-    BOOST_CHECK_MESSAGE(q2_ref.index_or_value() == 3, "Expected 3 for index but found " << q2_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q2_ref.value() == "<NULL>", "Expected to <NULL> but found " << q2_ref.value());
+    ECF_CHECKM(step == "f3", {"Expected step f3 but found ", step});
+    ECF_CHECKM(q2_ref.index_or_value() == 3, {"Expected 3 for index but found ", q2_ref.index_or_value()});
+    ECF_CHECKM(q2_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q2_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -188,8 +187,8 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "",
                                                           "/suite/f")),
                                      false);
-    BOOST_CHECK_MESSAGE(q2_ref.index_or_value() == 3, "Expected 3 for index but found " << q2_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q2_ref.value() == "<NULL>", "Expected to <NULL> but found " << q2_ref.value());
+    ECF_CHECKM(q2_ref.index_or_value() == 3, {"Expected 3 for index but found ", q2_ref.index_or_value()});
+    ECF_CHECKM(q2_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q2_ref.value()});
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////
     // Update q3, this on the task
@@ -200,9 +199,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           1,
                                                           "q3",
                                                           "active")));
-    BOOST_CHECK_MESSAGE(step == "t1", "Expected step t1 but found " << step);
-    BOOST_CHECK_MESSAGE(q3_ref.index_or_value() == 1, "Expected 1 for index but found " << q3_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q3_ref.value() == "t2", "Expected to t2 but found " << q3_ref.value());
+    ECF_CHECKM(step == "t1", {"Expected step t1 but found ", step});
+    ECF_CHECKM(q3_ref.index_or_value() == 1, {"Expected 1 for index but found ", q3_ref.index_or_value()});
+    ECF_CHECKM(q3_ref.value() == "t2", {"Expected to t2 but found ", q3_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -211,9 +210,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           1,
                                                           "q3",
                                                           "active")));
-    BOOST_CHECK_MESSAGE(step == "t2", "Expected step t2 but found " << step);
-    BOOST_CHECK_MESSAGE(q3_ref.index_or_value() == 2, "Expected 2 for index but found " << q3_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q3_ref.value() == "t3", "Expected to t3 but found " << q3_ref.value());
+    ECF_CHECKM(step == "t2", {"Expected step t2 but found ", step});
+    ECF_CHECKM(q3_ref.index_or_value() == 2, {"Expected 2 for index but found ", q3_ref.index_or_value()});
+    ECF_CHECKM(q3_ref.value() == "t3", {"Expected to t3 but found ", q3_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -222,9 +221,9 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           1,
                                                           "q3",
                                                           "active")));
-    BOOST_CHECK_MESSAGE(step == "t3", "Expected step t3 but found " << step);
-    BOOST_CHECK_MESSAGE(q3_ref.index_or_value() == 3, "Expected 3 for index but found " << q3_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q3_ref.value() == "<NULL>", "Expected to <NULL> but found " << q3_ref.value());
+    ECF_CHECKM(step == "t3", {"Expected step t3 but found ", step});
+    ECF_CHECKM(q3_ref.index_or_value() == 3, {"Expected 3 for index but found ", q3_ref.index_or_value()});
+    ECF_CHECKM(q3_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q3_ref.value()});
 
     step = TestHelper::invokeRequest(&defs,
                                      Cmd_ptr(new QueueCmd(suite_f_t,
@@ -234,14 +233,14 @@ BOOST_AUTO_TEST_CASE(test_queue_cmd) {
                                                           "q3",
                                                           "active")),
                                      false);
-    BOOST_CHECK_MESSAGE(step == "<NULL>", "Expected step <NULL> but found " << step);
-    BOOST_CHECK_MESSAGE(q3_ref.index_or_value() == 3, "Expected 3 for index but found " << q3_ref.index_or_value());
-    BOOST_CHECK_MESSAGE(q3_ref.value() == "<NULL>", "Expected to <NULL> but found " << q3_ref.value());
+    ECF_CHECKM(step == "<NULL>", {"Expected step <NULL> but found ", step});
+    ECF_CHECKM(q3_ref.index_or_value() == 3, {"Expected 3 for index but found ", q3_ref.index_or_value()});
+    ECF_CHECKM(q3_ref.value() == "<NULL>", {"Expected to <NULL> but found ", q3_ref.value()});
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

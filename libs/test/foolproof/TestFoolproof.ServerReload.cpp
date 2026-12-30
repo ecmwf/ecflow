@@ -7,16 +7,14 @@
 #include <string>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/PasswordEncryption.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -28,10 +26,10 @@ namespace {
 ///
 void rewrite_reload_fixture(const fs::path& path, const std::string& content) {
     std::ofstream output(path, std::ios::trunc);
-    BOOST_REQUIRE_MESSAGE(output.is_open(), "Unable to rewrite fixture: " << path);
+    ECF_REQUIREM(output.is_open(), {"Unable to rewrite fixture: ", path});
     output << content;
     output.close();
-    BOOST_REQUIRE_MESSAGE(output.good(), "Unable to finish rewriting fixture: " << path);
+    ECF_REQUIREM(output.good(), {"Unable to finish rewriting fixture: ", path});
 }
 
 ///
@@ -53,11 +51,10 @@ void check_reload_access(ClientInvoker& client,
     client.set_user_name(custom ? user.username : "");
     client.set_password(PasswordEncryption::encrypt(user.password, user.username));
     const int status = write ? client.checkPtDefs(ecf::CheckPt::NEVER) : client.getDefs();
-    BOOST_CHECK_MESSAGE((status == 0) == allowed,
-                        "Unexpected " << (write ? "write" : "read") << " access for " << user.username << ": "
-                                      << client.errorMsg());
+    ECF_CHECKM((status == 0) == allowed,
+               {"Unexpected ", (write ? "write" : "read"), " access for ", user.username, ": ", client.errorMsg()});
     if (!allowed) {
-        BOOST_CHECK_MESSAGE(client.errorMsg().find(cause) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find(cause) != std::string::npos, client.errorMsg());
     }
 }
 
@@ -120,10 +117,10 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
     ecf::test::foolproof::StartupReport startup_report;
     auto process = ecf::test::foolproof::launch_server(startup_report.with({"--port=" + std::to_string(port.value())}),
                                                        startup.path());
-    const ScopeExit process_guard([&] { BOOST_CHECK_EQUAL(process.terminate(), 0); });
+    const ScopeExit process_guard([&] { ECF_CHECK_EQUAL(process.terminate(), 0); });
 
     const auto error = startup_report.wait_for(process, port.value());
-    BOOST_REQUIRE_MESSAGE(error.empty(), "Reload fixture server did not start: " << error);
+    ECF_REQUIREM(error.empty(), {"Reload fixture server did not start: ", error});
 
     ClientInvoker client;
     ecf::test::foolproof::configure_client(client, host.value(), port.value());
@@ -142,8 +139,7 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
             std::error_code permission_error;
             fs::permissions(
                 selected, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, permission_error);
-            BOOST_CHECK_MESSAGE(!permission_error,
-                                "Unable to restore fixture permissions: " << permission_error.message());
+            ECF_CHECKM(!permission_error, {"Unable to restore fixture permissions: ", permission_error.message()});
         }
     });
 
@@ -161,11 +157,11 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
         rewrite_reload_fixture(selected, updated[index]);
     }
     else if (action == "removed") {
-        BOOST_REQUIRE(fs::remove(selected));
+        ECF_REQUIRE(fs::remove(selected));
     }
     else if (action == "directory") {
-        BOOST_REQUIRE(fs::remove(selected));
-        BOOST_REQUIRE(fs::create_directory(selected));
+        ECF_REQUIRE(fs::remove(selected));
+        ECF_REQUIRE(fs::create_directory(selected));
     }
     else if (action == "unreadable") {
         fs::permissions(selected, fs::perms::none, fs::perm_options::replace);
@@ -191,23 +187,23 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
                             : client.reloadwsfile();
     };
     const int status = reload();
-    BOOST_CHECK_MESSAGE((status == 0) == successful, client.errorMsg());
+    ECF_CHECKM((status == 0) == successful, client.errorMsg());
     if (!successful) {
-        BOOST_CHECK_MESSAGE(client.errorMsg().find(filenames[index]) != std::string::npos, client.errorMsg());
+        ECF_CHECKM(client.errorMsg().find(filenames[index]) != std::string::npos, client.errorMsg());
         if (action == "removed") {
-            BOOST_CHECK_MESSAGE(client.errorMsg().find("does not exist") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("does not exist") != std::string::npos, client.errorMsg());
         }
         else if (action == "directory") {
-            BOOST_CHECK_MESSAGE(client.errorMsg().find("not a regular file") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("not a regular file") != std::string::npos, client.errorMsg());
         }
         else if (action == "unreadable") {
-            BOOST_CHECK_MESSAGE(client.errorMsg().find("Could not open") != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find("Could not open") != std::string::npos, client.errorMsg());
         }
         else {
             const std::array<std::string, 3> causes = {"Could not reload ECF_PASSWD file",
                                                        "Could not reload ECF_CUSTOM_PASSWD file",
                                                        "Could not load ECF_LISTS file"};
-            BOOST_CHECK_MESSAGE(client.errorMsg().find(causes[index]) != std::string::npos, client.errorMsg());
+            ECF_CHECKM(client.errorMsg().find(causes[index]) != std::string::npos, client.errorMsg());
         }
     }
 
@@ -227,20 +223,20 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
     check_reload_access(client, denied, true, false, false, "Authorisation");
 
     check_reload_access(client, controller, true, true);
-    BOOST_REQUIRE(client.defs());
+    ECF_REQUIRE(client.defs());
     for (size_t i = 0; i < names.size(); ++i) {
-        BOOST_CHECK_EQUAL(client.defs()->server_state().find_variable(names[i]), filenames[i]);
+        ECF_CHECK_EQUAL(client.defs()->server_state().find_variable(names[i]), filenames[i]);
     }
 
     if (!successful) {
         if (action == "directory") {
-            BOOST_REQUIRE(fs::remove(selected));
+            ECF_REQUIRE(fs::remove(selected));
         }
         else if (action == "unreadable") {
             fs::permissions(selected, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace);
         }
         rewrite_reload_fixture(selected, updated[index]);
-        BOOST_REQUIRE_MESSAGE(reload() == 0, client.errorMsg());
+        ECF_REQUIREM(reload() == 0, client.errorMsg());
         if (index == 0) {
             check_reload_access(client, regular, false, false, false, "Authentication");
             check_reload_access(client, rotated_regular, false, true);
@@ -262,20 +258,18 @@ void check_security_reload(size_t index, const std::string& action, bool from_en
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_ServerReload)
+ECF_TEST_SUITE(T_ServerReload)
 
 ///
 /// @brief Verifies that changed configuration paths do not redirect any security reload command.
 ///
-BOOST_AUTO_TEST_CASE(test_server_reload_keeps_selected_paths) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_reload_keeps_selected_paths) {
     // Only configuration-selected paths are used: with environment-selected paths, a reload that wrongly rereads
     // the configuration would still be overridden by the unchanged environment, and the case could not fail
     for (size_t index = 0; index < 3; ++index) {
-        BOOST_TEST_CONTEXT("Security index " << index) {
+        ECF_TEST_CONTEXT("Security index " << index) {
             check_security_reload(index, "config", false);
         }
     }
@@ -284,12 +278,10 @@ BOOST_AUTO_TEST_CASE(test_server_reload_keeps_selected_paths) {
 ///
 /// @brief Verifies that original-file updates apply changed passwords, membership and permissions.
 ///
-BOOST_AUTO_TEST_CASE(test_server_reload_applies_original_file_updates) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_reload_applies_original_file_updates) {
     for (size_t index = 0; index < 3; ++index) {
         for (const bool from_environment : {false, true}) {
-            BOOST_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment) {
+            ECF_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment) {
                 check_security_reload(index, "update", from_environment);
             }
         }
@@ -299,12 +291,10 @@ BOOST_AUTO_TEST_CASE(test_server_reload_applies_original_file_updates) {
 ///
 /// @brief Verifies failed reloads of removed files preserve active credentials and permissions.
 ///
-BOOST_AUTO_TEST_CASE(test_server_reload_removed_file_preserves_state) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_reload_removed_file_preserves_state) {
     for (size_t index = 0; index < 3; ++index) {
         for (const bool from_environment : {false, true}) {
-            BOOST_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment) {
+            ECF_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment) {
                 check_security_reload(index, "removed", from_environment);
             }
         }
@@ -314,14 +304,12 @@ BOOST_AUTO_TEST_CASE(test_server_reload_removed_file_preserves_state) {
 ///
 /// @brief Verifies failed reloads preserve state after malformed, unreadable and directory-valued replacements.
 ///
-BOOST_AUTO_TEST_CASE(test_server_reload_malformed_file_preserves_state) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_server_reload_malformed_file_preserves_state) {
     for (size_t index = 0; index < 3; ++index) {
         for (const bool from_environment : {false, true}) {
             for (const std::string action : {"malformed_first", "malformed_partial", "directory", "unreadable"}) {
-                BOOST_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment
-                                                     << ", content: " << action) {
+                ECF_TEST_CONTEXT("Security index " << index << ", environment source: " << from_environment
+                                                   << ", content: " << action) {
                     check_security_reload(index, action, from_environment);
                 }
             }
@@ -329,6 +317,6 @@ BOOST_AUTO_TEST_CASE(test_server_reload_malformed_file_preserves_state) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

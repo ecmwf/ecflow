@@ -4,8 +4,6 @@
 #include <iostream>
 #include <limits>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/LateAttr.hpp"
@@ -16,17 +14,19 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Late)
+ECF_TEST_SUITE(T_Late)
 
-BOOST_AUTO_TEST_CASE(test_late) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task running longer than its late attribute allows is flagged as late, and that the late flag
+///        triggers another task.
+///
+ECF_TEST_CASE(test_late) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -56,26 +56,28 @@ BOOST_AUTO_TEST_CASE(test_late) {
 
     TestFixture::client().set_throw_on_error(true);
     TestFixture::client().sync_local();
-    BOOST_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECKM(TestFixture::client().defs(), "Expected defs");
 
     node_ptr node = TestFixture::client().defs()->findAbsNode("/test_late/t1");
-    BOOST_REQUIRE_MESSAGE(node, "Expected task to be found");
+    ECF_REQUIREM(node, "Expected task to be found");
 
     ecf::LateAttr* late = node->get_late();
-    BOOST_CHECK_MESSAGE(late->isLate(), "Expected late to be set");
-    BOOST_CHECK_MESSAGE(node->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(late->isLate(), "Expected late to be set");
+    ECF_CHECKM(node->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_late/t2");
-    BOOST_REQUIRE_MESSAGE(t2, "Expected task to be found");
-    BOOST_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected late trigger to work");
+    ECF_REQUIREM(t2, "Expected task to be found");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected late trigger to work");
 
     std::cout << timer.duration() << " update-calendar-count(" << serverTestHarness.serverUpdateCalendarCount()
               << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_late_hierarchically) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a late attribute defined on a suite sets the late flag on the tasks below it that run for too
+///        long.
+///
+ECF_TEST_CASE(test_late_hierarchically) {
     // ECFLOW-610
     DurationTimer timer;
     TestClean clean_at_start_and_end;
@@ -105,15 +107,15 @@ BOOST_AUTO_TEST_CASE(test_late_hierarchically) {
 
     TestFixture::client().set_throw_on_error(true);
     TestFixture::client().sync_local();
-    BOOST_CHECK_MESSAGE(TestFixture::client().defs(), "Expected defs");
+    ECF_CHECKM(TestFixture::client().defs(), "Expected defs");
 
     node_ptr t1 = TestFixture::client().defs()->findAbsNode("/test_late_hierarchically/f1/t1");
-    BOOST_CHECK_MESSAGE(t1, "Expected task to be found");
-    BOOST_CHECK_MESSAGE(t1->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(t1, "Expected task to be found");
+    ECF_CHECKM(t1->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     node_ptr t2 = TestFixture::client().defs()->findAbsNode("/test_late_hierarchically/f1/t2");
-    BOOST_CHECK_MESSAGE(t2, "Expected task to be found");
-    BOOST_CHECK_MESSAGE(t2->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
+    ECF_CHECKM(t2, "Expected task to be found");
+    ECF_CHECKM(t2->get_flag().is_set(ecf::Flag::LATE), "Expected late flag to be set");
 
     // cout << TestFixture::client().defs() << "\n";
 
@@ -121,6 +123,6 @@ BOOST_AUTO_TEST_CASE(test_late_hierarchically) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

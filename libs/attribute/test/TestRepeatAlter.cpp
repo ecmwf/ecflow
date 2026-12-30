@@ -6,12 +6,10 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/RepeatAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Ecf.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// \brief Tests the change of the begin, end, step and current value of a Repeat, given as options in the value of
@@ -50,22 +48,22 @@ void check_changed(Repeat& rep, const std::string& value, const std::string& def
     ServerScope server;
     auto before = rep.state_change_no();
 
-    BOOST_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         [&]() {
             try {
                 rep.change(value);
                 return true;
             }
             catch (const std::exception& e) {
-                BOOST_TEST_MESSAGE("change(" << value << ") refused: " << e.what());
+                ECF_TEST_MESSAGE("change(" << value << ") refused: " << e.what());
                 return false;
             }
         }(),
-        "expected change(" << value << ") to be accepted");
+        {"expected change(", value, ") to be accepted"});
 
-    BOOST_CHECK_EQUAL(rep.toString(), "  repeat " + definition + "\n");
-    BOOST_CHECK_EQUAL(rep.index_or_value(), expected_value);
-    BOOST_CHECK_MESSAGE(rep.state_change_no() > before, "expected the change number to increase for " << value);
+    ECF_CHECK_EQUAL(rep.toString(), "  repeat " + definition + "\n");
+    ECF_CHECK_EQUAL(rep.index_or_value(), expected_value);
+    ECF_CHECKM(rep.state_change_no() > before, {"expected the change number to increase for ", value});
 }
 
 ///
@@ -84,11 +82,11 @@ void check_refused(Repeat& rep, const std::string& value, const std::string& fra
         error = e.what();
     }
 
-    BOOST_CHECK_MESSAGE(!error.empty(), "expected change(" << value << ") to be refused for " << before);
-    BOOST_CHECK_MESSAGE(error.find(fragment) != std::string::npos,
-                        "expected '" << fragment << "' in the error for change(" << value << "), but found: " << error);
-    BOOST_CHECK_EQUAL(state_of(rep), before);
-    BOOST_CHECK_EQUAL(rep.state_change_no(), before_change_no);
+    ECF_CHECKM(!error.empty(), {"expected change(", value, ") to be refused for ", before});
+    ECF_CHECKM(error.find(fragment) != std::string::npos,
+               {"expected '", fragment, "' in the error for change(", value, "), but found: ", error});
+    ECF_CHECK_EQUAL(state_of(rep), before);
+    ECF_CHECK_EQUAL(rep.state_change_no(), before_change_no);
 }
 
 long seconds(const char* instant) {
@@ -97,19 +95,21 @@ long seconds(const char* instant) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_RepeatAlter)
+ECF_TEST_SUITE(T_RepeatAlter)
 
 /*
  * Test Suite: ::options
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(options)
+ECF_TEST_SUITE(options)
 
-BOOST_AUTO_TEST_CASE(malformed_option_strings_are_refused) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an unknown option, a repeated option, an option without a value or an extra value is refused
+///        with a clear error, and leaves the repeat unchanged.
+///
+ECF_TEST_CASE(malformed_option_strings_are_refused) {
     Repeat rep(RepeatInteger("N", 0, 10, 1));
     check_refused(rep, "--", "unknown option '--'");
     check_refused(rep, "--foo 1", "unknown option '--foo'");
@@ -126,9 +126,11 @@ BOOST_AUTO_TEST_CASE(malformed_option_strings_are_refused) {
     check_refused(rep, "--begin 1 2", "unknown option '2'"); // one value per option
 }
 
-BOOST_AUTO_TEST_CASE(options_may_be_given_in_any_order_with_any_spacing) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that four different orders of --begin, --end and --current give the same integer repeat and current
+///        value, including with extra spaces or tabs.
+///
+ECF_TEST_CASE(options_may_be_given_in_any_order_with_any_spacing) {
     for (const std::string value : {"--begin 2 --end 8 --current 4",
                                     "--current 4 --end 8 --begin 2",
                                     "--end   8  --begin 2\t--current 4  ",
@@ -138,14 +140,16 @@ BOOST_AUTO_TEST_CASE(options_may_be_given_in_any_order_with_any_spacing) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(plain_value_and_current_option_are_equivalent) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a plain value and the same value given with --current have the same effect on a repeat, or the
+///        same error.
+///
+ECF_TEST_CASE(plain_value_and_current_option_are_equivalent) {
     Repeat plain(RepeatInteger("N", 0, 10, 2));
     Repeat option(RepeatInteger("N", 0, 10, 2));
     check_changed(plain, "6", "integer N 0 10 2", 6);
     check_changed(option, "--current 6", "integer N 0 10 2", 6);
-    BOOST_CHECK(plain == option);
+    ECF_CHECK(plain == option);
 
     // ... including the errors
     check_refused(plain, "5", "is not in line with the delta/step");
@@ -154,17 +158,21 @@ BOOST_AUTO_TEST_CASE(plain_value_and_current_option_are_equivalent) {
     check_refused(option, "--current 12", "should be in the range");
 }
 
-BOOST_AUTO_TEST_CASE(negative_plain_values_are_not_options) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a negative number is read as a plain value and not as an option, and is accepted as the value
+///        of an option.
+///
+ECF_TEST_CASE(negative_plain_values_are_not_options) {
     Repeat rep(RepeatInteger("N", 0, -10, -1));
     check_changed(rep, "-5", "integer N 0 -10 -1", -5);
     check_changed(rep, "--begin -2 --current -3", "integer N -2 -10 -1", -3);
 }
 
-BOOST_AUTO_TEST_CASE(option_strings_at_the_edges_of_the_syntax) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that options may be surrounded by white space or separated by new lines, and that --begin=5 and a
+///        step too large for an integer are refused.
+///
+ECF_TEST_CASE(option_strings_at_the_edges_of_the_syntax) {
     Repeat rep(RepeatInteger("N", 0, 10, 1));
     check_refused(rep, "--begin --end 5", "the option --begin expects a value");
     check_refused(rep, "--begin=5", "unknown option '--begin=5'");
@@ -174,9 +182,11 @@ BOOST_AUTO_TEST_CASE(option_strings_at_the_edges_of_the_syntax) {
     check_changed(rep, "\t--current 3\n", "integer N 1 9", 3);
 }
 
-BOOST_AUTO_TEST_CASE(current_option_alone_behaves_as_a_plain_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --current alone changes an integer repeat with a zero step or an end at the maximum integer
+///        without revalidating its range and step.
+///
+ECF_TEST_CASE(current_option_alone_behaves_as_a_plain_value) {
     // Even on a Repeat that could not be defined today (restored from a checkpoint), --current alone changes the
     // value exactly as the plain value does, without checking the rest of the definition
     {
@@ -190,17 +200,19 @@ BOOST_AUTO_TEST_CASE(current_option_alone_behaves_as_a_plain_value) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END() // options
+ECF_TEST_SUITE_END() // options
 
 /*
  * Test Suite: ::repeat_integer
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(repeat_integer)
+ECF_TEST_SUITE(repeat_integer)
 
-BOOST_AUTO_TEST_CASE(each_option_alone) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing integer repeat limits preserves or clamps the current value, changing the step rounds
+///        it towards the start, and --current sets it directly.
+///
+ECF_TEST_CASE(each_option_alone) {
     {
         Repeat rep(RepeatInteger("N", 0, 10, 1));
         check_changed(rep, "--begin 3", "integer N 3 10", 3); // the value 0 is clamped to the new begin
@@ -222,9 +234,11 @@ BOOST_AUTO_TEST_CASE(each_option_alone) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(explicit_current_is_validated_against_the_new_range_and_never_clamped) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an explicit --current must lie in the new range and on the new step of an integer repeat, and
+///        is refused rather than moved.
+///
+ECF_TEST_CASE(explicit_current_is_validated_against_the_new_range_and_never_clamped) {
     // The three examples of the task: begin 10 and current 12, with ends 15, 11 and 5
     {
         Repeat rep(RepeatInteger("N", 0, 15, 1));
@@ -246,9 +260,11 @@ BOOST_AUTO_TEST_CASE(explicit_current_is_validated_against_the_new_range_and_nev
     }
 }
 
-BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a change of an integer repeat with a zero step, limits in the wrong order, or a value that is
+///        not an integer is refused as a whole.
+///
+ECF_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
     Repeat rep(RepeatInteger("N", 0, 10, 2));
     rep.change("4");
     check_refused(rep, "--step 0", "the step cannot be zero");
@@ -271,9 +287,11 @@ BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged)
     check_refused(rep, "--end 20 --step 0", "the step cannot be zero");
 }
 
-BOOST_AUTO_TEST_CASE(completion_value_must_fit_an_int) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a change of an integer repeat is refused when the value that completes it does not fit in an
+///        int, and is accepted exactly at the limit.
+///
+ECF_TEST_CASE(completion_value_must_fit_an_int) {
     constexpr int max = std::numeric_limits<int>::max();
     constexpr int min = std::numeric_limits<int>::min();
 
@@ -287,9 +305,11 @@ BOOST_AUTO_TEST_CASE(completion_value_must_fit_an_int) {
     check_changed(rep, "--step " + std::to_string(max), "integer N 0 2147483646 2147483647", 0);
 }
 
-BOOST_AUTO_TEST_CASE(descending_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing the limits or the step of a descending integer repeat moves the current value into the
+///        range or towards the new begin.
+///
+ECF_TEST_CASE(descending_repeat) {
     Repeat rep(RepeatInteger("N", 10, 0, -2));
     check_changed(rep, "--begin 8", "integer N 8 0 -2", 8); // the value 10 is clamped to the new begin
     rep.change("4");
@@ -298,18 +318,20 @@ BOOST_AUTO_TEST_CASE(descending_repeat) {
     check_changed(rep, "--step -3", "integer N 9 0 -3", 9); // 7 lies off the grid (9, 6, ...): moved towards the begin
 }
 
-BOOST_AUTO_TEST_CASE(completed_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a completed integer repeat resumes if its value lies on a step in the new range or --current
+///        resets it, and otherwise remains one step past the last reachable value.
+///
+ECF_TEST_CASE(completed_repeat) {
     {
         // Extending the end brings the value past the end back into the range
         Repeat rep(RepeatInteger("N", 0, 4, 2));
         while (rep.valid()) {
             rep.increment();
         }
-        BOOST_REQUIRE_EQUAL(rep.value(), 6);
+        ECF_REQUIRE_EQUAL(rep.value(), 6);
         check_changed(rep, "--end 10", "integer N 0 10 2", 6);
-        BOOST_CHECK(rep.valid());
+        ECF_CHECK(rep.valid());
     }
     {
         // A change that does not continue the range keeps the Repeat finished, one step past the new last value
@@ -317,17 +339,17 @@ BOOST_AUTO_TEST_CASE(completed_repeat) {
         while (rep.valid()) {
             rep.increment();
         }
-        BOOST_REQUIRE_EQUAL(rep.value(), 7);
+        ECF_REQUIRE_EQUAL(rep.value(), 7);
         check_changed(rep, "--begin 2", "integer N 2 6", 7); // 7 is still the completion value
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
         check_changed(rep, "--step 2", "integer N 2 6 2", 8);
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
         check_changed(rep, "--end 3", "integer N 2 3 2", 4);
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
         check_changed(rep, "--end 20 --step 3", "integer N 2 20 3", 23); // 4 lies off the new grid
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
         check_changed(rep, "--end 30", "integer N 2 30 3", 23); // 23 lies on the grid: the Repeat continues
-        BOOST_CHECK(rep.valid());
+        ECF_CHECK(rep.valid());
     }
     {
         // An explicit current value restarts a finished Repeat
@@ -336,7 +358,7 @@ BOOST_AUTO_TEST_CASE(completed_repeat) {
             rep.increment();
         }
         check_changed(rep, "--step 1 --current 3", "integer N 0 4", 3);
-        BOOST_CHECK(rep.valid());
+        ECF_CHECK(rep.valid());
     }
     {
         // A descending Repeat stays finished below its new end
@@ -344,15 +366,17 @@ BOOST_AUTO_TEST_CASE(completed_repeat) {
         while (rep.valid()) {
             rep.increment();
         }
-        BOOST_REQUIRE_EQUAL(rep.value(), -2);
+        ECF_REQUIRE_EQUAL(rep.value(), -2);
         check_changed(rep, "--end 3", "integer N 10 3 -2", 2);
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
     }
 }
 
-BOOST_AUTO_TEST_CASE(limits_of_the_range) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an integer repeat accepts a step larger than its range, a begin equal to its end, and the
+///        smallest integer as step.
+///
+ECF_TEST_CASE(limits_of_the_range) {
     {
         // a step larger than the range: only the begin runs
         Repeat rep(RepeatInteger("N", 0, 10, 1));
@@ -372,17 +396,19 @@ BOOST_AUTO_TEST_CASE(limits_of_the_range) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END() // repeat_integer
+ECF_TEST_SUITE_END() // repeat_integer
 
 /*
  * Test Suite: ::repeat_date
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(repeat_date)
+ECF_TEST_SUITE(repeat_date)
 
-BOOST_AUTO_TEST_CASE(each_option_alone) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the effect of each option alone on a date repeat, including the move of the current date back onto a
+///        new step of 7 or 14 days.
+///
+ECF_TEST_CASE(each_option_alone) {
     {
         Repeat rep(RepeatDate("YMD", 20260101, 20261231, 1));
         check_changed(rep, "--begin 20260201", "date YMD 20260201 20261231 1", 20260201);
@@ -407,9 +433,11 @@ BOOST_AUTO_TEST_CASE(each_option_alone) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(all_options_together) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that all options can be given together to a date repeat, and that the begin can move past the old
+///        end when the end moves too.
+///
+ECF_TEST_CASE(all_options_together) {
     Repeat rep(RepeatDate("YMD", 20250101, 20251231, 1));
     check_changed(
         rep, "--begin 20260101 --end 20261231 --step 7 --current 20260115", "date YMD 20260101 20261231 7", 20260115);
@@ -417,9 +445,11 @@ BOOST_AUTO_TEST_CASE(all_options_together) {
     check_changed(rep, "--end 20271231 --begin 20270101", "date YMD 20270101 20271231 7", 20270101);
 }
 
-BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a change of a date repeat with an invalid date, a zero or wrongly signed step, or a current
+///        date out of range or off the step is refused.
+///
+ECF_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
     Repeat rep(RepeatDate("YMD", 20260101, 20261231, 7));
     rep.change("20260115");
     check_refused(rep, "--begin 2026010", "the value of --begin (2026010) is not a valid date");
@@ -434,9 +464,11 @@ BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged)
     check_refused(rep, "--current 2026", "is not a valid date");
 }
 
-BOOST_AUTO_TEST_CASE(descending_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing the begin or the end of a descending date repeat moves the current date onto the new
+///        steps, towards the begin.
+///
+ECF_TEST_CASE(descending_repeat) {
     Repeat rep(RepeatDate("YMD", 20260131, 20260101, -7)); // 31, 24, 17, 10, 3
     rep.change("20260117");
     check_changed(rep, "--begin 20260130", "date YMD 20260130 20260101 -7", 20260123); // 17 moves to 30 - 7
@@ -444,30 +476,36 @@ BOOST_AUTO_TEST_CASE(descending_repeat) {
     check_changed(rep, "--end 20260125", "date YMD 20260130 20260125 -7", 20260130);
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_follow_the_change) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the generated month, day, day of the week and Julian day of a date repeat are updated when
+///        --begin moves the current date.
+///
+ECF_TEST_CASE(generated_variables_follow_the_change) {
     Repeat rep(RepeatDate("YMD", 20260101, 20261231, 1));
     rep.update_repeat_genvar();
     rep.change("--begin 20260315");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_MM").value(), "03");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_DD").value(), "15");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_DOW").value(), "0"); // Sunday
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_JULIAN").value(),
-                      std::to_string(ecf::CalendarDate(20260315).as_julian_day().value()));
+    ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_MM").value(), "03");
+    ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_DD").value(), "15");
+    ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_DOW").value(), "0"); // Sunday
+    ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_JULIAN").value(),
+                    std::to_string(ecf::CalendarDate(20260315).as_julian_day().value()));
 }
 
-BOOST_AUTO_TEST_CASE(limits_of_the_range) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a date repeat accepts a step larger than its range, and that the current date then moves back
+///        to the begin.
+///
+ECF_TEST_CASE(limits_of_the_range) {
     Repeat rep(RepeatDate("YMD", 20260101, 20261231, 1));
     rep.change("20260704");
     check_changed(rep, "--step 400", "date YMD 20260101 20261231 400", 20260101); // a step larger than the range
 }
 
-BOOST_AUTO_TEST_CASE(completed_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a completed date repeat continues when a new end includes its value, and otherwise stays
+///        completed one step past the last date.
+///
+ECF_TEST_CASE(completed_repeat) {
     {
         // extended: the value past the end lies on the grid of the new range, and the Repeat continues
         Repeat rep(RepeatDate("YMD", 20260101, 20260110, 7)); // 1, 8
@@ -475,11 +513,11 @@ BOOST_AUTO_TEST_CASE(completed_repeat) {
         while (rep.valid()) {
             rep.increment();
         }
-        BOOST_REQUIRE_EQUAL(rep.value(), 20260115);
+        ECF_REQUIRE_EQUAL(rep.value(), 20260115);
         check_changed(rep, "--end 20260131", "date YMD 20260101 20260131 7", 20260115);
-        BOOST_CHECK(rep.valid());
-        BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_DD").value(), "15");
-        BOOST_CHECK_EQUAL(rep.find_gen_variable("YMD_DOW").value(), "4"); // Thursday
+        ECF_CHECK(rep.valid());
+        ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_DD").value(), "15");
+        ECF_CHECK_EQUAL(rep.find_gen_variable("YMD_DOW").value(), "4"); // Thursday
     }
     {
         // any other change keeps it finished, one step past the new last value
@@ -488,23 +526,25 @@ BOOST_AUTO_TEST_CASE(completed_repeat) {
             rep.increment();
         }
         check_changed(rep, "--step 2", "date YMD 20260101 20260110 2", 20260111); // 1, 3, 5, 7, 9
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
         check_changed(rep, "--end 20260105", "date YMD 20260101 20260105 2", 20260107);
-        BOOST_CHECK(!rep.valid());
+        ECF_CHECK(!rep.valid());
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END() // repeat_date
+ECF_TEST_SUITE_END() // repeat_date
 
 /*
  * Test Suite: ::repeat_datetime
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(repeat_datetime)
+ECF_TEST_SUITE(repeat_datetime)
 
-BOOST_AUTO_TEST_CASE(each_option_alone) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the effect of each option alone on a date-time repeat, with a step given as a duration or as a
+///        number of hours.
+///
+ECF_TEST_CASE(each_option_alone) {
     {
         Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
         check_changed(rep,
@@ -539,9 +579,11 @@ BOOST_AUTO_TEST_CASE(each_option_alone) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a change of a date-time repeat with an invalid instant or duration, a zero or wrongly signed
+///        step, or a current value out of range or off the step is refused.
+///
+ECF_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged) {
     Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
     check_refused(rep, "--begin garbage", "the value of --begin (garbage) is not a valid date and time");
     check_refused(rep, "--end 20260132T000000", "the value of --end (20260132T000000) is not a valid date and time");
@@ -553,9 +595,11 @@ BOOST_AUTO_TEST_CASE(invalid_results_are_refused_and_leave_the_repeat_unchanged)
     check_refused(rep, "--current 20260103T000000", "should be in the range");
 }
 
-BOOST_AUTO_TEST_CASE(descending_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that changing the begin of a descending date-time repeat moves the current instant onto the new
+///        steps, towards the begin.
+///
+ECF_TEST_CASE(descending_repeat) {
     Repeat rep(RepeatDateTime("DT", "20260102T000000", "20260101T000000", "-06:00:00"));
     rep.change("20260101T120000");
     check_changed(rep,
@@ -564,42 +608,48 @@ BOOST_AUTO_TEST_CASE(descending_repeat) {
                   seconds("20260101T140000")); // 12:00 lies off the grid of 20:00: moved towards the begin
 }
 
-BOOST_AUTO_TEST_CASE(completed_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a completed date-time repeat stays completed after a change of step, and continues once a new
+///        end includes its value.
+///
+ECF_TEST_CASE(completed_repeat) {
     Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260101T120000", "06:00:00"));
     while (rep.valid()) {
         rep.increment();
     }
-    BOOST_REQUIRE_EQUAL(rep.value(), seconds("20260101T180000"));
+    ECF_REQUIRE_EQUAL(rep.value(), seconds("20260101T180000"));
     check_changed(rep,
                   "--step 04:00:00",
                   "datetime DT 20260101T000000 20260101T120000 04:00:00",
                   seconds("20260101T160000")); // stays finished: one step past 12:00
-    BOOST_CHECK(!rep.valid());
+    ECF_CHECK(!rep.valid());
     check_changed(rep,
                   "--end 20260102T000000",
                   "datetime DT 20260101T000000 20260102T000000 04:00:00",
                   seconds("20260101T160000")); // continues: 16:00 lies on the new grid
-    BOOST_CHECK(rep.valid());
+    ECF_CHECK(rep.valid());
 }
 
-BOOST_AUTO_TEST_CASE(generated_variables_follow_the_change) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the generated date, hour, minute and Julian day variables of a date-time repeat are updated
+///        when --begin moves the current instant.
+///
+ECF_TEST_CASE(generated_variables_follow_the_change) {
     Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
     rep.update_repeat_genvar();
     rep.change("--begin 20260101T013000 --end 20260103T000000");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("DT_DATE").value(), "20260101");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("DT_HOURS").value(), "01");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("DT_MINUTES").value(), "30");
-    BOOST_CHECK_EQUAL(rep.find_gen_variable("DT_JULIAN").value(),
-                      std::to_string(ecf::CalendarDate(20260101).as_julian_day().value()));
+    ECF_CHECK_EQUAL(rep.find_gen_variable("DT_DATE").value(), "20260101");
+    ECF_CHECK_EQUAL(rep.find_gen_variable("DT_HOURS").value(), "01");
+    ECF_CHECK_EQUAL(rep.find_gen_variable("DT_MINUTES").value(), "30");
+    ECF_CHECK_EQUAL(rep.find_gen_variable("DT_JULIAN").value(),
+                    std::to_string(ecf::CalendarDate(20260101).as_julian_day().value()));
 }
 
-BOOST_AUTO_TEST_CASE(sign_of_the_step_applies_to_the_whole_duration) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the sign of a date-time step such as -0:30 applies to the whole duration, so that it is refused
+///        for an ascending repeat and accepted for a descending one.
+///
+ECF_TEST_CASE(sign_of_the_step_applies_to_the_whole_duration) {
     {
         Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
         check_refused(rep, "--step -0:30", "The start must be greater than the end date+time");
@@ -616,9 +666,11 @@ BOOST_AUTO_TEST_CASE(sign_of_the_step_applies_to_the_whole_duration) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(malformed_steps_are_refused) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a date-time step with excessive minutes, too many fields, a sign after a non-zero field or a
+///        missing field is refused with an error giving the expected format.
+///
+ECF_TEST_CASE(malformed_steps_are_refused) {
     Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "06:00:00"));
     for (const std::string step : {"00:90:00", "01:02:03:04", "01:-30:00", "1:"}) {
         check_refused(
@@ -626,17 +678,19 @@ BOOST_AUTO_TEST_CASE(malformed_steps_are_refused) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END() // repeat_datetime
+ECF_TEST_SUITE_END() // repeat_datetime
 
 /*
  * Test Suite: ::repeat_day
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(repeat_day)
+ECF_TEST_SUITE(repeat_day)
 
-BOOST_AUTO_TEST_CASE(only_the_step_applies) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a day repeat accepts only --step, with any integer, refuses the other options, and ignores a
+///        plain value.
+///
+ECF_TEST_CASE(only_the_step_applies) {
     Repeat rep(RepeatDay(1));
     check_changed(rep, "--step 2", "day 2", 2);
     check_refused(rep, "--begin 1", "the option --begin does not apply to repeat day");
@@ -653,22 +707,24 @@ BOOST_AUTO_TEST_CASE(only_the_step_applies) {
     check_changed(rep, "--step 2", "day 2", 2);
 
     // a plain value, empty included, is still ignored
-    BOOST_CHECK_NO_THROW(rep.change(""));
-    BOOST_CHECK_NO_THROW(rep.change("5"));
-    BOOST_CHECK_EQUAL(rep.step(), 2);
+    ECF_CHECK_NO_THROW(rep.change(""));
+    ECF_CHECK_NO_THROW(rep.change("5"));
+    ECF_CHECK_EQUAL(rep.step(), 2);
 }
 
-BOOST_AUTO_TEST_SUITE_END() // repeat_day
+ECF_TEST_SUITE_END() // repeat_day
 
 /*
  * Test Suite: ::list_based_repeats
  * ************************************************************ */
 
-BOOST_AUTO_TEST_SUITE(list_based_repeats)
+ECF_TEST_SUITE(list_based_repeats)
 
-BOOST_AUTO_TEST_CASE(only_current_is_an_option) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a string repeat accepts --current with a member or an index, and that a member named like an
+///        option is still selected as a plain value.
+///
+ECF_TEST_CASE(only_current_is_an_option) {
     Repeat rep(RepeatString("S", {"a", "b", "--begin", "x y", "--currently"}));
     check_changed(rep, "--current b", R"(string S "a" "b" "--begin" "x y" "--currently")", 1);
     check_changed(rep, "--current x y", R"(string S "a" "b" "--begin" "x y" "--currently")", 3); // with a space
@@ -680,9 +736,11 @@ BOOST_AUTO_TEST_CASE(only_current_is_an_option) {
     check_changed(rep, "--current\ta", R"(string S "a" "b" "--begin" "x y" "--currently")", 0); // after a tab
 }
 
-BOOST_AUTO_TEST_CASE(range_options_that_match_no_member_are_refused_clearly) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that list-based repeats refuse unsupported range options and unknown members, and that string and
+///        date list repeats refuse --current without a value.
+///
+ECF_TEST_CASE(range_options_that_match_no_member_are_refused_clearly) {
     {
         Repeat rep(RepeatString("S", {"a", "b"}));
         check_refused(rep, "--begin 2026", "the option --begin does not apply to repeat string");
@@ -717,9 +775,11 @@ BOOST_AUTO_TEST_CASE(range_options_that_match_no_member_are_refused_clearly) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(white_space_around_the_current_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that white space around the value of --current is ignored for a string repeat, and that --current
+///        followed only by white space is refused.
+///
+ECF_TEST_CASE(white_space_around_the_current_value) {
     Repeat rep(RepeatString("S", {"a", "b", "--current"}));
     check_changed(rep, "--current b ", R"(string S "a" "b" "--current")", 1); // trailing white space
     check_changed(rep, "--current\na", R"(string S "a" "b" "--current")", 0); // a new line
@@ -730,24 +790,28 @@ BOOST_AUTO_TEST_CASE(white_space_around_the_current_value) {
     check_refused(other, "--current ", "the option --current expects a value");
 }
 
-BOOST_AUTO_TEST_CASE(members_win_over_indexes) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --current selects the enumerated member with the matching numeric text even when that number is
+///        outside the index range.
+///
+ECF_TEST_CASE(members_win_over_indexes) {
     Repeat rep(RepeatEnumerated("E", {"0", "1", "5"}));
     check_changed(rep, "--current 5", R"(enumerated E "0" "1" "5")", 2); // the member 5, not the index
     check_changed(rep, "--current 1", R"(enumerated E "0" "1" "5")", 1);
 }
 
-BOOST_AUTO_TEST_CASE(date_lists_refuse_other_values) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a date list repeat refuses a value that is not one of its dates, and an unknown option as a
+///        value that is not an integer.
+///
+ECF_TEST_CASE(date_lists_refuse_other_values) {
     Repeat rep(RepeatDateList("DL", {20260101, 20260102}));
     check_refused(rep, "--current 2026", "is not a valid member of the date list");
     check_refused(rep, "--foo", "must be convertible to integer");
 }
 
-BOOST_AUTO_TEST_SUITE_END() // list_based_repeats
+ECF_TEST_SUITE_END() // list_based_repeats
 
-BOOST_AUTO_TEST_SUITE_END() // T_RepeatAlter
+ECF_TEST_SUITE_END() // T_RepeatAlter
 
-BOOST_AUTO_TEST_SUITE_END() // U_Attributes
+ECF_TEST_SUITE_END() // U_Attributes

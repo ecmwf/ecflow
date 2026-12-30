@@ -9,8 +9,6 @@
 #include <typeinfo>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/base/RequestContext.hpp"
@@ -34,8 +32,8 @@
 #include "ecflow/base/stc/ZombieGetCmd.hpp"
 #include "ecflow/core/Identity.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::ReplyFiltering;
 
@@ -73,9 +71,9 @@ std::pair<std::string, ReplyFiltering> declared() {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_Classification, LogFixture)
+ECF_TEST_SUITE_WITH(T_Classification, LogFixture)
 
 ///
 /// @brief Verifies the filtering declared by every reply type: none (no node data, or data deliberately sent
@@ -83,9 +81,7 @@ BOOST_FIXTURE_TEST_SUITE(T_Classification, LogFixture)
 ///
 /// A reply type without a declaration does not build, since ServerToClientCmd::filtering() is pure.
 ///
-BOOST_AUTO_TEST_CASE(test_reply_types_declare_their_filtering) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_reply_types_declare_their_filtering) {
     const std::map<std::string, ReplyFiltering> expected{
         {"BlockClientZombieCmd", ReplyFiltering::None},
         {"DefsCmd", ReplyFiltering::NodeContent},
@@ -122,12 +118,12 @@ BOOST_AUTO_TEST_CASE(test_reply_types_declare_their_filtering) {
         declared<StcCmd>(),
         declared<ZombieGetCmd>(),
     };
-    BOOST_CHECK_EQUAL(actual.size(), expected.size());
+    ECF_CHECK_EQUAL(actual.size(), expected.size());
     for (const auto& [name, filtering] : actual) {
-        BOOST_TEST_CONTEXT(name) {
+        ECF_TEST_CONTEXT(name) {
             const auto found = expected.find(name);
-            BOOST_REQUIRE(found != expected.end());
-            BOOST_CHECK(filtering == found->second);
+            ECF_REQUIRE(found != expected.end());
+            ECF_CHECK(filtering == found->second);
         }
     }
 }
@@ -136,19 +132,17 @@ BOOST_AUTO_TEST_CASE(test_reply_types_declare_their_filtering) {
 /// @brief Verifies that every user command known to the client has an authorisation of its own, which denies a
 ///        requester the server attribute does not admit; only the requests exempted by the decisions are accepted.
 ///
-BOOST_AUTO_TEST_CASE(test_user_commands_have_an_authorisation) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_user_commands_have_an_authorisation) {
     auto defs = Defs::create();
     defs->add_suite("s");
     defs->server_state().set_permissions(ecf::Permissions::parse_cli("admin:rwxlops"));
     MockServer server(defs);
 
     CtsCmdRegistry registry;
-    BOOST_REQUIRE(!registry.commands().empty());
+    ECF_REQUIRE(!registry.commands().empty());
     for (const auto& command : registry.commands()) {
         auto* cts = dynamic_cast<ClientToServerCmd*>(command.get());
-        BOOST_REQUIRE(cts);
+        ECF_REQUIRE(cts);
         std::string option = readable_name(typeid(*cts));
         try {
             option = cts->theArg();
@@ -159,25 +153,25 @@ BOOST_AUTO_TEST_CASE(test_user_commands_have_an_authorisation) {
         if (cts->task_cmd()) {
             continue; // task requests are not authorised
         }
-        BOOST_TEST_CONTEXT(option) {
+        ECF_TEST_CONTEXT(option) {
             try {
                 cts->set_identity(ecf::Identity::make_user("stranger", ""));
                 const ecf::RequestContext context(cts->identity(), server);
                 const auto result = cts->authorise(context);
                 // Exempted: --ping, and --group, whose sub-commands are authorised as they run
                 const bool exempted = option == "ping" || option == "group";
-                BOOST_CHECK_MESSAGE(result.ok() == exempted, option << (result.ok() ? " accepted" : " refused"));
+                ECF_CHECKM(result.ok() == exempted, {option, (result.ok() ? " accepted" : " refused")});
                 if (!result.ok()) {
-                    BOOST_CHECK_MESSAGE(result.reason().find("unknown command") == std::string::npos, result.reason());
+                    ECF_CHECKM(result.reason().find("unknown command") == std::string::npos, result.reason());
                 }
             }
             catch (const std::exception& e) {
-                BOOST_ERROR(option << ": " << e.what());
+                ECF_CHECKM(false, {option, ": ", e.what()});
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

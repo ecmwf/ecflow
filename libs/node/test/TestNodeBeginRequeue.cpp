@@ -1,23 +1,23 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_NodeBeginRequeue)
+ECF_TEST_SUITE(T_NodeBeginRequeue)
 
-BOOST_AUTO_TEST_CASE(test_node_begin_requeue_hybrid) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that under a hybrid clock tasks with a non-matching day or date, or a cron that relies on day
+///        changes, become complete both at begin and at requeue.
+///
+ECF_TEST_CASE(test_node_begin_requeue_hybrid) {
     // Create a suite with a *HYBRID* clock, and tasks with day,date and cron time attributes
     defs_ptr the_defs = Defs::create();
     suite_ptr s1      = the_defs->add_suite("s1");
@@ -49,29 +49,31 @@ BOOST_AUTO_TEST_CASE(test_node_begin_requeue_hybrid) {
 
     // begin the suite, Under hybrid clock, nodes with day,date and cron attributes should be marked as complete
     the_defs->beginAll();
-    BOOST_CHECK_MESSAGE(t1->state() == NState::COMPLETE, "Expected node to be complete");
-    BOOST_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected node to be complete");
-    BOOST_CHECK_MESSAGE(t3->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t1->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t3->state() == NState::COMPLETE, "Expected node to be complete");
 
     // Change the node state, so that we can test re-queue
     t1->set_state(NState::QUEUED);
     t2->set_state(NState::QUEUED);
     t3->set_state(NState::QUEUED);
-    BOOST_CHECK_MESSAGE(t1->state() == NState::QUEUED, "Expected node to be QUEUED");
-    BOOST_CHECK_MESSAGE(t2->state() == NState::QUEUED, "Expected node to be QUEUED");
-    BOOST_CHECK_MESSAGE(t3->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t1->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t2->state() == NState::QUEUED, "Expected node to be QUEUED");
+    ECF_CHECKM(t3->state() == NState::QUEUED, "Expected node to be QUEUED");
 
     // Now re-queue all and make sure re-queue also Under hybrid clock, nodes with day,date and cron
     // attributes should be marked as complete
     the_defs->requeue();
-    BOOST_CHECK_MESSAGE(t1->state() == NState::COMPLETE, "Expected node to be complete");
-    BOOST_CHECK_MESSAGE(t2->state() == NState::COMPLETE, "Expected node to be complete");
-    BOOST_CHECK_MESSAGE(t3->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t1->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t2->state() == NState::COMPLETE, "Expected node to be complete");
+    ECF_CHECKM(t3->state() == NState::COMPLETE, "Expected node to be complete");
 }
 
-BOOST_AUTO_TEST_CASE(test_node_already_complete_is_not_requeued_by_its_cron) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a cron and a default status of complete stays complete after begin and after
+///        requeue.
+///
+ECF_TEST_CASE(test_node_already_complete_is_not_requeued_by_its_cron) {
     defs_ptr the_defs = Defs::create();
     suite_ptr suite   = the_defs->add_suite("s");
     task_ptr t        = suite->add_task("t");
@@ -80,11 +82,11 @@ BOOST_AUTO_TEST_CASE(test_node_already_complete_is_not_requeued_by_its_cron) {
 
     // The cron requeues the node only when it becomes complete; a node complete from the start stays complete
     the_defs->beginAll();
-    BOOST_CHECK_EQUAL(t->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
     the_defs->requeue();
-    BOOST_CHECK_EQUAL(t->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(t->state(), NState::COMPLETE);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -4,11 +4,9 @@
 #include <set>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Operations.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -54,19 +52,21 @@ defs_ptr make_defs() {
     defs_ptr defs = Defs::create();
     DefsStructureParser parser(defs.get(), definition, true);
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(parser.doParse(errorMsg, warningMsg), "Failed to parse definition: " << errorMsg);
+    ECF_REQUIREM(parser.doParse(errorMsg, warningMsg), {"Failed to parse definition: ", errorMsg});
     return defs;
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_Operations)
+ECF_TEST_SUITE(T_Operations)
 
-BOOST_AUTO_TEST_CASE(visit_all_from_defs_reaches_every_node_and_attribute) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that visit_all called on a definition reaches the definition itself and every suite, family, task,
+///        Aviso attribute and mirror attribute.
+///
+ECF_TEST_CASE(visit_all_from_defs_reaches_every_node_and_attribute) {
     auto defs = make_defs();
 
     Recorder recorder;
@@ -83,12 +83,13 @@ BOOST_AUTO_TEST_CASE(visit_all_from_defs_reaches_every_node_and_attribute) {
                                       "task:/s2/t4",
                                       "aviso:A",
                                       "mirror:M"};
-    BOOST_CHECK_EQUAL_COLLECTIONS(recorder.visited.begin(), recorder.visited.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(recorder.visited.begin(), recorder.visited.end(), expected.begin(), expected.end());
 }
 
-BOOST_AUTO_TEST_CASE(visit_all_reaches_the_aliases_and_their_attributes) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that visit_all called on a definition also reaches an alias and its Aviso attribute.
+///
+ECF_TEST_CASE(visit_all_reaches_the_aliases_and_their_attributes) {
     auto defs  = make_defs();
     auto t1    = defs->findAbsNode("/s1/f1/t1")->isTask();
     auto alias = t1->add_alias_only();
@@ -98,14 +99,16 @@ BOOST_AUTO_TEST_CASE(visit_all_reaches_the_aliases_and_their_attributes) {
     Recorder recorder;
     ecf::visit_all(*defs, recorder);
 
-    BOOST_CHECK(recorder.visited.count("alias:" + alias->absNodePath()) == 1);
-    BOOST_CHECK(recorder.visited.count("aviso:B") == 1);
-    BOOST_CHECK(recorder.visited.count("aviso:A") == 1);
+    ECF_CHECK(recorder.visited.count("alias:" + alias->absNodePath()) == 1);
+    ECF_CHECK(recorder.visited.count("aviso:B") == 1);
+    ECF_CHECK(recorder.visited.count("aviso:A") == 1);
 }
 
-BOOST_AUTO_TEST_CASE(visit_all_from_suite_reaches_every_node_and_attribute_of_the_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that visit_all called on a suite reaches only the nodes and attributes of that suite, and not the
+///        definition.
+///
+ECF_TEST_CASE(visit_all_from_suite_reaches_every_node_and_attribute_of_the_suite) {
     auto defs = make_defs();
 
     Recorder recorder;
@@ -119,9 +122,9 @@ BOOST_AUTO_TEST_CASE(visit_all_from_suite_reaches_every_node_and_attribute_of_th
                                       "task:/s1/t3",
                                       "aviso:A",
                                       "mirror:M"};
-    BOOST_CHECK_EQUAL_COLLECTIONS(recorder.visited.begin(), recorder.visited.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(recorder.visited.begin(), recorder.visited.end(), expected.begin(), expected.end());
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

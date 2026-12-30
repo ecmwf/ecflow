@@ -6,8 +6,6 @@
 #include <sstream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/PrintStyle.hpp"
@@ -17,8 +15,8 @@
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
 #include "ecflow/test/scaffold/CerealReference.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -96,7 +94,7 @@ std::string checkpoint_text(const std::string& fixture) {
     Defs defs;
     DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
     std::string error, warning;
-    BOOST_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+    ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
     defs.add_edit_history("/", "MSG:[00:00:00 23.11.2026] --begin=/ :user@host");
     defs.add_edit_history("/", "MSG:[00:00:01 23.11.2026] --alter change variable V x / :user@host");
 
@@ -105,7 +103,7 @@ std::string checkpoint_text(const std::string& fixture) {
     const fs::path file  = directory.path() / "checkpoint.txt";
     defs.write_to_checkpt_file(file.string());
     std::ifstream in(file);
-    BOOST_REQUIRE_MESSAGE(in, "Unable to read the checkpoint " << file);
+    ECF_REQUIREM(in, {"Unable to read the checkpoint ", file});
     std::stringstream text;
     text << in.rdbuf();
     return normalised(text.str());
@@ -113,34 +111,31 @@ std::string checkpoint_text(const std::string& fixture) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_PersonaReference)
+ECF_TEST_SUITE(T_PersonaReference)
 
 ///
 /// Definitions without any Persona are written exactly as by the base commit of the Persona branch, in every print
 /// style that carries the structure of a node (R-CMP-1030), apart from the server variables, which depend on the host
 /// and the version. The reference files hold the output of the base commit; they are not to be regenerated.
 ///
-BOOST_AUTO_TEST_CASE(test_text_without_persona_is_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_text_without_persona_is_unchanged) {
     for (const std::string fixture : fixtures) {
         Defs defs;
         DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
         std::string error, warning;
-        BOOST_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+        ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
 
         for (auto style : {PrintStyle::DEFS, PrintStyle::STATE, PrintStyle::MIGRATE, PrintStyle::NET}) {
             std::string text = normalised(ecf::as_string(defs, style));
             std::string path = reference_path(fixture, style);
             std::ifstream in(path);
-            BOOST_REQUIRE_MESSAGE(in, "Missing reference " << path);
+            ECF_REQUIREM(in, {"Missing reference ", path});
             std::stringstream expected;
             expected << in.rdbuf();
-            BOOST_CHECK_MESSAGE(text == expected.str(),
-                                fixture << " in " << PrintStyle::to_string(style) << " differs from " << path << ":\n"
-                                        << text);
+            ECF_CHECKM(text == expected.str(),
+                       {fixture, " in ", PrintStyle::to_string(style), " differs from ", path, ":\n", text});
         }
     }
 }
@@ -150,21 +145,17 @@ BOOST_AUTO_TEST_CASE(test_text_without_persona_is_unchanged) {
 /// commit (R-CMP-1030). The reference files were produced on the base commit by the same function; they are not to be
 /// regenerated.
 ///
-BOOST_AUTO_TEST_CASE(test_checkpoint_without_persona_is_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_checkpoint_without_persona_is_unchanged) {
     for (const std::string fixture : fixtures) {
         const std::string text = checkpoint_text(fixture);
-        BOOST_REQUIRE_MESSAGE(text.find("history /") != std::string::npos,
-                              fixture << ": no edit history in:\n"
-                                      << text);
+        ECF_REQUIREM(text.find("history /") != std::string::npos, {fixture, ": no edit history in:\n", text});
         std::string path = reference_path(fixture, PrintStyle::NOTHING);
         path.replace(path.size() - std::string(".NOTHING.txt").size(), std::string::npos, ".checkpt.txt");
         std::ifstream in(path);
-        BOOST_REQUIRE_MESSAGE(in, "Missing reference " << path);
+        ECF_REQUIREM(in, {"Missing reference ", path});
         std::stringstream expected;
         expected << in.rdbuf();
-        BOOST_CHECK_MESSAGE(text == expected.str(), fixture << " checkpoint differs from " << path << ":\n" << text);
+        ECF_CHECKM(text == expected.str(), {fixture, " checkpoint differs from ", path, ":\n", text});
     }
 }
 
@@ -176,14 +167,12 @@ BOOST_AUTO_TEST_CASE(test_checkpoint_without_persona_is_unchanged) {
 /// depend on the time of the parsing (see ecf::test::scaffold::canonical_cereal). The reference files hold the
 /// serialisation of the parent of the commit adding the Persona to it; they are not to be regenerated.
 ///
-BOOST_AUTO_TEST_CASE(test_cereal_without_persona_is_unchanged) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_cereal_without_persona_is_unchanged) {
     for (const std::string fixture : fixtures) {
         Defs defs;
         DefsStructureParser parser(&defs, File::test_data("libs/node/test/parser/data/" + fixture, "parser"));
         std::string error, warning;
-        BOOST_REQUIRE_MESSAGE(parser.doParse(error, warning), fixture << ": " << error);
+        ECF_REQUIREM(parser.doParse(error, warning), {fixture, ": ", error});
         defs.server_state().set_server_variables({Variable("ECF_HOME", "/ecf_home"), Variable("ECF_PORT", "3141")});
 
         std::string json;
@@ -191,20 +180,18 @@ BOOST_AUTO_TEST_CASE(test_cereal_without_persona_is_unchanged) {
         std::string path = reference_path(fixture, PrintStyle::NOTHING);
         path.replace(path.size() - std::string(".NOTHING.txt").size(), std::string::npos, ".cereal.json");
         std::ifstream in(path);
-        BOOST_REQUIRE_MESSAGE(in, "Missing reference " << path);
+        ECF_REQUIREM(in, {"Missing reference ", path});
         std::stringstream expected;
         expected << in.rdbuf();
-        BOOST_CHECK_MESSAGE(ecf::test::scaffold::canonical_cereal(json) ==
-                                ecf::test::scaffold::canonical_cereal(expected.str()),
-                            fixture << " in cereal differs from " << path << ":\n"
-                                    << json);
+        ECF_CHECKM(ecf::test::scaffold::canonical_cereal(json) == ecf::test::scaffold::canonical_cereal(expected.str()),
+                   {fixture, " in cereal differs from ", path, ":\n", json});
 
         Defs restored;
         ecf::restore_from_string(expected.str(), restored);
-        BOOST_CHECK_MESSAGE(restored == defs, fixture << ": the reference does not restore into the same definitions");
+        ECF_CHECKM(restored == defs, {fixture, ": the reference does not restore into the same definitions"});
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -5,12 +5,11 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/Version.hpp"
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -41,90 +40,103 @@ std::string find_cmake_version(const std::vector<std::string>& cmake_content) {
     return "";
 }
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Version)
+ECF_TEST_SUITE(T_Version)
 
-BOOST_AUTO_TEST_CASE(test_version) {
+///
+/// @brief Verifies that the version description is not empty, and prints it.
+///
+ECF_TEST_CASE(test_version) {
     std::string desc = Version::description();
-    BOOST_CHECK_MESSAGE(!desc.empty(), "Expected version");
-    ECF_NAME_THIS_TEST(<< ", found version: " << desc);
+    ECF_CHECKM(!desc.empty(), "Expected version");
+    ECF_TEST_DBG("found version: " << desc);
 }
 
-BOOST_AUTO_TEST_CASE(test_version_description_names_serialisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the version description names the serialisation format with the version of cereal, and has no
+///        protocol entry.
+///
+ECF_TEST_CASE(test_version_description_names_serialisation) {
     auto desc = Version::description();
-    BOOST_CHECK_MESSAGE(contains(desc, "serialisation(JSON cereal " + Version::cereal() + ")"),
-                        "Expected serialisation(JSON cereal " << Version::cereal() << ") in: " << desc);
-    BOOST_CHECK_MESSAGE(!contains(desc, "protocol("), "Unexpected protocol(...) in: " << desc);
+    ECF_CHECKM(contains(desc, "serialisation(JSON cereal " + Version::cereal() + ")"),
+               {"Expected serialisation(JSON cereal ", Version::cereal(), ") in: ", desc});
+    ECF_CHECKM(!contains(desc, "protocol("), {"Unexpected protocol(...) in: ", desc});
 }
 
-BOOST_AUTO_TEST_CASE(test_version_git_is_a_short_commit_or_none) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the git version is either none or a commit of 12 hexadecimal digits, optionally marked as
+///        dirty.
+///
+ECF_TEST_CASE(test_version_git_is_a_short_commit_or_none) {
     auto git = Version::git();
-    BOOST_CHECK_MESSAGE(std::regex_match(git, std::regex("none|[0-9a-f]{12}(-dirty)?")),
-                        "Expected 'none' or a 12-character commit, optionally with -dirty, but found: " << git);
+    ECF_CHECKM(std::regex_match(git, std::regex("none|[0-9a-f]{12}(-dirty)?")),
+               {"Expected 'none' or a 12-character commit, optionally with -dirty, but found: ", git});
 }
 
-BOOST_AUTO_TEST_CASE(test_version_description_names_git_commit_after_version) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the version description gives the git commit directly after the full version.
+///
+ECF_TEST_CASE(test_version_description_names_git_commit_after_version) {
     auto desc = Version::description();
-    BOOST_CHECK_MESSAGE(contains(desc, "version(" + Version::full() + ") git(" + Version::git() + ")"),
-                        "Expected git(" << Version::git() << ") after version(...) in: " << desc);
+    ECF_CHECKM(contains(desc, "version(" + Version::full() + ") git(" + Version::git() + ")"),
+               {"Expected git(", Version::git(), ") after version(...) in: ", desc});
 }
 
-BOOST_AUTO_TEST_CASE(test_version_aviso_is_the_version_built_against) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the Aviso version is the one that CMake found, or disabled when Aviso is not built.
+///
+ECF_TEST_CASE(test_version_aviso_is_the_version_built_against) {
     // ECF_TEST_EXPECTED_AVISO is set by CMake: the Aviso client library version, or 'disabled'
-    BOOST_CHECK_EQUAL(Version::aviso(), std::string(ECF_TEST_EXPECTED_AVISO));
+    ECF_CHECK_EQUAL(Version::aviso(), std::string(ECF_TEST_EXPECTED_AVISO));
 }
 
-BOOST_AUTO_TEST_CASE(test_version_description_names_aviso) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the version description includes the Aviso version.
+///
+ECF_TEST_CASE(test_version_description_names_aviso) {
     auto desc = Version::description();
-    BOOST_CHECK_MESSAGE(contains(desc, "aviso(" + Version::aviso() + ")"),
-                        "Expected aviso(" << Version::aviso() << ") in: " << desc);
+    ECF_CHECKM(contains(desc, "aviso(" + Version::aviso() + ")"),
+               {"Expected aviso(", Version::aviso(), ") in: ", desc});
 }
 
-BOOST_AUTO_TEST_CASE(test_version_raw_components) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the base version is made of the major, minor and patch numbers, separated by dots.
+///
+ECF_TEST_CASE(test_version_raw_components) {
     auto actual   = Version::base();
     auto expected = Version::major() + "." + Version::minor() + "." + Version::patch();
-    BOOST_CHECK_EQUAL(actual, expected);
+    ECF_CHECK_EQUAL(actual, expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_version_full_components) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the full version is the base version followed by the suffix.
+///
+ECF_TEST_CASE(test_version_full_components) {
     auto actual   = Version::full();
     auto expected = Version::major() + "." + Version::minor() + "." + Version::patch() + Version::suffix();
-    BOOST_CHECK_EQUAL(actual, expected);
+    ECF_CHECK_EQUAL(actual, expected);
 }
 
-BOOST_AUTO_TEST_CASE(test_version_against_cmake) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the base version equals the project version declared in the top-level CMakeLists.txt of ecFlow.
+///
+ECF_TEST_CASE(test_version_against_cmake) {
     // Load CMakeList.txt
     std::string version_cmake_file = File::root_source_dir() + "/CMakeLists.txt";
     std::vector<std::string> lines;
-    BOOST_REQUIRE_MESSAGE(File::splitFileIntoLines(version_cmake_file, lines, true /* ignore empty lines */),
-                          "Failed to open file " << version_cmake_file << " (" << strerror(errno) << ")");
-    BOOST_REQUIRE_MESSAGE(!lines.empty(), "File " << version_cmake_file << " does not contain version info ??");
+    ECF_REQUIREM(File::splitFileIntoLines(version_cmake_file, lines, true /* ignore empty lines */),
+                 {"Failed to open file ", version_cmake_file, " (", strerror(errno), ")"});
+    ECF_REQUIREM(!lines.empty(), {"File ", version_cmake_file, " does not contain version info ??"});
 
     // Find CMake project version
     auto actual_version = find_cmake_version(lines);
-    BOOST_CHECK_MESSAGE(!actual_version.empty(), "Unable to find CMake version in file " << version_cmake_file);
+    ECF_CHECKM(!actual_version.empty(), {"Unable to find CMake version in file ", version_cmake_file});
 
     auto expected_version = Version::base();
-    BOOST_CHECK_EQUAL(actual_version, expected_version);
+    ECF_CHECK_EQUAL(actual_version, expected_version);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

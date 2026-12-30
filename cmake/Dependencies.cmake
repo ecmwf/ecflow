@@ -186,12 +186,10 @@ endif()
 # See: http://www.cmake.org/cmake/help/v3.0/module/FindBoost.html
 if ( ENABLE_STATIC_BOOST_LIBS )
   set(Boost_USE_STATIC_LIBS ON)
-  set(BOOST_TEST_DYN_LINK "")
   ecbuild_info( "Using STATIC boost libraries" )
 else()
   set(Boost_USE_STATIC_LIBS OFF)
-  set(BOOST_TEST_DYN_LINK "BOOST_TEST_DYN_LINK")
-  ecbuild_info( "Using SHARED boost libraries : (i.e. defining ${BOOST_TEST_DYN_LINK})" )
+  ecbuild_info( "Using SHARED boost libraries" )
 endif()
 
 set(Boost_USE_MULTITHREADED    ON)
@@ -214,8 +212,6 @@ if ( Boost_VERSION_STRING VERSION_LESS "1.73.0" )
 endif ()
 
 list(APPEND _boost_needed_libs program_options )
-
-# Boost.Test is used only through its headers, thus no component is necessary
 
 find_package( Boost ${ECFLOW_BOOST_VERSION} QUIET REQUIRED COMPONENTS ${_boost_needed_libs})
 

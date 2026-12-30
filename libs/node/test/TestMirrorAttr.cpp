@@ -1,23 +1,23 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/InLimit.hpp"
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/parser/DefsStructureParser.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_MirrorAttr)
+ECF_TEST_SUITE(T_MirrorAttr)
 
-BOOST_AUTO_TEST_CASE(mirror_propagate_updates_parent_state) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that setStateOnly followed by set_most_significant_state_up_node_tree completes the parent family
+///        without consuming a limit token, whereas set_state consumes one.
+///
+ECF_TEST_CASE(mirror_propagate_updates_parent_state) {
     using namespace ecf;
 
     //
@@ -49,7 +49,7 @@ BOOST_AUTO_TEST_CASE(mirror_propagate_updates_parent_state) {
 
     std::string errorMsg, warningMsg;
     bool parsedOK = parser.doParse(errorMsg, warningMsg);
-    BOOST_CHECK_MESSAGE(parsedOK, "Failed to parse definition: " << errorMsg);
+    ECF_CHECKM(parsedOK, {"Failed to parse definition: ", errorMsg});
 
     auto s = defs.findAbsNode("/s1");
     auto f = defs.findAbsNode("/s1/f1");
@@ -58,21 +58,21 @@ BOOST_AUTO_TEST_CASE(mirror_propagate_updates_parent_state) {
     defs.beginAll(); // all nodes → QUEUED
 
     auto l = s->find_limit("slot");
-    BOOST_REQUIRE(l);
-    BOOST_CHECK_EQUAL(l->value(), 0); // limit starts "empty"
+    ECF_REQUIRE(l);
+    ECF_CHECK_EQUAL(l->value(), 0); // limit starts "empty"
 
     // --- Ensure setStateOnly() must NOT call update_limits()
     //
     t->setStateOnly(NState::SUBMITTED, true);
-    BOOST_CHECK_EQUAL(l->value(), 0);
+    ECF_CHECK_EQUAL(l->value(), 0);
     t->setStateOnly(NState::COMPLETE, true);
-    BOOST_CHECK_EQUAL(l->value(), 0);
+    ECF_CHECK_EQUAL(l->value(), 0);
 
     // --- Ensure set_most_significant_state_up_node_tree() propagates to parent
     //
-    BOOST_CHECK_NE(f->state(), NState::COMPLETE);
+    ECF_CHECK_NE(f->state(), NState::COMPLETE);
     t->set_most_significant_state_up_node_tree();
-    BOOST_CHECK_EQUAL(f->state(), NState::COMPLETE);
+    ECF_CHECK_EQUAL(f->state(), NState::COMPLETE);
 
     // --- Ensure set_state() DOES call update_limits()
     //
@@ -81,12 +81,12 @@ BOOST_AUTO_TEST_CASE(mirror_propagate_updates_parent_state) {
     f->setStateOnly(NState::QUEUED);
     t->setStateOnly(NState::QUEUED, true);
     l->reset();
-    BOOST_CHECK_EQUAL(l->value(), 0);
+    ECF_CHECK_EQUAL(l->value(), 0);
 
     t->set_state(NState::SUBMITTED);
-    BOOST_CHECK_EQUAL(l->value(), 1); // This represents the incorrect behaviour!
+    ECF_CHECK_EQUAL(l->value(), 1); // This represents the incorrect behaviour!
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

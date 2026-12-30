@@ -3,25 +3,25 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_FindAbsNodePath)
+ECF_TEST_SUITE(T_FindAbsNodePath)
 
-BOOST_AUTO_TEST_CASE(test_find_abs_node_path) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that all nodes and aliases of nested definitions are listed, and that each node is found by its
+///        absolute path.
+///
+ECF_TEST_CASE(test_find_abs_node_path) {
     size_t no_of_nodes = 0;
     size_t no_of_alias = 0;
     Defs theDefs;
@@ -51,27 +51,24 @@ BOOST_AUTO_TEST_CASE(test_find_abs_node_path) {
 
     // Test ecf::get_all_nodes()
     auto all_nodes = ecf::get_all_nodes(theDefs);
-    BOOST_CHECK_MESSAGE(all_nodes.size() == no_of_nodes,
-                        "Expected theDefs.getAllNodes() to return " << no_of_nodes << " node, but found "
-                                                                    << all_nodes.size());
+    ECF_CHECKM(all_nodes.size() == no_of_nodes,
+               {"Expected theDefs.getAllNodes() to return ", no_of_nodes, " node, but found ", all_nodes.size()});
 
     // Test Defs::get_all_aliases()
     auto alias_vec = ecf::get_all_aliases(theDefs);
-    BOOST_CHECK_MESSAGE(alias_vec.size() == no_of_alias,
-                        "Expected theDefs.get_all_aliases() to return " << no_of_alias << " node, but found "
-                                                                        << alias_vec.size());
+    ECF_CHECKM(alias_vec.size() == no_of_alias,
+               {"Expected theDefs.get_all_aliases() to return ", no_of_alias, " node, but found ", alias_vec.size()});
 
     // Test Defs::findAbsNode()
     //   PrintStyle style(PrintStyle::STATE); std::cout << theDefs;
     for (auto node : all_nodes) {
         node_ptr found_node = theDefs.findAbsNode(node->absNodePath());
-        BOOST_CHECK_MESSAGE(found_node.get(), "Could not find node " << node->debugNodePath());
-        BOOST_CHECK_MESSAGE(found_node.get() == node,
-                            " Expected to find " << node->debugNodePath() << " but found "
-                                                 << found_node->debugNodePath());
+        ECF_CHECKM(found_node.get(), {"Could not find node ", node->debugNodePath()});
+        ECF_CHECKM(found_node.get() == node,
+                   {" Expected to find ", node->debugNodePath(), " but found ", found_node->debugNodePath()});
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

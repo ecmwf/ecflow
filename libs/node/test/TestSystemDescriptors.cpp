@@ -17,10 +17,11 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
+
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 #if defined(__linux__)
     #include <sys/syscall.h>
@@ -29,7 +30,6 @@
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/node/Signal.hpp"
 #include "ecflow/node/System.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 
 using namespace ecf;
@@ -54,19 +54,19 @@ struct InheritableDescriptors
         }
 
         int pipe_ends[2];
-        BOOST_REQUIRE(::pipe(pipe_ends) == 0);
+        ECF_REQUIRE(::pipe(pipe_ends) == 0);
         add(pipe_ends[0], true);
         add(pipe_ends[1], true);
 
         add(::open(opened_.file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600), true);
 
         int pair[2];
-        BOOST_REQUIRE(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0);
+        ECF_REQUIRE(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0);
         add(pair[0], true);
         add(pair[1], true);
 
         int listener = ::socket(AF_UNIX, SOCK_STREAM, 0);
-        BOOST_REQUIRE(listener >= 0);
+        ECF_REQUIRE(listener >= 0);
         sockaddr_un address{};
         address.sun_family     = AF_UNIX;
         socklen_t address_size = sizeof(address);
@@ -76,25 +76,25 @@ struct InheritableDescriptors
         // it. An interactive session on Atos sets a temporary directory long enough that a path under it leaves
         // no room in the 108 bytes of sun_path, and the file system that holds it may carry no socket file.
         const std::string name = socket_name();
-        BOOST_REQUIRE(name.size() + 1 <= sizeof(address.sun_path));
+        ECF_REQUIRE(name.size() + 1 <= sizeof(address.sun_path));
         address.sun_path[0] = '\0';
         std::memcpy(address.sun_path + 1, name.c_str(), name.size());
         address_size = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + 1 + name.size());
-        BOOST_REQUIRE_MESSAGE(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
-                              "Could not bind the abstract socket " << name << ": " << std::strerror(errno));
+        ECF_REQUIREM(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
+                     {"Could not bind the abstract socket ", name, ": ", std::strerror(errno)});
 #else
-        BOOST_REQUIRE(opened_.socket.size() < sizeof(address.sun_path));
+        ECF_REQUIRE(opened_.socket.size() < sizeof(address.sun_path));
         std::snprintf(address.sun_path, sizeof(address.sun_path), "%s", opened_.socket.c_str());
-        BOOST_REQUIRE_MESSAGE(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
-                              "Could not bind " << opened_.socket << ": " << std::strerror(errno));
+        ECF_REQUIREM(::bind(listener, reinterpret_cast<sockaddr*>(&address), address_size) == 0,
+                     {"Could not bind ", opened_.socket, ": ", std::strerror(errno)});
 #endif
-        BOOST_REQUIRE(::listen(listener, 1) == 0);
+        ECF_REQUIRE(::listen(listener, 1) == 0);
         add(listener, true);
 
         // A descriptor that exec closes by itself, which the child must not hold either
         int cloexec = ::open("/dev/null", O_RDONLY);
-        BOOST_REQUIRE(cloexec >= 0);
-        BOOST_REQUIRE(::fcntl(cloexec, F_SETFD, FD_CLOEXEC) == 0);
+        ECF_REQUIRE(cloexec >= 0);
+        ECF_REQUIRE(::fcntl(cloexec, F_SETFD, FD_CLOEXEC) == 0);
         add(cloexec, false);
 
         // Descriptors at high numbers: 1000, and the highest that the descriptor table allows (bounded, so that
@@ -105,7 +105,7 @@ struct InheritableDescriptors
         const int highest   = std::min(table, bound) - 1;
         for (int target : {1000, highest}) {
             if (target > opened_.descriptors.back() && target < table) {
-                BOOST_REQUIRE(::dup2(pipe_ends[0], target) == target);
+                ECF_REQUIRE(::dup2(pipe_ends[0], target) == target);
                 add(target, true);
             }
         }
@@ -122,7 +122,7 @@ struct InheritableDescriptors
 
 private:
     void add(int fd, bool inheritable) {
-        BOOST_REQUIRE_MESSAGE(fd >= 0, "Could not open a descriptor: " << std::strerror(errno));
+        ECF_REQUIREM(fd >= 0, {"Could not open a descriptor: ", std::strerror(errno)});
         opened_.descriptors.push_back(fd);
         if (inheritable) {
             inheritable_.push_back(fd);
@@ -191,8 +191,8 @@ private:
 ///
 void spawn_and_wait(const std::string& cmd) {
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
-                          "System::instance()->spawn() failed: " << errorMsg);
+    ECF_REQUIREM(System::instance()->spawn(System::ECF_STATUS_CMD, cmd, cmd, {}, "", errorMsg),
+                 {"System::instance()->spawn() failed: ", errorMsg});
     while (System::instance()->process() != 0) {
         // The child sends SIGCHLD when it terminates, which the parent catches while unblocked
         Signal unblock_on_destruction_then_reblock;
@@ -309,51 +309,55 @@ int close_in_child(const std::vector<int>& descriptors, bool allow_close_range) 
         ::_exit(status);
     }
 
-    BOOST_REQUIRE_MESSAGE(pid > 0, "fork() failed: " << std::strerror(errno));
+    ECF_REQUIREM(pid > 0, {"fork() failed: ", std::strerror(errno)});
     int status = 0;
-    BOOST_REQUIRE(::waitpid(pid, &status, 0) == pid);
-    BOOST_REQUIRE_MESSAGE(WIFEXITED(status), "The child did not exit normally");
+    ECF_REQUIRE(::waitpid(pid, &status, 0) == pid);
+    ECF_REQUIREM(WIFEXITED(status), "The child did not exit normally");
     return WEXITSTATUS(status);
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_SystemDescriptors)
+ECF_TEST_SUITE(T_SystemDescriptors)
 
-BOOST_AUTO_TEST_CASE(test_spawned_command_holds_no_inherited_descriptor) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a command spawned by System holds none of the pipes, files and sockets open in the server,
+///        unlike a command started with std::system.
+///
+ECF_TEST_CASE(test_spawned_command_holds_no_inherited_descriptor) {
     InheritableDescriptors descriptors;
     const std::string file = "test_system_descriptors.held";
     const std::string cmd  = report_held_descriptors(descriptors.all(), file);
 
     // Control: a command started without closing (std::system) holds every descriptor not marked close-on-exec,
     // which shows that the check sees an inherited descriptor
-    BOOST_REQUIRE(std::system(cmd.c_str()) == 0);
-    BOOST_REQUIRE_MESSAGE(read_descriptors(file) == descriptors.inheritable(),
-                          "The check does not see the inherited descriptors: expected "
-                              << to_string(descriptors.inheritable()) << ", found "
-                              << to_string(read_descriptors(file)));
+    ECF_REQUIRE(std::system(cmd.c_str()) == 0);
+    ECF_REQUIREM(read_descriptors(file) == descriptors.inheritable(),
+                 {"The check does not see the inherited descriptors: expected ",
+                  to_string(descriptors.inheritable()),
+                  ", found ",
+                  to_string(read_descriptors(file))});
 
     // A command spawned as the server spawns a job holds none of them
     spawn_and_wait(cmd);
-    BOOST_CHECK_MESSAGE(read_descriptors(file).empty(),
-                        "The spawned command holds inherited descriptors: " << to_string(read_descriptors(file)));
+    ECF_CHECKM(read_descriptors(file).empty(),
+               {"The spawned command holds inherited descriptors: ", to_string(read_descriptors(file))});
 
     fs::remove(file);
 }
 
-BOOST_AUTO_TEST_CASE(test_spawned_command_standard_descriptors_are_dev_null) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the standard input, output and error of a spawned command all refer to /dev/null.
+///
+ECF_TEST_CASE(test_spawned_command_standard_descriptors_are_dev_null) {
     const std::string file = "test_system_descriptors.standard";
     spawn_and_wait(report_standard_descriptors(file));
 
     std::vector<std::string> expected{"0 null", "1 null", "2 null"};
     std::vector<std::string> found = read_lines(file);
-    BOOST_CHECK_EQUAL_COLLECTIONS(found.begin(), found.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(found.begin(), found.end(), expected.begin(), expected.end());
 
     fs::remove(file);
 }
@@ -374,9 +378,7 @@ BOOST_AUTO_TEST_CASE(test_spawned_command_standard_descriptors_are_dev_null) {
 /// its command redirects them (as the default ECF_JOB_CMD does). This is the behaviour of ecFlow since this code was
 /// written, and it is kept on purpose: this test records it, so that any change to it is deliberate.
 ///
-BOOST_AUTO_TEST_CASE(test_spawned_command_standard_descriptors_when_the_server_lacks_one) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_spawned_command_standard_descriptors_when_the_server_lacks_one) {
     // Restores a descriptor of the test process, closed for the duration of a case, even when a check fails
     struct Closed
     {
@@ -411,55 +413,57 @@ BOOST_AUTO_TEST_CASE(test_spawned_command_standard_descriptors_when_the_server_l
         {
             Closed closed(lacking);
             if (closed.saved < 0) {
-                BOOST_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
+                ECF_TEST_MESSAGE("Skipped: the test process lacks descriptor " << lacking << " already");
                 continue;
             }
             spawn_and_wait(report_standard_descriptors(file));
         }
         found = read_lines(file);
-        BOOST_TEST_CONTEXT("The server lacks descriptor " << lacking) {
-            BOOST_CHECK_EQUAL_COLLECTIONS(found.begin(), found.end(), expected.begin(), expected.end());
+        ECF_TEST_CONTEXT("The server lacks descriptor " << lacking) {
+            ECF_CHECK_EQUAL_COLLECTIONS(found.begin(), found.end(), expected.begin(), expected.end());
         }
         fs::remove(file);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_close_descriptors_with_the_loop) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that without the close_range system call every descriptor from 3 up is closed, and that the standard
+///        descriptors stay open.
+///
+ECF_TEST_CASE(test_close_descriptors_with_the_loop) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), false);
 
-    BOOST_CHECK_MESSAGE(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
-    BOOST_CHECK_MESSAGE(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
-    BOOST_CHECK_MESSAGE(!(observed & closed_by_syscall), "The close_range system call was used");
+    ECF_CHECKM(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
+    ECF_CHECKM(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
+    ECF_CHECKM(!(observed & closed_by_syscall), "The close_range system call was used");
 }
 
-BOOST_AUTO_TEST_CASE(test_close_descriptors_by_default) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that by default every descriptor from 3 up is closed, and that close_range is used exactly where the
+///        kernel offers it.
+///
+ECF_TEST_CASE(test_close_descriptors_by_default) {
     InheritableDescriptors descriptors;
     int observed = close_in_child(descriptors.all(), true);
 
-    BOOST_CHECK_MESSAGE(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
-    BOOST_CHECK_MESSAGE(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
+    ECF_CHECKM(!(observed & leaked_descriptor), "A descriptor numbered 3 or above remained open");
+    ECF_CHECKM(!(observed & lost_standard), "One of the descriptors 0, 1 and 2 was closed");
 
     // The system call is used wherever the running kernel offers it, and every descriptor number is closed in turn
     // elsewhere
     const bool expected = close_range_available();
-    BOOST_CHECK_MESSAGE(bool(observed & closed_by_syscall) == expected,
-                        "Expected the descriptors to be closed by " << (expected ? "close_range" : "the loop"));
-    BOOST_TEST_MESSAGE("The descriptors were closed by "
-                       << ((observed & closed_by_syscall) ? "the close_range system call" : "the loop"));
+    ECF_CHECKM(bool(observed & closed_by_syscall) == expected,
+               {"Expected the descriptors to be closed by ", (expected ? "close_range" : "the loop")});
+    ECF_TEST_MESSAGE("The descriptors were closed by "
+                     << ((observed & closed_by_syscall) ? "the close_range system call" : "the loop"));
 }
 
 ///
 /// Binds the listening socket of the fixture independently of the temporary directory of the system, whose path in
 /// some environments (an interactive Atos session) leaves too little room in the 108 bytes of sun_path.
 ///
-BOOST_AUTO_TEST_CASE(test_listening_socket_independent_of_the_temporary_directory) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_listening_socket_independent_of_the_temporary_directory) {
 #if defined(__linux__)
     // A temporary directory longer than the path of the listening socket file may be
     const fs::path long_tmpdir = fs::temp_directory_path() / std::string(128, 'x');
@@ -467,14 +471,14 @@ BOOST_AUTO_TEST_CASE(test_listening_socket_independent_of_the_temporary_director
     {
         const WithTestEnvironmentVariable tmpdir("TMPDIR", long_tmpdir.string());
         InheritableDescriptors descriptors;
-        BOOST_CHECK(!descriptors.all().empty());
+        ECF_CHECK(!descriptors.all().empty());
     }
     fs::remove_all(long_tmpdir);
 #else
-    BOOST_TEST_MESSAGE("Skipped: elsewhere the listening socket is a file under the temporary directory");
+    ECF_TEST_MESSAGE("Skipped: elsewhere the listening socket is a file under the temporary directory");
 #endif
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -3,23 +3,23 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_Defs)
+ECF_TEST_SUITE(T_Defs)
 
-BOOST_AUTO_TEST_CASE(test_defs_absorb) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that absorbing other definitions, one of whose suites has an existing name, leaves the other
+///        definitions without suites.
+///
+ECF_TEST_CASE(test_defs_absorb) {
     // Create a defs file corresponding to:
     // suite suite1
     //  family family
@@ -48,12 +48,13 @@ BOOST_AUTO_TEST_CASE(test_defs_absorb) {
     }
 
     theDefs.absorb(&otherDefs, true);
-    BOOST_CHECK_MESSAGE(otherDefs.suites().empty(), "absorb failed");
+    ECF_CHECKM(otherDefs.suites().empty(), "absorb failed");
 }
 
-BOOST_AUTO_TEST_CASE(test_defs_absorb_server_user_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that absorbing other definitions takes their suite and their server user variables.
+///
+ECF_TEST_CASE(test_defs_absorb_server_user_variables) {
     Defs theDefs;
     Defs otherDefs;
     {
@@ -63,18 +64,20 @@ BOOST_AUTO_TEST_CASE(test_defs_absorb_server_user_variables) {
         otherDefs.add_suite("suite");
     }
 
-    BOOST_CHECK_MESSAGE(theDefs.server_state().user_variables().empty(), "Expected no server user variables");
+    ECF_CHECKM(theDefs.server_state().user_variables().empty(), "Expected no server user variables");
 
     theDefs.absorb(&otherDefs, true);
 
-    BOOST_CHECK_MESSAGE(otherDefs.suites().empty(), "absorb failed");
-    BOOST_CHECK_MESSAGE(theDefs.suites().size() == 1, "absorb failed");
-    BOOST_CHECK_MESSAGE(theDefs.server_state().user_variables().size() == 3, "Expected 3 server user variables");
+    ECF_CHECKM(otherDefs.suites().empty(), "absorb failed");
+    ECF_CHECKM(theDefs.suites().size() == 1, "absorb failed");
+    ECF_CHECKM(theDefs.server_state().user_variables().size() == 3, "Expected 3 server user variables");
 }
 
-BOOST_AUTO_TEST_CASE(test_ECFLOW_1684) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that handle_migration removes the edit history of paths that do not exist, and keeps the history of
+///        the root.
+///
+ECF_TEST_CASE(test_ECFLOW_1684) {
     Defs defs;
     defs.add_edit_history("/", "request");
     defs.add_edit_history("/a/made/up/path1", "request");
@@ -82,16 +85,16 @@ BOOST_AUTO_TEST_CASE(test_ECFLOW_1684) {
     defs.add_edit_history("/a/made/up/path2", "request2");
     defs.add_edit_history("/a/made/up/path3", "request2");
 
-    BOOST_CHECK_MESSAGE(defs.get_edit_history().size() == 4,
-                        "Expected edit history of size 4 but found " << defs.get_edit_history().size());
+    ECF_CHECKM(defs.get_edit_history().size() == 4,
+               {"Expected edit history of size 4 but found ", defs.get_edit_history().size()});
 
     // This should remove all edit history, where the history paths do not exist as nodes in a defs, BUT need to leave
     // ROOT as is though.
     defs.handle_migration();
-    BOOST_CHECK_MESSAGE(defs.get_edit_history().size() == 1,
-                        "Expected edit history of size 1 but found " << defs.get_edit_history().size());
+    ECF_CHECKM(defs.get_edit_history().size() == 1,
+               {"Expected edit history of size 1 but found ", defs.get_edit_history().size()});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <boost/asio.hpp>
-#include <boost/test/unit_test.hpp>
 
 #include "PermissionsServer.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -26,7 +25,7 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
@@ -87,7 +86,7 @@ defs_ptr suite(const std::string& name, int tasks, const std::string& permission
 ///
 std::vector<std::string> suites_of(const PermissionsServer& server) {
     auto client = server.administrator();
-    BOOST_REQUIRE_MESSAGE(client->getDefs() == 0, client->errorMsg());
+    ECF_REQUIREM(client->getDefs() == 0, client->errorMsg());
     std::vector<std::string> names;
     for (const auto& s : client->defs()->suites()) {
         names.push_back(s->name());
@@ -135,7 +134,7 @@ std::string send_raw(const std::string& port, const std::string& bytes, bool wai
     if (!closed) {
         boost::system::error_code ignored;
         socket.close(ignored);
-        BOOST_FAIL("the server neither answered nor closed the connection within 30 seconds");
+        ECF_FAIL("the server neither answered nor closed the connection within 30 seconds");
     }
     return received;
 }
@@ -153,7 +152,7 @@ std::string ping_request(std::size_t size) {
     request.set_cmd(cmd);
     std::string text;
     ecf::save_as_string(text, request);
-    BOOST_REQUIRE_LE(text.size(), size);
+    ECF_REQUIRE_LE(text.size(), size);
     return text + std::string(size - text.size(), ' ');
 }
 
@@ -187,94 +186,86 @@ std::size_t log_count(const PermissionsServer& server, const std::string& text) 
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_PermissionsLimits)
+ECF_TEST_SUITE(T_PermissionsLimits)
 
 ///
 /// @brief Verifies the limit on the number of client handles of each user.
 ///
-BOOST_AUTO_TEST_CASE(test_handles_per_user) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_handles_per_user) {
     auto server = start(R"("handles_per_user": 2)");
-    BOOST_REQUIRE_EQUAL(server->administrator()->load(suite("a", 1)), 0);
+    ECF_REQUIRE_EQUAL(server->administrator()->load(suite("a", 1)), 0);
 
     auto first  = server->client(alice);
     auto second = server->client(alice);
     auto third  = server->client(alice);
-    BOOST_REQUIRE_MESSAGE(first->ch_register(false, {"a"}) == 0, first->errorMsg());
-    BOOST_REQUIRE_MESSAGE(second->ch_register(false, {"a"}) == 0, second->errorMsg());
-    BOOST_CHECK(third->ch_register(false, {"a"}) != 0);
-    BOOST_CHECK_MESSAGE(third->errorMsg().find("limit of 2 client handles per user") != std::string::npos,
-                        third->errorMsg());
+    ECF_REQUIREM(first->ch_register(false, {"a"}) == 0, first->errorMsg());
+    ECF_REQUIREM(second->ch_register(false, {"a"}) == 0, second->errorMsg());
+    ECF_CHECK(third->ch_register(false, {"a"}) != 0);
+    ECF_CHECKM(third->errorMsg().find("limit of 2 client handles per user") != std::string::npos, third->errorMsg());
 
     // Replacing a handle of the user is not a new one
-    BOOST_CHECK_MESSAGE(first->ch1_register(false, {"a"}) == 0, first->errorMsg());
+    ECF_CHECKM(first->ch1_register(false, {"a"}) == 0, first->errorMsg());
 
     // Each user has its own count; dropping a handle frees its place
     auto other = server->administrator();
-    BOOST_CHECK_MESSAGE(other->ch_register(false, {"a"}) == 0, other->errorMsg());
-    BOOST_REQUIRE_EQUAL(second->ch_drop(second->client_handle()), 0);
-    BOOST_CHECK_MESSAGE(third->ch_register(false, {"a"}) == 0, third->errorMsg());
+    ECF_CHECKM(other->ch_register(false, {"a"}) == 0, other->errorMsg());
+    ECF_REQUIRE_EQUAL(second->ch_drop(second->client_handle()), 0);
+    ECF_CHECKM(third->ch_register(false, {"a"}) == 0, third->errorMsg());
 }
 
 ///
 /// @brief Verifies the limit on the number of entries of a Permissions attribute, wherever attributes arrive.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_entries) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_entries) {
     auto server = start(R"("permissions_entries": 3)");
     auto client = server->client(alice);
 
     // Load: refused beyond the limit, with nothing loaded
-    BOOST_CHECK(client->load(suite("big", 1, "admin:rwxlop,alice:rwxp,bob:r,carol:r")) != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
-    BOOST_CHECK(suites_of(*server).empty());
-    BOOST_REQUIRE_MESSAGE(client->load(suite("a", 1, "admin:rwxlop,alice:rwxp,bob:r")) == 0, client->errorMsg());
+    ECF_CHECK(client->load(suite("big", 1, "admin:rwxlop,alice:rwxp,bob:r,carol:r")) != 0);
+    ECF_CHECKM(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
+    ECF_CHECK(suites_of(*server).empty());
+    ECF_REQUIREM(client->load(suite("a", 1, "admin:rwxlop,alice:rwxp,bob:r")) == 0, client->errorMsg());
 
     // --permissions: refused beyond the limit, the attribute unchanged
-    BOOST_CHECK(client->permissions("update", "/a", "admin:rwxlop,alice:rwxp,bob:r,carol:r", false) != 0);
-    BOOST_REQUIRE_EQUAL(client->permissions("read", "/a", "", false), 0);
-    BOOST_CHECK_EQUAL(client->get_string(), "admin:rwxlop,alice:rwxp,bob:r");
+    ECF_CHECK(client->permissions("update", "/a", "admin:rwxlop,alice:rwxp,bob:r,carol:r", false) != 0);
+    ECF_REQUIRE_EQUAL(client->permissions("read", "/a", "", false), 0);
+    ECF_CHECK_EQUAL(client->get_string(), "admin:rwxlop,alice:rwxp,bob:r");
 
     // --permissions create: refused beyond the limit, nothing created; c inherits the server attribute, which lists the
     // four users, so that only the size refuses the value
-    BOOST_REQUIRE_MESSAGE(client->load(suite("c", 1)) == 0, client->errorMsg());
-    BOOST_CHECK(client->permissions(
-                    "create", "/c/task_with_a_long_name_0", "admin:rwxlop,alice:rwxp,bob:r,carol:r", false) != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
-    BOOST_CHECK(client->permissions("read", "/c/task_with_a_long_name_0", "", false) != 0);
-    BOOST_CHECK_MESSAGE(
-        client->permissions("create", "/c/task_with_a_long_name_0", "admin:rwxlop,alice:rwxp,bob:r", false) == 0,
-        client->errorMsg());
+    ECF_REQUIREM(client->load(suite("c", 1)) == 0, client->errorMsg());
+    ECF_CHECK(client->permissions(
+                  "create", "/c/task_with_a_long_name_0", "admin:rwxlop,alice:rwxp,bob:r,carol:r", false) != 0);
+    ECF_CHECKM(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
+    ECF_CHECK(client->permissions("read", "/c/task_with_a_long_name_0", "", false) != 0);
+    ECF_CHECKM(client->permissions("create", "/c/task_with_a_long_name_0", "admin:rwxlop,alice:rwxp,bob:r", false) == 0,
+               client->errorMsg());
 
     // Replace: refused beyond the limit, the node unchanged
     auto replacement = suite("a", 2, "admin:rwxlop,alice:rwxp,bob:r,carol:r");
-    BOOST_CHECK(client->replace_1("/a", replacement) != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
+    ECF_CHECK(client->replace_1("/a", replacement) != 0);
+    ECF_CHECKM(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
     auto administrator = server->administrator();
-    BOOST_REQUIRE_EQUAL(administrator->getDefs(), 0);
-    BOOST_CHECK(!administrator->defs()->findAbsNode("/a/task_with_a_long_name_1"));
+    ECF_REQUIRE_EQUAL(administrator->getDefs(), 0);
+    ECF_CHECK(!administrator->defs()->findAbsNode("/a/task_with_a_long_name_1"));
 }
 
 ///
 /// @brief Verifies the limit on the size of a request, over TCP/IP and over HTTP: the request is refused, unread, and
 ///        the server keeps serving the other requests.
 ///
-BOOST_AUTO_TEST_CASE(test_request_size) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_request_size) {
     for (bool http : {false, true}) {
-        BOOST_TEST_CONTEXT("http: " << http) {
+        ECF_TEST_CONTEXT("http: " << http) {
             auto server = start(R"("request_size": 4096)", http);
             auto client = server->administrator();
-            BOOST_CHECK(client->load(suite("big", 200)) != 0);
-            BOOST_CHECK_EQUAL(client->pingServer(), 0);
-            BOOST_CHECK(suites_of(*server).empty());
-            BOOST_CHECK_MESSAGE(client->load(suite("small", 1)) == 0, client->errorMsg());
-            BOOST_CHECK(suites_of(*server) == std::vector<std::string>{"small"});
+            ECF_CHECK(client->load(suite("big", 200)) != 0);
+            ECF_CHECK_EQUAL(client->pingServer(), 0);
+            ECF_CHECK(suites_of(*server).empty());
+            ECF_CHECKM(client->load(suite("small", 1)) == 0, client->errorMsg());
+            ECF_CHECK(suites_of(*server) == std::vector<std::string>{"small"});
         }
     }
 }
@@ -283,9 +274,7 @@ BOOST_AUTO_TEST_CASE(test_request_size) {
 /// @brief Verifies that the limit on the entries of an attribute applies to every node of the subtree brought in:
 ///        families, tasks and aliases, also when the replacement creates the missing parents.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_entries_below_the_root) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_entries_below_the_root) {
     auto server           = start(R"("permissions_entries": 3)");
     auto client           = server->client(alice);
     const std::string big = "admin:rwxlop,alice:rwxp,bob:r,carol:r";
@@ -293,30 +282,28 @@ BOOST_AUTO_TEST_CASE(test_permissions_entries_below_the_root) {
     { // A family
         auto defs = suite("f", 1);
         defs->findAbsNode("/f")->isSuite()->add_family("g")->add_permissions(ecf::Permissions::parse_cli(big));
-        BOOST_CHECK(client->load(defs) != 0);
-        BOOST_CHECK_MESSAGE(client->errorMsg().find("/f/g has more than 3 entries") != std::string::npos,
-                            client->errorMsg());
+        ECF_CHECK(client->load(defs) != 0);
+        ECF_CHECKM(client->errorMsg().find("/f/g has more than 3 entries") != std::string::npos, client->errorMsg());
     }
     { // An alias
         auto defs = suite("al", 1);
         auto task = defs->findAbsNode("/al/task_with_a_long_name_0")->isTask();
         task->add_alias_only()->add_permissions(ecf::Permissions::parse_cli(big));
-        BOOST_CHECK(client->load(defs) != 0);
-        BOOST_CHECK_MESSAGE(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
+        ECF_CHECK(client->load(defs) != 0);
+        ECF_CHECKM(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
     }
-    BOOST_CHECK(suites_of(*server).empty());
+    ECF_CHECK(suites_of(*server).empty());
 
     { // A replacement creating its parents
-        BOOST_REQUIRE_MESSAGE(client->load(suite("r", 1)) == 0, client->errorMsg());
+        ECF_REQUIREM(client->load(suite("r", 1)) == 0, client->errorMsg());
         auto defs = suite("r", 1);
         auto x    = defs->findAbsNode("/r")->isSuite()->add_family("x");
         x->add_task("y")->add_permissions(ecf::Permissions::parse_cli(big));
-        BOOST_CHECK(client->replace_1("/r/x/y", defs, true) != 0);
-        BOOST_CHECK_MESSAGE(client->errorMsg().find("/r/x/y has more than 3 entries") != std::string::npos,
-                            client->errorMsg());
+        ECF_CHECK(client->replace_1("/r/x/y", defs, true) != 0);
+        ECF_CHECKM(client->errorMsg().find("/r/x/y has more than 3 entries") != std::string::npos, client->errorMsg());
         auto administrator = server->administrator();
-        BOOST_REQUIRE_EQUAL(administrator->getDefs(), 0);
-        BOOST_CHECK(!administrator->defs()->findAbsNode("/r/x"));
+        ECF_REQUIRE_EQUAL(administrator->getDefs(), 0);
+        ECF_CHECK(!administrator->defs()->findAbsNode("/r/x"));
     }
 }
 
@@ -324,27 +311,25 @@ BOOST_AUTO_TEST_CASE(test_permissions_entries_below_the_root) {
 /// @brief Verifies that the receiving server of a plug applies its limit on the entries of an attribute: the plug is
 ///        refused, and both servers are unchanged.
 ///
-BOOST_AUTO_TEST_CASE(test_permissions_entries_remote_plug) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_permissions_entries_remote_plug) {
     auto sender   = start(R"("permissions_entries": 0)");
     auto receiver = start(R"("permissions_entries": 3)");
     auto client   = sender->client(alice);
     auto defs     = suite("s", 1);
     defs->findAbsNode("/s/task_with_a_long_name_0")
         ->add_permissions(ecf::Permissions::parse_cli("admin:rwxlop,alice:rwxp,bob:r,carol:r"));
-    BOOST_REQUIRE_MESSAGE(client->load(defs) == 0, client->errorMsg());
-    BOOST_REQUIRE_EQUAL(receiver->client(alice)->load(suite("d", 0)), 0);
+    ECF_REQUIREM(client->load(defs) == 0, client->errorMsg());
+    ECF_REQUIRE_EQUAL(receiver->client(alice)->load(suite("d", 0)), 0);
 
-    BOOST_CHECK(client->plug("/s/task_with_a_long_name_0", "localhost:" + receiver->port() + "/d") != 0);
-    BOOST_CHECK_MESSAGE(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
+    ECF_CHECK(client->plug("/s/task_with_a_long_name_0", "localhost:" + receiver->port() + "/d") != 0);
+    ECF_CHECKM(client->errorMsg().find("more than 3 entries") != std::string::npos, client->errorMsg());
 
     auto from = sender->administrator();
-    BOOST_REQUIRE_EQUAL(from->getDefs(), 0);
-    BOOST_CHECK(from->defs()->findAbsNode("/s/task_with_a_long_name_0"));
+    ECF_REQUIRE_EQUAL(from->getDefs(), 0);
+    ECF_CHECK(from->defs()->findAbsNode("/s/task_with_a_long_name_0"));
     auto to = receiver->administrator();
-    BOOST_REQUIRE_EQUAL(to->getDefs(), 0);
-    BOOST_CHECK(!to->defs()->findAbsNode("/d/task_with_a_long_name_0"));
+    ECF_REQUIRE_EQUAL(to->getDefs(), 0);
+    ECF_CHECK(!to->defs()->findAbsNode("/d/task_with_a_long_name_0"));
 }
 
 ///
@@ -352,38 +337,34 @@ BOOST_AUTO_TEST_CASE(test_permissions_entries_remote_plug) {
 ///        byte more is refused unread, even when announced alone or followed by a disconnection; the server keeps
 ///        serving.
 ///
-BOOST_AUTO_TEST_CASE(test_request_size_tcp_framing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_request_size_tcp_framing) {
     auto server            = start(R"("request_size": 4096)");
     const std::string over = "exceeds the limit of 4096 bytes";
 
     // At the limit: read, decoded and answered (a --ping, padded to the limit)
     const auto accepted = send_raw(server->port(), header(4096) + ping_request(4096));
-    BOOST_CHECK_MESSAGE(accepted.find("StcCmd") != std::string::npos, accepted);
-    BOOST_CHECK(accepted.find("ErrorCmd") == std::string::npos);
-    BOOST_CHECK_EQUAL(log_count(*server, over), 0U);
+    ECF_CHECKM(accepted.find("StcCmd") != std::string::npos, accepted);
+    ECF_CHECK(accepted.find("ErrorCmd") == std::string::npos);
+    ECF_CHECK_EQUAL(log_count(*server, over), 0U);
 
     // One byte more, announced without any data: refused at once, with a reply
     const auto reply = send_raw(server->port(), header(4097));
-    BOOST_CHECK(!reply.empty());
-    BOOST_CHECK_EQUAL(log_count(*server, over), 1U);
+    ECF_CHECK(!reply.empty());
+    ECF_CHECK_EQUAL(log_count(*server, over), 1U);
 
     // Announced, then disconnected without reading the reply
     (void)send_raw(server->port(), header(1000000), false);
 
     auto client = server->administrator();
-    BOOST_CHECK_EQUAL(client->pingServer(), 0);
-    BOOST_CHECK_MESSAGE(client->load(suite("small", 1)) == 0, client->errorMsg());
+    ECF_CHECK_EQUAL(client->pingServer(), 0);
+    ECF_CHECKM(client->load(suite("small", 1)) == 0, client->errorMsg());
 }
 
 ///
 /// @brief Verifies the limit on the size of a request over HTTP: a larger request is answered with the status 413, one
 ///        at the limit is read; the server keeps serving.
 ///
-BOOST_AUTO_TEST_CASE(test_request_size_http_status) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_request_size_http_status) {
     auto server = start(R"("request_size": 4096)", true);
     auto post   = [](std::size_t size) {
         return "POST /v1/ecflow HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/octet-stream\r\n"
@@ -392,24 +373,22 @@ BOOST_AUTO_TEST_CASE(test_request_size_http_status) {
     };
 
     const auto refused = send_raw(server->port(), post(4097));
-    BOOST_CHECK_MESSAGE(refused.rfind("HTTP/1.1 413", 0) == 0, refused);
+    ECF_CHECKM(refused.rfind("HTTP/1.1 413", 0) == 0, refused);
 
     const auto read = send_raw(server->port(), post(4096) + ping_request(4096));
-    BOOST_CHECK_MESSAGE(read.rfind("HTTP/1.1 200", 0) == 0, read);
+    ECF_CHECKM(read.rfind("HTTP/1.1 200", 0) == 0, read);
 
-    BOOST_CHECK_EQUAL(server->administrator()->pingServer(), 0);
+    ECF_CHECK_EQUAL(server->administrator()->pingServer(), 0);
 }
 
 /// @brief Verifies that undecodable TCP and HTTP requests are refused without logging their contents.
-BOOST_AUTO_TEST_CASE(test_undecodable_requests_are_not_logged) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_undecodable_requests_are_not_logged) {
     const std::string marker = "test-only-archive-content";
     const std::string body   = R"({"unexpected":")" + marker + R"("})";
     const auto version       = ecf::Version::full();
 
     for (bool http : {false, true}) {
-        BOOST_TEST_CONTEXT("HTTP: " << http) {
+        ECF_TEST_CONTEXT("HTTP: " << http) {
             auto server = start(R"("request_size": 4096)", http);
             std::string reply;
             if (http) {
@@ -417,24 +396,24 @@ BOOST_AUTO_TEST_CASE(test_undecodable_requests_are_not_logged) {
                                  "POST /v1/ecflow HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"
                                  "Content-Length: " +
                                      std::to_string(body.size()) + "\r\n\r\n" + body);
-                BOOST_CHECK_EQUAL(reply.find("HTTP/1.1 400"), 0U);
-                BOOST_CHECK(reply.find("Server: " + version + "\r\n") != std::string::npos);
+                ECF_CHECK_EQUAL(reply.find("HTTP/1.1 400"), 0U);
+                ECF_CHECK(reply.find("Server: " + version + "\r\n") != std::string::npos);
             }
             else {
                 reply = send_raw(server->port(), header(body.size()) + body);
-                BOOST_CHECK(reply.find("(" + version + ") replied with: ") != std::string::npos);
+                ECF_CHECK(reply.find("(" + version + ") replied with: ") != std::string::npos);
             }
-            BOOST_CHECK(reply.find("Invalid argument") != std::string::npos);
-            BOOST_CHECK(reply.find(marker) == std::string::npos);
-            BOOST_CHECK_EQUAL(server->administrator()->pingServer(), 0);
-            BOOST_REQUIRE(server->stop());
-            BOOST_CHECK_EQUAL(log_count(*server, "Unable to decode data (" + std::to_string(body.size()) + " bytes)"),
-                              1U);
-            BOOST_CHECK_EQUAL(log_count(*server, marker), 0U);
+            ECF_CHECK(reply.find("Invalid argument") != std::string::npos);
+            ECF_CHECK(reply.find(marker) == std::string::npos);
+            ECF_CHECK_EQUAL(server->administrator()->pingServer(), 0);
+            ECF_REQUIRE(server->stop());
+            ECF_CHECK_EQUAL(log_count(*server, "Unable to decode data (" + std::to_string(body.size()) + " bytes)"),
+                            1U);
+            ECF_CHECK_EQUAL(log_count(*server, marker), 0U);
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

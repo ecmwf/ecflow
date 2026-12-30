@@ -14,8 +14,6 @@
 #include <unistd.h>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestHelper.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -27,6 +25,7 @@
 #include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/Process.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
 /// @brief Runs the ecFlow server of the REST tests, on the port given by ECF_PORT, for as long as the object exists.
@@ -65,11 +64,11 @@ public:
 
         std::string theServerInvokePath = ecf::File::find_ecf_server_path();
 
-        BOOST_REQUIRE_MESSAGE(!theServerInvokePath.empty(), "The server executable could not found");
-        BOOST_REQUIRE_MESSAGE(fs::exists(theServerInvokePath),
-                              "The server executable does not exist at: " << theServerInvokePath);
+        ECF_REQUIREM(!theServerInvokePath.empty(), "The server executable could not found");
+        ECF_REQUIREM(fs::exists(theServerInvokePath),
+                     {"The server executable does not exist at: ", theServerInvokePath});
 
-        BOOST_TEST_MESSAGE("Using eclow_server from " << theServerInvokePath);
+        ECF_TEST_MESSAGE("Using eclow_server from " << theServerInvokePath);
 
         std::vector<std::string> args;
         if (use_http_backend_) {
@@ -106,7 +105,7 @@ public:
                 server_started = true;
             }
             else {
-                BOOST_TEST_MESSAGE("InvokeServer: the server did not report that it listens on port " << port);
+                ECF_TEST_MESSAGE("InvokeServer: the server did not report that it listens on port " << port);
                 server_started = false;
                 discard_failed_start();
             }
@@ -121,14 +120,14 @@ public:
         std::string port;
         ecf::environment::get(ecf::environment::ECF_PORT, port);
 
-        BOOST_TEST_MESSAGE("*****InvokeServer:: Closing server on port " << port);
+        ECF_TEST_MESSAGE("*****InvokeServer:: Closing server on port " << port);
         // A server not started, or already exited, is only reaped: a request would reach whatever holds the port. A
         // server whose state cannot be queried is killed without a request, for the same reason
         const auto state = exited();
         bool killed      = server_started && !state.has_value();
         if (killed) {
-            BOOST_TEST_MESSAGE("InvokeServer: the state of the server on port "
-                               << port << " cannot be queried; killed without a request");
+            ECF_TEST_MESSAGE("InvokeServer: the state of the server on port "
+                             << port << " cannot be queried; killed without a request");
         }
         else if (server_started && !*state) {
             try {
@@ -140,8 +139,8 @@ public:
             }
             catch (const std::exception& e) {
                 // The server may have stopped on its own; its exit decides
-                BOOST_TEST_MESSAGE("InvokeServer: failed to request the termination of the server on port "
-                                   << port << ": " << e.what());
+                ECF_TEST_MESSAGE("InvokeServer: failed to request the termination of the server on port "
+                                 << port << ": " << e.what());
             }
             // The exit of the server itself is awaited, rather than the silence of the port, which another process can
             // take as soon as the server releases it
@@ -151,7 +150,7 @@ public:
             }
             killed = exited() != std::optional<bool>{true};
         }
-        BOOST_CHECK_MESSAGE(!killed, "Failed to terminate the server on port " << port << ", killed instead");
+        ECF_CHECKM(!killed, {"Failed to terminate the server on port ", port, ", killed instead"});
         // Reaps the server, which has exited, or kills it, when it still runs
         process_->terminate();
 
@@ -168,15 +167,14 @@ public:
         }
         ecf::Host h;
         fs::remove(h.ecf_log_file(port), ignored);
-        BOOST_CHECK_MESSAGE(!fs::exists(h.ecf_log_file(port), ignored),
-                            "log file " << h.ecf_log_file(port) << " not deleted\n");
+        ECF_CHECKM(!fs::exists(h.ecf_log_file(port), ignored), {"log file ", h.ecf_log_file(port), " not deleted\n"});
 
         fs::remove(h.ecf_checkpt_file(port), ignored);
         fs::remove(h.ecf_backup_checkpt_file(port), ignored);
-        BOOST_CHECK_MESSAGE(!fs::exists(h.ecf_checkpt_file(port), ignored),
-                            "file " << h.ecf_checkpt_file(port) << " not deleted\n");
-        BOOST_CHECK_MESSAGE(!fs::exists(h.ecf_backup_checkpt_file(port), ignored),
-                            "file " << h.ecf_backup_checkpt_file(port) << " not deleted\n");
+        ECF_CHECKM(!fs::exists(h.ecf_checkpt_file(port), ignored),
+                   {"file ", h.ecf_checkpt_file(port), " not deleted\n"});
+        ECF_CHECKM(!fs::exists(h.ecf_backup_checkpt_file(port), ignored),
+                   {"file ", h.ecf_backup_checkpt_file(port), " not deleted\n"});
     }
 
     InvokeServer(const InvokeServer&)            = delete;

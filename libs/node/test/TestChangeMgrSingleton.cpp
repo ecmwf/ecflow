@@ -3,14 +3,12 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/node/AbstractObserver.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -63,13 +61,15 @@ private:
     Node* node_;
 };
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_ChangeMgrSingleton)
+ECF_TEST_SUITE(T_ChangeMgrSingleton)
 
-BOOST_AUTO_TEST_CASE(test_change_mgr_singleton) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an observer of definitions, and one of each node, receives exactly one update for each
+///        notification.
+///
+ECF_TEST_CASE(test_change_mgr_singleton) {
     {
         defs_ptr theDefs = Defs::create();
 
@@ -83,7 +83,7 @@ BOOST_AUTO_TEST_CASE(test_change_mgr_singleton) {
             theDefs->notify(aspects);
             theDefs->notify(aspects);
             theDefs->notify(aspects);
-            BOOST_CHECK_MESSAGE(defs_obs.update_count() == 5, "Expected 5 update");
+            ECF_CHECKM(defs_obs.update_count() == 5, "Expected 5 update");
         }
 
         theDefs.reset();
@@ -115,7 +115,7 @@ BOOST_AUTO_TEST_CASE(test_change_mgr_singleton) {
                 i->notify(aspects);
             }
             for (auto& i : obs_vec) {
-                BOOST_CHECK_MESSAGE(i->update_count() == 2, "Expected 2 updates");
+                ECF_CHECKM(i->update_count() == 2, "Expected 2 updates");
             }
 
             // delete observers
@@ -130,6 +130,6 @@ BOOST_AUTO_TEST_CASE(test_change_mgr_singleton) {
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

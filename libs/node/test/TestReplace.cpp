@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "MirrorTestHelper.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -16,7 +14,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -27,7 +25,7 @@ public:
         Ecf::set_server(true);
     }
     ~ExpectStateChange() {
-        BOOST_CHECK_MESSAGE(state_change_no_ != Ecf::state_change_no(), "Expected state change");
+        ECF_CHECKM(state_change_no_ != Ecf::state_change_no(), "Expected state change");
         Ecf::set_server(false);
     }
 
@@ -42,7 +40,7 @@ public:
         Ecf::set_server(true);
     }
     ~ExpectModifyChange() {
-        BOOST_CHECK_MESSAGE(modify_change_no_ != Ecf::modify_change_no(), "Expected Modify change");
+        ECF_CHECKM(modify_change_no_ != Ecf::modify_change_no(), "Expected Modify change");
         Ecf::set_server(false);
     }
 
@@ -58,8 +56,8 @@ public:
         Ecf::set_server(true);
     }
     ~ExpectNoChange() {
-        BOOST_CHECK_MESSAGE(state_change_no_ == Ecf::state_change_no() && modify_change_no_ == Ecf::modify_change_no(),
-                            "Expected no change");
+        ECF_CHECKM(state_change_no_ == Ecf::state_change_no() && modify_change_no_ == Ecf::modify_change_no(),
+                   "Expected no change");
         Ecf::set_server(false);
     }
 
@@ -68,13 +66,15 @@ private:
     unsigned int modify_change_no_;
 };
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_Replace)
+ECF_TEST_SUITE(T_Replace)
 
-BOOST_AUTO_TEST_CASE(test_replace_direct_mirrors_without_force) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that mirrored tasks and aliases, active or submitted, are replaced without force, whether the path
+///        names the suite, the family or the task.
+///
+ECF_TEST_CASE(test_replace_direct_mirrors_without_force) {
     for (const auto state : {NState::ACTIVE, NState::SUBMITTED}) {
         for (const std::string path : {"/s", "/s/f", "/s/f/t"}) {
             Defs server;
@@ -93,25 +93,27 @@ BOOST_AUTO_TEST_CASE(test_replace_direct_mirrors_without_force) {
             new_alias->addMirror(ecf::test::make_test_mirror(new_alias.get(), "/remote/a"));
 
             std::string error;
-            BOOST_REQUIRE_MESSAGE(server.replaceChild(path, incoming, false, false, error), path << ": " << error);
+            ECF_REQUIREM(server.replaceChild(path, incoming, false, false, error), {path, ": ", error});
             auto replaced = server.findAbsNode(path);
-            BOOST_REQUIRE(replaced);
+            ECF_REQUIRE(replaced);
             auto replacement_task  = server.findAbsNode("/s/f/t");
             auto replacement_alias = server.findAbsNode("/s/f/t/alias0");
-            BOOST_REQUIRE(replacement_task);
-            BOOST_REQUIRE(replacement_alias);
-            BOOST_CHECK(replacement_task->isMirror());
-            BOOST_CHECK(replacement_alias->isMirror());
-            BOOST_CHECK_EQUAL(replacement_task->state(), NState::UNKNOWN);
-            BOOST_CHECK_EQUAL(replacement_alias->state(), NState::QUEUED);
-            BOOST_CHECK_NE(replacement_task.get(), task.get());
+            ECF_REQUIRE(replacement_task);
+            ECF_REQUIRE(replacement_alias);
+            ECF_CHECK(replacement_task->isMirror());
+            ECF_CHECK(replacement_alias->isMirror());
+            ECF_CHECK_EQUAL(replacement_task->state(), NState::UNKNOWN);
+            ECF_CHECK_EQUAL(replacement_alias->state(), NState::QUEUED);
+            ECF_CHECK_NE(replacement_task.get(), task.get());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing the path of an alias is refused whatever the options, and leaves both the server and
+///        the client definitions unchanged.
+///
+ECF_TEST_CASE(test_replace_rejects_alias_path) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
             Defs server;
@@ -122,19 +124,21 @@ BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path) {
             auto new_alias = incoming->add_suite("s")->add_family("f")->add_task("t")->add_alias_only();
 
             std::string error;
-            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
-            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+            ECF_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            ECF_CHECKM(error.find("is an alias") != std::string::npos, error);
 
             // Nothing is changed: the alias is kept on the server, and the incoming alias stays on the client
-            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
-            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
+            ECF_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
+            ECF_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace is refused when its path is an alias on the server but a task on the client, whatever
+///        the options.
+///
+ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
             Defs server;
@@ -146,18 +150,20 @@ BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_server_only) {
             auto new_task = incoming->add_suite("s")->add_family("f")->add_family("t")->add_task("alias0");
 
             std::string error;
-            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
-            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+            ECF_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            ECF_CHECKM(error.find("is an alias") != std::string::npos, error);
 
-            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
-            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_task.get());
+            ECF_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), alias.get());
+            ECF_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_task.get());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace is refused when its path is an alias on the client but a task on the server, whatever
+///        the options.
+///
+ECF_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
     for (bool create_nodes_as_needed : {false, true}) {
         for (bool force : {false, true}) {
             // On the server, the path is a task, under a family of the name of the client task
@@ -168,18 +174,20 @@ BOOST_AUTO_TEST_CASE(test_replace_rejects_alias_path_on_the_client_only) {
             auto new_alias = incoming->add_suite("s")->add_family("f")->add_task("t")->add_alias_only();
 
             std::string error;
-            BOOST_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
-            BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+            ECF_CHECK(!server.replaceChild("/s/f/t/alias0", incoming, create_nodes_as_needed, force, error));
+            ECF_CHECKM(error.find("is an alias") != std::string::npos, error);
 
-            BOOST_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), task.get());
-            BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
+            ECF_CHECK_EQUAL(server.findAbsNode("/s/f/t/alias0").get(), task.get());
+            ECF_CHECK_EQUAL(incoming->findAbsNode("/s/f/t/alias0").get(), new_alias.get());
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace that would create a node beneath an alias of the server is refused, with or without
+///        force.
+///
+ECF_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
     for (bool force : {false, true}) {
         Defs server;
         auto alias = server.add_suite("s")->add_task("t")->add_alias_only();
@@ -189,18 +197,20 @@ BOOST_AUTO_TEST_CASE(test_replace_rejects_creating_nodes_beneath_an_alias) {
         auto new_task = incoming->add_suite("s")->add_family("t")->add_family("alias0")->add_task("x");
 
         std::string error;
-        BOOST_CHECK(!server.replaceChild("/s/t/alias0/x", incoming, true, force, error));
-        BOOST_CHECK_MESSAGE(error.find("is an alias") != std::string::npos, error);
+        ECF_CHECK(!server.replaceChild("/s/t/alias0/x", incoming, true, force, error));
+        ECF_CHECKM(error.find("is an alias") != std::string::npos, error);
 
-        BOOST_CHECK_EQUAL(server.findAbsNode("/s/t/alias0").get(), alias.get());
-        BOOST_CHECK(!server.findAbsNode("/s/t/alias0/x"));
-        BOOST_CHECK_EQUAL(incoming->findAbsNode("/s/t/alias0/x").get(), new_task.get());
+        ECF_CHECK_EQUAL(server.findAbsNode("/s/t/alias0").get(), alias.get());
+        ECF_CHECK(!server.findAbsNode("/s/t/alias0/x"));
+        ECF_CHECK_EQUAL(incoming->findAbsNode("/s/t/alias0/x").get(), new_task.get());
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing a suite without force is refused because of its active local task and submitted local
+///        alias, and that its active and submitted mirrored tasks are not counted.
+///
+ECF_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     Defs server;
     auto suite  = server.add_suite("s");
     auto family = suite->add_family("f");
@@ -218,14 +228,16 @@ BOOST_AUTO_TEST_CASE(test_replace_protects_local_jobs_in_mixed_mirror_tree) {
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_family("f")->add_task("replacement");
     std::string error;
-    BOOST_CHECK(!server.replaceChild("/s", incoming, false, false, error));
-    BOOST_CHECK(error.find("2 tasks or aliases") != std::string::npos);
-    BOOST_CHECK(server.findAbsNode("/s/f/local"));
+    ECF_CHECK(!server.replaceChild("/s", incoming, false, false, error));
+    ECF_CHECK(error.find("2 tasks or aliases") != std::string::npos);
+    ECF_CHECK(server.findAbsNode("/s/f/local"));
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a mirror on a suite or family does not allow its active local task and submitted alias to be
+///        replaced without force.
+///
+ECF_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
     for (bool mirror_suite : {false, true}) {
         Defs server;
         auto suite     = server.add_suite("s");
@@ -241,29 +253,32 @@ BOOST_AUTO_TEST_CASE(test_replace_mirrored_container_protects_local_children) {
         incoming->add_suite("s")->add_family("f")->add_task("replacement");
         std::string error;
         const auto path = mirror_suite ? "/s" : "/s/f";
-        BOOST_CHECK(!server.replaceChild(path, incoming, false, false, error));
-        BOOST_CHECK(error.find("2 tasks or aliases") != std::string::npos);
-        BOOST_CHECK(server.findAbsNode("/s/f/local"));
+        ECF_CHECK(!server.replaceChild(path, incoming, false, false, error));
+        ECF_CHECK(error.find("2 tasks or aliases") != std::string::npos);
+        ECF_CHECK(server.findAbsNode("/s/f/local"));
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_active_local_alias_requires_force) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing a task without force is refused while one of its local aliases is active.
+///
+ECF_TEST_CASE(test_replace_active_local_alias_requires_force) {
     Defs server;
     auto alias = server.add_suite("s")->add_task("t")->add_alias_only();
     alias->set_state(NState::ACTIVE);
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_task("t")->add_alias_only();
     std::string error;
-    BOOST_CHECK(!server.replaceChild("/s/t", incoming, false, false, error));
-    BOOST_CHECK(error.find("1 tasks or aliases") != std::string::npos);
-    BOOST_CHECK(server.findAbsNode("/s/t/alias0"));
+    ECF_CHECK(!server.replaceChild("/s/t", incoming, false, false, error));
+    ECF_CHECK(error.find("1 tasks or aliases") != std::string::npos);
+    ECF_CHECK(server.findAbsNode("/s/t/alias0"));
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an active mirrored task is replaced without force by a task without a mirror, whose state is
+///        then unknown.
+///
+ECF_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
     Defs server;
     auto old = server.add_suite("s")->add_task("t");
     old->addMirror(ecf::test::make_test_mirror(old.get()));
@@ -271,17 +286,19 @@ BOOST_AUTO_TEST_CASE(test_replace_mirror_with_unmirrored_definition) {
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_task("t");
     std::string error;
-    BOOST_REQUIRE_MESSAGE(server.replaceChild("/s/t", incoming, false, false, error), error);
+    ECF_REQUIREM(server.replaceChild("/s/t", incoming, false, false, error), error);
     auto replacement = server.findAbsNode("/s/t");
-    BOOST_REQUIRE(replacement);
-    BOOST_CHECK(!replacement->isMirror());
-    BOOST_CHECK_EQUAL(replacement->state(), NState::UNKNOWN);
-    BOOST_CHECK_NE(replacement.get(), old.get());
+    ECF_REQUIRE(replacement);
+    ECF_CHECK(!replacement->isMirror());
+    ECF_CHECK_EQUAL(replacement->state(), NState::UNKNOWN);
+    ECF_CHECK_NE(replacement.get(), old.get());
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_mirror_in_begun_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task replacing an active mirrored task in a begun suite is queued with a try number of zero,
+///        and that the suite stays begun.
+///
+ECF_TEST_CASE(test_replace_mirror_in_begun_suite) {
     Defs server;
     auto suite = server.add_suite("s");
     auto old   = suite->add_task("t");
@@ -291,18 +308,20 @@ BOOST_AUTO_TEST_CASE(test_replace_mirror_in_begun_suite) {
     auto incoming = Defs::create();
     incoming->add_suite("s")->add_task("t");
     std::string error;
-    BOOST_REQUIRE_MESSAGE(server.replaceChild("/s/t", incoming, false, false, error), error);
+    ECF_REQUIREM(server.replaceChild("/s/t", incoming, false, false, error), error);
     auto replacement = server.findAbsNode("/s/t");
-    BOOST_REQUIRE(replacement);
-    BOOST_CHECK(suite->begun());
-    BOOST_CHECK(!replacement->isMirror());
-    BOOST_CHECK_EQUAL(replacement->state(), NState::QUEUED);
-    BOOST_CHECK_EQUAL(replacement->isSubmittable()->try_no(), 0);
+    ECF_REQUIRE(replacement);
+    ECF_CHECK(suite->begun());
+    ECF_CHECK(!replacement->isMirror());
+    ECF_CHECK_EQUAL(replacement->state(), NState::QUEUED);
+    ECF_CHECK_EQUAL(replacement->isSubmittable()->try_no(), 0);
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_task) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task missing on the server is added by a replace, at the position it has in the client
+///        definition.
+///
+ECF_TEST_CASE(test_replace_add_task) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -331,16 +350,17 @@ BOOST_AUTO_TEST_CASE(test_replace_add_task) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs.replaceChild(
-            "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
-    BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+    ECF_REQUIREM(serverDefs.replaceChild(
+                     "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
+    ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace on an empty server adds the whole client suite, whether the path names the suite, a
+///        family or a task.
+///
+ECF_TEST_CASE(test_replace_add_suite) {
     // In this test the server defs is *EMPTY* hence we should copy/move over the whole suite
     // provided the a/ Path to node exists in the client def, b/ create nodes as needed is TRUE
     Defs expectedDefs;
@@ -365,11 +385,10 @@ BOOST_AUTO_TEST_CASE(test_replace_add_suite) {
         Defs serverDefs; // Server defs is empty
 
         std::string errorMsg;
-        BOOST_REQUIRE_MESSAGE(
-            serverDefs.replaceChild(
-                "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-            errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 
     {
@@ -386,11 +405,10 @@ BOOST_AUTO_TEST_CASE(test_replace_add_suite) {
         Defs serverDefs; // Server defs is empty
 
         std::string errorMsg;
-        BOOST_REQUIRE_MESSAGE(
-            serverDefs.replaceChild(
-                "/suite1/family", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-            errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/family", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 
     {
@@ -407,16 +425,17 @@ BOOST_AUTO_TEST_CASE(test_replace_add_suite) {
         Defs serverDefs; // Server defs is empty
 
         std::string errorMsg;
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             serverDefs.replaceChild("/suite1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
             errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_child) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing a suite path on an empty server gives a definition equal to that of the client.
+///
+ECF_TEST_CASE(test_replace_child) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -433,20 +452,22 @@ BOOST_AUTO_TEST_CASE(test_replace_child) {
         suite->addFamily(fam);
         comparisonDef.addSuite(suite);
     }
-    BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+    ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
 
     ExpectModifyChange expect_state_change;
     std::string errorMsg;
     Defs serverDefs;
-    BOOST_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         serverDefs.replaceChild("/suite1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
         errorMsg);
-    BOOST_CHECK_MESSAGE(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_preserves_states) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that adding a task by a replace keeps the states of its siblings, queues the new task and leaves the
+///        family, suite and definition aborted.
+///
+ECF_TEST_CASE(test_replace_add_preserves_states) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = clientDef->add_suite("suite1");
@@ -477,31 +498,34 @@ BOOST_AUTO_TEST_CASE(test_replace_add_preserves_states) {
     // cout << serverDefs;
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs.replaceChild(
-            "/suite1/family/t4", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
+    ECF_REQUIREM(serverDefs.replaceChild(
+                     "/suite1/family/t4", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
 
     /// The Nodes t1,t2,t3 may have been replaced hence we must get Nodes again
     node_ptr st1 = serverDefs.findAbsNode("/suite1/family/t1");
     node_ptr st2 = serverDefs.findAbsNode("/suite1/family/t2");
     node_ptr st3 = serverDefs.findAbsNode("/suite1/family/t3");
     node_ptr st4 = serverDefs.findAbsNode("/suite1/family/t4");
-    BOOST_REQUIRE_MESSAGE(st1, "Expected to find task t1");
-    BOOST_REQUIRE_MESSAGE(st2, "Expected to find task t2");
-    BOOST_REQUIRE_MESSAGE(st3, "Expected to find task t3");
-    BOOST_REQUIRE_MESSAGE(st4, "Expected to find task t4");
-    BOOST_REQUIRE_MESSAGE(st1->state() == NState::COMPLETE, " state on task t1 not preserved after replace");
-    BOOST_REQUIRE_MESSAGE(st2->state() == NState::ABORTED, " state on task t2 not preserved after replace");
-    BOOST_REQUIRE_MESSAGE(st3->state() == NState::ACTIVE, " state on task t3 not preserved after replace");
-    BOOST_REQUIRE_MESSAGE(st4->state() == NState::QUEUED, " state on task t4 to be queued");
-    BOOST_REQUIRE_MESSAGE(fam->state() == NState::ABORTED, "Aborted should have propagated to family");
-    BOOST_REQUIRE_MESSAGE(suite->state() == NState::ABORTED, "Aborted should have propagated to suite");
-    BOOST_REQUIRE_MESSAGE(serverDefs.state() == NState::ABORTED, "Aborted should have propagated to Defs");
+    ECF_REQUIREM(st1, "Expected to find task t1");
+    ECF_REQUIREM(st2, "Expected to find task t2");
+    ECF_REQUIREM(st3, "Expected to find task t3");
+    ECF_REQUIREM(st4, "Expected to find task t4");
+    ECF_REQUIREM(st1->state() == NState::COMPLETE, " state on task t1 not preserved after replace");
+    ECF_REQUIREM(st2->state() == NState::ABORTED, " state on task t2 not preserved after replace");
+    ECF_REQUIREM(st3->state() == NState::ACTIVE, " state on task t3 not preserved after replace");
+    ECF_REQUIREM(st4->state() == NState::QUEUED, " state on task t4 to be queued");
+    ECF_REQUIREM(fam->state() == NState::ABORTED, "Aborted should have propagated to family");
+    ECF_REQUIREM(suite->state() == NState::ABORTED, "Aborted should have propagated to suite");
+    ECF_REQUIREM(serverDefs.state() == NState::ABORTED, "Aborted should have propagated to Defs");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend) {
-    ECF_NAME_THIS_TEST(); // ECFLOW-1520
+///
+/// @brief Verifies that replacing a whole suite preserves the suspended state of its family and tasks, and the begun
+///        status of the suite.
+///
+ECF_TEST_CASE(test_replace_preserves_suspend) {
+    // ECFLOW-1520
 
     defs_ptr clientDef = Defs::create();
     {
@@ -521,7 +545,7 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend) {
         task_ptr t2     = fam->add_task("t2");
         task_ptr t3     = fam->add_task("t3");
         task_ptr t4     = fam->add_task("t4");
-        BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+        ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
         comparisonDef.beginAll();
 
         fam->suspend();
@@ -552,17 +576,21 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         serverDefs->replaceChild("/suite1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
         errorMsg);
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1"), "Can't find suite1");
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
+    ECF_REQUIREM(serverDefs->findSuite("suite1"), "Can't find suite1");
+    ECF_REQUIREM(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
     DebugEquality debug_equality; // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend2) {
-    ECF_NAME_THIS_TEST(); // ECFLOW-1520
+///
+/// @brief Verifies that adding a task by a replace below suspended nested families keeps these families suspended and
+///        the suite begun.
+///
+ECF_TEST_CASE(test_replace_preserves_suspend2) {
+    // ECFLOW-1520
 
     defs_ptr clientDef = Defs::create();
     {
@@ -579,7 +607,7 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend2) {
         family_ptr fam  = f1->add_family("fam");
         task_ptr t1     = fam->add_task("t1");
 
-        BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+        ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
         comparisonDef.beginAll();
 
         f1->suspend();
@@ -601,19 +629,19 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_suspend2) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs->replaceChild(
-            "/suite1/f1/fam/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1"), "Can't find suite1");
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
+    ECF_REQUIREM(serverDefs->replaceChild(
+                     "/suite1/f1/fam/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
+    ECF_REQUIREM(serverDefs->findSuite("suite1"), "Can't find suite1");
+    ECF_REQUIREM(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
     DebugEquality debug_equality; // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_preserves_sibling_states) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing an existing task leaves the states of its sibling tasks unchanged.
+///
+ECF_TEST_CASE(test_replace_preserves_sibling_states) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -639,18 +667,18 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_sibling_states) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs.replaceChild(
-            "/suite1/family/t4", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
-    BOOST_REQUIRE_MESSAGE(t1->state() == NState::COMPLETE, " state on task t1 not preserved after replace");
-    BOOST_REQUIRE_MESSAGE(t2->state() == NState::ABORTED, " state on task t2 not preserved after replace");
-    BOOST_REQUIRE_MESSAGE(t3->state() == NState::ACTIVE, " state on task t3 not preserved after replace");
+    ECF_REQUIREM(serverDefs.replaceChild(
+                     "/suite1/family/t4", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
+    ECF_REQUIREM(t1->state() == NState::COMPLETE, " state on task t1 not preserved after replace");
+    ECF_REQUIREM(t2->state() == NState::ABORTED, " state on task t2 not preserved after replace");
+    ECF_REQUIREM(t3->state() == NState::ACTIVE, " state on task t3 not preserved after replace");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_preserves_begun_status) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a begun suite is still begun after being replaced by a client suite that is not.
+///
+ECF_TEST_CASE(test_replace_preserves_begun_status) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = clientDef->add_suite("suite1");
@@ -663,7 +691,7 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_begun_status) {
         family_ptr fam  = suite->add_family("family");
         fam->addTask(Task::create("t1"));
     }
-    BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+    ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
     comparisonDef.beginAll();
 
     defs_ptr serverDefs = Defs::create();
@@ -676,17 +704,21 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_begun_status) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         serverDefs->replaceChild("/suite1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
         errorMsg);
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1"), "Can't find suite1");
-    BOOST_REQUIRE_MESSAGE(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
+    ECF_REQUIREM(serverDefs->findSuite("suite1"), "Can't find suite1");
+    ECF_REQUIREM(serverDefs->findSuite("suite1")->begun(), "Expected replaced suite to preserve begun status");
     DebugEquality debug_equality; // only has affect in DEBUG build
-    BOOST_CHECK_MESSAGE(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_CHECKM(comparisonDef == *serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_preserves_begun_where_client_not_begun) {
-    ECF_NAME_THIS_TEST(); // ECFLOW-1612
+///
+/// @brief Verifies that a task with a time series, taken from a client suite that is not begun, is added to a begun
+///        server suite and begun there.
+///
+ECF_TEST_CASE(test_replace_preserves_begun_where_client_not_begun) {
+    // ECFLOW-1612
 
     // In this test we will end up calling begin on the time attribute.
     // However we had called begin on the client defs side, where the calendar/suite had not been begun
@@ -724,16 +756,16 @@ BOOST_AUTO_TEST_CASE(test_replace_preserves_begun_where_client_not_begun) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs.replaceChild(
-            "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
-    BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+    ECF_REQUIREM(serverDefs.replaceChild(
+                     "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
+    ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace adds a task missing directly below an existing server suite.
+///
+ECF_TEST_CASE(test_replace_add_node) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -752,7 +784,7 @@ BOOST_AUTO_TEST_CASE(test_replace_add_node) {
         suite->addTask(Task::create("t2"));
         comparisonDef.addSuite(suite);
     }
-    BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+    ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
 
     // Here /suite1/t2 does not exist in the server. Moved from client defs to server
     Defs serverDefs;
@@ -766,15 +798,16 @@ BOOST_AUTO_TEST_CASE(test_replace_add_node) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
+    ECF_REQUIREM(
         serverDefs.replaceChild("/suite1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
         errorMsg);
-    BOOST_CHECK_MESSAGE(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace creates all the missing families that lead to the added task.
+///
+ECF_TEST_CASE(test_replace_add_hierarchy) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -803,7 +836,7 @@ BOOST_AUTO_TEST_CASE(test_replace_add_hierarchy) {
         suite->addFamily(fa);
         comparisonDef.addSuite(suite);
     }
-    BOOST_CHECK_MESSAGE(comparisonDef == *clientDef, "client and comparisonDef should be the same");
+    ECF_CHECKM(comparisonDef == *clientDef, "client and comparisonDef should be the same");
 
     // Here /suite1/fa/fb/fc/fd/t1 does not exist in the server.  These should be created.
     // by adding family "fa" as a child of suite1
@@ -815,16 +848,16 @@ BOOST_AUTO_TEST_CASE(test_replace_add_hierarchy) {
 
     ExpectStateChange expect_state_change;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        serverDefs.replaceChild(
-            "/suite1/fa/fb/fc/fd/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        errorMsg);
-    BOOST_CHECK_MESSAGE(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
+    ECF_REQUIREM(serverDefs.replaceChild(
+                     "/suite1/fa/fb/fc/fd/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 errorMsg);
+    ECF_CHECKM(comparisonDef == serverDefs, "comparisonDef and servers defs should be the same");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_suite) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing each of three suites keeps their order.
+///
+ECF_TEST_CASE(test_replace_order_preserved_for_suite) {
     // Test that when we replace a suite, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
 
@@ -853,30 +886,31 @@ BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_suite) {
     std::string errorMsg;
     {
         ExpectModifyChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             serverDefs.replaceChild("/s1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
             errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectModifyChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             serverDefs.replaceChild("/s2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
             errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectModifyChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             serverDefs.replaceChild("/s3", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
             errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_family) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing each of three families of a suite keeps their order.
+///
+ECF_TEST_CASE(test_replace_order_preserved_for_family) {
     // Test that when we replace a family, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
 
@@ -909,30 +943,31 @@ BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_family) {
     DebugEquality debug_equality; // only as affect in DEBUG build
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(serverDefs.replaceChild(
-                                  "/suite1/f1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-                              errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(serverDefs.replaceChild(
-                                  "/suite1/f2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-                              errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(serverDefs.replaceChild(
-                                  "/suite1/f3", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-                              errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f3", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_task) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing each of three tasks of a family keeps their order.
+///
+ECF_TEST_CASE(test_replace_order_preserved_for_task) {
     // Test that when we replace a family, its order is preserved,
     // See  ECFLOW-23 - When replacing a node the order is changed.
 
@@ -968,33 +1003,32 @@ BOOST_AUTO_TEST_CASE(test_replace_order_preserved_for_task) {
     DebugEquality debug_equality; // only as affect in DEBUG build
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
-            serverDefs.replaceChild(
-                "/suite1/f1/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-            errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f1/t1", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
-            serverDefs.replaceChild(
-                "/suite1/f1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-            errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
     {
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
-            serverDefs.replaceChild(
-                "/suite1/f1/t3", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-            errorMsg);
-        BOOST_CHECK_MESSAGE(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/f1/t3", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     errorMsg);
+        ECF_CHECKM(expectedDefs == serverDefs, "expectedDefs and servers defs should be the same");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_child_errors) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace with a path missing from the client definition fails and changes nothing on the
+///        server.
+///
+ECF_TEST_CASE(test_replace_child_errors) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -1008,15 +1042,16 @@ BOOST_AUTO_TEST_CASE(test_replace_child_errors) {
     ExpectNoChange expect_no_change;
     Defs serverDefs;
     std::string errorMsg;
-    BOOST_REQUIRE_MESSAGE(
-        !serverDefs.replaceChild(
-            "/suite1/i/dont/exist", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-        "Expected failure");
+    ECF_REQUIREM(!serverDefs.replaceChild(
+                     "/suite1/i/dont/exist", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                 "Expected failure");
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_child_errors_2) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace of a task missing on the server fails without the option to create nodes, and
+///        succeeds with it.
+///
+ECF_TEST_CASE(test_replace_child_errors_2) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = Suite::create("suite1");
@@ -1040,7 +1075,7 @@ BOOST_AUTO_TEST_CASE(test_replace_child_errors_2) {
         ExpectNoChange expect_no_change;
         // because createNodesAsNeeded is false, child adoption should fail since /suite1/t2
         // does not exist on the server
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             !serverDefs.replaceChild("/suite1/t2", clientDef, false /*create nodes as needed*/, false, errorMsg),
             "Expected failure");
     }
@@ -1048,15 +1083,17 @@ BOOST_AUTO_TEST_CASE(test_replace_child_errors_2) {
         // With flag now set, we will create any missing nodes even if they dont exist in the server
         ExpectStateChange expect_state_change;
         errorMsg.clear();
-        BOOST_REQUIRE_MESSAGE(serverDefs.replaceChild(
-                                  "/suite1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-                              "Expected success " << errorMsg);
+        ECF_REQUIREM(serverDefs.replaceChild(
+                         "/suite1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     {"Expected success ", errorMsg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_child_errors_3) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace of an active local task fails without force, changing nothing, and succeeds with
+///        force.
+///
+ECF_TEST_CASE(test_replace_child_errors_3) {
     // test force option
 
     defs_ptr clientDef = Defs::create();
@@ -1085,22 +1122,24 @@ BOOST_AUTO_TEST_CASE(test_replace_child_errors_3) {
     std::string errorMsg;
     {
         ExpectNoChange expect_no_change;
-        BOOST_REQUIRE_MESSAGE(!serverDefs.replaceChild(
-                                  "/suite1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
-                              "Expected failure since server task t2 is active, and force not used");
+        ECF_REQUIREM(!serverDefs.replaceChild(
+                         "/suite1/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg),
+                     "Expected failure since server task t2 is active, and force not used");
     }
     {
         errorMsg.clear();
         ExpectStateChange expect_state_change;
-        BOOST_REQUIRE_MESSAGE(
+        ECF_REQUIREM(
             serverDefs.replaceChild("/suite1/t2", clientDef, true /*create nodes as needed*/, true /*force*/, errorMsg),
             errorMsg);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_task_with_bad_trigger) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with a trigger on an unknown node is still added by a replace, and that the check of its
+///        suite then fails.
+///
+ECF_TEST_CASE(test_replace_add_task_with_bad_trigger) {
     defs_ptr clientDef = Defs::create();
     {
         suite_ptr suite = clientDef->add_suite("suite1");
@@ -1124,17 +1163,19 @@ BOOST_AUTO_TEST_CASE(test_replace_add_task_with_bad_trigger) {
         ExpectStateChange expect_state_change;
         replaced_node = serverDefs.replaceChild(
             "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg);
-        BOOST_REQUIRE_MESSAGE(replaced_node, "Expected replaced to succeed, even though triggers are dodgy");
+        ECF_REQUIREM(replaced_node, "Expected replaced to succeed, even though triggers are dodgy");
     }
 
     // Although we have change the data model, Check if the trigger expressions are still valid. Should fail
     std::string warning_msg;
-    BOOST_REQUIRE_MESSAGE(!replaced_node->suite()->check(errorMsg, warning_msg), "Expected failure " << errorMsg);
+    ECF_REQUIREM(!replaced_node->suite()->check(errorMsg, warning_msg), {"Expected failure ", errorMsg});
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_add_suite_with_bad_triggers) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite holding a trigger on an unknown node is still added to an empty server by a replace,
+///        and that its check then fails.
+///
+ECF_TEST_CASE(test_replace_add_suite_with_bad_triggers) {
     // The whole suite should get *MOVED* from clientDef to the *EMPTY* server def. i.e add
     defs_ptr clientDef = Defs::create();
     {
@@ -1156,21 +1197,23 @@ BOOST_AUTO_TEST_CASE(test_replace_add_suite_with_bad_triggers) {
         ExpectModifyChange expect_state_change;
         replaced_node = serverDefs.replaceChild(
             "/suite1/family/t2", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg);
-        BOOST_REQUIRE_MESSAGE(replaced_node, "Expected replaced to succeed, even though triggers are dodgy");
+        ECF_REQUIREM(replaced_node, "Expected replaced to succeed, even though triggers are dodgy");
     }
 
     // Although we have changed the data model, Check if the trigger expressions are still valid. Should fail.
     std::string warning_msg;
-    BOOST_REQUIRE_MESSAGE(!replaced_node->suite()->check(errorMsg, warning_msg), "Expected failure " << errorMsg);
+    ECF_REQUIREM(!replaced_node->suite()->check(errorMsg, warning_msg), {"Expected failure ", errorMsg});
 
     // reset, to avoid effecting downstream tests
     Ecf::set_state_change_no(0);
     Ecf::set_modify_change_no(0);
 }
 
-BOOST_AUTO_TEST_CASE(test_replace_task_ECFLOW_1135) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a replace fails with an error, changing nothing, when a family of its path is a task on the
+///        server, with or without creating nodes.
+///
+ECF_TEST_CASE(test_replace_task_ECFLOW_1135) {
     // The whole suite should get *MOVED* from clientDef to the *EMPTY* server def. i.e add
     defs_ptr clientDef = Defs::create();
     {
@@ -1192,21 +1235,25 @@ BOOST_AUTO_TEST_CASE(test_replace_task_ECFLOW_1135) {
         ExpectNoChange expect_no_change;
         node_ptr replaced_node = serverDefs.replaceChild(
             "/o/main/00/an/4dvar/vardata", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg);
-        BOOST_REQUIRE_MESSAGE(!replaced_node, "Expected replace to fail");
-        BOOST_REQUIRE_MESSAGE(!errorMsg.empty(), "Expected error message");
+        ECF_REQUIREM(!replaced_node, "Expected replace to fail");
+        ECF_REQUIREM(!errorMsg.empty(), "Expected error message");
     }
     {
         std::string errorMsg;
         ExpectNoChange expect_no_change;
         node_ptr replaced_node = serverDefs.replaceChild(
             "/o/main/00/an/4dvar/vardata", clientDef, false /*create nodes as needed*/, false /*force*/, errorMsg);
-        BOOST_REQUIRE_MESSAGE(!replaced_node, "Expected replace to fail");
-        BOOST_REQUIRE_MESSAGE(!errorMsg.empty(), "Expected error message");
+        ECF_REQUIREM(!replaced_node, "Expected replace to fail");
+        ECF_REQUIREM(!errorMsg.empty(), "Expected error message");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
-    ECF_NAME_THIS_TEST(); // ECFLOW-1319
+///
+/// @brief Verifies that after a family is replaced, the triggers of another suite refer to the new nodes, and no longer
+///        to the replaced ones.
+///
+ECF_TEST_CASE(test_trigger_references_during_replace) {
+    // ECFLOW-1319
 
     // This is used to check that the trigger references in AST, are invalidated after replace.
 
@@ -1248,9 +1295,8 @@ BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
         JobsParam jobsParam(true /*create jobs*/); // spawn_jobs = false
         Jobs jobs(&serverDefs);
         jobs.generate(jobsParam);
-        BOOST_REQUIRE_MESSAGE(jobsParam.submitted().size() == 3,
-                              "expected 3 jobs but found " << jobsParam.submitted().size() << "\n"
-                                                           << jobsParam.errorMsg());
+        ECF_REQUIREM(jobsParam.submitted().size() == 3,
+                     {"expected 3 jobs but found ", jobsParam.submitted().size(), "\n", jobsParam.errorMsg()});
     }
 
     {
@@ -1266,7 +1312,7 @@ BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
         std::string errorMsg;
         serverDefs.replaceChild(
             "/suite1/family", clientDef, true /*create nodes as needed*/, false /*force*/, errorMsg);
-        BOOST_REQUIRE_MESSAGE(errorMsg.empty(), "Expected no message " << errorMsg);
+        ECF_REQUIREM(errorMsg.empty(), {"Expected no message ", errorMsg});
     }
     {
         auto all_server_nodes = ecf::get_all_nodes(serverDefs);
@@ -1274,11 +1320,11 @@ BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
         // Now check the Trigger reference. The old reference to nodes in the trigger expressions should have been
         // removed
         auto tasks = ecf::get_all_tasks(*server_suite);
-        BOOST_REQUIRE_MESSAGE(tasks.size() == 3, "Expected 3 tasks but found, " << tasks.size());
+        ECF_REQUIREM(tasks.size() == 3, {"Expected 3 tasks but found, ", tasks.size()});
         for (auto& task : tasks) {
 
             auto referenced_nodes = ecf::get_all_ast_nodes(*task);
-            BOOST_REQUIRE_MESSAGE(referenced_nodes.size() == 1, " expected 1 referenced node");
+            ECF_REQUIREM(referenced_nodes.size() == 1, " expected 1 referenced node");
 
             // The reference nodes must exist in the server. Otherwise replace has still kept references to old nodes in
             // the triggers
@@ -1289,9 +1335,9 @@ BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
                     break;
                 }
             }
-            BOOST_CHECK_MESSAGE(found_reference,
-                                "Could not find trigger reference " << (*referenced_nodes.begin())->absNodePath()
-                                                                    << " in the server");
+            ECF_CHECKM(
+                found_reference,
+                {"Could not find trigger reference ", (*referenced_nodes.begin())->absNodePath(), " in the server"});
         }
     }
 
@@ -1300,6 +1346,6 @@ BOOST_AUTO_TEST_CASE(test_trigger_references_during_replace) {
     Ecf::set_modify_change_no(0);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

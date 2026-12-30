@@ -6,8 +6,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/attribute/Permissions.hpp"
@@ -26,8 +24,8 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/SuiteChanged.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::Permissions;
 
@@ -100,7 +98,7 @@ void synchronise(MockServer& server, Client& client, bool full) {
              : std::make_shared<CSyncCmd>(
                    CSyncCmd::SYNC, client.handle, client.defs->state_change_no(), client.defs->modify_change_no());
     const auto reply = TestHelper::invokeRequestAs(&server, request, client.user);
-    BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+    ECF_REQUIREM(reply->error().empty(), reply->error());
 
     ServerToClientResponse response;
     response.set_cmd(reply);
@@ -128,11 +126,11 @@ Client connect(MockServer& server, const std::string& user, const std::vector<st
     if (!suites.empty()) {
         const auto reply =
             TestHelper::invokeRequestAs(&server, std::make_shared<ClientHandleCmd>(0, suites, false), user);
-        BOOST_REQUIRE_MESSAGE(reply->error().empty(), reply->error());
+        ECF_REQUIREM(reply->error().empty(), reply->error());
         client.handle = server.defs()->client_suite_mgr().clientSuites().back().handle();
     }
     synchronise(server, client, true);
-    BOOST_REQUIRE(client.defs);
+    ECF_REQUIRE(client.defs);
     return client;
 }
 
@@ -153,16 +151,15 @@ std::vector<std::string> alias_names(const Defs& defs) {
 ///
 void check_incremental(MockServer& server, Client& client, const std::vector<std::string>& hidden) {
     synchronise(server, client, false);
-    BOOST_CHECK_MESSAGE(!client.last_full, "the synchronisation was full");
+    ECF_CHECKM(!client.last_full, "the synchronisation was full");
     for (const auto& name : hidden) {
-        BOOST_CHECK_MESSAGE(client.last_reply.find(name) == std::string::npos,
-                            "the reply to " << client.user << " names " << name);
+        ECF_CHECKM(client.last_reply.find(name) == std::string::npos, {"the reply to ", client.user, " names ", name});
     }
 
     Client fresh        = connect(server, client.user);
     const auto received = paths(*client.defs);
     const auto expected = paths(*fresh.defs);
-    BOOST_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
     std::vector<std::string> received_order;
     for (const auto& n : client.defs->findSuite("m")->children()) {
         received_order.push_back(n->name());
@@ -171,11 +168,11 @@ void check_incremental(MockServer& server, Client& client, const std::vector<std
     for (const auto& n : fresh.defs->findSuite("m")->children()) {
         expected_order.push_back(n->name());
     }
-    BOOST_CHECK_EQUAL_COLLECTIONS(
+    ECF_CHECK_EQUAL_COLLECTIONS(
         received_order.begin(), received_order.end(), expected_order.begin(), expected_order.end());
     const auto received_aliases = alias_names(*client.defs);
     const auto expected_aliases = alias_names(*fresh.defs);
-    BOOST_CHECK_EQUAL_COLLECTIONS(
+    ECF_CHECK_EQUAL_COLLECTIONS(
         received_aliases.begin(), received_aliases.end(), expected_aliases.begin(), expected_aliases.end());
 }
 
@@ -192,16 +189,14 @@ void change_label(MockServer& server, const std::string& path) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_FIXTURE_TEST_SUITE(T_IncrementalFiltering, LogFixture)
+ECF_TEST_SUITE_WITH(T_IncrementalFiltering, LogFixture)
 
 ///
 /// @brief Verifies that a change of an attribute of a hidden node is sent only to the users who can read it.
 ///
-BOOST_AUTO_TEST_CASE(test_attribute_change_of_hidden_node) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_attribute_change_of_hidden_node) {
     MockServer server(reference());
     auto alice = connect(server, "alice");
     auto bob   = connect(server, "bob");
@@ -211,20 +206,18 @@ BOOST_AUTO_TEST_CASE(test_attribute_change_of_hidden_node) {
     change_label(server, "/m/seen/t");
 
     check_incremental(server, bob, hidden_names);
-    BOOST_CHECK_EQUAL(bob.defs->findAbsNode("/m/seen/t")->find_label("l").new_value(), "changed");
+    ECF_CHECK_EQUAL(bob.defs->findAbsNode("/m/seen/t")->find_label("l").new_value(), "changed");
 
     synchronise(server, alice, false);
-    BOOST_CHECK(!alice.last_full);
-    BOOST_CHECK_EQUAL(alice.defs->findAbsNode("/m/covertfam/t")->find_label("l").new_value(), "changed");
+    ECF_CHECK(!alice.last_full);
+    ECF_CHECK_EQUAL(alice.defs->findAbsNode("/m/covertfam/t")->find_label("l").new_value(), "changed");
 }
 
 ///
 /// @brief Verifies that adding a child to a readable node sends its readable children only, hidden siblings and
 ///        hidden descendants left out.
 ///
-BOOST_AUTO_TEST_CASE(test_children_added_under_readable_node) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_children_added_under_readable_node) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
 
@@ -239,18 +232,16 @@ BOOST_AUTO_TEST_CASE(test_children_added_under_readable_node) {
     }
 
     check_incremental(server, bob, hidden_names);
-    BOOST_CHECK(bob.defs->findAbsNode("/m/extra/t"));
-    BOOST_CHECK(!bob.defs->findAbsNode("/m/extra/covertfam"));
-    BOOST_CHECK(server.defs()->findAbsNode("/m/extra/covertfam/t")); // the server keeps its nodes
-    BOOST_CHECK(server.defs()->findAbsNode("/m/covertfam/t"));
+    ECF_CHECK(bob.defs->findAbsNode("/m/extra/t"));
+    ECF_CHECK(!bob.defs->findAbsNode("/m/extra/covertfam"));
+    ECF_CHECK(server.defs()->findAbsNode("/m/extra/covertfam/t")); // the server keeps its nodes
+    ECF_CHECK(server.defs()->findAbsNode("/m/covertfam/t"));
 }
 
 ///
 /// @brief Verifies that a change of order under a readable node sends the order of the readable children only.
 ///
-BOOST_AUTO_TEST_CASE(test_order_under_readable_node) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_order_under_readable_node) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
 
@@ -263,9 +254,7 @@ BOOST_AUTO_TEST_CASE(test_order_under_readable_node) {
 ///
 /// @brief Verifies that a change of the order of the suites sends the readable suites only.
 ///
-BOOST_AUTO_TEST_CASE(test_order_of_suites) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_order_of_suites) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
 
@@ -277,15 +266,13 @@ BOOST_AUTO_TEST_CASE(test_order_of_suites) {
         order.push_back(s->name());
     }
     const std::vector<std::string> expected{"m", "pub"};
-    BOOST_CHECK_EQUAL_COLLECTIONS(order.begin(), order.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(order.begin(), order.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that the changes of a hidden alias are left out, and those of a readable alias are sent.
 ///
-BOOST_AUTO_TEST_CASE(test_alias_attribute_changes) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_alias_attribute_changes) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
     {
@@ -295,15 +282,13 @@ BOOST_AUTO_TEST_CASE(test_alias_attribute_changes) {
         task->isTask()->find_alias("alias0")->addVariable(Variable("SHOWN", "1"));
     }
     check_incremental(server, bob, hidden_names);
-    BOOST_CHECK(!bob.defs->findAbsNode("/m/seen/t/alias0")->findVariable("SHOWN").empty());
+    ECF_CHECK(!bob.defs->findAbsNode("/m/seen/t/alias0")->findVariable("SHOWN").empty());
 }
 
 ///
 /// @brief Verifies that adding an alias sends the readable aliases only, the server keeping its own.
 ///
-BOOST_AUTO_TEST_CASE(test_alias_added) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_alias_added) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
     {
@@ -312,18 +297,16 @@ BOOST_AUTO_TEST_CASE(test_alias_added) {
         task->isTask()->add_alias_only();
     }
     check_incremental(server, bob, hidden_names);
-    BOOST_CHECK(server.defs()->findAbsNode("/m/seen/t/coveralias"));
+    ECF_CHECK(server.defs()->findAbsNode("/m/seen/t/coveralias"));
     const std::vector<std::string> expected{"alias0", "alias1", "alias2"};
     const auto received = alias_names(*bob.defs);
-    BOOST_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that a change of the order of aliases sends the order of the readable aliases only.
 ///
-BOOST_AUTO_TEST_CASE(test_alias_order) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_alias_order) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
     {
@@ -334,16 +317,14 @@ BOOST_AUTO_TEST_CASE(test_alias_order) {
     check_incremental(server, bob, hidden_names);
     const std::vector<std::string> expected{"alias1", "alias0"};
     const auto received = alias_names(*bob.defs);
-    BOOST_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
+    ECF_CHECK_EQUAL_COLLECTIONS(received.begin(), received.end(), expected.begin(), expected.end());
 }
 
 ///
 /// @brief Verifies that a task resent with the children of its parent is copied without its hidden aliases, the
 ///        server keeping them.
 ///
-BOOST_AUTO_TEST_CASE(test_copied_task_without_hidden_alias) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_copied_task_without_hidden_alias) {
     MockServer server(reference());
     auto bob = connect(server, "bob");
     {
@@ -352,17 +333,15 @@ BOOST_AUTO_TEST_CASE(test_copied_task_without_hidden_alias) {
         seen->isFamily()->add_task("u");
     }
     check_incremental(server, bob, hidden_names);
-    BOOST_CHECK(bob.defs->findAbsNode("/m/seen/t/alias0"));
-    BOOST_CHECK(bob.defs->findAbsNode("/m/seen/u"));
-    BOOST_CHECK(server.defs()->findAbsNode("/m/seen/t/coveralias"));
+    ECF_CHECK(bob.defs->findAbsNode("/m/seen/t/alias0"));
+    ECF_CHECK(bob.defs->findAbsNode("/m/seen/u"));
+    ECF_CHECK(server.defs()->findAbsNode("/m/seen/t/coveralias"));
 }
 
 ///
 /// @brief Verifies that the changes collected for a client handle leave out the hidden nodes of its suites.
 ///
-BOOST_AUTO_TEST_CASE(test_changes_through_handle) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_changes_through_handle) {
     MockServer server(reference());
     auto bob = connect(server, "bob", {"m"});
 
@@ -370,11 +349,11 @@ BOOST_AUTO_TEST_CASE(test_changes_through_handle) {
     change_label(server, "/m/seen/t");
 
     synchronise(server, bob, false);
-    BOOST_CHECK(!bob.last_full);
-    BOOST_CHECK_MESSAGE(bob.last_reply.find("covertfam") == std::string::npos, "the reply names covertfam");
-    BOOST_CHECK_EQUAL(bob.defs->findAbsNode("/m/seen/t")->find_label("l").new_value(), "changed");
+    ECF_CHECK(!bob.last_full);
+    ECF_CHECKM(bob.last_reply.find("covertfam") == std::string::npos, "the reply names covertfam");
+    ECF_CHECK_EQUAL(bob.defs->findAbsNode("/m/seen/t")->find_label("l").new_value(), "changed");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -4,9 +4,8 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 // #define DEBUG_ME 1
 
@@ -68,41 +67,43 @@ private:
     int* my_ptr_{nullptr}; //  show be applied for all constructor types
 };
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_ClassDataMemberInit)
+ECF_TEST_SUITE(T_ClassDataMemberInit)
 
-BOOST_AUTO_TEST_CASE(test_class_data_member_init) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that default member initialisers apply to objects created by copy or move, and that assignment keeps
+///        these values.
+///
+ECF_TEST_CASE(test_class_data_member_init) {
     {
         MyType type("ABC");
         auto tmoved = std::move(type);
-        BOOST_CHECK_MESSAGE(tmoved.my_int() == 3, "Error found");
-        BOOST_CHECK_MESSAGE(tmoved.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tmoved.my_int() == 3, "Error found");
+        ECF_CHECKM(tmoved.my_ptr() == nullptr, "Error found");
     }
     {
         MyType type("ABC");
         auto tcopied = MyType(type);
-        BOOST_CHECK_MESSAGE(tcopied.my_int() == 3, "Error found");
-        BOOST_CHECK_MESSAGE(tcopied.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tcopied.my_int() == 3, "Error found");
+        ECF_CHECKM(tcopied.my_ptr() == nullptr, "Error found");
     }
     {
         MyType tassigned("XYZ");
         MyType type("ABC");
         tassigned = type;
-        BOOST_CHECK_MESSAGE(tassigned.my_int() == 3, "Error found");
-        BOOST_CHECK_MESSAGE(tassigned.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tassigned.my_int() == 3, "Error found");
+        ECF_CHECKM(tassigned.my_ptr() == nullptr, "Error found");
     }
     {
         MyType tassigned("XYZ");
         MyType temp("ABC");
         tassigned = std::move(temp);
-        BOOST_CHECK_MESSAGE(tassigned.my_int() == 3, "Error found");
-        BOOST_CHECK_MESSAGE(tassigned.my_ptr() == nullptr, "Error found");
+        ECF_CHECKM(tassigned.my_int() == 3, "Error found");
+        ECF_CHECKM(tassigned.my_ptr() == nullptr, "Error found");
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -3,8 +3,6 @@
 
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "PersistHelper.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Serialization.hpp"
@@ -12,13 +10,13 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_PersonaPersistence)
+ECF_TEST_SUITE(T_PersonaPersistence)
 
 namespace {
 
@@ -39,38 +37,42 @@ Defs make_defs(bool with_personas) {
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_persona_survives_the_cereal_checkpoint) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that definitions with personas are unchanged when saved to a cereal checkpoint and restored from it.
+///
+ECF_TEST_CASE(test_persona_survives_the_cereal_checkpoint) {
     Defs defs = make_defs(true);
     PersistHelper helper;
-    BOOST_CHECK_MESSAGE(helper.test_cereal_checkpt_and_reload(defs), helper.errorMsg());
+    ECF_CHECKM(helper.test_cereal_checkpt_and_reload(defs), helper.errorMsg());
 }
 
-BOOST_AUTO_TEST_CASE(test_persona_survives_the_cereal_transfer) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that definitions with personas are unchanged when serialised to a cereal string and restored from
+///        it, and that a task keeps its persona.
+///
+ECF_TEST_CASE(test_persona_survives_the_cereal_transfer) {
     Defs defs = make_defs(true);
     std::string json;
     ecf::save_as_string(json, defs);
 
     Defs restored;
     ecf::restore_from_string(json, restored);
-    BOOST_CHECK_MESSAGE(restored == defs, "The Personas must survive the cereal serialisation:\n" << json);
-    BOOST_REQUIRE(restored.findAbsNode("/s/f/t1"));
-    BOOST_REQUIRE(restored.findAbsNode("/s/f/t1")->get_persona());
-    BOOST_CHECK_EQUAL(restored.findAbsNode("/s/f/t1")->get_persona()->user(), "bob");
+    ECF_CHECKM(restored == defs, {"The Personas must survive the cereal serialisation:\n", json});
+    ECF_REQUIRE(restored.findAbsNode("/s/f/t1"));
+    ECF_REQUIRE(restored.findAbsNode("/s/f/t1")->get_persona());
+    ECF_CHECK_EQUAL(restored.findAbsNode("/s/f/t1")->get_persona()->user(), "bob");
 }
 
-BOOST_AUTO_TEST_CASE(test_no_persona_in_the_cereal_output_without_persona) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the cereal output of definitions without personas does not mention any persona.
+///
+ECF_TEST_CASE(test_no_persona_in_the_cereal_output_without_persona) {
     // A node without a Persona is serialised as before: the member is saved only when present
     std::string json;
     ecf::save_as_string(json, make_defs(false));
-    BOOST_CHECK_MESSAGE(json.find("persona") == std::string::npos, "No Persona expected in:\n" << json);
+    ECF_CHECKM(json.find("persona") == std::string::npos, {"No Persona expected in:\n", json});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

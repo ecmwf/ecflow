@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/CalendarUpdateParams.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -12,17 +10,19 @@
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_RepeatWithTimeDependencies)
+ECF_TEST_SUITE(T_RepeatWithTimeDependencies)
 
-BOOST_AUTO_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with times 10:00 and 11:00, under a repeated family with day Monday, runs at both times
+///        on two consecutive Mondays.
+///
+ECF_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  family f
@@ -76,30 +76,38 @@ BOOST_AUTO_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
 
             // 1st Run: Monday at 10:00 am
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                    "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 2nd Run: Monday at 11:00 am
             if (submitted == 2) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time2,
-                                    "\nExpected to submit at " << expected_time2 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time2,
+                           {"\nExpected to submit at ",
+                            expected_time2,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 3rd Run: Monday at 10:00 am
             if (submitted == 3) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time3,
-                                    "\nExpected to submit at " << expected_time3 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time3,
+                           {"\nExpected to submit at ",
+                            expected_time3,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 4th Run: Monday at 11:00 am
             if (submitted == 4) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time4,
-                                    "\nExpected to submit at " << expected_time4 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time4,
+                           {"\nExpected to submit at ",
+                            expected_time4,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             t1->set_state(NState::COMPLETE); // cause repeat to loop
@@ -109,12 +117,14 @@ BOOST_AUTO_TEST_CASE(test_repeat_day_time_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 4, "Expected four submission but found " << submitted);
+    ECF_CHECKM(submitted == 4, {"Expected four submission but found ", submitted});
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with day Monday, under a repeated family with time 10:00, runs at midnight on each
+///        Monday, the time being already free.
+///
+ECF_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     // suite s1
     //  family f
@@ -162,16 +172,20 @@ BOOST_AUTO_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 1) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time1,
-                                    "\nExpected to submit at " << expected_time1 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time1,
+                           {"\nExpected to submit at ",
+                            expected_time1,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             // 1st Run: Monday at 00:00 am
             if (submitted == 2) {
-                BOOST_CHECK_MESSAGE(suite->calendar().suiteTime() == expected_time3,
-                                    "\nExpected to submit at " << expected_time3 << " only, but also found "
-                                                               << suite->calendar().suiteTime());
+                ECF_CHECKM(suite->calendar().suiteTime() == expected_time3,
+                           {"\nExpected to submit at ",
+                            expected_time3,
+                            " only, but also found ",
+                            suite->calendar().suiteTime()});
             }
 
             t1->set_state(NState::COMPLETE); // cause repeat to loop
@@ -181,12 +195,13 @@ BOOST_AUTO_TEST_CASE(test_repeat_time_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 2, "Expected two submission but found " << submitted);
+    ECF_CHECKM(submitted == 2, {"Expected two submission but found ", submitted});
 }
 
-BOOST_AUTO_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a task with day Tuesday, under a repeated family with day Monday, is never submitted.
+///
+ECF_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
     // Create the suite, starting on a sunday
     //   suite s1
     //     clock real 04.08.2019            # Sunday
@@ -243,9 +258,9 @@ BOOST_AUTO_TEST_CASE(test_repeat_with_impossible_day_combination_in_hierarchy) {
 
         defs.updateCalendar(calUpdateParams);
     }
-    BOOST_CHECK_MESSAGE(submitted == 0, "Expected 0 submission but found " << submitted);
+    ECF_CHECKM(submitted == 0, {"Expected 0 submission but found ", submitted});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

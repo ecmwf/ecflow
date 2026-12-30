@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -16,17 +14,18 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_EcfScriptCmd)
+ECF_TEST_SUITE(T_EcfScriptCmd)
 
-BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that tasks run with the script printed by the command in ECF_SCRIPT_CMD.
+///
+ECF_TEST_CASE(test_ECF_SCRIPT_CMD) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -74,6 +73,6 @@ BOOST_AUTO_TEST_CASE(test_ECF_SCRIPT_CMD) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -5,8 +5,6 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/base/cts/user/LoadDefsCmd.hpp"
@@ -15,15 +13,15 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_LoadDefsCmd)
+ECF_TEST_SUITE(T_LoadDefsCmd)
 
 //=============================================================================
 // This test the LoadDefsCmd. This command will merge/absorb a defs file
@@ -33,9 +31,12 @@ BOOST_AUTO_TEST_SUITE(T_LoadDefsCmd)
 // ********************************************************************
 // In the real server, we do not store, externs
 // *******************************************************************
-BOOST_AUTO_TEST_CASE(test_load_defs_cmd_handleRequest) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that the load command merges its suites with those of the server, and that a trigger on a path that
+///        does not exist then fails the check.
+///
+ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
     TestLog test_log("test_load_defs_cmd_handleRequest.log"); // will create log file, and destroy log and remove file
                                                               // at end of scope
 
@@ -46,7 +47,7 @@ BOOST_AUTO_TEST_CASE(test_load_defs_cmd_handleRequest) {
     {
         std::string errorMsg, warningMsg;
         bool parse = firstDefs->restore(firstDef, errorMsg, warningMsg);
-        BOOST_CHECK_MESSAGE(parse, "Parse failed. " << errorMsg);
+        ECF_CHECKM(parse, {"Parse failed. ", errorMsg});
         firstDefs->clear_externs(); // server defs should not have externs.
     }
     size_t noOfSuites = firstDefs->suites().size();
@@ -57,7 +58,7 @@ BOOST_AUTO_TEST_CASE(test_load_defs_cmd_handleRequest) {
     {
         std::string errorMsg, warningMsg;
         bool parse = secondDefs.restore(secondDef, errorMsg, warningMsg);
-        BOOST_CHECK_MESSAGE(parse, "Parse failed. " << errorMsg);
+        ECF_CHECKM(parse, {"Parse failed. ", errorMsg});
     }
     noOfSuites += secondDefs.suites().size();
 
@@ -73,9 +74,9 @@ BOOST_AUTO_TEST_CASE(test_load_defs_cmd_handleRequest) {
     // Note: The firstDefs is recreated in the SERVER (via LoadDefsCmd), hence out of sync with this firstDefs
     MockServer mockServer(&secondDefs);
     STC_Cmd_ptr requestStatus = cmd.handleRequest(&mockServer);
-    BOOST_CHECK_MESSAGE(requestStatus, "Handle Request " << cmd << " returned NULL\n");
-    BOOST_CHECK_MESSAGE(requestStatus->error().empty(), requestStatus->error());
-    BOOST_CHECK_MESSAGE(secondDefs.suites().size() == noOfSuites, "Merge failed to add suites");
+    ECF_CHECKM(requestStatus, {"Handle Request ", cmd, " returned NULL\n"});
+    ECF_CHECKM(requestStatus->error().empty(), requestStatus->error());
+    ECF_CHECKM(secondDefs.suites().size() == noOfSuites, "Merge failed to add suites");
 
     // Modify the Defs file to add a task/trigger that references the undefined
     // extern path defined in file 'first.def' This should fail.
@@ -88,54 +89,53 @@ BOOST_AUTO_TEST_CASE(test_load_defs_cmd_handleRequest) {
     // The suite 'a' should exist. But the full path is non existent
     // hence we expect the PARSE to fail.
     std::string errormsg, warningMsg;
-    BOOST_CHECK_MESSAGE(!secondDefs.check(errormsg, warningMsg), errormsg);
+    ECF_CHECKM(!secondDefs.check(errormsg, warningMsg), errormsg);
 }
 
-BOOST_AUTO_TEST_CASE(test_load_defs_check_only) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that loading with check only leaves the server without suites, with and without automatic
+///        synchronisation, and throws for an invalid file.
+///
+ECF_TEST_CASE(test_load_defs_check_only) {
     /// Test that when check only is called the definition is NOT loaded
     InvokeServer invokeServer("Client:: ...test_load_defs_check_only", SCPort::next());
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
 
     // Do not load the defs do a check only
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     {
-        BOOST_REQUIRE_MESSAGE(theClient.loadDefs(path, false, true /* check only*/) == 0,
-                              "Expected load to succeed\n"
-                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.sync_local() == 0, "Expected sync to succeed\n" << theClient.errorMsg());
+        ECF_REQUIREM(theClient.loadDefs(path, false, true /* check only*/) == 0,
+                     {"Expected load to succeed\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.sync_local() == 0, {"Expected sync to succeed\n", theClient.errorMsg()});
 
         // Note: when running with ECF_HOST=localhost the defs may exist, but the number of suites should be empty
-        BOOST_REQUIRE_MESSAGE(!theClient.defs() || theClient.defs()->suites().empty(),
-                              "Expected no defs, since nothing should have been loaded\n"
-                                  << theClient.errorMsg());
+        ECF_REQUIREM(!theClient.defs() || theClient.defs()->suites().empty(),
+                     {"Expected no defs, since nothing should have been loaded\n", theClient.errorMsg()});
     }
     {
         theClient.set_auto_sync(true);
-        BOOST_REQUIRE_MESSAGE(theClient.loadDefs(path, false, true /* check only*/) == 0,
-                              "Expected load to succeed\n"
-                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(!theClient.defs() || theClient.defs()->suites().empty(),
-                              "Expected no defs, since nothing should have been loaded\n"
-                                  << theClient.errorMsg());
+        ECF_REQUIREM(theClient.loadDefs(path, false, true /* check only*/) == 0,
+                     {"Expected load to succeed\n", theClient.errorMsg()});
+        ECF_REQUIREM(!theClient.defs() || theClient.defs()->suites().empty(),
+                     {"Expected no defs, since nothing should have been loaded\n", theClient.errorMsg()});
     }
     // provide path to definition that should fail to parse
     std::string path_bad_def = File::test_data("libs/client/test/data/bad.def", "libs/client");
-    BOOST_REQUIRE_THROW(theClient.loadDefs(path_bad_def, false, true /* check only*/), std::runtime_error);
+    ECF_REQUIRE_THROW(theClient.loadDefs(path_bad_def, false, true /* check only*/), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_load_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that loading a suite that the server already has fails, unless force is given.
+///
+ECF_TEST_CASE(test_load_defs) {
     /// Test that loading a defs a second time, with the same suite, throws a errors
     /// unless the -force option is used.
     InvokeServer invokeServer("Client:: ...test_load_defs", SCPort::next());
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     // create a defs with a single suite 's1'
     defs_ptr theDefs = Defs::create();
@@ -147,20 +147,18 @@ BOOST_AUTO_TEST_CASE(test_load_defs) {
     // Load the defs into the server
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
     theClient.set_throw_on_error(false);
-    BOOST_REQUIRE_MESSAGE(theClient.load(theDefs) == 0, "Expected load to succeed\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs) == 0, {"Expected load to succeed\n", theClient.errorMsg()});
 
     // load the defs again. This should fail. as it stops accidental overwrites
-    BOOST_REQUIRE_MESSAGE(theClient.load(theDefs) == 1, "Expected load to fail\n" << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs) == 1, {"Expected load to fail\n", theClient.errorMsg()});
 
     // Try again but with force
-    BOOST_REQUIRE_MESSAGE(theClient.load(theDefs, true /*force*/) == 0,
-                          "Expected load to succeed\n"
-                              << theClient.errorMsg());
+    ECF_REQUIREM(theClient.load(theDefs, true /*force*/) == 0, {"Expected load to succeed\n", theClient.errorMsg()});
 
     /// Destroy singleton's to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

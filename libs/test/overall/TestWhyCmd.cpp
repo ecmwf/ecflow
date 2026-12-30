@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <iostream>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -20,13 +19,13 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_WhyCmd)
+ECF_TEST_SUITE(T_WhyCmd)
 
 static unsigned int waitForWhy(const std::string& path, const std::string& why, int max_time_to_wait) {
     unsigned int updateCalendarCount = 0;
@@ -35,14 +34,12 @@ static unsigned int waitForWhy(const std::string& path, const std::string& why, 
     while (true) {
 
         /// Why command relies on the Suite serializing the calendar. If this is changed we need to get the full defs
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
 
         /// called to test that sync suite clock works
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local(true /*sync suite clock*/) == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr server_defs = TestFixture::client().defs();
         updateCalendarCount  = server_defs->updateCalendarCount();
 
@@ -56,19 +53,22 @@ static unsigned int waitForWhy(const std::string& path, const std::string& why, 
             break;
         }
 
-        BOOST_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                              "waitForWhy Test wait " << assertTimer.duration()
-                                                      << " taking longer than time constraint of "
-                                                      << assertTimer.timeConstraint() << " aborting\n"
-                                                      << ecf::as_string(*server_defs, PrintStyle::DEFS));
+        ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                     {"waitForWhy Test wait ",
+                      assertTimer.duration(),
+                      " taking longer than time constraint of ",
+                      assertTimer.timeConstraint(),
+                      " aborting\n",
+                      ecf::as_string(*server_defs, PrintStyle::DEFS)});
         sleep(1);
     }
     return updateCalendarCount;
 }
 
-BOOST_AUTO_TEST_CASE(test_why_day) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a task held by a day attribute set to tomorrow.
+///
+ECF_TEST_CASE(test_why_day) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -104,9 +104,10 @@ BOOST_AUTO_TEST_CASE(test_why_day) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_date) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a task held by a date attribute set to tomorrow.
+///
+ECF_TEST_CASE(test_why_date) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -140,9 +141,10 @@ BOOST_AUTO_TEST_CASE(test_why_date) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_time) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a task held by a time that has already passed.
+///
+ECF_TEST_CASE(test_why_time) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -176,9 +178,10 @@ BOOST_AUTO_TEST_CASE(test_why_time) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_today) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a task held by a today attribute one hour ahead.
+///
+ECF_TEST_CASE(test_why_today) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -221,9 +224,11 @@ BOOST_AUTO_TEST_CASE(test_why_today) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_cron) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a task held by a cron whose time series has already ended
+///        for the day.
+///
+ECF_TEST_CASE(test_why_cron) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -281,9 +286,11 @@ BOOST_AUTO_TEST_CASE(test_why_cron) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_limit) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command gives a reason for a queued task of a family whose limit admits one task at a
+///        time.
+///
+ECF_TEST_CASE(test_why_limit) {
     DurationTimer timer;
 
     // Testing for limits requires that we have least some jobs are submitted.
@@ -335,9 +342,8 @@ BOOST_AUTO_TEST_CASE(test_why_limit) {
     {
         AssertTimer assertTimer(50, false); // Bomb out after n seconds, fall back if test fail
         while (true) {
-            BOOST_REQUIRE_MESSAGE(TestFixture::client().getDefs() == 0,
-                                  CtsApi::get() << " failed should return 0\n"
-                                                << TestFixture::client().errorMsg());
+            ECF_REQUIREM(TestFixture::client().getDefs() == 0,
+                         {CtsApi::get(), " failed should return 0\n", TestFixture::client().errorMsg()});
             defs_ptr defs       = TestFixture::client().defs();
             updateCalendarCount = defs->updateCalendarCount();
             bool wait           = false;
@@ -362,9 +368,11 @@ BOOST_AUTO_TEST_CASE(test_why_limit) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_trigger) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command reports the trigger expression of a task when that expression can never be
+///        true.
+///
+ECF_TEST_CASE(test_why_trigger) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -390,9 +398,10 @@ BOOST_AUTO_TEST_CASE(test_why_trigger) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_meter) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command names the meter used in the unsatisfied trigger of a task.
+///
+ECF_TEST_CASE(test_why_meter) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -419,9 +428,10 @@ BOOST_AUTO_TEST_CASE(test_why_meter) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_event) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command names the event used in the unsatisfied trigger of a task.
+///
+ECF_TEST_CASE(test_why_event) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -452,9 +462,10 @@ BOOST_AUTO_TEST_CASE(test_why_event) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_user_var) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command names the user variable used in the unsatisfied trigger of a task.
+///
+ECF_TEST_CASE(test_why_user_var) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -481,9 +492,10 @@ BOOST_AUTO_TEST_CASE(test_why_user_var) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_gen_var) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command names the generated variable used in the unsatisfied trigger of a task.
+///
+ECF_TEST_CASE(test_why_gen_var) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -510,9 +522,10 @@ BOOST_AUTO_TEST_CASE(test_why_gen_var) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_CASE(test_why_repeat) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the why command names the repeat of the family used in the unsatisfied trigger of a task.
+///
+ECF_TEST_CASE(test_why_repeat) {
     DurationTimer timer;
 
     Defs theDefs;
@@ -542,6 +555,6 @@ BOOST_AUTO_TEST_CASE(test_why_repeat) {
     std::cout << " " << timer.duration() << " update-calendar-count(" << updateCalendarCount << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

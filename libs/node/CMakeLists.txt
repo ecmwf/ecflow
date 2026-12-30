@@ -82,7 +82,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   TEST_DEPENDS
     u_attributes
   CONDITION
@@ -127,7 +126,6 @@ ecflow_add_test(
   LIBS
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   TEST_DEPENDS
     u_node
   CONDITION
@@ -152,7 +150,6 @@ ecflow_add_test(
     ecflow_all
     test_scaffold
     nlohmann::json
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
   TEST_DEPENDS
     u_node
   CONDITION
@@ -177,7 +174,6 @@ if (ENABLE_ALL_TESTS)
     LIBS
       ecflow_all
       test_scaffold
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     TEST_DEPENDS
       u_anattr
     CONDITION
@@ -207,7 +203,6 @@ if (ENABLE_ALL_TESTS)
     LIBS
       ecflow_all
       test_scaffold
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     CONDITION
       ENABLE_TESTS
     FORMAT
@@ -238,7 +233,6 @@ if (ENABLE_ALL_TESTS)
     LIBS
       ecflow_all
       test_scaffold
-      Boost::boost # Boost header-only libraries must be available
     CONDITION
       ENABLE_TESTS
     FORMAT
@@ -261,7 +255,6 @@ if (ENABLE_ALL_TESTS)
     LIBS
       ecflow_all
       test_scaffold
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     CONDITION
       ENABLE_TESTS
     FORMAT
@@ -287,7 +280,6 @@ if (ENABLE_ALL_TESTS)
     LIBS
       ecflow_all
       test_scaffold
-      Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     CONDITION
       ENABLE_TESTS
     FORMAT

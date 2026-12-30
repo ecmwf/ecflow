@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "MockServer.hpp"
 #include "ecflow/attribute/Variable.hpp"
 #include "ecflow/base/ClientToServerRequest.hpp"
@@ -17,8 +15,8 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 using ecf::test::scaffold::TestLog;
@@ -27,7 +25,7 @@ using ecf::test::scaffold::TestLog;
 // Test fixture and helpers
 //
 // Every test below starts from its own, freshly-built Defs (see make_test_defs()), and submits a single
-// QueryCmd to it via invoke_query(). Tests are organised into one BOOST_AUTO_TEST_SUITE per query type
+// QueryCmd to it via invoke_query(). Tests are organised into one ECF_TEST_SUITE per query type
 // (state, dstate, repeat, event, meter, limit/limit_max, label, trigger, variable, and variables attached
 // to the server itself), so that a failure immediately identifies which attribute kind is affected.
 // ---------------------------------------------------------------------------------------------------------
@@ -91,7 +89,7 @@ static Defs make_test_defs() {
 /// @brief Submits `cmd` to a MockServer wrapping `defs`
 ///
 /// Any failure is reported by `cmd` throwing (typically std::runtime_error),
-/// which is propagated so that tests can assert on it directly, e.g. via BOOST_CHECK_THROW.
+/// which is propagated so that tests can assert on it directly, e.g. via ECF_CHECK_THROW.
 ///
 /// @param defs the suite definition being used
 /// @param cmd the command being invoked/handled
@@ -150,18 +148,20 @@ invoke_evaluated_variable_query(Defs& defs, const std::string& path_to_attribute
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_QueryCmd)
+ECF_TEST_SUITE(T_QueryCmd)
 
-BOOST_AUTO_TEST_SUITE(T_State)
+ECF_TEST_SUITE(T_State)
 
 //
 // Scope: --query state
 //
 
-BOOST_AUTO_TEST_CASE(test_query_state_fails_for_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that querying the state of a node that does not exist fails.
+///
+ECF_TEST_CASE(test_query_state_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -169,11 +169,13 @@ BOOST_AUTO_TEST_CASE(test_query_state_fails_for_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "state", "/suite/f/t11"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "state", "/suite/f/t11"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_state_returns_current_state) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the state query returns queued for a suite that has begun but has no active task.
+///
+ECF_TEST_CASE(test_query_state_returns_current_state) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -182,11 +184,13 @@ BOOST_AUTO_TEST_CASE(test_query_state_returns_current_state) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "state", "/suite");
-    BOOST_CHECK_MESSAGE(res == "queued", "expected query state to return queued but found: " << res);
+    ECF_CHECKM(res == "queued", {"expected query state to return queued but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_state_reflects_all_possible_states) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the state query returns the name of the state of a task, for every possible node state.
+///
+ECF_TEST_CASE(test_query_state_reflects_all_possible_states) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -204,12 +208,14 @@ BOOST_AUTO_TEST_CASE(test_query_state_reflects_all_possible_states) {
     for (const auto& state : NState::allStates()) {
         task->setStateOnly(NState::toState(state));
         std::string res = invoke_query(defs, "state", task->absNodePath());
-        BOOST_CHECK_MESSAGE(res == state, "expected query state to return " << state << " but found: " << res);
+        ECF_CHECKM(res == state, {"expected query state to return ", state, " but found: ", res});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_query_state_returns_server_state) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the state query on the path / returns the state of the whole definition.
+///
+ECF_TEST_CASE(test_query_state_returns_server_state) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -219,19 +225,21 @@ BOOST_AUTO_TEST_CASE(test_query_state_returns_server_state) {
     Defs defs = make_test_defs();
     defs.set_state_only(NState::State::UNKNOWN);
     std::string res = invoke_query(defs, "state", "/");
-    BOOST_CHECK_MESSAGE(res == "unknown", "expected query state to return unknown but found: " << res);
+    ECF_CHECKM(res == "unknown", {"expected query state to return unknown but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_State
+ECF_TEST_SUITE_END() // T_State
 
-BOOST_AUTO_TEST_SUITE(T_DState)
+ECF_TEST_SUITE(T_DState)
 
 //
 // Scope: --query dstate
 //
 
-BOOST_AUTO_TEST_CASE(test_query_dstate_fails_for_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that querying the dstate of a node that does not exist fails.
+///
+ECF_TEST_CASE(test_query_dstate_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -239,11 +247,13 @@ BOOST_AUTO_TEST_CASE(test_query_dstate_fails_for_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "dstate", "/suite/f/t11"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "dstate", "/suite/f/t11"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_dstate_returns_current_state) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the dstate query returns the state of a node that is not suspended.
+///
+ECF_TEST_CASE(test_query_dstate_returns_current_state) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -252,11 +262,13 @@ BOOST_AUTO_TEST_CASE(test_query_dstate_returns_current_state) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "dstate", "/suite/f");
-    BOOST_CHECK_MESSAGE(res == "queued", "expected query dstate to return queued but found: " << res);
+    ECF_CHECKM(res == "queued", {"expected query dstate to return queued but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_dstate_returns_suspended) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the dstate query returns suspended for a suspended task.
+///
+ECF_TEST_CASE(test_query_dstate_returns_suspended) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -267,19 +279,21 @@ BOOST_AUTO_TEST_CASE(test_query_dstate_returns_suspended) {
     invoke(defs, Cmd_ptr(new PathsCmd(PathsCmd::SUSPEND, "/suite/task")));
 
     std::string res = invoke_query(defs, "dstate", "/suite/task", "", "/suite/task");
-    BOOST_CHECK_MESSAGE(res == "suspended", "expected query dstate to return suspended but found: " << res);
+    ECF_CHECKM(res == "suspended", {"expected query dstate to return suspended but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_DState
+ECF_TEST_SUITE_END() // T_DState
 
-BOOST_AUTO_TEST_SUITE(T_Repeat)
+ECF_TEST_SUITE(T_Repeat)
 
 //
 // Scope: --query repeat
 //
 
-BOOST_AUTO_TEST_CASE(test_query_repeat_fails_when_node_has_no_repeat) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the repeat query fails on a task without a repeat of its own, although its suite has one.
+///
+ECF_TEST_CASE(test_query_repeat_fails_when_node_has_no_repeat) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -287,11 +301,13 @@ BOOST_AUTO_TEST_CASE(test_query_repeat_fails_when_node_has_no_repeat) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "repeat", "/suite/f/t1", ""), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "repeat", "/suite/f/t1", ""), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_repeat_fails_for_invalid_attribute) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the repeat query fails when its attribute is neither empty, prev nor next.
+///
+ECF_TEST_CASE(test_query_repeat_fails_for_invalid_attribute) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -299,11 +315,13 @@ BOOST_AUTO_TEST_CASE(test_query_repeat_fails_for_invalid_attribute) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "repeat", "/suite", "fred", "/suite"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "repeat", "/suite", "fred", "/suite"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_repeat_returns_current_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the repeat query without an attribute returns the current date of the repeat.
+///
+ECF_TEST_CASE(test_query_repeat_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -312,11 +330,13 @@ BOOST_AUTO_TEST_CASE(test_query_repeat_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "", "/suite");
-    BOOST_CHECK_MESSAGE(res == "20090916", "expected query repeat to return '20090916' but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_repeat_returns_previous_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the repeat query with prev returns the first date when the repeat is already at its first date.
+///
+ECF_TEST_CASE(test_query_repeat_returns_previous_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -326,11 +346,13 @@ BOOST_AUTO_TEST_CASE(test_query_repeat_returns_previous_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "prev", "/suite");
-    BOOST_CHECK_MESSAGE(res == "20090916", "expected query repeat to return '20090916' but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query repeat to return '20090916' but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_repeat_returns_next_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the repeat query with next returns the date that follows the current one.
+///
+ECF_TEST_CASE(test_query_repeat_returns_next_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -340,19 +362,21 @@ BOOST_AUTO_TEST_CASE(test_query_repeat_returns_next_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "repeat", "/suite", "next", "/suite");
-    BOOST_CHECK_MESSAGE(res == "20090917", "expected query repeat to return '20090917' but found: " << res);
+    ECF_CHECKM(res == "20090917", {"expected query repeat to return '20090917' but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Repeat
+ECF_TEST_SUITE_END() // T_Repeat
 
-BOOST_AUTO_TEST_SUITE(T_Event)
+ECF_TEST_SUITE(T_Event)
 
 //
 // Scope: --query event
 //
 
-BOOST_AUTO_TEST_CASE(test_query_event_fails_for_unknown_event_name) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the event query fails for an event name that the task does not have.
+///
+ECF_TEST_CASE(test_query_event_fails_for_unknown_event_name) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -360,11 +384,13 @@ BOOST_AUTO_TEST_CASE(test_query_event_fails_for_unknown_event_name) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "event", "/suite/f/t1", "eventxx"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "event", "/suite/f/t1", "eventxx"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_event_fails_when_node_has_no_event) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the event query fails on a suite without events, although a task below it has the event.
+///
+ECF_TEST_CASE(test_query_event_fails_when_node_has_no_event) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -372,11 +398,13 @@ BOOST_AUTO_TEST_CASE(test_query_event_fails_when_node_has_no_event) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "event", "/suite", k_event_name), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "event", "/suite", k_event_name), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_event_fails_for_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the event query fails when the path names no node.
+///
+ECF_TEST_CASE(test_query_event_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -384,11 +412,13 @@ BOOST_AUTO_TEST_CASE(test_query_event_fails_for_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "event", "xxxx/f/t1", k_event_name), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "event", "xxxx/f/t1", k_event_name), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_event_returns_current_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the event query returns clear for an event that has not been set.
+///
+ECF_TEST_CASE(test_query_event_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -397,11 +427,13 @@ BOOST_AUTO_TEST_CASE(test_query_event_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "event", "/suite/f/t1", k_event_name);
-    BOOST_CHECK_MESSAGE(res == "clear", "expected query event to return clear but found: " << res);
+    ECF_CHECKM(res == "clear", {"expected query event to return clear but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the event query returns set once the event is set.
+///
+ECF_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -412,19 +444,21 @@ BOOST_AUTO_TEST_CASE(test_query_event_returns_set_when_event_is_set) {
     defs.findAbsNode("/suite/f/t1")->set_event(k_event_name);
 
     std::string res = invoke_query(defs, "event", "/suite/f/t1", k_event_name);
-    BOOST_CHECK_MESSAGE(res == "set", "expected query event to return set but found: " << res);
+    ECF_CHECKM(res == "set", {"expected query event to return set but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Event
+ECF_TEST_SUITE_END() // T_Event
 
-BOOST_AUTO_TEST_SUITE(T_Meter)
+ECF_TEST_SUITE(T_Meter)
 
 //
 // Scope: --query meter
 //
 
-BOOST_AUTO_TEST_CASE(test_query_meter_fails_for_unknown_meter_name) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the meter query fails for a meter name that the task does not have.
+///
+ECF_TEST_CASE(test_query_meter_fails_for_unknown_meter_name) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -432,11 +466,13 @@ BOOST_AUTO_TEST_CASE(test_query_meter_fails_for_unknown_meter_name) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "meter", "/suite/f/t1", "meterxx"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "meter", "/suite/f/t1", "meterxx"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_meter_fails_when_node_has_no_meter) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the meter query fails on a suite without meters, although a task below it has the meter.
+///
+ECF_TEST_CASE(test_query_meter_fails_when_node_has_no_meter) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -444,11 +480,13 @@ BOOST_AUTO_TEST_CASE(test_query_meter_fails_when_node_has_no_meter) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "meter", "/suite", k_meter_name), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "meter", "/suite", k_meter_name), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_meter_returns_current_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the meter query returns the minimum of a meter that has not been changed.
+///
+ECF_TEST_CASE(test_query_meter_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -457,11 +495,13 @@ BOOST_AUTO_TEST_CASE(test_query_meter_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "meter", "/suite/f/t1", k_meter_name);
-    BOOST_CHECK_MESSAGE(res == "0", "expected query meter to return 0 but found: " << res);
+    ECF_CHECKM(res == "0", {"expected query meter to return 0 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_meter_returns_updated_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the meter query returns the new value after the meter is changed.
+///
+ECF_TEST_CASE(test_query_meter_returns_updated_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -472,19 +512,21 @@ BOOST_AUTO_TEST_CASE(test_query_meter_returns_updated_value) {
     defs.findAbsNode("/suite/f/t1")->set_meter(k_meter_name, 42);
 
     std::string res = invoke_query(defs, "meter", "/suite/f/t1", k_meter_name);
-    BOOST_CHECK_MESSAGE(res == "42", "expected query meter to return 42 but found: " << res);
+    ECF_CHECKM(res == "42", {"expected query meter to return 42 but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Meter
+ECF_TEST_SUITE_END() // T_Meter
 
-BOOST_AUTO_TEST_SUITE(T_Limit)
+ECF_TEST_SUITE(T_Limit)
 
 //
 // Scope: --query limit / --query limit_max
 //
 
-BOOST_AUTO_TEST_CASE(test_query_limit_fails_for_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the limit query fails when the path names no node.
+///
+ECF_TEST_CASE(test_query_limit_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -492,11 +534,13 @@ BOOST_AUTO_TEST_CASE(test_query_limit_fails_for_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "limit", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "limit", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_limit_max_fails_for_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the limit_max query fails when the path names no node.
+///
+ECF_TEST_CASE(test_query_limit_max_fails_for_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -504,11 +548,13 @@ BOOST_AUTO_TEST_CASE(test_query_limit_max_fails_for_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "limit_max", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "limit_max", "xxxx/f/t1", k_limit_name, "/suite"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_limit_returns_current_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the limit query returns 0 for a limit without consumed tokens.
+///
+ECF_TEST_CASE(test_query_limit_returns_current_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -517,11 +563,13 @@ BOOST_AUTO_TEST_CASE(test_query_limit_returns_current_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "limit", "/suite", k_limit_name);
-    BOOST_CHECK_MESSAGE(res == "0", "expected query limit to return 0 but found: " << res);
+    ECF_CHECKM(res == "0", {"expected query limit to return 0 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_limit_max_returns_maximum_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the limit_max query returns the maximum of the limit, not its current value.
+///
+ECF_TEST_CASE(test_query_limit_max_returns_maximum_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -530,11 +578,13 @@ BOOST_AUTO_TEST_CASE(test_query_limit_max_returns_maximum_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "limit_max", "/suite", k_limit_name);
-    BOOST_CHECK_MESSAGE(res == "12", "expected query limit_max to return 12 but found: " << res);
+    ECF_CHECKM(res == "12", {"expected query limit_max to return 12 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_limit_returns_updated_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the limit query returns the number of tokens consumed.
+///
+ECF_TEST_CASE(test_query_limit_returns_updated_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -546,19 +596,21 @@ BOOST_AUTO_TEST_CASE(test_query_limit_returns_updated_value) {
     defs.findAbsNode("/suite")->find_limit(k_limit_name)->increment(5, "/suite/f/t1");
 
     std::string res = invoke_query(defs, "limit", "/suite", k_limit_name);
-    BOOST_CHECK_MESSAGE(res == "5", "expected query limit to return 5 but found: " << res);
+    ECF_CHECKM(res == "5", {"expected query limit to return 5 but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Limit
+ECF_TEST_SUITE_END() // T_Limit
 
-BOOST_AUTO_TEST_SUITE(T_Label)
+ECF_TEST_SUITE(T_Label)
 
 //
 // Scope: --query label
 //
 
-BOOST_AUTO_TEST_CASE(test_query_label_fails_when_node_has_no_label) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the label query fails on a task without labels.
+///
+ECF_TEST_CASE(test_query_label_fails_when_node_has_no_label) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -566,11 +618,13 @@ BOOST_AUTO_TEST_CASE(test_query_label_fails_when_node_has_no_label) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t1", k_label_name), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t1", k_label_name), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_label_fails_for_unknown_label_name) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the label query fails for a label name that the task does not have.
+///
+ECF_TEST_CASE(test_query_label_fails_for_unknown_label_name) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -578,11 +632,13 @@ BOOST_AUTO_TEST_CASE(test_query_label_fails_for_unknown_label_name) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t2", "fred", "/suite/f/t2"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t2", "fred", "/suite/f/t2"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_label_returns_initial_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the label query returns the original value of a label that has not been updated.
+///
+ECF_TEST_CASE(test_query_label_returns_initial_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -591,11 +647,13 @@ BOOST_AUTO_TEST_CASE(test_query_label_returns_initial_value) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t2");
-    BOOST_CHECK_MESSAGE(res == "value", "expected query label to return 'value' but found: " << res);
+    ECF_CHECKM(res == "value", {"expected query label to return 'value' but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_label_returns_new_value_after_update) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the label query returns the new value set by a LabelCmd.
+///
+ECF_TEST_CASE(test_query_label_returns_new_value_after_update) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -612,19 +670,22 @@ BOOST_AUTO_TEST_CASE(test_query_label_returns_new_value_after_update) {
                                 "new_value")));
 
     std::string res = invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t2");
-    BOOST_CHECK_MESSAGE(res == "new_value", "expected query label to return 'new_value' but found: " << res);
+    ECF_CHECKM(res == "new_value", {"expected query label to return 'new_value' but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Label
+ECF_TEST_SUITE_END() // T_Label
 
-BOOST_AUTO_TEST_SUITE(T_Trigger)
+ECF_TEST_SUITE(T_Trigger)
 
 //
 // Scope: --query trigger
 //
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_fails_to_parse) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the trigger query fails for an incomplete expression, whether evaluated on a suite or on a
+///        task.
+///
+ECF_TEST_CASE(test_query_trigger_fails_to_parse) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -633,12 +694,14 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_fails_to_parse) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "trigger", "/suite", "1 == "), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "1 == "), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite", "1 == "), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "1 == "), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_fails_for_reference_to_unknown_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the trigger query fails for an expression that refers to a node that does not exist.
+///
+ECF_TEST_CASE(test_query_trigger_fails_for_reference_to_unknown_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -646,11 +709,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_fails_for_reference_to_unknown_node) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "t3 == complete"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "t3 == complete"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_evaluates_to_false) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the trigger query returns false when the state of the other node does not match the expression.
+///
+ECF_TEST_CASE(test_query_trigger_evaluates_to_false) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -659,11 +724,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_evaluates_to_false) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "t2 == complete");
-    BOOST_CHECK_MESSAGE(res == "false", "expected query trigger to return false but found: " << res);
+    ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_evaluates_to_true) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the trigger query returns true for an expression that always holds.
+///
+ECF_TEST_CASE(test_query_trigger_evaluates_to_true) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -672,11 +739,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_evaluates_to_true) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "1 == 1");
-    BOOST_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a trigger query can refer to a variable of the node itself, whose text value counts as 0.
+///
+ECF_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -685,11 +754,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_supports_node_scoped_variable_reference)
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:var1 == 0");
-    BOOST_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a trigger query can refer to a variable of the parent family, whose text value counts as 0.
+///
+ECF_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -698,11 +769,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_supports_parent_scoped_variable_referenc
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f:var2 == 0");
-    BOOST_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_supports_meter_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a trigger query can compare the value of a meter.
+///
+ECF_TEST_CASE(test_query_trigger_supports_meter_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -711,11 +784,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_supports_meter_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:m == 0");
-    BOOST_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_supports_event_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a trigger query on an event alone returns false while the event is clear.
+///
+ECF_TEST_CASE(test_query_trigger_supports_event_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -724,11 +799,13 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_supports_event_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t1:event");
-    BOOST_CHECK_MESSAGE(res == "false", "expected query trigger to return false but found: " << res);
+    ECF_CHECKM(res == "false", {"expected query trigger to return false but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_trigger_supports_repeat_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a trigger query can compare the current value of a date repeat.
+///
+ECF_TEST_CASE(test_query_trigger_supports_repeat_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -737,19 +814,21 @@ BOOST_AUTO_TEST_CASE(test_query_trigger_supports_repeat_reference) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "trigger", "/suite", "/suite:YMD == 20090916");
-    BOOST_CHECK_MESSAGE(res == "true", "expected query trigger to return true but found: " << res);
+    ECF_CHECKM(res == "true", {"expected query trigger to return true but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Trigger
+ECF_TEST_SUITE_END() // T_Trigger
 
-BOOST_AUTO_TEST_SUITE(T_Variable)
+ECF_TEST_SUITE(T_Variable)
 
 //
 // Scope: --query variable (node-scoped)
 //
 
-BOOST_AUTO_TEST_CASE(test_query_variable_fails_for_unknown_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query fails for a name found neither on the node nor above it.
+///
+ECF_TEST_CASE(test_query_variable_fails_for_unknown_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -757,11 +836,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_fails_for_unknown_variable) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "variable", "/suite/f/t1", "XXXX"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "variable", "/suite/f/t1", "XXXX"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query returns the value of a variable defined on the node itself.
+///
+ECF_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -770,11 +851,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_value_defined_on_node) {
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "var1");
-    BOOST_CHECK_MESSAGE(res == "var1", "expected query variable to return var1 but found: " << res);
+    ECF_CHECKM(res == "var1", {"expected query variable to return var1 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on a task returns the value of a variable defined on its family.
+///
+ECF_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -784,11 +867,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_value_defined_on_parent_family)
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "var2");
-    BOOST_CHECK_MESSAGE(res == "var2", "expected query variable to return var2 but found: " << res);
+    ECF_CHECKM(res == "var2", {"expected query variable to return var2 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_suite) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on a task returns the value of the repeat of its suite.
+///
+ECF_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_suite) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -798,19 +883,21 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_repeat_value_defined_on_parent_
 
     Defs defs       = make_test_defs();
     std::string res = invoke_query(defs, "variable", "/suite/f/t1", "YMD");
-    BOOST_CHECK_MESSAGE(res == "20090916", "expected query variable to return 20090916 but found: " << res);
+    ECF_CHECKM(res == "20090916", {"expected query variable to return 20090916 but found: ", res});
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_Variable
+ECF_TEST_SUITE_END() // T_Variable
 
-BOOST_AUTO_TEST_SUITE(T_ServerVariable)
+ECF_TEST_SUITE(T_ServerVariable)
 
 //
 // Scope: --query variable /:name (path '/' represents the server itself)
 //
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on the path / returns a user variable of the server.
+///
+ECF_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -822,12 +909,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_user_defined_server_variable) {
     defs.server_state().add_or_update_user_variables("SERVER_VAR", "server_var_value");
 
     std::string res = invoke_query(defs, "variable", "/", "SERVER_VAR");
-    BOOST_CHECK_MESSAGE(res == "server_var_value",
-                        "expected query variable to return server_var_value but found: " << res);
+    ECF_CHECKM(res == "server_var_value", {"expected query variable to return server_var_value but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_generated_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on the path / returns a variable generated by the server, such as ECF_PORT.
+///
+ECF_TEST_CASE(test_query_variable_returns_generated_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -839,11 +927,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_generated_server_variable) {
     defs.server_state().set_server_variables({Variable("ECF_PORT", "3141")});
 
     std::string res = invoke_query(defs, "variable", "/", "ECF_PORT");
-    BOOST_CHECK_MESSAGE(res == "3141", "expected query variable to return 3141 but found: " << res);
+    ECF_CHECKM(res == "3141", {"expected query variable to return 3141 but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on the path / prefers a user variable to a generated one of the same name.
+///
+ECF_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -856,14 +946,17 @@ BOOST_AUTO_TEST_CASE(test_query_variable_prefers_user_defined_over_generated_ser
     defs.server_state().add_or_update_user_variables("ECF_PORT", "user_override_value");
 
     std::string res = invoke_query(defs, "variable", "/", "ECF_PORT");
-    BOOST_CHECK_MESSAGE(res == "user_override_value",
-                        "expected query variable to return user_override_value (user variable should take "
-                        "precedence) but found: "
-                            << res);
+    ECF_CHECKM(res == "user_override_value",
+               {"expected query variable to return user_override_value (user variable should take "
+                "precedence) but found: ",
+                res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query returns an empty text for a server variable with an empty value, instead of
+///        failing.
+///
+ECF_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -876,14 +969,16 @@ BOOST_AUTO_TEST_CASE(test_query_variable_returns_empty_value_for_server_variable
     defs.server_state().add_or_update_user_variables("EMPTY_SERVER_VAR", "");
 
     // If the query incorrectly throws, `res` is left at this sentinel (non-empty) value, so the
-    // BOOST_CHECK_MESSAGE below still fails instead of masking the regression as a false pass.
+    // ECF_CHECKM below still fails instead of masking the regression as a false pass.
     std::string res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/", "EMPTY_SERVER_VAR"));
-    BOOST_CHECK_MESSAGE(res.empty(), "expected query variable to return an empty string but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/", "EMPTY_SERVER_VAR"));
+    ECF_CHECKM(res.empty(), {"expected query variable to return an empty string but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the variable query on the path / fails for a variable that the server does not have.
+///
+ECF_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -891,11 +986,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_fails_for_unknown_server_variable) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "variable", "/", "XXXX_SERVER_VAR"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "variable", "/", "XXXX_SERVER_VAR"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_fails_for_unsupported_query_type_against_server) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that an event query on the path / fails.
+///
+ECF_TEST_CASE(test_query_fails_for_unsupported_query_type_against_server) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -904,19 +1001,21 @@ BOOST_AUTO_TEST_CASE(test_query_fails_for_unsupported_query_type_against_server)
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "event", "/", "event"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "event", "/", "event"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_ServerVariable
+ECF_TEST_SUITE_END() // T_ServerVariable
 
-BOOST_AUTO_TEST_SUITE(T_EvaluatedVariable)
+ECF_TEST_SUITE(T_EvaluatedVariable)
 
 //
 // Scope: --query variable <path>:name --evaluate
 //
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_value_without_references_unchanged) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a variable without references has the same value with and without --evaluate.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_returns_value_without_references_unchanged) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -924,12 +1023,15 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_value_without_referenc
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "var1"), "var1");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "var1"), "var1");
+    ECF_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "var1"), "var1");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "var1"), "var1");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_references_to_parent_variables) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate replaces the references to variables of the task, its family and its suite, and that
+///        the raw value is returned without it.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_parent_variables) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -943,12 +1045,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_references_to_parent_
     defs.findAbsNode("/suite/f/t1")->add_variable("DD", "02");
     defs.findAbsNode("/suite/f/t1")->add_variable("YMD", "%YYYY%%MM%%DD%");
 
-    BOOST_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "YMD"), "%YYYY%%MM%%DD%");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "YMD"), "20000102");
+    ECF_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "YMD"), "%YYYY%%MM%%DD%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "YMD"), "20000102");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_references_to_repeat) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate replaces a reference to the repeat of the suite with its current value.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_references_to_repeat) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -959,11 +1063,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_references_to_repeat)
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "date=%YMD%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "date=20090916");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "date=20090916");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_nested_references) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate follows a chain of references between variables of a task down to the final value.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_references) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -975,11 +1081,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_nested_references) {
     defs.findAbsNode("/suite/f/t1")->add_variable("B", "%C%");
     defs.findAbsNode("/suite/f/t1")->add_variable("C", "value");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "A"), "value");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "A"), "value");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_generated_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate replaces a reference to the generated variable ECF_NAME with the path of the task.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_generated_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -989,11 +1097,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_generated_variable) {
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("ME", "%ECF_NAME%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "ME"), "/suite/f/t1");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "ME"), "/suite/f/t1");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate uses the character given by ECF_MICRO on the suite, and leaves references written
+///        with the usual % unchanged.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1004,11 +1115,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro) {
     defs.findAbsNode("/suite")->add_variable("ECF_MICRO", "#");
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "#var2#-%var2%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "var2-%var2%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "var2-%var2%");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate uses the default given within a reference when the variable is not defined.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1018,11 +1131,13 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_refer
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "%UNDEFINED:fallback%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "fallback");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "fallback");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_collapses_double_micro) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate turns a double % in a node variable into a single one.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1032,11 +1147,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_collapses_double_micro) {
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "100%%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "100%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "100%");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate resolves the references of a node variable, and leaves a final % without a partner
+///        and the text after it unchanged.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1052,15 +1170,18 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro
     t1->add_variable("AFTER_NESTED", "%var2%/%var1%/%MALFORMED");
     t1->add_variable("UNPAIRED_AT_END", "value%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "ONLY_UNPAIRED"), "%MALFORMED");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "AFTER_REFERENCE"),
-                      "some var1 then %MALFORMED");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "AFTER_NESTED"), "var2/var1/%MALFORMED");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "UNPAIRED_AT_END"), "value%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "ONLY_UNPAIRED"), "%MALFORMED");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "AFTER_REFERENCE"),
+                    "some var1 then %MALFORMED");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "AFTER_NESTED"), "var2/var1/%MALFORMED");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "UNPAIRED_AT_END"), "value%");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_pairs_micro_characters_left_to_right) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that an unpaired % in the middle of a value pairs with the next one, so that --evaluate fails,
+///        unless it is doubled.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_pairs_micro_characters_left_to_right) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1074,12 +1195,15 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_pairs_micro_characters_left_to
     t1->add_variable("MID_UNPAIRED", "a %B c %var1% e"); // read as reference 'B c ' followed by literal 'var1'
     t1->add_variable("MID_DOUBLED", "a %% c %var1% e");  // literal '%' followed by reference 'var1'
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "MID_UNPAIRED"), std::runtime_error);
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "MID_DOUBLED"), "a % c var1 e");
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "MID_UNPAIRED"), std::runtime_error);
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "MID_DOUBLED"), "a % c var1 e");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate fails when one of the references of a node variable is undefined, whereas the raw
+///        value can still be queried.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1089,12 +1213,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_reference
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "%var1%-%UNDEFINED%");
 
-    BOOST_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "REF"), "%var1%-%UNDEFINED%");
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), std::runtime_error);
+    ECF_CHECK_EQUAL(invoke_query(defs, "variable", "/suite/f/t1", "REF"), "%var1%-%UNDEFINED%");
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_self_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate fails for a node variable that refers to itself.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_self_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1104,11 +1230,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_self_reference) {
     Defs defs = make_test_defs();
     defs.findAbsNode("/suite/f/t1")->add_variable("LOOP", "%LOOP%");
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "LOOP"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "LOOP"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that an empty node variable is returned as empty text, with and without --evaluate, and that a
+///        reference to it is replaced by nothing.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1122,18 +1251,20 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_empty_value) {
     t1->add_variable("REF", "[%EMPTY%]");
 
     std::string res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY"));
-    BOOST_CHECK_MESSAGE(res.empty(), "expected an empty value but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY"));
+    ECF_CHECKM(res.empty(), {"expected an empty value but found: ", res});
 
     res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "EMPTY"));
-    BOOST_CHECK_MESSAGE(res.empty(), "expected an empty evaluated value but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "EMPTY"));
+    ECF_CHECKM(res.empty(), {"expected an empty evaluated value but found: ", res});
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "[]");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"), "[]");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unknown_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a variable query with --evaluate fails for a name that does not exist.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unknown_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1141,11 +1272,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unknown_variable) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "XXXX"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "XXXX"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_server_variable_references) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate replaces the references between server variables on the path /, and that the raw
+///        value is returned without it.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_server_variable_references) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1156,12 +1290,15 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_server_variable_refer
     defs.server_state().set_server_variables({Variable("ECF_PORT", "3141")});
     defs.server_state().add_or_update_user_variables("SERVER_REF", "port=%ECF_PORT%");
 
-    BOOST_CHECK_EQUAL(invoke_query(defs, "variable", "/", "SERVER_REF"), "port=%ECF_PORT%");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), "port=3141");
+    ECF_CHECK_EQUAL(invoke_query(defs, "variable", "/", "SERVER_REF"), "port=%ECF_PORT%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), "port=3141");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched_in_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate resolves the references of a server variable, and leaves a final % without a partner
+///        and the text after it unchanged.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro_untouched_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1174,12 +1311,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_leaves_trailing_unpaired_micro
     defs.server_state().add_or_update_user_variables("ONLY_UNPAIRED", "%MALFORMED");
     defs.server_state().add_or_update_user_variables("AFTER_REFERENCE", "port %ECF_PORT% then %MALFORMED");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "ONLY_UNPAIRED"), "%MALFORMED");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "AFTER_REFERENCE"), "port 3141 then %MALFORMED");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "ONLY_UNPAIRED"), "%MALFORMED");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "AFTER_REFERENCE"), "port 3141 then %MALFORMED");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_server_variable_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate fails for a server variable that refers to an undefined variable.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_server_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1189,11 +1328,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_unresolved_server_va
     Defs defs = make_test_defs();
     defs.server_state().add_or_update_user_variables("SERVER_REF", "%UNDEFINED_SERVER_VAR%");
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "SERVER_REF"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that an empty server variable can be queried through a task, and that a reference to it in a task
+///        variable is replaced by nothing.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1207,16 +1349,19 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_reference_to_empty_se
     defs.findAbsNode("/suite/f/t1")->add_variable("REF", "prefix%EMPTY_SERVER_VAR%suffix");
 
     std::string res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"));
-    BOOST_CHECK_MESSAGE(res == "prefixsuffix", "expected 'prefixsuffix' but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/suite/f/t1", "REF"));
+    ECF_CHECKM(res == "prefixsuffix", {"expected 'prefixsuffix' but found: ", res});
 
     res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY_SERVER_VAR"));
-    BOOST_CHECK_MESSAGE(res.empty(), "expected an empty value but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_query(defs, "variable", "/suite/f/t1", "EMPTY_SERVER_VAR"));
+    ECF_CHECKM(res.empty(), {"expected an empty value but found: ", res});
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate returns empty text for an empty server variable, replaces a reference to it by
+///        nothing, and fails for an unknown one.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1229,16 +1374,19 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_returns_empty_server_variable)
     defs.server_state().add_or_update_user_variables("REF", "[%EMPTY%]");
 
     std::string res = "<not set>";
-    BOOST_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/", "EMPTY"));
-    BOOST_CHECK_MESSAGE(res.empty(), "expected an empty evaluated value but found: " << res);
+    ECF_CHECK_NO_THROW(res = invoke_evaluated_variable_query(defs, "/", "EMPTY"));
+    ECF_CHECKM(res.empty(), {"expected an empty evaluated value but found: ", res});
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "[]");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "[]");
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "XXXX_SERVER_VAR"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "XXXX_SERVER_VAR"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_nested_server_variable_references) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate follows a chain of references between server variables, both user and generated
+///        ones.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_resolves_nested_server_variable_references) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1252,11 +1400,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_resolves_nested_server_variabl
     defs.server_state().add_or_update_user_variables("B", "%C%:%ECF_PORT%");
     defs.server_state().add_or_update_user_variables("C", "value");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "A"), "value:3141");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "A"), "value:3141");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_server_variable_reference) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a default within a reference of a server variable is used only when the variable referred to is
+///        not defined.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_server_variable_reference) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1269,12 +1420,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_uses_default_for_missing_serve
     defs.server_state().add_or_update_user_variables("WITH_DEFAULT", "%UNDEFINED:fallback%");
     defs.server_state().add_or_update_user_variables("DEFINED_WINS", "%DEFINED:fallback%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "WITH_DEFAULT"), "fallback");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "DEFINED_WINS"), "defined");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "WITH_DEFAULT"), "fallback");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "DEFINED_WINS"), "defined");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_collapses_double_micro_in_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate turns each double % in a server variable into a single one.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_collapses_double_micro_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1285,12 +1438,15 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_collapses_double_micro_in_serv
     defs.server_state().add_or_update_user_variables("PERCENT", "100%%");
     defs.server_state().add_or_update_user_variables("FORMAT", "date +%%Y%%m%%d");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "PERCENT"), "100%");
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "FORMAT"), "date +%Y%m%d");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "PERCENT"), "100%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "FORMAT"), "date +%Y%m%d");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro_in_server_variable) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate uses the character given by the server variable ECF_MICRO, and leaves references
+///        written with the usual % unchanged.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro_in_server_variable) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1303,11 +1459,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_honours_ecf_micro_in_server_va
     defs.server_state().add_or_update_user_variables("TARGET", "target");
     defs.server_state().add_or_update_user_variables("REF", "#TARGET#-%TARGET%");
 
-    BOOST_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "target-%TARGET%");
+    ECF_CHECK_EQUAL(invoke_evaluated_variable_query(defs, "/", "REF"), "target-%TARGET%");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_server_variable_cycle) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate fails for a server variable that refers to itself, and for two that refer to each
+///        other.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_server_variable_cycle) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1320,12 +1479,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_server_variable_cycl
     defs.server_state().add_or_update_user_variables("PING", "%PONG%");
     defs.server_state().add_or_update_user_variables("PONG", "%PING%");
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "LOOP"), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "PING"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "LOOP"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/", "PING"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_node_variable_cycle) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate fails for two node variables that refer to each other.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_fails_for_node_variable_cycle) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1338,11 +1499,14 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_fails_for_node_variable_cycle)
     t1->add_variable("PING", "%PONG%");
     t1->add_variable("PONG", "%PING%");
 
-    BOOST_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "PING"), std::runtime_error);
+    ECF_CHECK_THROW(invoke_evaluated_variable_query(defs, "/suite/f/t1", "PING"), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_evaluate_fails_for_non_variable_query_type) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that --evaluate is rejected with every query type other than variable, even when the query is
+///        otherwise valid.
+///
+ECF_TEST_CASE(test_query_evaluate_fails_for_non_variable_query_type) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1351,23 +1515,22 @@ BOOST_AUTO_TEST_CASE(test_query_evaluate_fails_for_non_variable_query_type) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "state", "/suite/f/t1", "", "/suite/f/t1", true), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "dstate", "/suite/f/t1", "", "/suite/f/t1", true), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "repeat", "/suite", "", "/suite/f/t1", true), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "event", "/suite/f/t1", k_event_name, "/suite/f/t1", true),
-                      std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "meter", "/suite/f/t1", k_meter_name, "/suite/f/t1", true),
-                      std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "limit", "/suite", k_limit_name, "/suite/f/t1", true), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "limit_max", "/suite", k_limit_name, "/suite/f/t1", true), std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t1", true),
-                      std::runtime_error);
-    BOOST_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t2 == complete", "/suite/f/t1", true),
-                      std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "state", "/suite/f/t1", "", "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "dstate", "/suite/f/t1", "", "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "repeat", "/suite", "", "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "event", "/suite/f/t1", k_event_name, "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "meter", "/suite/f/t1", k_meter_name, "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "limit", "/suite", k_limit_name, "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "limit_max", "/suite", k_limit_name, "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "label", "/suite/f/t2", k_label_name, "/suite/f/t1", true), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "trigger", "/suite/f/t1", "/suite/f/t2 == complete", "/suite/f/t1", true),
+                    std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_print_includes_evaluate_option) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that the printed form of a variable query includes --evaluate only when it was requested.
+///
+ECF_TEST_CASE(test_query_variable_evaluate_print_includes_evaluate_option) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1378,18 +1541,21 @@ BOOST_AUTO_TEST_CASE(test_query_variable_evaluate_print_includes_evaluate_option
         std::string printed;
         QueryCmd cmd("variable", "/suite/f/t1", "var1", "/suite/f/t2", true);
         cmd.print_only(printed);
-        BOOST_CHECK_EQUAL(printed, "--query=variable /suite/f/t1:var1 --evaluate /suite/f/t2");
+        ECF_CHECK_EQUAL(printed, "--query=variable /suite/f/t1:var1 --evaluate /suite/f/t2");
     }
     {
         std::string printed;
         QueryCmd cmd("variable", "/suite/f/t1", "var1", "/suite/f/t2", false);
         cmd.print_only(printed);
-        BOOST_CHECK_EQUAL(printed, "--query=variable /suite/f/t1:var1 /suite/f/t2");
+        ECF_CHECK_EQUAL(printed, "--query=variable /suite/f/t1:var1 /suite/f/t2");
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_query_evaluate_equality) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that query commands that differ only in the evaluate flag are not equal, and that the flag is false
+///        by default.
+///
+ECF_TEST_CASE(test_query_evaluate_equality) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1402,19 +1568,22 @@ BOOST_AUTO_TEST_CASE(test_query_evaluate_equality) {
     QueryCmd evaluated("variable", "/suite/f/t1", "var1", "/suite/f/t2", true);
     QueryCmd evaluated_again("variable", "/suite/f/t1", "var1", "/suite/f/t2", true);
 
-    BOOST_CHECK(raw.equals(&raw_again));
-    BOOST_CHECK(evaluated.equals(&evaluated_again));
-    BOOST_CHECK(!raw.equals(&evaluated));
-    BOOST_CHECK(!evaluated.equals(&raw));
+    ECF_CHECK(raw.equals(&raw_again));
+    ECF_CHECK(evaluated.equals(&evaluated_again));
+    ECF_CHECK(!raw.equals(&evaluated));
+    ECF_CHECK(!evaluated.equals(&raw));
 
     // the default for the flag is false
     QueryCmd defaulted("variable", "/suite/f/t1", "var1", "/suite/f/t2");
-    BOOST_CHECK(defaulted.equals(&raw));
-    BOOST_CHECK(!defaulted.equals(&evaluated));
+    ECF_CHECK(defaulted.equals(&raw));
+    ECF_CHECK(!defaulted.equals(&evaluated));
 }
 
-BOOST_AUTO_TEST_CASE(test_query_evaluate_cts_api_argument_vector) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that CtsApi::query adds --evaluate as a separate last argument only when requested, and not by
+///        default.
+///
+ECF_TEST_CASE(test_query_evaluate_cts_api_argument_vector) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1425,26 +1594,28 @@ BOOST_AUTO_TEST_CASE(test_query_evaluate_cts_api_argument_vector) {
     {
         std::vector<std::string> expected = {"--query=variable", "/suite/f/t1:var1", "--evaluate"};
         std::vector<std::string> actual   = CtsApi::query("variable", "/suite/f/t1", "var1", true);
-        BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+        ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
     }
     {
         std::vector<std::string> expected = {"--query=variable", "/suite/f/t1:var1"};
         std::vector<std::string> actual   = CtsApi::query("variable", "/suite/f/t1", "var1", false);
-        BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+        ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
     }
     {
         // the default for the flag is false
         std::vector<std::string> expected = {"--query=variable", "/:SERVER_VAR"};
         std::vector<std::string> actual   = CtsApi::query("variable", "/", "SERVER_VAR");
-        BOOST_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
+        ECF_CHECK_EQUAL_COLLECTIONS(actual.begin(), actual.end(), expected.begin(), expected.end());
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_EvaluatedVariable
+ECF_TEST_SUITE_END() // T_EvaluatedVariable
 
-BOOST_AUTO_TEST_CASE(test_query_print_includes_calling_task_path) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a printed query ends with the path of the calling task, and has no such path when there is no
+///        calling task.
+///
+ECF_TEST_CASE(test_query_print_includes_calling_task_path) {
     //
     // Test: when a QueryCmd is constructed with a non-empty path_to_task (as when invoked from a
     // '.ecf' script), print() includes that path, distinct from path_to_attribute, so the log can be
@@ -1454,23 +1625,25 @@ BOOST_AUTO_TEST_CASE(test_query_print_includes_calling_task_path) {
     QueryCmd cmd("state", "/suite/f/t1", "", "/suite/f/t2");
     std::string out;
     cmd.print(out);
-    BOOST_CHECK_MESSAGE(out.find("/suite/f/t2") != std::string::npos,
-                        "expected print() output to include the calling task path but found: " << out);
+    ECF_CHECKM(out.find("/suite/f/t2") != std::string::npos,
+               {"expected print() output to include the calling task path but found: ", out});
 
     // The task path is a separate token, so that the logged command remains unambiguous
     std::string only;
     cmd.print_only(only);
-    BOOST_CHECK_EQUAL(only, "--query=state /suite/f/t1 /suite/f/t2");
+    ECF_CHECK_EQUAL(only, "--query=state /suite/f/t1 /suite/f/t2");
 
     // ... and is omitted, without a trailing separator, when the command is invoked from the command line
     QueryCmd from_cli("state", "/suite/f/t1", "", "");
     only.clear();
     from_cli.print_only(only);
-    BOOST_CHECK_EQUAL(only, "--query=state /suite/f/t1");
+    ECF_CHECK_EQUAL(only, "--query=state /suite/f/t1");
 }
 
-BOOST_AUTO_TEST_CASE(test_query_increments_server_query_stats_counter) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that handling one query increases the query counter of the server statistics from 0 to 1.
+///
+ECF_TEST_CASE(test_query_increments_server_query_stats_counter) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1481,17 +1654,19 @@ BOOST_AUTO_TEST_CASE(test_query_increments_server_query_stats_counter) {
 
     Defs defs = make_test_defs();
     MockServer server(&defs);
-    BOOST_REQUIRE_EQUAL(server.stats().query_, 0u);
+    ECF_REQUIRE_EQUAL(server.stats().query_, 0u);
 
     ClientToServerRequest request;
     request.set_cmd(Cmd_ptr(new QueryCmd("state", "/suite", "", "/suite/f/t1")));
     request.handleRequest(&server);
 
-    BOOST_CHECK_EQUAL(server.stats().query_, 1u);
+    ECF_CHECK_EQUAL(server.stats().query_, 1u);
 }
 
-BOOST_AUTO_TEST_CASE(test_query_fails_for_unrecognised_query_type) {
-    ECF_NAME_THIS_TEST();
+///
+/// @brief Verifies that a query with an unknown query type fails.
+///
+ECF_TEST_CASE(test_query_fails_for_unrecognised_query_type) {
     TestLog test_log("test_query_cmd.log");
 
     //
@@ -1500,12 +1675,12 @@ BOOST_AUTO_TEST_CASE(test_query_fails_for_unrecognised_query_type) {
     //
 
     Defs defs = make_test_defs();
-    BOOST_CHECK_THROW(invoke_query(defs, "xxxxx", "/suite/f/t1", k_event_name), std::runtime_error);
+    ECF_CHECK_THROW(invoke_query(defs, "xxxxx", "/suite/f/t1", k_event_name), std::runtime_error);
 
     /// Destroy System singleton to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END() // T_QueryCmd
+ECF_TEST_SUITE_END() // T_QueryCmd
 
-BOOST_AUTO_TEST_SUITE_END() // U_Base
+ECF_TEST_SUITE_END() // U_Base

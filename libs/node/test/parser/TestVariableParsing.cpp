@@ -4,28 +4,28 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Suite.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Parser)
+ECF_TEST_SUITE(U_Parser)
 
-BOOST_AUTO_TEST_SUITE(T_VariableParsing)
+ECF_TEST_SUITE(T_VariableParsing)
 
-BOOST_AUTO_TEST_CASE(test_single_defs) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that numeric variables of a definition file convert to their int value, and that a variable holding
+///        text converts to zero.
+///
+ECF_TEST_CASE(test_single_defs) {
     std::string path = File::test_data("libs/node/test/parser/data/good_defs/edit/edit.def", "parser");
 
     Defs defs;
     std::string errorMsg, warningMsg;
-    BOOST_REQUIRE_MESSAGE(defs.restore(path, errorMsg, warningMsg), errorMsg);
+    ECF_REQUIREM(defs.restore(path, errorMsg, warningMsg), errorMsg);
 
     // suite edit
     //     edit ECF_INCLUDE /home/ma/map/sms/example/x              # comment line
@@ -43,27 +43,24 @@ BOOST_AUTO_TEST_CASE(test_single_defs) {
     //     endfamily
     // endsuite
     suite_ptr editSuite = defs.findSuite("edit");
-    BOOST_REQUIRE_MESSAGE(editSuite, "Could not find the edit suite");
+    ECF_REQUIREM(editSuite, "Could not find the edit suite");
 
     const Variable& int1 = editSuite->findVariable("INT1");
-    BOOST_REQUIRE_MESSAGE(!int1.empty(), "Could not find variable INT1");
-    BOOST_REQUIRE_MESSAGE(int1.value<int>() == 10,
-                          "Expected INT1 to have a value of 10, but found " << int1.value<int>());
+    ECF_REQUIREM(!int1.empty(), "Could not find variable INT1");
+    ECF_REQUIREM(int1.value<int>() == 10, {"Expected INT1 to have a value of 10, but found ", int1.value<int>()});
 
     const Variable& int2 = editSuite->findVariable("INT2");
-    BOOST_REQUIRE_MESSAGE(!int2.empty(), "Could not find variable INT2");
-    BOOST_REQUIRE_MESSAGE(int2.value<int>() == 11,
-                          "Expected INT2 to have a value of 11, but found " << int2.value<int>());
+    ECF_REQUIREM(!int2.empty(), "Could not find variable INT2");
+    ECF_REQUIREM(int2.value<int>() == 11, {"Expected INT2 to have a value of 11, but found ", int2.value<int>()});
 
     const Variable& ymd = editSuite->findVariable("YMD");
-    BOOST_REQUIRE_MESSAGE(!ymd.empty(), "Could not find variable YMD");
-    BOOST_REQUIRE_MESSAGE(ymd.value<int>() == 20091012,
-                          "Expected YMD to have a value of 20091012, but found " << ymd.value<int>());
+    ECF_REQUIREM(!ymd.empty(), "Could not find variable YMD");
+    ECF_REQUIREM(ymd.value<int>() == 20091012,
+                 {"Expected YMD to have a value of 20091012, but found ", ymd.value<int>()});
 
     const Variable& user = editSuite->findVariable("USER");
-    BOOST_REQUIRE_MESSAGE(!user.empty(), "Could not find variable USER");
-    BOOST_REQUIRE_MESSAGE(user.value<int>() == 0,
-                          "Expected user to have a value of 0, but found " << user.value<int>());
+    ECF_REQUIREM(!user.empty(), "Could not find variable USER");
+    ECF_REQUIREM(user.value<int>() == 0, {"Expected user to have a value of 0, but found ", user.value<int>()});
 }
 
 struct Expected
@@ -75,9 +72,10 @@ struct Expected
     VariableType variable_type = VariableType::User;
 };
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_empty_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable with an empty value, in single or double quotes, is parsed.
+///
+ECF_TEST_CASE(test_parsing_variable_empty_cases) {
     std::vector<Expected> expectations = {{"a", ""}, {"b", ""}};
 
     auto content = R"--(
@@ -92,18 +90,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_basic_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that variable values without quotes, in single quotes and in double quotes are parsed, without the
+///        comment that follows them.
+///
+ECF_TEST_CASE(test_parsing_variable_basic_cases) {
     std::vector<Expected> expectations = {
         {"a", "value"},
         {"b", "some value for b"},
@@ -135,18 +135,19 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_cases_with_semicolon_in_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a semicolon in a variable value is kept, whether the value is unquoted, quoted or quoted twice.
+///
+ECF_TEST_CASE(test_parsing_variable_cases_with_semicolon_in_value) {
     std::vector<Expected> expectations = {
         {"a", "a;a"},
         {"b", "b;b"},
@@ -174,18 +175,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_tricky_characters_in_value_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that quotes and hashes inside a quoted variable value are kept, including quotes around the whole
+///        value, with or without a comment.
+///
+ECF_TEST_CASE(test_parsing_variable_with_tricky_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "single quote delimited value with '' single quotes"},
         {"b", "single quote delimited value with \"\" double quotes"},
@@ -246,18 +249,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_even_trickier_characters_in_value_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable value mixing quotes and a hash, a shell expression, and one with punctuation and
+///        non-ASCII characters are kept unchanged.
+///
+ECF_TEST_CASE(test_parsing_variable_with_even_trickier_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "a'b'c\"d'e'#"},
         {"CMD", "${BROWSER:=firefox} -new-tab %SURL_BASE%/%URL_SUFFIX%"},
@@ -277,18 +282,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_basic_comment_handling) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a comment after a quoted variable value is ignored, whether it is empty, attached to the hash
+///        or made of several words.
+///
+ECF_TEST_CASE(test_parsing_variable_with_basic_comment_handling) {
     std::vector<Expected> expectations = {
         {"a", "a"},
         {"b", "b"},
@@ -312,18 +319,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_special_comment_handling) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a hash followed by a closing quote belongs to the variable value, and that the comment starts
+///        at the next hash.
+///
+ECF_TEST_CASE(test_parsing_variable_with_special_comment_handling) {
     std::vector<Expected> expectations = {
         {"a", "a' # no "},
         {"b", "'b'' # no "},
@@ -345,18 +354,19 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_duplications) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable defined twice in a suite is kept once, with the last value.
+///
+ECF_TEST_CASE(test_parsing_variable_with_duplications) {
     std::vector<Expected> expectations = {
         {"VAR1", "expected VAR1 value"},
         {"VAR2", "expected VAR2 value # no "},
@@ -376,18 +386,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_alias_format) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable of an alias can have a colon and a default value, even with spaces, in its name,
+///        separately from its value.
+///
+ECF_TEST_CASE(test_parsing_variable_with_alias_format) {
     std::vector<Expected> expectations = {
         {"a:\"x\"", "'a'"},
         {"b:x", "b"},
@@ -430,18 +442,20 @@ BOOST_AUTO_TEST_CASE(test_parsing_variable_with_alias_format) {
 
     auto suite = defs.find_node("alias", "/x/f/t/alias1");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_whitespace_characters_in_value_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that spaces and tabs inside a quoted variable value are kept, whatever whitespace surrounds the
+///        statement and its comment.
+///
+ECF_TEST_CASE(test_parsing_variable_with_whitespace_characters_in_value_cases) {
     std::vector<Expected> expectations = {
         {"a", "   "},
         {"b", "   "},
@@ -479,18 +493,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_newline_characters_in_value_cases) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a backslash followed by the letter n in a variable value is kept as two characters, and not
+///        converted to a newline.
+///
+ECF_TEST_CASE(test_parsing_variable_with_newline_characters_in_value_cases) {
     std::vector<Expected> expectations = {{"a", "a\\na"}};
 
     auto content = R"--(
@@ -504,18 +520,20 @@ endsuite
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_at_server_level) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable outside any suite is a server variable only when its comment is exactly the word
+///        server, and a user variable otherwise.
+///
+ECF_TEST_CASE(test_parsing_variable_at_server_level) {
     size_t nr_user_variables           = 8;
     std::vector<Expected> expectations = {
         {"a", "some long value for a", Expected::VariableType::User},
@@ -572,25 +590,26 @@ edit k valuek # not a server variable
         throw std::runtime_error("Variable not found");
     };
 
-    BOOST_CHECK_EQUAL(state.user_variables().size(), nr_user_variables);
+    ECF_CHECK_EQUAL(state.user_variables().size(), nr_user_variables);
     // No check regarding the number of server variables, since there are uncountable automatically generatedvariables!
 
     for (const auto& e : expectations) {
         try {
             const auto& variable = find_variable_by_type(state, e.expected_name, e.variable_type);
-            BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-            BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+            ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+            ECF_CHECK_EQUAL(variable.value(), e.expected_value);
         }
         catch (std::runtime_error& error) {
-            BOOST_CHECK_MESSAGE(false,
-                                "Failed to find variable '" << e.expected_name << "' with error: " << error.what());
+            ECF_CHECKM(false, {"Failed to find variable '", e.expected_name, "' with error: ", error.what()});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_multiple_variables_from_single_line) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Checks nothing at present: the parsing of several variables with a semicolon and a hash in their values, on
+///        one line, is disabled by the preprocessor.
+///
+ECF_TEST_CASE(test_parsing_multiple_variables_from_single_line) {
     //
     // TODO: This is as a reminder that ecFlow currently does not correctly handle multiple statements on a single line.
     //
@@ -625,27 +644,28 @@ endsuite
         defs.restore_from_string(content);
     }
     catch (std::runtime_error& error) {
-        BOOST_CHECK_MESSAGE(false,
-                            "This is known to fail, due to the current implementation of handling multiple statements "
-                            "on a single line. Currently produced the error: "
-                                << error.what());
+        ECF_CHECKM(false,
+                   {"This is known to fail, due to the current implementation of handling multiple statements "
+                    "on a single line. Currently produced the error: ",
+                    error.what()});
     }
 
     auto suite = defs.find_node("suite", "/x");
 
-    BOOST_CHECK_EQUAL(suite->variables().size(), expectations.size());
+    ECF_CHECK_EQUAL(suite->variables().size(), expectations.size());
 
     for (const auto& e : expectations) {
         auto variable = suite->findVariable(e.expected_name);
-        BOOST_CHECK_EQUAL(variable.name(), e.expected_name);
-        BOOST_CHECK_EQUAL(variable.value(), e.expected_value);
+        ECF_CHECK_EQUAL(variable.name(), e.expected_name);
+        ECF_CHECK_EQUAL(variable.value(), e.expected_value);
     }
 #endif
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that text after a quoted variable value is refused when it does not start with a hash.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker) {
     auto content = R"--(
 suite x
   edit a 'value' some comment
@@ -654,18 +674,20 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_comment_marker_included_in_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a single-quoted variable is rejected when a quote in its comment extends the value and leaves
+///        trailing text without a leading hash.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_comment_marker_included_in_value) {
     auto content = R"--(
 suite x
   edit a 'value' # some ' comment
@@ -674,18 +696,20 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_single_quotation_marker) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable value with an opening quote but no closing quote is refused, reporting a mismatched
+///        quote.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_single_quotation_marker) {
     auto content = R"--(
 suite x
   edit a ' some comment
@@ -695,18 +719,20 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("Mismatched quote detected (only one quote found)") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Mismatched quote detected (only one quote found)") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker_with_multilevel_quotes) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a variable with nested quotes is rejected when a matching quote in its comment leaves trailing
+///        text that does not start with a hash.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_missing_comment_marker_with_multilevel_quotes) {
     auto content = R"--(
 suite x
   edit a "'value'" # some "'" comment
@@ -715,18 +741,19 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("non-# found after value") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("non-# found after value") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_invalid_variable_name) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a colon in the name of a variable is refused outside an alias.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_invalid_variable_name) {
     auto content = R"--(
 suite x
   edit a:out "value" # comment
@@ -735,18 +762,19 @@ endsuite
     auto defs    = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("Invalid name 'a:out'") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid name 'a:out'") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_multiline_value) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a quoted variable value spanning two lines is refused, reporting a mismatched quote.
+///
+ECF_TEST_CASE(test_parsing_variable_with_incorrect_format_due_to_multiline_value) {
     auto content = R"--(
 suite x
   edit a 'some
@@ -757,18 +785,20 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("Mismatched quote detected (only one quote found) in line") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Mismatched quote detected (only one quote found) in line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_alias_unquoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a comment following an unquoted alias variable value is rejected when its first non-blank
+///        character is not a hash.
+///
+ECF_TEST_CASE(test_parsing_alias_unquoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
     auto content = R"--(
 suite x
   family f
@@ -783,18 +813,20 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("Invalid comment at line") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid comment at line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parsing_alias_quoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a comment following a quoted alias variable value is rejected when its first non-blank
+///        character is not a hash.
+///
+ECF_TEST_CASE(test_parsing_alias_quoted_variable_with_incorrect_format_due_to_invalid_comment_start_marker) {
     auto content = R"--(
 suite x
   family f
@@ -809,15 +841,15 @@ endsuite
     auto defs = Defs{};
     try {
         defs.restore_from_string(content);
-        BOOST_CHECK_MESSAGE(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
+        ECF_CHECKM(false, "Expected parsing to fail due to incorrect variable format, but it succeeded");
     }
     catch (std::exception& e) {
         std::string_view msg = e.what();
-        BOOST_CHECK_MESSAGE(msg.find("Invalid comment at line") != std::string::npos,
-                            "Parsing failed as expected with error: " << msg);
+        ECF_CHECKM(msg.find("Invalid comment at line") != std::string::npos,
+                   {"Parsing failed as expected with error: ", msg});
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

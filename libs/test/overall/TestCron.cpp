@@ -4,8 +4,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -18,28 +17,27 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Cron)
+ECF_TEST_SUITE(T_Cron)
 
 static void wait_for_cron(int max_time_to_wait, const std::string& path) {
     AssertTimer assertTimer(max_time_to_wait, false); // Bomb out after n seconds, fall back if test fail
     TestFixture::client().set_throw_on_error(false);
     while (true) {
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs = TestFixture::client().defs();
         if (defs) {
             node_ptr node = defs->findAbsNode(path);
-            BOOST_REQUIRE_MESSAGE(node, "Could not find task at path " << path);
+            ECF_REQUIREM(node, {"Could not find task at path ", path});
             if (node) {
                 const std::vector<VerifyAttr>& verifys = node->verifys();
-                BOOST_REQUIRE_MESSAGE(verifys.size() == 1, "Expected 1 verify");
+                ECF_REQUIREM(verifys.size() == 1, "Expected 1 verify");
                 if (!verifys.empty()) {
                     if (verifys[0].actual() == verifys[0].expected()) {
                         break;
@@ -49,20 +47,24 @@ static void wait_for_cron(int max_time_to_wait, const std::string& path) {
         }
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            BOOST_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                  "wait_for_cron: Test wait " << assertTimer.duration()
-                                                              << " taking longer than time constraint of "
-                                                              << assertTimer.timeConstraint() << " aborting\n"
-                                                              << ecf::as_string(*defs, PrintStyle::DEFS));
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"wait_for_cron: Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n",
+                          ecf::as_string(*defs, PrintStyle::DEFS)});
             break;
         }
         sleep(1);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cron_time_series) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a cron with a time series runs its task repeatedly, even when each job outlasts the interval
+///        between two calendar updates.
+///
+ECF_TEST_CASE(test_cron_time_series) {
     // Each poll of the test server (every TestFixture::job_submission_interval() seconds) advances the calendar by
     // one minute, and a cron time slot is taken only when the task is queued at that minute: a run still going at
     // the next slot misses it. The time series spans hours, so that a missed slot only delays the next run. The job
@@ -126,6 +128,6 @@ BOOST_AUTO_TEST_CASE(test_cron_time_series) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

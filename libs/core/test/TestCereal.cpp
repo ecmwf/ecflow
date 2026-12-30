@@ -1,11 +1,9 @@
 // SPDX-FileCopyrightText: 2009- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Filesystem.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -63,13 +61,15 @@ std::ostream& operator<<(std::ostream& os, MyTop const& m) {
 
 // =================================================================================
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_Cereal)
+ECF_TEST_SUITE(T_Cereal)
 
-BOOST_AUTO_TEST_CASE(test_cereal_json) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that cereal writes three objects of a derived class to a JSON file and reads them back without an
+///        error, without comparing the values.
+///
+ECF_TEST_CASE(test_cereal_json) {
     std::string path = "test_cereal_json";
     {
         std::ofstream os(path);
@@ -80,7 +80,7 @@ BOOST_AUTO_TEST_CASE(test_cereal_json) {
     } // archive goes out of scope, ensuring all contents are flushed
 
     {
-        BOOST_CHECK_MESSAGE(fs::exists(path), " Expected file to exist");
+        ECF_CHECKM(fs::exists(path), " Expected file to exist");
 
         std::ifstream is(path);
         cereal::JSONInputArchive iarchive(is); // Create an input archive
@@ -92,9 +92,11 @@ BOOST_AUTO_TEST_CASE(test_cereal_json) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_cereal_json2) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that objects of a derived class, with default and with modified values, are equal to the originals
+///        after being saved to a file and restored.
+///
+ECF_TEST_CASE(test_cereal_json2) {
     MyTop m1;
     m1.set(10, 10, 10);
     std::string path = "test_cereal_json2";
@@ -103,6 +105,6 @@ BOOST_AUTO_TEST_CASE(test_cereal_json2) {
     { ecf::doSaveAndRestore<MyTop>(path); }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -79,7 +79,13 @@ public:
     /// Returns the location of the defs file, such that it is in the test data area
     static std::string testDataDefsLocation(const std::string& defsFile);
 
-    /// The test data location
+    ///
+    /// @brief Returns the location of the test data of a definition file.
+    ///
+    /// @param[in] defsFile The path of the definition file, with an extension
+    /// @return The path: a directory of ECF_HOME, named as the file without its extension
+    /// @throws ecf::test::Abort if @p defsFile has no extension
+    ///
     static std::string testDataLocation(const std::string& defsFile);
 
     /// This function is used for waiting for test to finish
@@ -94,9 +100,18 @@ public:
 private:
     defs_ptr doRun(Defs&, const std::map<std::string, std::string>&, int sleepTime, bool waitForTestCompletion);
 
+    ///
+    /// @brief Creates the directory of a suite or family, and the scripts of the tasks below it.
+    ///
+    /// @param[in]     nc               The suite or family
+    /// @param[in]     smshome          The path of ECF_HOME
+    /// @param[in]     customTaskSmsMap The scripts to use instead of the default one, by the path of the task
+    /// @param[in,out] customSmsCnt     The number of scripts taken from @p customTaskSmsMap, increased by those used
+    /// @throws ecf::test::Abort if a child is neither a task nor a family
+    ///
     void createDirAndEcfFiles(NodeContainer* nc,
                               const std::string& smshome,
-                              const std::map<std::string, std::string>& taskSmsMap,
+                              const std::map<std::string, std::string>& customTaskSmsMap,
                               int& customSmsCnt) const;
 
     /// default ecf file will cater for events and meters

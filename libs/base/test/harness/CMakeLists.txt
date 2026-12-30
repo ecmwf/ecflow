@@ -16,6 +16,7 @@ ecflow_add_library(
     ./
   PUBLIC_LIBS
     ecflow_all
+    test_scaffold
   CONDITION
     ENABLE_TESTS
   FORMAT

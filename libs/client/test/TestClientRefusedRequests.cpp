@@ -8,25 +8,25 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Defs.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
 ///
 /// A request that the client refuses before sending it is diagnosed afresh: it reports no failure of the transport,
 /// not even the failure of the previous request.
 ///
-BOOST_AUTO_TEST_SUITE(T_ClientRefusedRequests)
+ECF_TEST_SUITE(T_ClientRefusedRequests)
 
-BOOST_AUTO_TEST_CASE(test_requests_refused_by_the_client_report_no_transport_failure) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a request refused by the client for its arguments reports no transport failure, even after a
+///        previous request was refused by the network.
+///
+ECF_TEST_CASE(test_requests_refused_by_the_client_report_no_transport_failure) {
     // Every ping goes to the port, over TCP, whatever the environment of the test: NO_ECF would make every request a
     // no-op, ECF_USER would refuse every request, and ECF_HOST_PROTOCOL would select another transport
     ecf::test::scaffold::WithoutTestEnvironmentVariable no_ecf("NO_ECF");
@@ -78,26 +78,26 @@ BOOST_AUTO_TEST_CASE(test_requests_refused_by_the_client_report_no_transport_fai
         {"child queue action", child([&] { client.child_queue("q", "", "", ""); }), true}};
 
     for (const bool throws : {false, true}) {
-        for (const auto& [name, request, always_throws] : refused) {
-            BOOST_TEST_CONTEXT(name << (throws ? ", with exceptions" : "")) {
+        for (const auto& refusal : refused) {
+            ECF_TEST_CONTEXT(refusal.name << (throws ? ", with exceptions" : "")) {
                 client.set_throw_on_error(false);
-                BOOST_REQUIRE_EQUAL(client.pingServer(), 1);
-                BOOST_REQUIRE(client.connection_diagnosis().failure == ecf::ConnectionFailure::ConnectionRefused);
+                ECF_REQUIRE_EQUAL(client.pingServer(), 1);
+                ECF_REQUIRE(client.connection_diagnosis().failure == ecf::ConnectionFailure::ConnectionRefused);
                 client.set_throw_on_error(throws);
 
-                if (throws || always_throws) {
-                    BOOST_CHECK_THROW(request(), std::exception);
+                if (throws || refusal.always_throws) {
+                    ECF_CHECK_THROW(refusal.request(), std::exception);
                 }
                 else {
-                    BOOST_CHECK_EQUAL(request(), 1);
+                    ECF_CHECK_EQUAL(refusal.request(), 1);
                 }
-                BOOST_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
-                BOOST_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
+                ECF_CHECK(client.connection_diagnosis().failure == ecf::ConnectionFailure::None);
+                ECF_CHECK(client.server_reply().diagnosis().failure == ecf::ConnectionFailure::None);
             }
         }
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

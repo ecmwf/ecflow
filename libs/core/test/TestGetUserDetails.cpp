@@ -6,18 +6,19 @@
 #include <string>
 #include <unistd.h>
 
-#include <boost/test/unit_test.hpp>
 #include <sys/types.h>
 
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_GetUserDetails)
+ECF_TEST_SUITE(T_GetUserDetails)
 
-BOOST_AUTO_TEST_CASE(test_get_user_details, *boost::unit_test::disabled()) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Prints the account details of the user running the tests, without checking them; the test is disabled by
+///        default.
+///
+ECF_TEST_CASE(test_get_user_details, *ecf::test::disabled()) {
     /* Get the uid of the running processand use it to get a record from /etc/passwd */
     struct passwd* passwd = getpwuid(getuid());
 
@@ -30,6 +31,6 @@ BOOST_AUTO_TEST_CASE(test_get_user_details, *boost::unit_test::disabled()) {
     printf("\n The gid is %lu \n\n", (unsigned long)getpwuid(getuid())->pw_gid);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

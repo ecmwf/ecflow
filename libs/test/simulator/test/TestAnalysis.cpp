@@ -3,8 +3,6 @@
 
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "TestUtil.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -13,17 +11,21 @@
 #include "ecflow/node/System.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_Analysis)
+ECF_TEST_SUITE(T_Analysis)
 
 /// Use this class to test single simulation of definition file that we want to add
 /// to Test Simulator. This is a separate exe
 
-BOOST_AUTO_TEST_CASE(test_analysys) {
+///
+/// @brief Verifies that the simulation of two tasks that wait for each other to complete fails.
+///
+ECF_TEST_CASE(test_analysys) {
     std::cout << "Simulator:: ...test_analysys\n";
     // suite suite
     //   family family
@@ -50,7 +52,7 @@ BOOST_AUTO_TEST_CASE(test_analysys) {
 
     Simulator simulator;
     std::string errorMsg;
-    BOOST_CHECK_MESSAGE(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
+    ECF_CHECKM(!simulator.run(theDefs, findTestDataLocation("test_analysys.def"), errorMsg), errorMsg);
 
     fs::remove("defs.depth");
     fs::remove("defs.flat");
@@ -63,6 +65,6 @@ BOOST_AUTO_TEST_CASE(test_analysys) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

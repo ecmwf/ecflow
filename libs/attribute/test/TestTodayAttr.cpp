@@ -5,54 +5,56 @@
 #include <stdexcept>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/attribute/TodayAttr.hpp"
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/TimeSeries.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Attributes)
+ECF_TEST_SUITE(U_Attributes)
 
-BOOST_AUTO_TEST_SUITE(T_TodayAttr)
+ECF_TEST_SUITE(T_TodayAttr)
 
-BOOST_AUTO_TEST_CASE(test_today_string_constrcutor) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a today attribute is built from text with a relative or absolute time or a range with an
+///        increment, and that empty or malformed text is refused.
+///
+ECF_TEST_CASE(test_today_string_constrcutor) {
     {
         TodayAttr time("+00:30");
-        BOOST_CHECK_MESSAGE(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
-                                time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
-                                time.time_series().relative(),
-                            "Error in today constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
+                       time.time_series().relative(),
+                   "Error in today constructor");
     }
     {
         TodayAttr time("12:30");
-        BOOST_CHECK_MESSAGE(time.time_series().start().hour() == 12 && time.time_series().start().minute() == 30 &&
-                                time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
-                                !time.time_series().relative(),
-                            "Error in today constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 12 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().isNULL() && time.time_series().incr().isNULL() &&
+                       !time.time_series().relative(),
+                   "Error in today constructor");
     }
     {
         TodayAttr time("+00:30 11:30 00:01");
-        BOOST_CHECK_MESSAGE(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
-                                time.time_series().finish().hour() == 11 &&
-                                time.time_series().finish().minute() == 30 && time.time_series().incr().hour() == 0 &&
-                                time.time_series().incr().minute() == 1 && time.time_series().relative(),
-                            "Error in today constructor");
+        ECF_CHECKM(time.time_series().start().hour() == 0 && time.time_series().start().minute() == 30 &&
+                       time.time_series().finish().hour() == 11 && time.time_series().finish().minute() == 30 &&
+                       time.time_series().incr().hour() == 0 && time.time_series().incr().minute() == 1 &&
+                       time.time_series().relative(),
+                   "Error in today constructor");
     }
     {
-        BOOST_REQUIRE_THROW(TodayAttr(""), std::runtime_error);
-        BOOST_REQUIRE_THROW(TodayAttr(" "), std::runtime_error);
-        BOOST_REQUIRE_THROW(TodayAttr("sdsdsdsd"), std::runtime_error);
+        ECF_REQUIRE_THROW(TodayAttr(""), std::runtime_error);
+        ECF_REQUIRE_THROW(TodayAttr(" "), std::runtime_error);
+        ECF_REQUIRE_THROW(TodayAttr("sdsdsdsd"), std::runtime_error);
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_today_attr) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that today ranges are free at their slots, after their end and after midnight, and that ordinary
+///        requeue checks succeed from the first slot until just before the last.
+///
+ECF_TEST_CASE(test_today_attr) {
     // See TodayAttr.hpp for rules concerning isFree() and checkForReque()
     // test today attr isFree(), and checkForRequeue
     Calendar calendar;
@@ -73,9 +75,9 @@ BOOST_AUTO_TEST_CASE(test_today_attr) {
     timeSeriesX.min_max_time_slots(t1_min, t1_max);
     timeSeries2X.min_max_time_slots(t2_min, t2_max);
     timeSeries3X.min_max_time_slots(t3_min, t3_max);
-    BOOST_CHECK_MESSAGE(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
-    BOOST_CHECK_MESSAGE(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
-    BOOST_CHECK_MESSAGE(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t1_min == TimeSlot(10, 0) && t1_max == TimeSlot(20, 0), "Not as expected");
+    ECF_CHECKM(t2_min == TimeSlot(11, 0) && t2_max == TimeSlot(15, 0), "Not as expected");
+    ECF_CHECKM(t3_min == TimeSlot(15, 0) && t3_max == TimeSlot(15, 0), "Not as expected");
 
     TodayAttr timeSeries(timeSeriesX);
     TodayAttr timeSeries2(timeSeries2X);
@@ -85,12 +87,10 @@ BOOST_AUTO_TEST_CASE(test_today_attr) {
     std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
-    BOOST_CHECK_MESSAGE(timeSeries_free_slots.size() == 11,
-                        "Expected 11 free slots for " << timeSeries.toString() << " but found "
-                                                      << timeSeries_free_slots.size());
-    BOOST_CHECK_MESSAGE(timeSeries2_free_slots.size() == 5,
-                        "Expected 5 free slots for " << timeSeries2.toString() << " but found "
-                                                     << timeSeries_free_slots.size());
+    ECF_CHECKM(timeSeries_free_slots.size() == 11,
+               {"Expected 11 free slots for ", timeSeries.toString(), " but found ", timeSeries_free_slots.size()});
+    ECF_CHECKM(timeSeries2_free_slots.size() == 5,
+               {"Expected 5 free slots for ", timeSeries2.toString(), " but found ", timeSeries_free_slots.size()});
 
     // follow normal process
     timeSeries.reset(calendar);
@@ -113,12 +113,11 @@ BOOST_AUTO_TEST_CASE(test_today_attr) {
         if (!day_changed) {
 
             if (time < timeSeries.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(!timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should NOT be free at time " << time);
-                BOOST_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                    timeSeries.toString() << " should pass at " << time);
-                BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
-                                    timeSeries.toString() << " should pass at " << time);
+                ECF_CHECKM(!timeSeries.isFree(calendar), {timeSeries.toString(), " should NOT be free at time ", time});
+                ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), " should pass at ", time});
+                ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max, cmd_context),
+                           {timeSeries.toString(), " should pass at ", time});
             }
             else if (time >= timeSeries.time_series().start().duration() &&
                      time <= timeSeries.time_series().finish().duration()) {
@@ -132,41 +131,38 @@ BOOST_AUTO_TEST_CASE(test_today_attr) {
                 }
                 // no else branch since once today is free it stays free, unti re-queue
                 if (matches_free_slot) {
-                    BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                        timeSeries.toString() << " should be free at time " << time);
+                    ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
                 }
 
                 /// At the last time checkForRequeue should return false; This ensures that value will
                 /// not get incremented and so, should leave node in the complete state.
                 if (time < timeSeries.time_series().finish().duration()) {
-                    BOOST_CHECK_MESSAGE(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                        timeSeries.toString() << " checkForRequeue should be free at time " << time);
+                    ECF_CHECKM(timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                               {timeSeries.toString(), " checkForRequeue should be free at time ", time});
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                        timeSeries.toString() << "checkForRequeue should Not free at time " << time);
+                    ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                               {timeSeries.toString(), "checkForRequeue should Not free at time ", time});
                 }
             }
             else {
                 // After end time, a Today Attr should be free to run.
-                BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                    timeSeries.toString() << " should be free at time " << time);
-                BOOST_CHECK_MESSAGE(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
-                                    timeSeries.toString() << " should fail at " << time);
+                ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
+                ECF_CHECKM(!timeSeries.checkForRequeue(calendar, t1_min, t1_max),
+                           {timeSeries.toString(), " should fail at ", time});
             }
         }
         else {
             // Once a today time series is free, it stays free
-            BOOST_CHECK_MESSAGE(timeSeries.isFree(calendar),
-                                timeSeries.toString() << " should be free at time " << time);
+            ECF_CHECKM(timeSeries.isFree(calendar), {timeSeries.toString(), " should be free at time ", time});
         }
 
         if (!day_changed) {
             if (time < timeSeries2.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(!timeSeries2.isFree(calendar),
-                                    timeSeries2.toString() << " should NOT be free at time " << time);
-                BOOST_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                    timeSeries2.toString() << " should pass at " << time);
+                ECF_CHECKM(!timeSeries2.isFree(calendar),
+                           {timeSeries2.toString(), " should NOT be free at time ", time});
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {timeSeries2.toString(), " should pass at ", time});
             }
             else if (time >= timeSeries2.time_series().start().duration() &&
                      time <= timeSeries2.time_series().finish().duration()) {
@@ -179,60 +175,56 @@ BOOST_AUTO_TEST_CASE(test_today_attr) {
                     }
                 }
                 if (matches_free_slot) {
-                    BOOST_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                        timeSeries2.toString() << " should be free at time " << time);
+                    ECF_CHECKM(timeSeries2.isFree(calendar),
+                               {timeSeries2.toString(), " should be free at time ", time});
                 }
 
                 /// At the last time checkForRequeue should return false; This ensures that value will
                 /// not get incremented and so, should leave node in the complete state.
                 if (time < timeSeries2.time_series().finish().duration()) {
-                    BOOST_CHECK_MESSAGE(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                        timeSeries2.toString() << " checkForRequeue should be free at time " << time);
+                    ECF_CHECKM(timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                               {timeSeries2.toString(), " checkForRequeue should be free at time ", time});
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                        timeSeries2.toString() << "checkForRequeue should Not free at time " << time);
+                    ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                               {timeSeries2.toString(), "checkForRequeue should Not free at time ", time});
                 }
             }
             else {
                 // After end time, a Today Attr should be free to run.
-                BOOST_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                    timeSeries2.toString() << " should be holding at time " << time);
-                BOOST_CHECK_MESSAGE(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
-                                    timeSeries2.toString() << " should fail at " << time);
+                ECF_CHECKM(timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be holding at time ", time});
+                ECF_CHECKM(!timeSeries2.checkForRequeue(calendar, t2_min, t2_max),
+                           {timeSeries2.toString(), " should fail at ", time});
             }
         }
         else {
             // Once a today time series is free, it stays free
-            BOOST_CHECK_MESSAGE(timeSeries2.isFree(calendar),
-                                timeSeries2.toString() << " should be holding at time " << time);
+            ECF_CHECKM(timeSeries2.isFree(calendar), {timeSeries2.toString(), " should be holding at time ", time});
         }
 
         // Single slot
         if (!day_changed) {
             if (time == timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " should be free at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar), {timeSeries3.toString(), " should be free at time ", time});
             }
             else if (time < timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(!timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " isFree should fail at time " << time);
+                ECF_CHECKM(!timeSeries3.isFree(calendar),
+                           {timeSeries3.toString(), " isFree should fail at time ", time});
             }
             else if (time > timeSeries3.time_series().start().duration()) {
-                BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                    timeSeries3.toString() << " isFree should fail at time " << time);
+                ECF_CHECKM(timeSeries3.isFree(calendar),
+                           {timeSeries3.toString(), " isFree should fail at time ", time});
             }
         }
         else {
             // Once a single slot if Free it *stays* free until explicitly requeued, (i.e by parent repeat/cron)
-            BOOST_CHECK_MESSAGE(timeSeries3.isFree(calendar),
-                                timeSeries3.toString() << " isFree should fail at time " << time);
+            ECF_CHECKM(timeSeries3.isFree(calendar), {timeSeries3.toString(), " isFree should fail at time ", time});
         }
-        BOOST_CHECK_MESSAGE(!timeSeries3.checkForRequeue(calendar, t3_min, t3_max),
-                            timeSeries3.toString() << " checkForRequeue should fail at " << time);
+        ECF_CHECKM(!timeSeries3.checkForRequeue(calendar, t3_min, t3_max),
+                   {timeSeries3.toString(), " checkForRequeue should fail at ", time});
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

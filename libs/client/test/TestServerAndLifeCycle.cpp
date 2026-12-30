@@ -3,8 +3,6 @@
 
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
@@ -13,13 +11,13 @@
 #include "ecflow/node/Submittable.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/System.hpp" // kill singleton for valgrind
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Client)
+ECF_TEST_SUITE(S_Client)
 
-BOOST_AUTO_TEST_SUITE(T_ServerAndLifeCycle)
+ECF_TEST_SUITE(T_ServerAndLifeCycle)
 
 // ************************************************************************************
 // Note: If you make edits to node tree, they will have no effect until the server is rebuilt
@@ -29,9 +27,11 @@ BOOST_AUTO_TEST_SUITE(T_ServerAndLifeCycle)
 //       is specified then *do not* shutdown the server
 // ************************************************************************************
 
-BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite runs from begin to complete as child commands set an event, a meter and the completion
+///        of its tasks, each releasing the tasks that depend on it.
+///
+ECF_TEST_CASE(test_client_lifecyle) {
     // *******************************************************************************************
     // This test will *ONLY* work when testing with new server invocation, since it relies
     // on disabling job generation. Hence ignore test if ECF_HOST has been defined
@@ -48,29 +48,27 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
     // ** NOTE: We disable job generation in the server **/
     InvokeServer invokeServer(
         "Client:: ...test_client_lifecycle", SCPort::next(), true /*disable job generation in server*/);
-    BOOST_REQUIRE_MESSAGE(invokeServer.server_started(),
-                          "Server failed to start on " << invokeServer.host() << ":" << invokeServer.port());
+    ECF_REQUIREM(invokeServer.server_started(),
+                 {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());
-    BOOST_REQUIRE_MESSAGE(theClient.restartServer() == 0,
-                          CtsApi::restartServer() << " should return 0 server not started, or connection refused\n"
-                                                  << theClient.errorMsg());
+    ECF_REQUIREM(theClient.restartServer() == 0,
+                 {CtsApi::restartServer(),
+                  " should return 0 server not started, or connection refused\n",
+                  theClient.errorMsg()});
 
     // load the defs into the server
     {
         std::string path = File::test_data("libs/client/test/data/lifecycle.txt", "libs/client");
-        BOOST_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                              CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                       << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.loadDefs(path) == 0, "Load defs failed \n" << theClient.errorMsg());
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.loadDefs(path) == 0, {"Load defs failed \n", theClient.errorMsg()});
     }
     {
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
         defs_ptr serverDefs = theClient.defs();
-        BOOST_REQUIRE_MESSAGE(serverDefs.get(), "Server returned a NULL defs");
-        BOOST_REQUIRE_MESSAGE(serverDefs->suites().size() >= 1, "  no suite ?");
+        ECF_REQUIREM(serverDefs.get(), "Server returned a NULL defs");
+        ECF_REQUIREM(serverDefs->suites().size() >= 1, "  no suite ?");
     }
 
     // Now go through and simulate client request to change Node tree state.
@@ -99,12 +97,9 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
     {
         // Begin will set all states to queued and then start job submission placing
         // any submitted jobs into the active state. Note server setup has disabled job generation
-        BOOST_REQUIRE_MESSAGE(theClient.begin("suite1") == 0,
-                              CtsApi::begin("suite1") << " failed should return 0\n"
-                                                      << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.begin("suite1") == 0,
+                     {CtsApi::begin("suite1"), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
         defs_ptr serverDefs = theClient.defs();
         node_ptr node       = serverDefs->findAbsNode(suite1_family1_a);
 
@@ -114,9 +109,11 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
         // When this happens, we defer job generation for a second:  See
         // NodeTreeTraverser::traverse_node_tree_and_job_generate: line 343 Added time to confirm. If this the case, run
         // test when not at/near minute interval
-        BOOST_REQUIRE_MESSAGE(node->state() == NState::ACTIVE,
-                              "Node expected NState::ACTIVE, but found to be "
-                                  << NState::toString(node->state()) << " time now:" << Calendar::second_clock_time());
+        ECF_REQUIREM(node->state() == NState::ACTIVE,
+                     {"Node expected NState::ACTIVE, but found to be ",
+                      NState::toString(node->state()),
+                      " time now:",
+                      Calendar::second_clock_time()});
     }
 
     //**********************************************************************
@@ -126,24 +123,21 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
     {
         theClient.taskPath(suite1_family1_a);
         theClient.set_jobs_password(Submittable::DUMMY_JOBS_PASSWORD());
-        BOOST_REQUIRE_MESSAGE(theClient.eventTask("myEvent") == 0, " failed should return 0\n" << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                            << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.eventTask("myEvent") == 0, {" failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
         defs_ptr serverDefs = theClient.defs();
         // PrintStyle style(PrintStyle::STATE);
         // 		cerr << *serverDefs.get() << "\n";
-        BOOST_REQUIRE_MESSAGE(serverDefs.get(), "get command failed to get node tree from server");
+        ECF_REQUIREM(serverDefs.get(), "get command failed to get node tree from server");
 
         node_ptr node = serverDefs->findAbsNode(suite1_family1_a);
-        BOOST_REQUIRE_MESSAGE(node->state() == NState::ACTIVE,
-                              "Node expected NState::ACTIVE, but found to be " << NState::toString(node->state()));
+        ECF_REQUIREM(node->state() == NState::ACTIVE,
+                     {"Node expected NState::ACTIVE, but found to be ", NState::toString(node->state())});
         node_ptr nodeb = serverDefs->findAbsNode(suite1_family2_bb);
-        BOOST_REQUIRE_MESSAGE(nodeb->state() == NState::ACTIVE,
-                              "Node expected NState::ACTIVE, but found to be " << NState::toString(nodeb->state()));
+        ECF_REQUIREM(nodeb->state() == NState::ACTIVE,
+                     {"Node expected NState::ACTIVE, but found to be ", NState::toString(nodeb->state())});
     }
 
     //**********************************************************************
@@ -154,25 +148,22 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
         theClient.taskPath(suite1_family1_a);
         {
             std::vector<std::string> args = {"ClientInvoker", "--meter=myMeter", "100"};
-            BOOST_REQUIRE_MESSAGE(theClient.invoke(args) == 0, " should return 0\n" << theClient.errorMsg());
-            BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                                  CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                                << theClient.errorMsg());
+            ECF_REQUIREM(theClient.invoke(args) == 0, {" should return 0\n", theClient.errorMsg()});
+            ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                         {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
         }
 
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
         defs_ptr serverDefs = theClient.defs();
-        BOOST_REQUIRE_MESSAGE(serverDefs.get(), "get command failed to get node tree from server");
+        ECF_REQUIREM(serverDefs.get(), "get command failed to get node tree from server");
 
         node_ptr nodeaa = serverDefs->findAbsNode(suite1_family2_aa);
-        BOOST_REQUIRE_MESSAGE(nodeaa->state() == NState::ACTIVE,
-                              "Node expected NState::ACTIVE, but found to be " << NState::toString(nodeaa->state()));
+        ECF_REQUIREM(nodeaa->state() == NState::ACTIVE,
+                     {"Node expected NState::ACTIVE, but found to be ", NState::toString(nodeaa->state())});
 
         node_ptr nodebb = serverDefs->findAbsNode(suite1_family2_bb);
-        BOOST_REQUIRE_MESSAGE(nodebb->state() == NState::ACTIVE,
-                              "Node expected NState::ACTIVE, but found to be " << NState::toString(nodebb->state()));
+        ECF_REQUIREM(nodebb->state() == NState::ACTIVE,
+                     {"Node expected NState::ACTIVE, but found to be ", NState::toString(nodebb->state())});
     }
 
     //**********************************************************************
@@ -180,113 +171,97 @@ BOOST_AUTO_TEST_CASE(test_client_lifecyle) {
     // This should force suite1_family1_b to complete
     {
         theClient.taskPath(suite1_family1_a);
-        BOOST_REQUIRE_MESSAGE(theClient.completeTask() == 0,
-                              TaskApi::complete() << " failed should return 0\n"
-                                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.completeTask() == 0,
+                     {TaskApi::complete(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
 
         // Resolve dependencies
         // We could either wait 60 second or
         // added a custom command that will force dependency evaluation
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              "--force-dep-eval failed should return 0\n"
-                                  << theClient.errorMsg());
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {"--force-dep-eval failed should return 0\n", theClient.errorMsg()});
 
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
         defs_ptr serverDefs = theClient.defs();
-        BOOST_REQUIRE_MESSAGE(serverDefs.get(), "get command failed to get node tree from server");
+        ECF_REQUIREM(serverDefs.get(), "get command failed to get node tree from server");
 
         node_ptr node = serverDefs->findAbsNode(suite1_family1_b);
-        BOOST_REQUIRE_MESSAGE(node->state() == NState::ACTIVE,
-                              "Expected NState::ACTIVE, but found " << NState::toString(node->state()));
+        ECF_REQUIREM(node->state() == NState::ACTIVE,
+                     {"Expected NState::ACTIVE, but found ", NState::toString(node->state())});
     }
 
     //********************************************************************************
     // Complete the remaining tasks. Should really call init first, but what the eck.
     {
         theClient.taskPath(suite1_family1_b);
-        BOOST_REQUIRE_MESSAGE(theClient.completeTask() == 0,
-                              TaskApi::complete() << " failed should return 0\n"
-                                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.completeTask() == 0,
+                     {TaskApi::complete(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
 
         theClient.taskPath(suite1_family2_aa);
-        BOOST_REQUIRE_MESSAGE(theClient.completeTask() == 0,
-                              TaskApi::complete() << " failed should return 0\n"
-                                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.completeTask() == 0,
+                     {TaskApi::complete(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
 
         theClient.taskPath(suite1_family2_bb);
-        BOOST_REQUIRE_MESSAGE(theClient.completeTask() == 0,
-                              TaskApi::complete() << " failed should return 0\n"
-                                                  << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.forceDependencyEval() == 0,
-                              CtsApi::forceDependencyEval() << " failed should return 0\n"
-                                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.completeTask() == 0,
+                     {TaskApi::complete(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.forceDependencyEval() == 0,
+                     {CtsApi::forceDependencyEval(), " failed should return 0\n", theClient.errorMsg()});
     }
 
     {
         // Get the node tree back from the server, and check its node state
         // All node state should be complete. + check meter/event value was set properly
-        BOOST_REQUIRE_MESSAGE(theClient.getDefs() == 0,
-                              CtsApi::get() << " failed should return 0\n"
-                                            << theClient.errorMsg());
+        ECF_REQUIREM(theClient.getDefs() == 0, {CtsApi::get(), " failed should return 0\n", theClient.errorMsg()});
 
         defs_ptr serverDefs = theClient.defs();
-        BOOST_REQUIRE_MESSAGE(serverDefs.get(), "get command failed to get node tree from server");
+        ECF_REQUIREM(serverDefs.get(), "get command failed to get node tree from server");
 
         std::string metername = "myMeter";
         int meterValue        = 100;
         node_ptr node         = serverDefs->findAbsNode(suite1_family1_a);
         const Meter& theMeter = node->findMeter(metername);
-        BOOST_REQUIRE_MESSAGE(!theMeter.empty(), "Could not find the meter");
-        BOOST_REQUIRE_MESSAGE(theMeter.value() == meterValue,
-                              "Expected meter value " << meterValue << " but found " << theMeter.value());
+        ECF_REQUIREM(!theMeter.empty(), "Could not find the meter");
+        ECF_REQUIREM(theMeter.value() == meterValue,
+                     {"Expected meter value ", meterValue, " but found ", theMeter.value()});
         {
             std::string errorMsg;
-            BOOST_REQUIRE_MESSAGE(serverDefs->checkInvariants(errorMsg), errorMsg);
+            ECF_REQUIREM(serverDefs->checkInvariants(errorMsg), errorMsg);
         }
 
         std::string eventname = "myEvent";
         const Event& theEvent = node->findEventByNameOrNumber(eventname);
-        BOOST_REQUIRE_MESSAGE(!theEvent.empty(), "Could not find the event myEvent");
-        BOOST_REQUIRE_MESSAGE(theEvent.value(), "The event was not set");
+        ECF_REQUIREM(!theEvent.empty(), "Could not find the event myEvent");
+        ECF_REQUIREM(theEvent.value(), "The event was not set");
 
         const auto& suites = serverDefs->suites();
         suite_ptr suite    = suites.back();
-        BOOST_REQUIRE_MESSAGE(suite->state() == NState::COMPLETE,
-                              "Suite expected NState::COMPLETE, but found to be " << NState::toString(suite->state()));
+        ECF_REQUIREM(suite->state() == NState::COMPLETE,
+                     {"Suite expected NState::COMPLETE, but found to be ", NState::toString(suite->state())});
     }
 
     {
         // Check that a log file was created, by asking the server for it.
-        BOOST_REQUIRE_MESSAGE(theClient.getLog() == 0, "get log failed should return 0\n" << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(!theClient.get_string().empty(), "The log file returned from the server is empty!!");
+        ECF_REQUIREM(theClient.getLog() == 0, {"get log failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(!theClient.get_string().empty(), "The log file returned from the server is empty!!");
 
         // Clear the log
-        BOOST_REQUIRE_MESSAGE(theClient.flushLog() == 0,
-                              CtsApi::flushLog() << " failed should return 0\n"
-                                                 << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.clearLog() == 0,
-                              CtsApi::clearLog() << " failed should return 0\n"
-                                                 << theClient.errorMsg());
-        BOOST_REQUIRE_MESSAGE(theClient.delete_all() == 0,
-                              CtsApi::to_string(CtsApi::delete_node()) << " should return 0\n"
-                                                                       << theClient.errorMsg());
+        ECF_REQUIREM(theClient.flushLog() == 0,
+                     {CtsApi::flushLog(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.clearLog() == 0,
+                     {CtsApi::clearLog(), " failed should return 0\n", theClient.errorMsg()});
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()), " should return 0\n", theClient.errorMsg()});
     }
 
     /// Destroy singleton's to avoid valgrind from complaining
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

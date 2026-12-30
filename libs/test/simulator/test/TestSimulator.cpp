@@ -4,23 +4,22 @@
 #include <iostream>
 #include <string>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/File.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/simulator/Simulator.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Simulator)
+ECF_TEST_SUITE(S_Simulator)
 
-BOOST_AUTO_TEST_SUITE(T_Simulator)
+ECF_TEST_SUITE(T_Simulator)
 
 void simulate(const std::string& directory, bool pass) {
     auto full_path = fs::absolute(directory);
 
-    BOOST_CHECK(fs::exists(full_path));
-    BOOST_CHECK(fs::is_directory(full_path));
+    ECF_CHECK(fs::exists(full_path));
+    ECF_CHECK(fs::is_directory(full_path));
 
     // std::cout << "\nIn directory: " << full_path.directory_string() << "\n\n";
     fs::directory_iterator end_iter;
@@ -48,11 +47,11 @@ void simulate(const std::string& directory, bool pass) {
             bool simPass = simulator.run(relPath.string(), errorMsg);
             if (pass) {
                 // Test expected to pass
-                BOOST_CHECK_MESSAGE(simPass, "Simulator expected to pass for " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(simPass, {"Simulator expected to pass for ", relPath, "\n", errorMsg});
             }
             else {
                 // test expected to fail
-                BOOST_CHECK_MESSAGE(!simPass, "Simulator expected to fail for " << relPath << "\n" << errorMsg);
+                ECF_CHECKM(!simPass, {"Simulator expected to fail for ", relPath, "\n", errorMsg});
             }
 
             // remove generated log file. Comment out to debug
@@ -65,7 +64,10 @@ void simulate(const std::string& directory, bool pass) {
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_simulate_good_defs) {
+///
+/// @brief Verifies that the simulation succeeds for each definition file in the directory of good definitions.
+///
+ECF_TEST_CASE(test_simulate_good_defs) {
     std::cout << "Simulator:: ...test_simulate_good_defs\n";
 
     std::string path = File::test_data("libs/test/simulator/test/data/good_defs", "libs/test/simulator");
@@ -74,7 +76,10 @@ BOOST_AUTO_TEST_CASE(test_simulate_good_defs) {
     simulate(path, true);
 }
 
-BOOST_AUTO_TEST_CASE(test_simulate_bad_defs) {
+///
+/// @brief Verifies that the simulation fails for each definition file in the directory of bad definitions.
+///
+ECF_TEST_CASE(test_simulate_bad_defs) {
     std::cout << "Simulator:: ...test_simulate_bad_defs\n";
 
     std::string path = File::test_data("libs/test/simulator/test/data/bad_defs", "libs/test/simulator");
@@ -86,6 +91,6 @@ BOOST_AUTO_TEST_CASE(test_simulate_bad_defs) {
     System::destroy();
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -3,7 +3,6 @@
 
 #include "TestFixture.hpp"
 
-#include <cassert>
 #include <chrono>
 #include <fstream> // for ofstream
 #include <iostream>
@@ -129,10 +128,6 @@ void TestFixture::init(const std::string& project_test_dir) {
     fs::remove(rtt_filename);
     Rtt::create(rtt_filename);
 
-    // ********************************************************
-    // Note: Global fixture Constructor cannot use BOOST macro
-    // ********************************************************
-
     // Let first see if we need do anything. If ECF_HOST is specified (ie the name
     // of the machine, which has the ecflow server), only then do we need to do anything.
     // The server must have access to the file system specified by ECF_HOME.
@@ -166,24 +161,22 @@ void TestFixture::init(const std::string& project_test_dir) {
 
         {
             auto success = File::createDirectories(scratch_dir_->home_dir());
-            BOOST_REQUIRE_MESSAGE(success, "Create the home directory inside the $SCRATCH");
+            ECF_REQUIREM(success, "Create the home directory inside the $SCRATCH");
         }
         {
             auto success = fs::exists(scratch_dir_->home_dir());
-            BOOST_REQUIRE_MESSAGE(success, "The home directory inside the $SCRATCH exists");
+            ECF_REQUIREM(success, "The home directory inside the $SCRATCH exists");
         }
         { // Ensure that local includes data exists, before attempting to copy it into $SCRATCH
             auto success = fs::exists(includes());
-            BOOST_REQUIRE_MESSAGE(success, "The includes directory exists");
+            ECF_REQUIREM(success, "The includes directory exists");
         }
 
         std::cout << " Copying test data ...\n";
         // Copy over the includes directory to the SCRATCH area.
         std::string scratchIncludes = scratch_dir_->test_dir() + "/";
         std::string do_copy         = "cp -r " + includes() + " " + scratchIncludes;
-        if (system(do_copy.c_str()) != 0) {
-            assert(false);
-        }
+        ECF_REQUIREM(system(do_copy.c_str()) == 0, {"The test data cannot be copied: ", do_copy});
 
         // clear log file
         clearLog();
@@ -201,11 +194,8 @@ void TestFixture::init(const std::string& project_test_dir) {
 
         // Print the server stats before we start + checks if it is up and running::
         client().set_cli(true); // so server stats are written to standard out
-        if (client().stats() != 0) {
-            std::cout << "   ClientInvoker " << CtsApi::stats() << " failed: " << client().errorMsg()
-                      << ". Is the server running?\n";
-            assert(false);
-        }
+        ECF_REQUIREM(client().stats() == 0,
+                     {"ClientInvoker ", CtsApi::stats(), " failed: ", client().errorMsg(), ". Is the server running?"});
         client().set_cli(false);
 
         // log file may have been deleted, by previous tests. Create a new log file
@@ -259,30 +249,30 @@ void TestFixture::init(const std::string& project_test_dir) {
 
     // Ping the server to see if it runs: a local server has already reported that it listens, and an external server
     // is given 60 seconds to answer
-    if (!client().wait_for_server_reply()) {
-        std::cout << "   Ping server on " << client().host() << ecf::string_constants::colon << client().port()
-                  << " failed. Is the server running ? " << client().errorMsg() << "\n";
-        assert(false);
-    }
+    ECF_REQUIREM(client().wait_for_server_reply(),
+                 {"Ping server on ",
+                  client().host(),
+                  ecf::string_constants::colon,
+                  client().port(),
+                  " failed. Is the server running? ",
+                  client().errorMsg()});
     std::cout << "   Ping OK: server running on:  " << client().host() << ecf::string_constants::colon
               << client().port() << "\n";
 
     // Log file must exist, otherwise test will not work. Log file required for comparison
-    if (!fs::exists(TestFixture::pathToLogFile())) {
-        std::cout << "   Log file " << TestFixture::pathToLogFile() << " does not exist *************************** \n";
-        assert(false);
-    }
+    ECF_REQUIREM(fs::exists(TestFixture::pathToLogFile()),
+                 {"Log file ", TestFixture::pathToLogFile(), " does not exist"});
 
     // Check host and port match
-    assert(host_ == client().host());
-    assert(port_ == client().port());
+    ECF_REQUIRE_EQUAL(host_, client().host());
+    ECF_REQUIRE_EQUAL(port_, client().port());
 }
 
 TestFixture::~TestFixture() {
-    // Note: Global fixture Destructor cannot use BOOST macro
+    // Note: a failed ECF_REQUIRE throws, thus a destructor cannot use it
     std::cout << "TestFixture::~TestFixture() " << client().host() << ":" << client().port() << "\n";
 
-    // Whether the local server had to be killed; asserted once the port is released, so only without NDEBUG
+    // Whether the local server had to be killed; checked once the port is released
     bool local_server_killed = false;
 
     // destructors should not allow exception propagation
@@ -320,12 +310,8 @@ TestFixture::~TestFixture() {
         }
         else {
             std::cout << "   Terminate the external server, as all suites are complete\n";
-            if (client().terminateServer() != 0) {
-                std::cout << "TestFixture::~TestFixture():  ClientInvoker " << CtsApi::terminateServer()
-                          << " failed: " << client().errorMsg() << "\n";
-                EcfPortLock::remove(port_);
-                assert(false);
-            }
+            ECF_CHECKM(client().terminateServer() == 0,
+                       {"ClientInvoker ", CtsApi::terminateServer(), " failed: ", client().errorMsg()});
             sleep(1); // allow time to update log file
         }
 
@@ -366,8 +352,7 @@ TestFixture::~TestFixture() {
     }
 
     std::cout << "TestFixture::~TestFixture() END\n";
-    // Only without NDEBUG, as for the failed termination of an external server
-    assert(!local_server_killed);
+    ECF_CHECKM(!local_server_killed, "The local server had to be killed: see the output above");
 }
 
 std::optional<bool> TestFixture::local_server_exited() noexcept {
@@ -469,10 +454,8 @@ std::string TestFixture::theClientExePath() {
             return path + extra_options;
         }
 
-        std::cout << "Please set ECF_CLIENT_EXE_PATH. This needs to be set to path to the client executable\n";
-        std::cout << "The client must be the one that was built on the same platform as the server\n";
-        assert(false);
-        return std::string(); // This is needed to silence compiler warnings about no return
+        ECF_FAIL("Please set ECF_CLIENT_EXE_PATH. This needs to be set to path to the client executable. "
+                 "The client must be the one that was built on the same platform as the server");
     }
 }
 
@@ -492,11 +475,8 @@ std::string TestFixture::pathToLogFile() {
         return var.value();
     }
     else {
-        std::cout << "TestFixture::pathToLogFile(): assert failed\n";
-        std::cout << "Please set ECF_LOG. This needs to be set to path to the log file\n";
-        std::cout << "that can be seen by the client and server\n";
-        assert(false);
-        return std::string(); // This is needed to silence compiler warnings about no return
+        ECF_FAIL("Please set ECF_LOG. This needs to be set to path to the log file "
+                 "that can be seen by the client and server");
     }
 }
 
@@ -557,9 +537,7 @@ std::string TestFixture::taskAbsNodePath(const Defs& theDefs, const std::string&
         }
     }
 
-    std::cout << "TestFixture::taskAbsNodePath: assert failed: Could not find task " << taskName << "\n";
-    assert(false); // could not find the task ??
-    return std::string();
+    ECF_FAIL("Could not find task " << taskName);
 }
 
 const std::string& TestFixture::server_version() {

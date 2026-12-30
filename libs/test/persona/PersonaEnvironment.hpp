@@ -60,7 +60,6 @@ inline bool in_privileged_image() {
     #include <thread>
     #include <utility>
 
-    #include <boost/test/unit_test.hpp>
     #include <linux/capability.h>
     #include <sys/prctl.h>
     #include <sys/stat.h>
@@ -73,6 +72,7 @@ inline bool in_privileged_image() {
     #include "ecflow/core/ecflow_version.h"
     #include "ecflow/test/scaffold/Process.hpp"
     #include "ecflow/test/scaffold/Provisioning.hpp"
+    #include "ecflow/test/scaffold/UnitTest.hpp"
 
 extern char** environ; // NOLINT(readability-redundant-declaration)
 
@@ -895,7 +895,7 @@ public:
     void require_ready() {
         if (!wait_until_ready()) {
             stop();
-            BOOST_FAIL("The server did not start; output:\n" << output());
+            ECF_FAIL("The server did not start; output:\n" << output());
         }
     }
 

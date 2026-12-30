@@ -3,8 +3,7 @@
 
 #include <iostream>
 #include <limits>
-
-#include <boost/test/unit_test.hpp>
+#include <unistd.h>
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
@@ -18,7 +17,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
@@ -27,11 +26,13 @@ using namespace ecf;
 /// Making it easier for Easier for debugging and development
 ///
 
-BOOST_AUTO_TEST_SUITE(TestSingleSuite)
+ECF_TEST_SUITE(TestSingleSuite)
 
-BOOST_AUTO_TEST_CASE(test_stress) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server still answers after 250 repeating tasks have run for 240 seconds, and that no task
+///        remains submitted or active once the suite is suspended.
+///
+ECF_TEST_CASE(test_stress) {
     // at 4000 : limit reached os cannot create more than 3946 process
     //   Job creation failed for task /test_stress/family/t3996 could not create child process
     int no_of_tasks_to_run                       = 250;
@@ -54,8 +55,8 @@ BOOST_AUTO_TEST_CASE(test_stress) {
         }
     }
 
-    // BOOST_REQUIRE_MESSAGE(TestFixture::job_submission_interval()==60,"Job submission interval not set correctly
-    // expected 60 but found " << TestFixture::job_submission_interval());
+    // ECF_REQUIREM(TestFixture::job_submission_interval()==60,{"Job submission interval not set correctly
+    // expected 60 but found ", TestFixture::job_submission_interval()});
 
     // The test harness will create corresponding directory structure
     // and populate with standard ecf files.
@@ -71,12 +72,10 @@ BOOST_AUTO_TEST_CASE(test_stress) {
     TestFixture::client().set_throw_on_error(false);
     sleep(run_test_for_n_seconds);
     std::cout << "   suspending suite, to let jobs complete" << std::endl;
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                          "sync_local failed should return 0\n"
-                              << TestFixture::client().errorMsg());
-    BOOST_REQUIRE_MESSAGE(TestFixture::client().suspend(test_name_path) == 0,
-                          "suspend failed should return 0\n"
-                              << TestFixture::client().errorMsg());
+    ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                 {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
+    ECF_REQUIREM(TestFixture::client().suspend(test_name_path) == 0,
+                 {"suspend failed should return 0\n", TestFixture::client().errorMsg()});
 
     std::cout << "   Waiting " << max_time_for_suspended_suite_to_complete << " seconds for all jobs to complete"
               << std::endl;
@@ -85,9 +84,8 @@ BOOST_AUTO_TEST_CASE(test_stress) {
     while (true) {
         sleep(3);
 
-        BOOST_REQUIRE_MESSAGE(TestFixture::client().sync_local() == 0,
-                              "sync_local failed should return 0\n"
-                                  << TestFixture::client().errorMsg());
+        ECF_REQUIREM(TestFixture::client().sync_local() == 0,
+                     {"sync_local failed should return 0\n", TestFixture::client().errorMsg()});
         defs_ptr defs = TestFixture::client().defs();
         if (defs) {
             int no_of_active_tasks    = 0;
@@ -110,10 +108,12 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 
         // make sure test does not take too long.
         if (assertTimer.duration() >= assertTimer.timeConstraint()) {
-            BOOST_REQUIRE_MESSAGE(assertTimer.duration() < assertTimer.timeConstraint(),
-                                  "   test_stress : Test wait " << assertTimer.duration()
-                                                                << " taking longer than time constraint of "
-                                                                << assertTimer.timeConstraint() << " aborting\n");
+            ECF_REQUIREM(assertTimer.duration() < assertTimer.timeConstraint(),
+                         {"   test_stress : Test wait ",
+                          assertTimer.duration(),
+                          " taking longer than time constraint of ",
+                          assertTimer.timeConstraint(),
+                          " aborting\n"});
             break;
         }
     }
@@ -125,8 +125,7 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 // This is used to test large defs. and hence server performance & memory leaks
 // Be sure to comment out defstatus suspended in mega.def
 
-// BOOST_AUTO_TEST_CASE(test_mega_def) {
-//     ECF_NAME_THIS_TEST();
+// ECF_TEST_CASE(test_mega_def) {
 //
 //     DurationTimer timer;
 //
@@ -140,7 +139,7 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 //     // parse in file
 //     Defs theDefs;
 //     std::string errorMsg, warningMsg;
-//     BOOST_REQUIRE_MESSAGE(theDefs.restore(path, errorMsg, warningMsg), errorMsg);
+//     ECF_REQUIREM(theDefs.restore(path, errorMsg, warningMsg), errorMsg);
 //
 //     ServerTestHarness serverTestHarness;
 //     serverTestHarness.check_task_duration_less_than_server_poll(false);
@@ -153,8 +152,7 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 // DO NOT delete
 // This is used to test with thousands of labels
 
-// BOOST_AUTO_TEST_CASE(test_large_client_labels_calls) {
-//     ECF_NAME_THIS_TEST();
+// ECF_TEST_CASE(test_large_client_labels_calls) {
 //
 //     DurationTimer timer;
 //     TestClean clean_at_start_and_end;
@@ -225,7 +223,6 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 //   6000               37                     900
 
 // void time_for_tasks(int tasks) {
-//     ECF_NAME_THIS_TEST();
 //
 //     std::string test_name = "test_stress_" + ecf::convert_to<std::string>(tasks);
 //
@@ -250,8 +247,7 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 // }
 
 // Use to stress test server. i.e continually fire client requests.
-// BOOST_AUTO_TEST_CASE(test_timed_stress) {
-//     ECF_NAME_THIS_TEST();
+// ECF_TEST_CASE(test_timed_stress) {
 //
 //     time_for_tasks(10);
 //     time_for_tasks(100);
@@ -264,4 +260,4 @@ BOOST_AUTO_TEST_CASE(test_stress) {
 //     time_for_tasks(5000);
 // }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

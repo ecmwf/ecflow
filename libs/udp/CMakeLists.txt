@@ -81,13 +81,10 @@ ecflow_add_test(
     ${LIB_TARGET}
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   DEPENDS
     ecflow_server # the server is launched to support tests
     ${SERVER_TARGET}
-  DEFINITIONS
-    ${BOOST_TEST_DYN_LINK}
   INCLUDES
     src
   WORKING_DIRECTORY

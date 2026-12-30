@@ -8,8 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/base/cts/user/CtsCmd.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/CommandLine.hpp"
@@ -17,9 +15,9 @@
 #include "ecflow/core/Host.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/server/ServerEnvironment.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/ScopeExit.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 // The configurations covered by this file are all concerned with the location and selection of SSL
 // certificates, and are therefore only meaningful when ecFlow is built with SSL support.
@@ -36,7 +34,7 @@ private:
     ServerEnvironment env_;
 };
 
-BOOST_AUTO_TEST_SUITE(U_Server)
+ECF_TEST_SUITE(U_Server)
 
 using namespace ecf::test::scaffold;
 
@@ -68,12 +66,14 @@ std::string exported_ecf_ssl(const ServerEnvironment& env) {
     return "<not exported>";
 }
 
-BOOST_AUTO_TEST_SUITE(T_ServerConfiguration)
+ECF_TEST_SUITE(T_ServerConfiguration)
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that ECF_SSL=1 selects the shared certificate when both the shared and the server-specific ones
+///        exist.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_shared_and_specific) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
@@ -82,16 +82,17 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that ECF_SSL set to host.port selects the server-specific certificate when both certificates exist.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_shared_and_specific) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
@@ -100,20 +101,21 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
 
     // Note:
     //   The actual value of ECF_SSL is not used to find the specific certificate.
     //   Instead, the host name is resolved by the OS, and the selected port is used.
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that a server with ECF_SSL=1 selects the shared certificate when it is the only one.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_shared_only) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
     WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
@@ -121,16 +123,18 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that ECF_SSL set to host.port falls back to the shared certificate when it is the only one, and that
+///        ECF_SSL is exported to jobs as 1.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_shared_only) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
     WithTestEnvironmentVariable ecf_ssl("ECF_SSL", somehost + '.' + someport);
@@ -138,23 +142,25 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
-    BOOST_CHECK_EQUAL(env.openssl().selected_crt(), "server.crt");
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
+    ECF_CHECK_EQUAL(env.openssl().selected_crt(), "server.crt");
     // Jobs follow the selected (shared) certificate, not the requested order.
-    BOOST_CHECK_EQUAL(exported_ecf_ssl(env), "1");
+    ECF_CHECK_EQUAL(exported_ecf_ssl(env), "1");
 
     // Note:
     //   Even though ECF_SSL requests the specific certificate, the shared certificate is selected
     //   since it is the only one available.
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that ECF_SSL=1 falls back to the server-specific certificate when it is the only one, and that
+///        ECF_SSL is exported to jobs as host.port.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_shared_and_options_none_and_certificates_specific_only) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
     WithTestEnvironmentVariable ecf_ssl("ECF_SSL", "1");
@@ -162,21 +168,23 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
-    BOOST_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
 
     // Note:
     //   Even though ECF_SSL specifies the use of shared certificate, the specific certificate is selected
     //   since it is the only one kind available.
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that ECF_SSL set to host.port selects the server-specific certificate when it is the only one, and
+///        is exported to jobs unchanged.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_specific_and_options_none_and_certificates_specific_only) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
     WithTestEnvironmentVariable ecf_ssl("ECF_SSL", somehost + '.' + someport);
@@ -184,16 +192,18 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
-    BOOST_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
 }
 
-BOOST_AUTO_TEST_CASE(does_not_export_ecf_ssl_when_ssl_is_disabled) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the server does not export ECF_SSL to jobs when SSL is not requested, even if a certificate
+///        exists.
+///
+ECF_TEST_CASE(does_not_export_ecf_ssl_when_ssl_is_disabled) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
     WithoutTestEnvironmentVariable no_ssl("ECF_SSL");
@@ -201,13 +211,15 @@ BOOST_AUTO_TEST_CASE(does_not_export_ecf_ssl_when_ssl_is_disabled) {
     MockServerInvoker server("ecflow_server");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK(!env.ssl());
-    BOOST_CHECK_EQUAL(exported_ecf_ssl(env), "<not exported>");
+    ECF_CHECK(!env.ssl());
+    ECF_CHECK_EQUAL(exported_ecf_ssl(env), "<not exported>");
 }
 
-BOOST_AUTO_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the start-up log names the selected certificate and its kind, with a warning only when the
+///        preferred certificate is missing.
+///
+ECF_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up) {
     const std::string specific_name = somehost + '.' + someport + ".crt";
 
     // Returns the log line containing the given text, or an empty string when there is none
@@ -241,7 +253,7 @@ BOOST_AUTO_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up
         }
 
         MockServerInvoker server(ecf_ssl ? "ecflow_server" : "ecflow_server --ssl");
-        BOOST_REQUIRE(server.environment().ssl());
+        ECF_REQUIRE(server.environment().ssl());
         const auto log = ecf::Log::instance()->contents(-100);
 
         const bool shared_first    = ecf_ssl && (ecf_ssl->empty() || *ecf_ssl == "1");
@@ -249,17 +261,17 @@ BOOST_AUTO_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up
         const std::string kind     = shared_selected ? "shared" : "server-specific";
         const auto selected        = (directory.path() / (shared_selected ? "server.crt" : specific_name)).string();
         const auto info            = line_with(log, "  SSL certificate = " + selected + " (" + kind + ")");
-        BOOST_CHECK_MESSAGE(info.rfind("MSG:", 0) == 0, "Expected a MSG record of the selection in:\n" << log);
+        ECF_CHECKM(info.rfind("MSG:", 0) == 0, {"Expected a MSG record of the selection in:\n", log});
 
         const auto missing = (directory.path() / (shared_first ? "server.crt" : specific_name)).string();
         const auto warning = line_with(log, "not found; using the");
         if (shared_selected != shared_first) {
             const auto expected = "SSL certificate '" + missing + "' not found; using the " + kind + " certificate";
-            BOOST_CHECK_MESSAGE(warning.rfind("WAR:", 0) == 0, "Expected a WAR record of the fallback in:\n" << log);
-            BOOST_CHECK_MESSAGE(warning.find(expected) != std::string::npos, "Expected '" << expected << "'");
+            ECF_CHECKM(warning.rfind("WAR:", 0) == 0, {"Expected a WAR record of the fallback in:\n", log});
+            ECF_CHECKM(warning.find(expected) != std::string::npos, {"Expected '", expected, "'"});
         }
         else {
-            BOOST_CHECK_MESSAGE(warning.empty(), "Expected no fallback warning in:\n" << log);
+            ECF_CHECKM(warning.empty(), {"Expected no fallback warning in:\n", log});
         }
     };
 
@@ -277,9 +289,11 @@ BOOST_AUTO_TEST_CASE(logs_selected_certificate_and_warns_on_fallback_at_start_up
     check_log(std::nullopt, false, true);
 }
 
-BOOST_AUTO_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ssl_option) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that ECF_SSL and --ssl determine SSL enablement and certificate preference, that the exported
+///        ECF_SSL value reflects the selected certificate, and that requesting SSL without a certificate fails.
+///
+ECF_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ssl_option) {
     const std::string specific_stem  = somehost + '.' + someport;
     const std::string shared_first   = "shared certificate first, server-specific certificate as fallback";
     const std::string specific_first = "server-specific certificate first, shared certificate as fallback";
@@ -316,11 +330,11 @@ BOOST_AUTO_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ss
                     const auto context = "ECF_SSL=" + (ecf_ssl ? "'" + *ecf_ssl + "'" : std::string("(unset)")) +
                                          (option ? " with --ssl" : "") + ", shared=" + std::to_string(has_shared) +
                                          ", specific=" + std::to_string(has_specific);
-                    BOOST_TEST_CONTEXT(context) {
+                    ECF_TEST_CONTEXT(context) {
                         if (!ecf_ssl && !option) {
                             MockServerInvoker server(command);
-                            BOOST_CHECK(!server.environment().ssl());
-                            BOOST_CHECK_EQUAL(exported_ecf_ssl(server.environment()), "<not exported>");
+                            ECF_CHECK(!server.environment().ssl());
+                            ECF_CHECK_EQUAL(exported_ecf_ssl(server.environment()), "<not exported>");
                             continue;
                         }
 
@@ -328,7 +342,7 @@ BOOST_AUTO_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ss
                         const bool prefer_shared = ecf_ssl && (ecf_ssl->empty() || *ecf_ssl == "1");
                         const auto& strategy     = prefer_shared ? shared_first : specific_first;
                         if (!has_shared && !has_specific) {
-                            BOOST_CHECK_EXCEPTION(
+                            ECF_CHECK_EXCEPTION(
                                 MockServerInvoker{command}, std::runtime_error, [&](const std::runtime_error& error) {
                                     return std::string(error.what()).find("(using strategy: " + strategy + ")") !=
                                            std::string::npos;
@@ -340,11 +354,11 @@ BOOST_AUTO_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ss
                         const bool shared_selected = has_shared && (prefer_shared || !has_specific);
                         MockServerInvoker server(command);
                         const ServerEnvironment& env = server.environment();
-                        BOOST_CHECK(env.ssl());
-                        BOOST_CHECK_EQUAL(env.openssl().requested().shared(), prefer_shared);
-                        BOOST_CHECK_EQUAL(env.openssl().selected_crt(),
-                                          shared_selected ? std::string("server.crt") : specific_stem + ".crt");
-                        BOOST_CHECK_EQUAL(exported_ecf_ssl(env), shared_selected ? std::string("1") : specific_stem);
+                        ECF_CHECK(env.ssl());
+                        ECF_CHECK_EQUAL(env.openssl().requested().shared(), prefer_shared);
+                        ECF_CHECK_EQUAL(env.openssl().selected_crt(),
+                                        shared_selected ? std::string("server.crt") : specific_stem + ".crt");
+                        ECF_CHECK_EQUAL(exported_ecf_ssl(env), shared_selected ? std::string("1") : specific_stem);
                     }
                 }
             }
@@ -352,10 +366,12 @@ BOOST_AUTO_TEST_CASE(selects_certificate_for_every_combination_of_ecf_ssl_and_ss
     }
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that --ssl without ECF_SSL selects the server-specific certificate when both certificates exist and
+///        exports ECF_SSL as host.port to jobs.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_shared_and_specific) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
@@ -363,49 +379,52 @@ BOOST_AUTO_TEST_CASE(
     MockServerInvoker server("ecflow_server -d --ssl");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
     // Jobs follow the selected (specific) certificate.
-    BOOST_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(exported_ecf_ssl(env), somehost + '.' + someport);
 }
 
-BOOST_AUTO_TEST_CASE(
-    is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_shared_only) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that --ssl without ECF_SSL falls back to the shared certificate when it is the only one.
+///
+ECF_TEST_CASE(is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_shared_only) {
     WithTestFile shared_crt(NamedTestFile{"server.crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
 
     MockServerInvoker server("ecflow_server -d --ssl");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), "1");
 }
 
-BOOST_AUTO_TEST_CASE(
+///
+/// @brief Verifies that --ssl without ECF_SSL selects the server-specific certificate when it is the only one.
+///
+ECF_TEST_CASE(
     is_able_to_handle_setup_environment_with_env_request_none_and_options_ssl_and_certificates_specific_only) {
-    ECF_NAME_THIS_TEST();
-
     WithTestFile specific_crt(NamedTestFile{somehost + '.' + someport + ".crt"});
     WithTestEnvironmentVariable ecf_port("ECF_PORT", someport);
 
     MockServerInvoker server("ecflow_server -d --ssl");
     const ServerEnvironment& env = server.environment();
 
-    BOOST_CHECK_EQUAL(std::to_string(env.port()), someport);
-    BOOST_CHECK(env.ssl());
-    BOOST_REQUIRE(env.openssl().certificate());
-    BOOST_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
+    ECF_CHECK_EQUAL(std::to_string(env.port()), someport);
+    ECF_CHECK(env.ssl());
+    ECF_REQUIRE(env.openssl().certificate());
+    ECF_CHECK_EQUAL(env.openssl().certificate()->to_envvar_value(), somehost + '.' + someport);
 }
 
-BOOST_AUTO_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate_in_debug_output) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that -d reports how SSL was enabled and the lookup order before the selected certificate, and that
+///        the SSL enablement message is absent without -d.
+///
+ECF_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate_in_debug_output) {
     auto directory = MakeDirectory{}.create();
     auto shared    = MakeTestFile{}.with(SpecificFileLocation{"server.crt", directory}).create();
     WithTestEnvironmentVariable ssl_dir("ECF_SSL_DIR", directory.path().string());
@@ -425,18 +444,18 @@ BOOST_AUTO_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate
                 auto* const original = std::cout.rdbuf(output.rdbuf());
                 const ScopeExit output_guard([&] { std::cout.rdbuf(original); });
                 MockServerInvoker server(std::string("ecflow_server") + (flag ? " --ssl" : "") + (debug ? " -d" : ""));
-                BOOST_CHECK_EQUAL(server.environment().openssl().selected_crt(), "server.crt");
+                ECF_CHECK_EQUAL(server.environment().openssl().selected_crt(), "server.crt");
             }
             if (debug) {
                 // Prepended newline: the first line of the output also has to start at column 0
                 const auto text     = "\n" + output.str();
                 const auto expected = "\nSSL enabled: " + source + " (" + strategy + ")\n";
-                BOOST_CHECK_NE(text.find(expected), std::string::npos);
-                BOOST_CHECK_NE(text.find(selected), std::string::npos);
-                BOOST_CHECK_LT(text.find(expected), text.find(selected));
+                ECF_CHECK_NE(text.find(expected), std::string::npos);
+                ECF_CHECK_NE(text.find(selected), std::string::npos);
+                ECF_CHECK_LT(text.find(expected), text.find(selected));
             }
             else {
-                BOOST_CHECK_EQUAL(output.str().find("SSL enabled:"), std::string::npos);
+                ECF_CHECK_EQUAL(output.str().find("SSL enabled:"), std::string::npos);
             }
         }
     };
@@ -450,8 +469,8 @@ BOOST_AUTO_TEST_CASE(reports_ssl_enable_source_strategy_and_selected_certificate
     }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
 #endif

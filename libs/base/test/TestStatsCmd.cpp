@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
 #include <nlohmann/json.hpp>
 
 #include "MockServer.hpp"
@@ -19,8 +18,8 @@
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/TestLog.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::scaffold::TestLog;
 
@@ -62,11 +61,14 @@ std::string extract_protocol(const std::string& report) {
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Base)
+ECF_TEST_SUITE(U_Base)
 
-BOOST_AUTO_TEST_SUITE(T_StatsCmd)
+ECF_TEST_SUITE(T_StatsCmd)
 
-BOOST_AUTO_TEST_CASE(is_able_to_report_number_of_suites) {
+///
+/// @brief Verifies that the report of the --stats command gives the number of suites in the definition.
+///
+ECF_TEST_CASE(is_able_to_report_number_of_suites) {
 
     TestLog test_log("test_stats_cmd__reports_number_of_suites.log");
 
@@ -88,19 +90,23 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_number_of_suites) {
         try {
             auto reply = request.handleRequest(&server);
             if (reply) {
-                BOOST_REQUIRE(reply->ok());
+                ECF_REQUIRE(reply->ok());
 
                 auto no_of_suites = extract_number_of_suites(reply->get_string());
-                BOOST_REQUIRE(no_of_suites == 3);
+                ECF_REQUIRE(no_of_suites == 3);
             }
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_report_requests_per_second) {
+///
+/// @brief Verifies that the report of the --stats command gives the request rates over the last 1, 5, 15, 30 and 60
+///        minutes, computed from the samples in the correct order.
+///
+ECF_TEST_CASE(is_able_to_report_requests_per_second) {
 
     TestLog test_log("test_stats_cmd__reports_requests_per_second.log");
 
@@ -129,19 +135,23 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_requests_per_second) {
         try {
             auto reply = request.handleRequest(&server);
             if (reply) {
-                BOOST_REQUIRE(reply->ok());
+                ECF_REQUIRE(reply->ok());
 
                 auto requests_per_second = extract_request_per_second(reply->get_string());
-                BOOST_REQUIRE(requests_per_second == "0.50 0.53 0.62 0.74 0.99");
+                ECF_REQUIRE(requests_per_second == "0.50 0.53 0.62 0.74 0.99");
             }
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_report_protocol) {
+///
+/// @brief Verifies that the report of the --stats command shows the designation of the protocol (TCP/IP with SSL)
+///        instead of its stored form.
+///
+ECF_TEST_CASE(is_able_to_report_protocol) {
 
     TestLog test_log("test_stats_cmd__reports_protocol.log");
 
@@ -162,20 +172,24 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_protocol) {
         try {
             auto reply = request.handleRequest(&server);
             if (reply) {
-                BOOST_REQUIRE(reply->ok());
+                ECF_REQUIRE(reply->ok());
 
                 auto protocol = extract_protocol(reply->get_string());
-                BOOST_REQUIRE_MESSAGE(protocol == ecf::to_ui_designation(ecf::Protocol::Ssl),
-                                      "expected the report to show the designation, but found " << protocol);
+                ECF_REQUIREM(protocol == ecf::to_ui_designation(ecf::Protocol::Ssl),
+                             {"expected the report to show the designation, but found ", protocol});
             }
         }
         catch (std::exception& e) {
-            BOOST_CHECK_MESSAGE(false, "Unexpected exception : " << e.what() << " : " << request);
+            ECF_CHECKM(false, {"Unexpected exception : ", e.what(), " : ", request});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
+///
+/// @brief Verifies that the protocol held by the server statistics survives serialisation, as needed to send it to the
+///        client.
+///
+ECF_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
 
     // The `protocol_` member must survive a serialise/deserialise round trip,
     // since `Stats` is sent from server to client over the wire using this mechanism.
@@ -189,14 +203,19 @@ BOOST_AUTO_TEST_CASE(is_able_to_preserve_protocol_when_serialised) {
     Stats restored;
     ecf::restore_from_string(archive_data, restored);
 
-    BOOST_REQUIRE_MESSAGE(restored.protocol_ == saved.protocol_,
-                          "protocol_ was not preserved by (de)serialisation: expected '"
-                              << saved.protocol_ << "', got '" << restored.protocol_ << "'");
+    ECF_REQUIREM(restored.protocol_ == saved.protocol_,
+                 {"protocol_ was not preserved by (de)serialisation: expected '",
+                  saved.protocol_,
+                  "', got '",
+                  restored.protocol_,
+                  "'"});
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the statistics report shows SSL as disabled by default, and otherwise the requested lookup
+///        order and the certificate found on two ECF_SSL lines.
+///
+ECF_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
     // Returns the values of every report line labelled ECF_SSL, in order
     auto ssl_lines = [](const Stats& stats) {
         std::ostringstream os;
@@ -212,20 +231,22 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_ssl_request_and_selected_certificate) {
     };
 
     Stats stats;
-    BOOST_REQUIRE_EQUAL(ssl_lines(stats).size(), 1U);
-    BOOST_CHECK_EQUAL(ssl_lines(stats)[0], "disabled");
+    ECF_REQUIRE_EQUAL(ssl_lines(stats).size(), 1U);
+    ECF_CHECK_EQUAL(ssl_lines(stats)[0], "disabled");
 
     stats.ECF_SSL_             = "X (server-specific certificate first, shared certificate as fallback)";
     stats.ECF_SSL_CERTIFICATE_ = "found shared certificate: server.crt";
     const auto lines           = ssl_lines(stats);
-    BOOST_REQUIRE_EQUAL(lines.size(), 2U);
-    BOOST_CHECK_EQUAL(lines[0], stats.ECF_SSL_);
-    BOOST_CHECK_EQUAL(lines[1], stats.ECF_SSL_CERTIFICATE_);
+    ECF_REQUIRE_EQUAL(lines.size(), 2U);
+    ECF_CHECK_EQUAL(lines[0], stats.ECF_SSL_);
+    ECF_CHECK_EQUAL(lines[1], stats.ECF_SSL_CERTIFICATE_);
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_preserve_selected_certificate_when_serialised) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the SSL request and the selected certificate held by the server statistics survive
+///        serialisation.
+///
+ECF_TEST_CASE(is_able_to_preserve_selected_certificate_when_serialised) {
     Stats saved;
     saved.ECF_SSL_             = "1 (shared certificate first, server-specific certificate as fallback)";
     saved.ECF_SSL_CERTIFICATE_ = "found server-specific certificate: somehost.3141.crt";
@@ -236,24 +257,22 @@ BOOST_AUTO_TEST_CASE(is_able_to_preserve_selected_certificate_when_serialised) {
     Stats restored;
     ecf::restore_from_string(archive_data, restored);
 
-    BOOST_CHECK_EQUAL(restored.ECF_SSL_, saved.ECF_SSL_);
-    BOOST_CHECK_EQUAL(restored.ECF_SSL_CERTIFICATE_, saved.ECF_SSL_CERTIFICATE_);
+    ECF_CHECK_EQUAL(restored.ECF_SSL_, saved.ECF_SSL_);
+    ECF_CHECK_EQUAL(restored.ECF_SSL_CERTIFICATE_, saved.ECF_SSL_CERTIFICATE_);
 }
 
 ///
 /// @brief The statistics state that Personas are enabled, and hold no line about them otherwise; the state survives
 ///        serialisation (R-CFG-0510, R-CFG-0520).
 ///
-BOOST_AUTO_TEST_CASE(is_able_to_report_personas) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(is_able_to_report_personas) {
     auto shown = [](const Stats& stats) {
         std::ostringstream os;
         stats.show(os);
         return os.str();
     };
     Stats stats;
-    BOOST_CHECK_MESSAGE(shown(stats).find("Persona") == std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("Persona") == std::string::npos, shown(stats));
 
     stats.personas_ = true;
     std::istringstream lines(shown(stats));
@@ -263,20 +282,20 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_personas) {
             found.push_back(line);
         }
     }
-    BOOST_REQUIRE_EQUAL(found.size(), 1U);
-    BOOST_CHECK_EQUAL(found.front().rfind("  Personas ", 0), 0U);
-    BOOST_CHECK_EQUAL(found.front().substr(Stats::width + 2), "enabled");
+    ECF_REQUIRE_EQUAL(found.size(), 1U);
+    ECF_CHECK_EQUAL(found.front().rfind("  Personas ", 0), 0U);
+    ECF_CHECK_EQUAL(found.front().substr(Stats::width + 2), "enabled");
 
     // The default Persona, on a line of its own, only when set (R-CFG-1170)
     stats.default_persona_ = "ecflow-default";
-    BOOST_CHECK_MESSAGE(shown(stats).find("  Default Persona ") != std::string::npos, shown(stats));
-    BOOST_CHECK_MESSAGE(shown(stats).find("ecflow-default") != std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("  Default Persona ") != std::string::npos, shown(stats));
+    ECF_CHECKM(shown(stats).find("ecflow-default") != std::string::npos, shown(stats));
     {
         Stats copied(stats);
-        BOOST_CHECK_EQUAL(copied.default_persona_, "ecflow-default");
+        ECF_CHECK_EQUAL(copied.default_persona_, "ecflow-default");
         Stats assigned;
         assigned = stats;
-        BOOST_CHECK_EQUAL(assigned.default_persona_, "ecflow-default");
+        ECF_CHECK_EQUAL(assigned.default_persona_, "ecflow-default");
     }
     stats.default_persona_.clear();
 
@@ -284,18 +303,18 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_personas) {
     ecf::save_as_string(archive_data, stats);
     Stats restored;
     ecf::restore_from_string(archive_data, restored);
-    BOOST_CHECK(restored.personas_);
+    ECF_CHECK(restored.personas_);
 
     // Copied and assigned, each way, including disabled statistics over enabled ones
     for (const bool enabled : {true, false}) {
         Stats source;
         source.personas_ = enabled;
         const Stats copied(source);
-        BOOST_CHECK_EQUAL(copied.personas_, enabled);
+        ECF_CHECK_EQUAL(copied.personas_, enabled);
         Stats assigned;
         assigned.personas_ = !enabled;
         assigned           = source;
-        BOOST_CHECK_EQUAL(assigned.personas_, enabled);
+        ECF_CHECK_EQUAL(assigned.personas_, enabled);
     }
 }
 
@@ -303,15 +322,13 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_personas) {
 /// @brief Statistics of version 3, from a server that knows nothing of Personas, read into an object that held them
 ///        enabled, leave them disabled; statistics of version 4 hold the flag (CP2 review).
 ///
-BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_version_3) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(is_able_to_read_statistics_of_version_3) {
     Stats saved;
     saved.personas_        = true;
     saved.default_persona_ = "ecflow-default";
     std::string archive_data;
     ecf::save_as_string(archive_data, saved);
-    BOOST_REQUIRE_MESSAGE(archive_data.find("\"cereal_class_version\": 4") != std::string::npos, archive_data);
+    ECF_REQUIREM(archive_data.find("\"cereal_class_version\": 4") != std::string::npos, archive_data);
 
     // The archive of version 3: the same, without its last two members, the flag and the default Persona (the members
     // are written by position)
@@ -321,8 +338,8 @@ BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_version_3) {
         const auto last  = older.rfind("\"value");
         const auto start = older.rfind(',', last);
         const auto end   = older.find('\n', last);
-        BOOST_REQUIRE(last != std::string::npos && start != std::string::npos && end != std::string::npos);
-        BOOST_REQUIRE_MESSAGE(older.substr(last, end - last).find(expected) != std::string::npos, older.substr(last));
+        ECF_REQUIRE(last != std::string::npos && start != std::string::npos && end != std::string::npos);
+        ECF_REQUIREM(older.substr(last, end - last).find(expected) != std::string::npos, older.substr(last));
         older.erase(start, end - start);
     }
 
@@ -330,22 +347,20 @@ BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_version_3) {
     restored.personas_        = true;
     restored.default_persona_ = "held before";
     ecf::restore_from_string(older, restored);
-    BOOST_CHECK(!restored.personas_);
-    BOOST_CHECK(restored.default_persona_.empty());
+    ECF_CHECK(!restored.personas_);
+    ECF_CHECK(restored.default_persona_.empty());
 
     Stats current;
     ecf::restore_from_string(archive_data, current);
-    BOOST_CHECK(current.personas_);
-    BOOST_CHECK_EQUAL(current.default_persona_, "ecflow-default");
+    ECF_CHECK(current.personas_);
+    ECF_CHECK_EQUAL(current.default_persona_, "ecflow-default");
 }
 
 ///
 /// @brief The reply to a request for the statistics of the server carries whether Personas are enabled, as the server
 ///        holds it at each request (R-CFG-0510).
 ///
-BOOST_AUTO_TEST_CASE(is_able_to_reply_personas_with_the_server_statistics) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(is_able_to_reply_personas_with_the_server_statistics) {
     TestLog test_log("test_stats_cmd__reply_personas.log");
     Defs defs;
     MockServer server(&defs);
@@ -354,16 +369,18 @@ BOOST_AUTO_TEST_CASE(is_able_to_reply_personas_with_the_server_statistics) {
         ClientToServerRequest request;
         request.set_cmd(std::make_shared<CtsCmd>(CtsCmd::STATS_SERVER));
         auto reply = request.handleRequest(&server);
-        BOOST_REQUIRE(reply);
+        ECF_REQUIRE(reply);
         ServerReply server_reply;
         reply->handle_server_response(server_reply, request.get_cmd(), false);
-        BOOST_CHECK_EQUAL(server_reply.stats().personas_, enabled);
+        ECF_CHECK_EQUAL(server_reply.stats().personas_, enabled);
     }
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_report_authorisation) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the statistics report has a section with the authorisation mode, the denials and audits per
+///        command and the filtering costs, absent when no mode is set.
+///
+ECF_TEST_CASE(is_able_to_report_authorisation) {
     // the mode, the denials per command, and the cost of per-requester content
     Stats stats;
     stats.authorisation_mode_ = "permissions";
@@ -378,24 +395,26 @@ BOOST_AUTO_TEST_CASE(is_able_to_report_authorisation) {
     std::ostringstream os;
     stats.show(os);
     const std::string report = os.str();
-    BOOST_CHECK(report.find("Authorisation\n") != std::string::npos);
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Mode"), "permissions");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Denied --suspend"), "2");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Denied --resume"), "1");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Audited --kill"), "1");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Filtered replies"), "2");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Filtering time"), "2.000 (ms)");
-    BOOST_CHECK_EQUAL(extract_report_value(report, "Readable sets cached"), "3");
+    ECF_CHECK(report.find("Authorisation\n") != std::string::npos);
+    ECF_CHECK_EQUAL(extract_report_value(report, "Mode"), "permissions");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Denied --suspend"), "2");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Denied --resume"), "1");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Audited --kill"), "1");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Filtered replies"), "2");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Filtering time"), "2.000 (ms)");
+    ECF_CHECK_EQUAL(extract_report_value(report, "Readable sets cached"), "3");
 
     // Without a mode (e.g. an older server), the section is absent
     std::ostringstream none;
     Stats{}.show(none);
-    BOOST_CHECK(none.str().find("Authorisation\n") == std::string::npos);
+    ECF_CHECK(none.str().find("Authorisation\n") == std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_preserve_authorisation_when_serialised_and_reset) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the authorisation statistics survive serialisation and copying, and that a reset clears the
+///        counters but keeps the mode.
+///
+ECF_TEST_CASE(is_able_to_preserve_authorisation_when_serialised_and_reset) {
     Stats saved;
     saved.authorisation_mode_ = "permissions (audit only)";
     saved.record_denial("--suspend");
@@ -407,28 +426,30 @@ BOOST_AUTO_TEST_CASE(is_able_to_preserve_authorisation_when_serialised_and_reset
     ecf::save_as_string(archive_data, saved);
     Stats restored;
     ecf::restore_from_string(archive_data, restored);
-    BOOST_CHECK_EQUAL(restored.authorisation_mode_, saved.authorisation_mode_);
-    BOOST_CHECK(restored.denials_ == saved.denials_);
-    BOOST_CHECK(restored.audited_ == saved.audited_);
-    BOOST_CHECK_EQUAL(restored.filtered_replies_, 1U);
-    BOOST_CHECK_EQUAL(restored.filtering_time_us_, 42U);
-    BOOST_CHECK_EQUAL(restored.readable_sets_, 2U);
+    ECF_CHECK_EQUAL(restored.authorisation_mode_, saved.authorisation_mode_);
+    ECF_CHECK(restored.denials_ == saved.denials_);
+    ECF_CHECK(restored.audited_ == saved.audited_);
+    ECF_CHECK_EQUAL(restored.filtered_replies_, 1U);
+    ECF_CHECK_EQUAL(restored.filtering_time_us_, 42U);
+    ECF_CHECK_EQUAL(restored.readable_sets_, 2U);
 
     // A copy keeps them; a reset clears the counters, not the mode
     Stats copy(saved);
-    BOOST_CHECK(copy.denials_ == saved.denials_);
-    BOOST_CHECK_EQUAL(copy.filtering_time_us_, 42U);
+    ECF_CHECK(copy.denials_ == saved.denials_);
+    ECF_CHECK_EQUAL(copy.filtering_time_us_, 42U);
     copy.reset();
-    BOOST_CHECK(copy.denials_.empty());
-    BOOST_CHECK(copy.audited_.empty());
-    BOOST_CHECK_EQUAL(copy.filtered_replies_, 0U);
-    BOOST_CHECK_EQUAL(copy.filtering_time_us_, 0U);
-    BOOST_CHECK_EQUAL(copy.authorisation_mode_, saved.authorisation_mode_);
+    ECF_CHECK(copy.denials_.empty());
+    ECF_CHECK(copy.audited_.empty());
+    ECF_CHECK_EQUAL(copy.filtered_replies_, 0U);
+    ECF_CHECK_EQUAL(copy.filtering_time_us_, 0U);
+    ECF_CHECK_EQUAL(copy.authorisation_mode_, saved.authorisation_mode_);
 }
 
-BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_an_older_server) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that statistics of version 3, without the authorisation members, are read with those members empty
+///        and reported without an Authorisation section.
+///
+ECF_TEST_CASE(is_able_to_read_statistics_of_an_older_server) {
     // A server predating version 4 sends version 3, without the authorisation members, which are then left empty
     Stats saved;
     saved.protocol_            = ecf::Enumerate<ecf::Protocol>::to_string(ecf::Protocol::Ssl).value();
@@ -440,7 +461,7 @@ BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_an_older_server) {
 
     auto archive = nlohmann::ordered_json::parse(archive_data);
     auto& object = archive.begin().value();
-    BOOST_REQUIRE_EQUAL(object.at("cereal_class_version").get<int>(), 4);
+    ECF_REQUIRE_EQUAL(object.at("cereal_class_version").get<int>(), 4);
     object["cereal_class_version"] = 3;
     for (int i = 0; i < 8; ++i) { // the eight members of version 4, written last: authorisation, then Personas
         auto last = object.end();
@@ -449,17 +470,17 @@ BOOST_AUTO_TEST_CASE(is_able_to_read_statistics_of_an_older_server) {
 
     Stats restored;
     ecf::restore_from_string(archive.dump(), restored);
-    BOOST_CHECK_EQUAL(restored.protocol_, saved.protocol_);
-    BOOST_CHECK_EQUAL(restored.ECF_SSL_CERTIFICATE_, saved.ECF_SSL_CERTIFICATE_);
-    BOOST_CHECK(restored.authorisation_mode_.empty());
-    BOOST_CHECK(restored.denials_.empty());
+    ECF_CHECK_EQUAL(restored.protocol_, saved.protocol_);
+    ECF_CHECK_EQUAL(restored.ECF_SSL_CERTIFICATE_, saved.ECF_SSL_CERTIFICATE_);
+    ECF_CHECK(restored.authorisation_mode_.empty());
+    ECF_CHECK(restored.denials_.empty());
 
     // ... and its report has no Authorisation section
     std::ostringstream os;
     restored.show(os);
-    BOOST_CHECK(os.str().find("Authorisation\n") == std::string::npos);
+    ECF_CHECK(os.str().find("Authorisation\n") == std::string::npos);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

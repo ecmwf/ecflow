@@ -6,8 +6,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
@@ -17,17 +15,19 @@
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_VariableSubstitution)
+ECF_TEST_SUITE(T_VariableSubstitution)
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the substitution in a suite of plain, nested, empty, default and undefined references, and that
+///        recursive references fail.
+///
+ECF_TEST_CASE(test_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     {
@@ -46,164 +46,168 @@ BOOST_AUTO_TEST_CASE(test_variable_substitution) {
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     std::string cmd      = "%AVI%-%BAHRA%-%LOWER%-%AVI%";
     std::string expected = "avi-bahra-10-avi";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%ECF_VERSION%";
     expected = Version::full();
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH%";
     expected = "/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "/%AVI%/%BAHRA%/%LOWER%%PATH%";
     expected = "/avi/bahra/10/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%EMPTY_VARIABLE%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%mary%";
     expected = "10"; // double substitution
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%fred%";
     expected = "%fred%"; // infinite substitution
-    BOOST_CHECK_MESSAGE(!s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%hello%";
     expected = "%hello%"; // infinite substitution
-    BOOST_CHECK_MESSAGE(!s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = Ecf::MICRO();
     expected = Ecf::MICRO();
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH";
     expected = "%PATH";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%%";
     expected = "%";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%ERROR%";
     expected = "%ERROR%";
-    BOOST_CHECK_MESSAGE(!s->variableSubstitution(cmd), " substitution expected to fail since ERROR does not exist");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variableSubstitution(cmd), " substitution expected to fail since ERROR does not exist");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     // new rules
     // %<VAR>:substitute %
     // If we find VAR, then use it, else use substitute
     cmd      = "%AVI:goblly gook%";
     expected = "avi";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH:goblly::: gook%";
     expected = "/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%LOWER:fred% %AVI:fred2%";
     expected = "10 avi";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%LOWER:fred% %AVI:fred2";
     expected = "10 %AVI:fred2";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%EMPTY_VARIABLE::goblly gook%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL:goblly gook%";
     expected = "goblly gook";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL::goblly gook%";
     expected = ":goblly gook";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL:%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%:%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_double_micro) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a doubled substitution character in a suite command becomes a single one, also next to a
+///        reference with a default value.
+///
+ECF_TEST_CASE(test_variable_substitution_double_micro) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
 
     std::string cmd      = "%%";
     std::string expected = "%";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%%%";
     expected = "%%";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%%%%";
     expected = "%%";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%%%%%";
     expected = "%%%";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "date +%%Y.%%m.%%d";
     expected = "date +%Y.%m.%d";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "printf %%02d %HOUR:00%";
     expected = "printf %02d 00";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     s->addVariable(Variable::new_variable("HOUR", "hammer time"));
     cmd      = "printf %%02d %HOUR:00%";
     expected = "printf %02d hammer time";
-    BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variableSubstitution(cmd), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
-BOOST_AUTO_TEST_CASE(test_user_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that variables given to the substitution take precedence over those of the suite, for plain, nested
+///        and default references.
+///
+ECF_TEST_CASE(test_user_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     {
@@ -237,117 +241,119 @@ BOOST_AUTO_TEST_CASE(test_user_variable_substitution) {
     // See page 31, section 5.1 variable inheritance, of SMS users guide
     std::string cmd      = "%AVI%-%BAHRA%-%LOWER%-%AVI%";
     std::string expected = "_avi-_bahra-_10-_avi";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), "substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), "substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH%";
     expected = "_/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "/%AVI%/%BAHRA%/%LOWER%%PATH%";
     expected = "/_avi/_bahra/_10_/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%EMPTY_VARIABLE%";
     expected = "_";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%mary%";
     expected = "_10"; // double substitution
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%fred%";
     expected = "%fred%"; // infinite substitution
-    BOOST_CHECK_MESSAGE(!s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%hello%";
     expected = "%hello%"; // infinite substitution
-    BOOST_CHECK_MESSAGE(!s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = Ecf::MICRO();
     expected = Ecf::MICRO();
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH";
     expected = "%PATH";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%%";
     expected = "%";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%ERROR%";
     expected = "%ERROR%";
-    BOOST_CHECK_MESSAGE(!s->variable_substitution(cmd, user_variables),
-                        " substitution expected to fail since ERROR does not exist");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(!s->variable_substitution(cmd, user_variables),
+               " substitution expected to fail since ERROR does not exist");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     // new rules
     // %<VAR>:substitute %
     // If we find VAR, then use it, else use substitute
     cmd      = "%AVI:goblly gook%";
     expected = "_avi";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%PATH:goblly::: gook%";
     expected = "_/fred/bill/joe";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%LOWER:fred% %AVI:fred2%";
     expected = "_10 _avi";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%LOWER:fred% %AVI:fred2";
     expected = "_10 %AVI:fred2";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%EMPTY_VARIABLE::goblly gook%";
     expected = "_";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL:goblly gook%";
     expected = "goblly gook";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL::goblly gook%";
     expected = ":goblly gook";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%NULL:%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%:%";
     expected = "";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
-BOOST_AUTO_TEST_CASE(test_user_variable_substitution_1) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a given variable whose name matches a whole reference, default included, is used, and that
+///        otherwise the suite variable or the default applies.
+///
+ECF_TEST_CASE(test_user_variable_substitution_1) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("AVI", "avi"));
@@ -363,18 +369,18 @@ BOOST_AUTO_TEST_CASE(test_user_variable_substitution_1) {
     // cmd = %FRED:BILL%"   and   user_variable = "FRED:BILL","Joe90"   ===> cmd = "Joe90"
     std::string cmd      = "%AVI:goblly gook%";
     std::string expected = "avtar";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%AVI:goblly%";
     expected = "avi";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 
     cmd      = "%FRED:goblly%";
     expected = "goblly";
-    BOOST_CHECK_MESSAGE(s->variable_substitution(cmd, user_variables), " substitution failed ");
-    BOOST_CHECK_MESSAGE(cmd == expected, "expected '" << expected << "' but found '" << cmd << "'");
+    ECF_CHECKM(s->variable_substitution(cmd, user_variables), " substitution failed ");
+    ECF_CHECKM(cmd == expected, {"expected '", expected, "' but found '", cmd, "'"});
 }
 
 static std::vector<std::string> required_server_variables() {
@@ -407,9 +413,11 @@ static std::vector<std::string> required_server_variables() {
     return required_server_variables;
 }
 
-BOOST_AUTO_TEST_CASE(test_server_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a suite finds a non-empty value for each server variable, and substitutes those that do not
+///        depend on a job or a process.
+///
+ECF_TEST_CASE(test_server_variable_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
 
@@ -419,8 +427,8 @@ BOOST_AUTO_TEST_CASE(test_server_variable_substitution) {
             continue; // CANT test since, this is process ID of server
         }
         std::string value;
-        BOOST_CHECK_MESSAGE(s->findParentVariableValue(i, value), "Could not find Server variable " << i);
-        BOOST_CHECK_MESSAGE(!value.empty(), "Empty server variable value for " << i);
+        ECF_CHECKM(s->findParentVariableValue(i, value), {"Could not find Server variable ", i});
+        ECF_CHECKM(!value.empty(), {"Empty server variable value for ", i});
     }
 
     for (const auto& i : vec) {
@@ -439,17 +447,18 @@ BOOST_AUTO_TEST_CASE(test_server_variable_substitution) {
         std::string cmd = "%";
         cmd += i;
         cmd += "%";
-        BOOST_CHECK_MESSAGE(s->variableSubstitution(cmd), " substitution failed for " << i << " : " << cmd);
+        ECF_CHECKM(s->variableSubstitution(cmd), {" substitution failed for ", i, " : ", cmd});
         if (i == "ECF_VERSION") {
-            BOOST_CHECK_MESSAGE(cmd == Version::full(),
-                                "expected '" << Version::full() << "' but found '" << cmd << "'");
+            ECF_CHECKM(cmd == Version::full(), {"expected '", Version::full(), "' but found '", cmd, "'"});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_generated_variable_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the generated ECF_JOBOUT uses the substituted ECF_OUT, and that user values of ECF_JOB and
+///        ECF_JOBOUT take precedence in the job command.
+///
+ECF_TEST_CASE(test_generated_variable_substitution) {
     // test that if ECF_OUT is defined using %, then we perform variable substitution
     // test that if ECF_JOBOUT or ECF_JOB are specified, they take priority over the generated variables
 
@@ -479,21 +488,21 @@ BOOST_AUTO_TEST_CASE(test_generated_variable_substitution) {
     std::string value;
     value.clear();
     t->findParentVariableValue(ecf::environment::ECF_JOBOUT, value);
-    BOOST_CHECK_MESSAGE(value == "/fred/bill/joe/suite/f/t.0",
-                        "ECF_JOBOUT expected /fred/bill/joe/suite/f/t.0, but found " << value);
+    ECF_CHECKM(value == "/fred/bill/joe/suite/f/t.0",
+               {"ECF_JOBOUT expected /fred/bill/joe/suite/f/t.0, but found ", value});
 
     value.clear();
     t1->findParentVariableValue(ecf::environment::ECF_JOBOUT, value);
-    BOOST_CHECK_MESSAGE(value == "/fred/bill/joe2/suite/f1/t1.0",
-                        "ECF_JOBOUT expected /fred/bill/joe/suite/f/t.0, but found " << value);
+    ECF_CHECKM(value == "/fred/bill/joe2/suite/f1/t1.0",
+               {"ECF_JOBOUT expected /fred/bill/joe/suite/f/t.0, but found ", value});
 
     // ECFLOW-999  make sure that if ECF_JOBOUT or ECF_JOB are overridden, they take priority over
     // the generated variables of the same name
     std::string cmd = Ecf::JOB_CMD();
-    BOOST_CHECK_MESSAGE(t2->variableSubstitution(cmd), " variableSubstitution failed for " << Ecf::JOB_CMD());
+    ECF_CHECKM(t2->variableSubstitution(cmd), {" variableSubstitution failed for ", Ecf::JOB_CMD()});
 
     std::string expected = "ECFLOW-999 1> ECFLOW-999 2>&1";
-    BOOST_CHECK_MESSAGE(cmd == expected, "variable substitution failed expected " << expected << " but found " << cmd);
+    ECF_CHECKM(cmd == expected, {"variable substitution failed expected ", expected, " but found ", cmd});
 }
 
 namespace {
@@ -503,20 +512,22 @@ using Variables = std::vector<std::pair<std::string, std::string>>;
 // Substitute cmd with and without a record; check that both give the same command, and return the record
 Node::SubstitutionRecord substitute_with_record(const Node& node, const std::string& cmd, bool expected_ok = true) {
     std::string without = cmd;
-    BOOST_CHECK_EQUAL(node.variableSubstitution(without), expected_ok);
+    ECF_CHECK_EQUAL(node.variableSubstitution(without), expected_ok);
 
     std::string with = cmd;
     Node::SubstitutionRecord record;
-    BOOST_CHECK_EQUAL(node.variableSubstitution(with, &record), expected_ok);
-    BOOST_CHECK_EQUAL(with, without);
+    ECF_CHECK_EQUAL(node.variableSubstitution(with, &record), expected_ok);
+    ECF_CHECK_EQUAL(with, without);
     return record;
 }
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_records_direct_and_nested_references) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the substitution record lists each variable once, in order of use, including those referenced
+///        by other variables.
+///
+ECF_TEST_CASE(test_variable_substitution_records_direct_and_nested_references) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("HOST", "hpc"));
@@ -524,25 +535,29 @@ BOOST_AUTO_TEST_CASE(test_variable_substitution_records_direct_and_nested_refere
     s->addVariable(Variable::new_variable("QUEUE", "nf"));
 
     auto record = substitute_with_record(*s, "submit %OPTS% %HOST% %HOST%");
-    BOOST_CHECK(record.variables == (Variables{{"OPTS", "-q %QUEUE%"}, {"QUEUE", "nf"}, {"HOST", "hpc"}}));
-    BOOST_CHECK_EQUAL(record.masked_command, "submit -q nf hpc hpc");
+    ECF_CHECK(record.variables == (Variables{{"OPTS", "-q %QUEUE%"}, {"QUEUE", "nf"}, {"HOST", "hpc"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "submit -q nf hpc hpc");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_records_the_value_used_of_a_default_reference) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the substitution record of a reference with a default holds the variable value when it is
+///        defined, and the default otherwise.
+///
+ECF_TEST_CASE(test_variable_substitution_records_the_value_used_of_a_default_reference) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("QUEUE", "nf"));
 
     auto record = substitute_with_record(*s, "submit %QUEUE:np% %HOST:localhost%");
-    BOOST_CHECK(record.variables == (Variables{{"QUEUE", "nf"}, {"HOST", "localhost"}}));
-    BOOST_CHECK_EQUAL(record.masked_command, "submit nf localhost");
+    ECF_CHECK(record.variables == (Variables{{"QUEUE", "nf"}, {"HOST", "localhost"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "submit nf localhost");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_records_generated_and_alias_variables) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the substitution record holds generated and alias variables, and masks an alias variable named
+///        after a credential.
+///
+ECF_TEST_CASE(test_variable_substitution_records_generated_and_alias_variables) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("ECF_HOME", "/home"));
@@ -551,53 +566,59 @@ BOOST_AUTO_TEST_CASE(test_variable_substitution_records_generated_and_alias_vari
     t->update_generated_variables();
 
     auto record = substitute_with_record(*t, "submit %ECF_NAME% %ECF_PASS%");
-    BOOST_REQUIRE_EQUAL(record.variables.size(), 2u);
-    BOOST_CHECK_EQUAL(record.variables[0].first, "ECF_NAME");
-    BOOST_CHECK_EQUAL(record.variables[0].second, "/suite/t");
-    BOOST_CHECK_EQUAL(record.variables[1].first, "ECF_PASS");
-    BOOST_CHECK_NE(record.variables[1].second, "***");
+    ECF_REQUIRE_EQUAL(record.variables.size(), 2u);
+    ECF_CHECK_EQUAL(record.variables[0].first, "ECF_NAME");
+    ECF_CHECK_EQUAL(record.variables[0].second, "/suite/t");
+    ECF_CHECK_EQUAL(record.variables[1].first, "ECF_PASS");
+    ECF_CHECK_NE(record.variables[1].second, "***");
 
     alias_ptr a = t->add_alias_only();
     a->add_alias_variable("A:0", "zero");
     record = substitute_with_record(*a, "run %A:0%");
-    BOOST_CHECK(record.variables == (Variables{{"A:0", "zero"}}));
-    BOOST_CHECK_EQUAL(record.masked_command, "run zero");
+    ECF_CHECK(record.variables == (Variables{{"A:0", "zero"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "run zero");
 
     // The name of an alias variable may hold a ':', which separates the parts of a credential name as well
     a->add_alias_variable("API_TOKEN:0", "abc123");
     std::string cmd = "run %API_TOKEN:0%";
-    BOOST_CHECK(a->variableSubstitution(cmd));
-    BOOST_CHECK_EQUAL(cmd, "run abc123");
+    ECF_CHECK(a->variableSubstitution(cmd));
+    ECF_CHECK_EQUAL(cmd, "run abc123");
     record = substitute_with_record(*a, "run %API_TOKEN:0%");
-    BOOST_CHECK(record.variables == (Variables{{"API_TOKEN:0", "***"}}));
-    BOOST_CHECK_EQUAL(record.masked_command, "run ***");
+    ECF_CHECK(record.variables == (Variables{{"API_TOKEN:0", "***"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "run ***");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_records_with_double_micro) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the recorded command turns doubled substitution characters into single ones, and masks the
+///        credential.
+///
+ECF_TEST_CASE(test_variable_substitution_records_with_double_micro) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("API_TOKEN", "abc123"));
 
     auto record = substitute_with_record(*s, "date +%%Y%%m && curl -H 'Bearer %API_TOKEN%'");
-    BOOST_CHECK_EQUAL(record.masked_command, "date +%Y%m && curl -H 'Bearer ***'");
+    ECF_CHECK_EQUAL(record.masked_command, "date +%Y%m && curl -H 'Bearer ***'");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_records_a_partial_substitution) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a substitution that fails on an undefined variable still records the command, with the
+///        credential substituted before it masked.
+///
+ECF_TEST_CASE(test_variable_substitution_records_a_partial_substitution) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("API_TOKEN", "abc123"));
 
     auto record = substitute_with_record(*s, "submit %API_TOKEN% %UNDEFINED%", false);
-    BOOST_CHECK_EQUAL(record.masked_command, "submit *** %UNDEFINED%");
+    ECF_CHECK_EQUAL(record.masked_command, "submit *** %UNDEFINED%");
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_masks_a_credential_variable) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the record masks credential variables referenced directly, through another variable, or with a
+///        default value.
+///
+ECF_TEST_CASE(test_variable_substitution_masks_a_credential_variable) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("API_TOKEN", "abc123"));
@@ -606,16 +627,16 @@ BOOST_AUTO_TEST_CASE(test_variable_substitution_masks_a_credential_variable) {
 
     // Directly, through another variable, and as %NAME:default% with NAME defined and undefined
     auto record = substitute_with_record(*s, "submit %API_TOKEN% -H '%AUTH%' %DB_PASSWORD:x% %MY_SECRET:fallback%");
-    BOOST_CHECK_EQUAL(record.masked_command, "submit *** -H 'Bearer ***' *** ***");
-    BOOST_CHECK(
-        record.variables ==
-        (Variables{
-            {"API_TOKEN", "***"}, {"AUTH", "Bearer %API_TOKEN%"}, {"DB_PASSWORD", "***"}, {"MY_SECRET", "***"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "submit *** -H 'Bearer ***' *** ***");
+    ECF_CHECK(record.variables ==
+              (Variables{
+                  {"API_TOKEN", "***"}, {"AUTH", "Bearer %API_TOKEN%"}, {"DB_PASSWORD", "***"}, {"MY_SECRET", "***"}}));
 }
 
-BOOST_AUTO_TEST_CASE(test_variable_substitution_masks_only_the_substituted_credential) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the record masks only the substituted credential, and keeps other text equal to its value.
+///
+ECF_TEST_CASE(test_variable_substitution_masks_only_the_substituted_credential) {
     Defs defs;
     suite_ptr s = defs.add_suite("suite");
     s->addVariable(Variable::new_variable("DB_PASSWORD", "1"));
@@ -624,10 +645,10 @@ BOOST_AUTO_TEST_CASE(test_variable_substitution_masks_only_the_substituted_crede
 
     // Text equal to the value of a credential is kept; the values of ECF_PASS and USER are not credentials
     auto record = substitute_with_record(*s, "submit -u %USER% --pw %DB_PASSWORD% %JOB%");
-    BOOST_CHECK_EQUAL(record.masked_command, "submit -u alice --pw *** /x/t.job1");
-    BOOST_CHECK(record.variables == (Variables{{"USER", "alice"}, {"DB_PASSWORD", "***"}, {"JOB", "/x/t.job1"}}));
+    ECF_CHECK_EQUAL(record.masked_command, "submit -u alice --pw *** /x/t.job1");
+    ECF_CHECK(record.variables == (Variables{{"USER", "alice"}, {"DB_PASSWORD", "***"}, {"JOB", "/x/t.job1"}}));
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

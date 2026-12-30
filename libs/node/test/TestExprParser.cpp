@@ -8,8 +8,6 @@
 #include <thread>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
@@ -19,15 +17,17 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(U_Node)
+ECF_TEST_SUITE(U_Node)
 
-BOOST_AUTO_TEST_SUITE(T_ExprParser)
+ECF_TEST_SUITE(T_ExprParser)
 
-BOOST_AUTO_TEST_CASE(test_expression_parser_basic) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an expression without brackets is printed back as written once parsed, and has a why only when
+///        it is false.
+///
+ECF_TEST_CASE(test_expression_parser_basic) {
     using namespace std::string_literals;
 
     // This must be nicely formatted, i.e. AST is nicely space formatted otherwise it will fail the test
@@ -89,28 +89,29 @@ BOOST_AUTO_TEST_CASE(test_expression_parser_basic) {
         PartExpression part(expression);
         std::string error;
         auto ast = part.parseExpressions(error);
-        BOOST_REQUIRE_MESSAGE(ast.get(), "Failed to parse\n" << expression << "  " << error);
+        ECF_REQUIREM(ast.get(), {"Failed to parse\n", expression, "  ", error});
 
         std::ostringstream ss;
         ast->print_flat(ss);
         std::string actual_expression = ss.str();
-        BOOST_CHECK_MESSAGE(expression == actual_expression,
-                            " Failed\n'" << expression << "' != '" << actual_expression << "'");
+        ECF_CHECKM(expression == actual_expression, {" Failed\n'", expression, "' != '", actual_expression, "'"});
 
         std::string why;
         ast->why(why);
         if (ast->evaluate()) {
-            BOOST_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << expression);
+            ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", expression});
         }
         else {
-            BOOST_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << expression);
+            ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", expression});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_expression_simple_parser) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the simple parser accepts one comparison with optional surrounding blanks, and rejects a
+///        missing or an extra operand.
+///
+ECF_TEST_CASE(test_expression_simple_parser) {
     struct TestCase
     {
         std::string expression;
@@ -140,14 +141,16 @@ BOOST_AUTO_TEST_CASE(test_expression_simple_parser) {
     for (const auto& tc : test_cases) {
         SimpleExprParser parser(tc.expression);
         auto parsed = parser.doParse();
-        BOOST_REQUIRE_MESSAGE(parsed == tc.parseable,
-                              "Parsing '" << tc.expression << "', expected " << tc.parseable << " found " << parsed);
+        ECF_REQUIREM(parsed == tc.parseable,
+                     {"Parsing '", tc.expression, "', expected ", tc.parseable, " found ", parsed});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_expression_parser_basic_with_braces) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an expression is printed back with its brackets as written once parsed, and has a why only when
+///        it is false.
+///
+ECF_TEST_CASE(test_expression_parser_basic_with_braces) {
     using namespace std::string_literals;
 
     // This must be nicely formatted, i.e. AST is nicely space formatted otherwise it will fail the test
@@ -176,28 +179,29 @@ BOOST_AUTO_TEST_CASE(test_expression_parser_basic_with_braces) {
         PartExpression part(expression);
         std::string error;
         std::unique_ptr<AstTop> ast = part.parseExpressions(error);
-        BOOST_REQUIRE_MESSAGE(ast.get(), "Failed to parse " << expression << "  " << error);
+        ECF_REQUIREM(ast.get(), {"Failed to parse ", expression, "  ", error});
 
         std::ostringstream ss;
         ast->print_flat(ss, true /*add_brackets*/);
         std::string actual_expression = ss.str();
-        BOOST_CHECK_MESSAGE(expression == actual_expression,
-                            " Failed '" << expression << "' != '" << actual_expression << "'");
+        ECF_CHECKM(expression == actual_expression, {" Failed '", expression, "' != '", actual_expression, "'"});
 
         std::string why;
         ast->why(why);
         if (ast->evaluate()) {
-            BOOST_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << expression);
+            ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", expression});
         }
         else {
-            BOOST_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << expression);
+            ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", expression});
         }
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parser_good_expressions) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the root operator and the result of valid expressions, including the priority of and over or, and
+///        that each passes the check.
+///
+ECF_TEST_CASE(test_parser_good_expressions) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
     // value.second = result of expected evaluation
@@ -528,7 +532,7 @@ BOOST_AUTO_TEST_CASE(test_parser_good_expressions) {
         if (!ok) {
             parse_failure++;
         }
-        BOOST_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -538,44 +542,49 @@ BOOST_AUTO_TEST_CASE(test_parser_good_expressions) {
             if (!top) {
                 ast_failure++;
             }
-            BOOST_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                BOOST_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                    "First child of top should be a root or attribute " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                    "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                BOOST_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                    "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                           << top->left()->type() << "' " << p.first);
-                BOOST_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                    "evaluation not as expected for:\n"
-                                        << p.first << "\n"
-                                        << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                BOOST_CHECK_MESSAGE(top->check(error_msg),
-                                    error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 // cout << "why: " << p.first << " -> " << why << "\n";
                 if (top->evaluate()) {
-                    BOOST_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    BOOST_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                          "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
-BOOST_AUTO_TEST_CASE(test_parser_arithmetic_expressions) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies the root operator, the result and the value of arithmetic expressions, with an undefined variable
+///        taken as zero.
+///
+ECF_TEST_CASE(test_parser_arithmetic_expressions) {
     // map key      = expression
     // map value[0] = expected type of the root abstract syntax tree
     // map value[1] = expected evaluation result
@@ -606,7 +615,7 @@ BOOST_AUTO_TEST_CASE(test_parser_arithmetic_expressions) {
         std::string errorMsg;
         if (bool ok = parser.doParse(errorMsg); !ok) {
             parse_failure++;
-            BOOST_CHECK_MESSAGE(ok, errorMsg + "failed for " + expression);
+            ECF_CHECKM(ok, errorMsg + "failed for " + expression);
         }
         else {
             auto expected_type   = std::get<0>(p.second);
@@ -615,52 +624,66 @@ BOOST_AUTO_TEST_CASE(test_parser_arithmetic_expressions) {
 
             if (Ast* top = parser.getAst(); !top) {
                 ast_failure++;
-                BOOST_CHECK_MESSAGE(top, "No abstract syntax tree for " + expression);
+                ECF_CHECKM(top, "No abstract syntax tree for " + expression);
             }
             else {
-                BOOST_CHECK_MESSAGE(top->left(), "No root created for " + expression);
-                BOOST_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                    "First child of top should be a root or attribute for " + expression);
-                BOOST_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                    "expected ast to be evaluatable. found: " << top->left()->type() << " "
-                                                                              << expression);
-                BOOST_CHECK_MESSAGE(top->left()->type() == expected_type || top->left()->type() == "variable",
-                                    "expected root type '" << expected_type << "' or 'variable' but found '"
-                                                           << top->left()->type() << "' " << expression);
+                ECF_CHECKM(top->left(), "No root created for " + expression);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute for " + expression);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", expression});
+                ECF_CHECKM(top->left()->type() == expected_type || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expected_type,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            expression});
 
                 auto actual_result = top->evaluate();
-                BOOST_CHECK_MESSAGE(expected_result == actual_result,
-                                    "evaluation result for: " << expression << "\n  expected: " << expected_result
-                                                              << "\n  actual: " << actual_result << "\n\n"
-                                                              << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(expected_result == actual_result,
+                           {"evaluation result for: ",
+                            expression,
+                            "\n  expected: ",
+                            expected_result,
+                            "\n  actual: ",
+                            actual_result,
+                            "\n\n",
+                            ecf::as_string(*top, PrintStyle::DEFS)});
 
                 auto actual_value = top->value();
-                BOOST_CHECK_MESSAGE(expected_value == actual_value,
-                                    "evaluation value for: " << expression << "\n  expected: " << expected_value
-                                                             << "\n  obtained: " << actual_value);
+                ECF_CHECKM(expected_value == actual_value,
+                           {"evaluation value for: ",
+                            expression,
+                            "\n  expected: ",
+                            expected_value,
+                            "\n  obtained: ",
+                            actual_value});
 
                 std::string error_msg;
-                BOOST_CHECK_MESSAGE(top->check(error_msg),
-                                    error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 if (top->evaluate()) {
-                    BOOST_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    BOOST_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                          "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
-BOOST_AUTO_TEST_CASE(test_trigger_functions) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that cal::date_to_julian and cal::julian_to_date convert dates in triggers, also a date with the
+///        hour and an unresolved one.
+///
+ECF_TEST_CASE(test_trigger_functions) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
     // value.second = result of expected evaluation
@@ -686,7 +709,7 @@ BOOST_AUTO_TEST_CASE(test_trigger_functions) {
         if (!ok) {
             parse_failure++;
         }
-        BOOST_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -696,44 +719,49 @@ BOOST_AUTO_TEST_CASE(test_trigger_functions) {
             if (!top) {
                 ast_failure++;
             }
-            BOOST_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                BOOST_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                    "First child of top should be a root or attribute " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                    "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                BOOST_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                    "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                           << top->left()->type() << "' " << p.first);
-                BOOST_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                    "evaluation not as expected for:\n"
-                                        << p.first << "\n"
-                                        << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                BOOST_CHECK_MESSAGE(top->check(error_msg),
-                                    error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string why;
                 top->why(why);
                 // cout << "why: " << p.first << " -> " << why << "\n";
                 if (top->evaluate()) {
-                    BOOST_CHECK_MESSAGE(why.empty(), "Expected why to be empty when expression evaluates: " << p.first);
+                    ECF_CHECKM(why.empty(), {"Expected why to be empty when expression evaluates: ", p.first});
                 }
                 else {
-                    BOOST_CHECK_MESSAGE(!why.empty(), "When ast does not evaluate we expect to find why: " << p.first);
+                    ECF_CHECKM(!why.empty(), {"When ast does not evaluate we expect to find why: ", p.first});
                 }
             }
         }
     }
-    BOOST_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                          "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
-BOOST_AUTO_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that cal::date_to_julian in a trigger accepts the date repeat of a suite, leaving no reason for the
+///        task to be held.
+///
+ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
     Defs theDefs;
     suite_ptr suite = theDefs.add_suite("s1");
     suite->addRepeat(RepeatDate("YMD", 20170101, 20180101, 1));
@@ -743,25 +771,26 @@ BOOST_AUTO_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
 
     std::string err_msg, warn_msg;
     theDefs.check(err_msg, warn_msg);
-    BOOST_REQUIRE_MESSAGE(err_msg.empty() && warn_msg.empty(),
-                          "Expected no errors but found " << err_msg
-                                                          << "\nexpected no warnings but found: " << warn_msg);
+    ECF_REQUIREM(err_msg.empty() && warn_msg.empty(),
+                 {"Expected no errors but found ", err_msg, "\nexpected no warnings but found: ", warn_msg});
 
     // make sure we can resolve /s1:YMD if this the case bottom_up_why should return vector of size 0
     std::vector<std::string> theReasonWhy;
     t1->bottom_up_why(theReasonWhy);
-    BOOST_CHECK_MESSAGE(theReasonWhy.empty(), "When all is well expected empty reason vec");
+    ECF_CHECKM(theReasonWhy.empty(), "When all is well expected empty reason vec");
 
     // be more flexible, of vector is returned we should not get: variable-not-found
     for (auto& i : theReasonWhy) {
         std::cout << i << "\n";
-        BOOST_CHECK_MESSAGE(i.find("variable-not-found") == std::string::npos, "Variable YMD not found: " << i);
+        ECF_CHECKM(i.find("variable-not-found") == std::string::npos, {"Variable YMD not found: ", i});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_trigger_functions_with_boost_date) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that the Julian day functions of triggers agree with Boost from 1 January to 30 December 2017, for
+///        dates with and without the hour.
+///
+ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
     // value.second = result of expected evaluation
@@ -796,7 +825,7 @@ BOOST_AUTO_TEST_CASE(test_trigger_functions_with_boost_date) {
         if (!ok) {
             parse_failure++;
         }
-        BOOST_CHECK_MESSAGE(ok, errorMsg + "failed for " + p.first);
+        ECF_CHECKM(ok, errorMsg + "failed for " + p.first);
 
         if (ok) {
             std::string expectedRootType  = p.second.first;
@@ -806,34 +835,39 @@ BOOST_AUTO_TEST_CASE(test_trigger_functions_with_boost_date) {
             if (!top) {
                 ast_failure++;
             }
-            BOOST_CHECK_MESSAGE(top, "No abstract syntax tree " + p.first);
+            ECF_CHECKM(top, "No abstract syntax tree " + p.first);
             if (top) {
-                BOOST_CHECK_MESSAGE(top->left(), "No root created " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->isRoot() || top->left()->is_attribute(),
-                                    "First child of top should be a root or attribute " + p.first);
-                BOOST_CHECK_MESSAGE(top->left()->is_evaluateable(),
-                                    "expected ast to be evaluatable. found: " << top->left()->type() << " " << p.first);
-                BOOST_CHECK_MESSAGE(top->left()->type() == expectedRootType || top->left()->type() == "variable",
-                                    "expected root type '" << expectedRootType << "' or 'variable' but found '"
-                                                           << top->left()->type() << "' " << p.first);
-                BOOST_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                                    "evaluation not as expected for:\n"
-                                        << p.first << "\n"
-                                        << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->left(), "No root created " + p.first);
+                ECF_CHECKM(top->left()->isRoot() || top->left()->is_attribute(),
+                           "First child of top should be a root or attribute " + p.first);
+                ECF_CHECKM(top->left()->is_evaluateable(),
+                           {"expected ast to be evaluatable. found: ", top->left()->type(), " ", p.first});
+                ECF_CHECKM(top->left()->type() == expectedRootType || top->left()->type() == "variable",
+                           {"expected root type '",
+                            expectedRootType,
+                            "' or 'variable' but found '",
+                            top->left()->type(),
+                            "' ",
+                            p.first});
+                ECF_CHECKM(
+                    expectedEvaluationResult == top->evaluate(),
+                    {"evaluation not as expected for:\n", p.first, "\n", ecf::as_string(*top, PrintStyle::DEFS)});
 
                 std::string error_msg;
-                BOOST_CHECK_MESSAGE(top->check(error_msg),
-                                    error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+                ECF_CHECKM(top->check(error_msg),
+                           {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
             }
         }
     }
-    BOOST_REQUIRE_MESSAGE(parse_failure == 0 && ast_failure == 0,
-                          "Found failures parse_failure:" << parse_failure << " ast failure:" << ast_failure);
+    ECF_REQUIREM(parse_failure == 0 && ast_failure == 0,
+                 {"Found failures parse_failure:", parse_failure, " ast failure:", ast_failure});
 }
 
-BOOST_AUTO_TEST_CASE(test_trigger_expression_divide_by_zero) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a division or modulo by zero in a trigger evaluates to zero, and is reported as an error by the
+///        check.
+///
+ECF_TEST_CASE(test_trigger_expression_divide_by_zero) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
     // value.second = result of expected evaluation
@@ -852,30 +886,31 @@ BOOST_AUTO_TEST_CASE(test_trigger_expression_divide_by_zero) {
         ExprParser theExprParser(p.first);
         std::string errorMsg;
         bool ok = theExprParser.doParse(errorMsg);
-        BOOST_REQUIRE_MESSAGE(ok, errorMsg);
+        ECF_REQUIREM(ok, errorMsg);
 
         std::string expectedRootType  = p.second.first;
         bool expectedEvaluationResult = p.second.second;
 
         Ast* top = theExprParser.getAst();
-        BOOST_REQUIRE_MESSAGE(top, "No abstract syntax tree");
-        BOOST_CHECK_MESSAGE(top->left(), "No root created");
-        BOOST_CHECK_MESSAGE(top->left()->isRoot(), "First child of top should be a root");
-        BOOST_CHECK_MESSAGE(top->left()->type() == expectedRootType,
-                            "expected root type " << expectedRootType << " but found " << top->left()->type());
-        BOOST_CHECK_MESSAGE(expectedEvaluationResult == top->evaluate(),
-                            "evaluation not as expected for " << ecf::as_string(*top, PrintStyle::DEFS));
+        ECF_REQUIREM(top, "No abstract syntax tree");
+        ECF_CHECKM(top->left(), "No root created");
+        ECF_CHECKM(top->left()->isRoot(), "First child of top should be a root");
+        ECF_CHECKM(top->left()->type() == expectedRootType,
+                   {"expected root type ", expectedRootType, " but found ", top->left()->type()});
+        ECF_CHECKM(expectedEvaluationResult == top->evaluate(),
+                   {"evaluation not as expected for ", ecf::as_string(*top, PrintStyle::DEFS)});
 
         // expect check to fail, due to divide/modulo by zero
         std::string error_msg;
-        BOOST_CHECK_MESSAGE(!top->check(error_msg),
-                            error_msg << ":  Check failed for " << ecf::as_string(*top, PrintStyle::DEFS));
+        ECF_CHECKM(!top->check(error_msg), {error_msg, ":  Check failed for ", ecf::as_string(*top, PrintStyle::DEFS)});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parser_bad_expressions) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that malformed expressions are rejected, such as those with a wrong operator, an invalid path or an
+///        unbalanced bracket.
+///
+ECF_TEST_CASE(test_parser_bad_expressions) {
     using namespace std::string_literals;
     std::vector expressions = {"/s/f/t<flag>restored"s,
                                "a <= complete"s,
@@ -933,13 +968,15 @@ BOOST_AUTO_TEST_CASE(test_parser_bad_expressions) {
         ExprParser theExprParser(expression);
         std::string error;
         auto actual = theExprParser.doParse(error);
-        BOOST_CHECK_MESSAGE(!actual, expression << " expected to fail ");
+        ECF_CHECKM(!actual, {expression, " expected to fail "});
     }
 }
 
-BOOST_AUTO_TEST_CASE(test_parser_with_attached_tokens) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that an expression is rejected when a word operator, such as and, or, eq or ge, is attached to an
+///        operand.
+///
+ECF_TEST_CASE(test_parser_with_attached_tokens) {
     // ECFLOW-2112:
     // A word operator (and/or/eq/ne/ge/gt/le/lt) must be a token in its own right, i.e. surrounded by
     // whitespace/brackets. When it is "attached"/glued to an adjacent operand it forms a single identifier
@@ -984,7 +1021,7 @@ BOOST_AUTO_TEST_CASE(test_parser_with_attached_tokens) {
         ExprParser theExprParser(expression);
         std::string error;
         auto actual = theExprParser.doParse(error);
-        BOOST_CHECK_MESSAGE(!actual, expression << " expected to fail (ECFLOW-2112 attached tokens)");
+        ECF_CHECKM(!actual, {expression, " expected to fail (ECFLOW-2112 attached tokens)"});
     }
 }
 
@@ -992,9 +1029,7 @@ BOOST_AUTO_TEST_CASE(test_parser_with_attached_tokens) {
 /// @brief Expressions parsed by several threads at once, while the cache of parsed expressions is cleared (as a
 ///        restore of definitions does), are each parsed whole.
 ///
-BOOST_AUTO_TEST_CASE(test_concurrent_parsing) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_concurrent_parsing) {
     ExprDuplicate reclaim_cloned_ast_memory;
 
     const std::vector<std::string> expressions{"a == complete",
@@ -1029,9 +1064,9 @@ BOOST_AUTO_TEST_CASE(test_concurrent_parsing) {
     parsing = false;
     clearer.join();
 
-    BOOST_CHECK_EQUAL(failures.load(), 0);
+    ECF_CHECK_EQUAL(failures.load(), 0);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

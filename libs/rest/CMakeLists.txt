@@ -111,7 +111,6 @@ ecflow_add_test(
     libhttp
     ecflow_all
     test_scaffold
-    Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
   CONDITION
     ENABLE_TESTS
@@ -156,7 +155,6 @@ if (ENABLE_HTTP AND ENABLE_SERVER)
         test_scaffold
         test_harness.base
         test_harness.client
-        Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
         $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
       DEPENDS
         ecflow_server # the server is launched to support tests
@@ -186,7 +184,6 @@ if (ENABLE_HTTP AND ENABLE_SERVER)
         test_scaffold
         test_harness.base
         test_harness.client
-        Boost::boost # Boost header-only libraries must be available (namely unit_test_framework)
         $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
       DEPENDS
         ecflow_server # the server is launched to support tests

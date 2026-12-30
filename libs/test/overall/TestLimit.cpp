@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/Converter.hpp"
@@ -16,13 +14,13 @@
 #include "ecflow/node/Limit.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_Limit)
+ECF_TEST_SUITE(T_Limit)
 
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
@@ -30,9 +28,12 @@ BOOST_AUTO_TEST_SUITE(T_Limit)
 // In the test case we will dynamically create all the test data.
 // The data is created dynamically so that we can stress test the server
 // This test does not have any time dependencies in the def file.
-BOOST_AUTO_TEST_CASE(test_limit) {
-    ECF_NAME_THIS_TEST();
 
+///
+/// @brief Verifies that every task of two families completes when their inlimits allow only one or two of the tasks to
+///        run at the same time.
+///
+ECF_TEST_CASE(test_limit) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -103,6 +104,6 @@ BOOST_AUTO_TEST_CASE(test_limit) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

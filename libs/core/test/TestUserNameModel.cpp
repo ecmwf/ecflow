@@ -4,10 +4,8 @@
 #include <string>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ecflow/core/Identity.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 namespace {
 
@@ -47,16 +45,14 @@ struct Invalid
 
 } // namespace
 
-BOOST_AUTO_TEST_SUITE(U_Core)
+ECF_TEST_SUITE(U_Core)
 
-BOOST_AUTO_TEST_SUITE(T_UserNameModel)
+ECF_TEST_SUITE(T_UserNameModel)
 
 ///
 /// @brief Verifies that the names allowed by the model are accepted, at the boundaries of every excluded class.
 ///
-BOOST_AUTO_TEST_CASE(test_user_name_model_accepts_valid_names) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_user_name_model_accepts_valid_names) {
     const std::vector<std::string> valid{
         "alice",
         "a",
@@ -95,18 +91,15 @@ BOOST_AUTO_TEST_CASE(test_user_name_model_accepts_valid_names) {
     };
     for (const auto& name : valid) {
         std::string error;
-        BOOST_CHECK_MESSAGE(ecf::is_valid_user_name(name, error),
-                            ecf::printable_user_name(name) << " refused: " << error);
-        BOOST_CHECK_MESSAGE(error.empty(), ecf::printable_user_name(name) << ": " << error);
+        ECF_CHECKM(ecf::is_valid_user_name(name, error), {ecf::printable_user_name(name), " refused: ", error});
+        ECF_CHECKM(error.empty(), {ecf::printable_user_name(name), ": ", error});
     }
 }
 
 ///
 /// @brief Verifies that every class excluded by the model is refused, at its boundaries, with the reason.
 ///
-BOOST_AUTO_TEST_CASE(test_user_name_model_refuses_invalid_names) {
-    ECF_NAME_THIS_TEST();
-
+ECF_TEST_CASE(test_user_name_model_refuses_invalid_names) {
     std::vector<Invalid> invalid{
         {"", "empty"},
         {"*", "'*'"},
@@ -161,13 +154,12 @@ BOOST_AUTO_TEST_CASE(test_user_name_model_refuses_invalid_names) {
 
     for (const auto& [name, reason] : invalid) {
         std::string error;
-        BOOST_CHECK_MESSAGE(!ecf::is_valid_user_name(name, error), "accepted: " << ecf::printable_user_name(name));
-        BOOST_CHECK_MESSAGE(error.find(reason) != std::string::npos,
-                            ecf::printable_user_name(name)
-                                << ": reason '" << error << "' does not mention '" << reason << "'");
+        ECF_CHECKM(!ecf::is_valid_user_name(name, error), {"accepted: ", ecf::printable_user_name(name)});
+        ECF_CHECKM(error.find(reason) != std::string::npos,
+                   {ecf::printable_user_name(name), ": reason '", error, "' does not mention '", reason, "'"});
         // The reason can be logged and shown: it holds no control character and no raw invalid byte
         for (unsigned char c : error) {
-            BOOST_CHECK_MESSAGE(c >= 0x20 && c != 0x7F, "reason holds a control character: " << error);
+            ECF_CHECKM(c >= 0x20 && c != 0x7F, {"reason holds a control character: ", error});
         }
     }
 }
@@ -175,48 +167,42 @@ BOOST_AUTO_TEST_CASE(test_user_name_model_refuses_invalid_names) {
 ///
 /// @brief Verifies that a name is shown with its control characters, white space and invalid bytes made visible.
 ///
-BOOST_AUTO_TEST_CASE(test_user_name_model_printable_form) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_EQUAL(ecf::printable_user_name("alice"), "'alice'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name("jos\xc3\xa9"), "'jos\xc3\xa9'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name("a b"), "'a<U+0020>b'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name("a\nb"), "'a<U+000A>b'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name(with(0x00A0)), "'a<U+00A0>b'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name(with(0x3000)), "'a<U+3000>b'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name("a\xff"), "'a<0xFF>'");
-    BOOST_CHECK_EQUAL(ecf::printable_user_name(std::string("a\0", 2)), "'a<U+0000>'");
+ECF_TEST_CASE(test_user_name_model_printable_form) {
+    ECF_CHECK_EQUAL(ecf::printable_user_name("alice"), "'alice'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name("jos\xc3\xa9"), "'jos\xc3\xa9'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name("a b"), "'a<U+0020>b'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name("a\nb"), "'a<U+000A>b'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name(with(0x00A0)), "'a<U+00A0>b'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name(with(0x3000)), "'a<U+3000>b'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name("a\xff"), "'a<0xFF>'");
+    ECF_CHECK_EQUAL(ecf::printable_user_name(std::string("a\0", 2)), "'a<U+0000>'");
 }
 
 ///
 /// @brief Verifies that a text keeps its white space, and has its control characters and invalid bytes made visible.
 ///
-BOOST_AUTO_TEST_CASE(test_user_name_model_printable_text) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK_EQUAL(ecf::printable_text("a b\tc"), "a b<U+0009>c");
-    BOOST_CHECK_EQUAL(ecf::printable_text("jos\xc3\xa9 x"), "jos\xc3\xa9 x");
-    BOOST_CHECK_EQUAL(ecf::printable_text(std::string("a\x01") + "b"), "a<U+0001>b");
-    BOOST_CHECK_EQUAL(ecf::printable_text("a\xff"), "a<0xFF>");
-    BOOST_CHECK_EQUAL(ecf::printable_text(with(0x00A0)), with(0x00A0));
+ECF_TEST_CASE(test_user_name_model_printable_text) {
+    ECF_CHECK_EQUAL(ecf::printable_text("a b\tc"), "a b<U+0009>c");
+    ECF_CHECK_EQUAL(ecf::printable_text("jos\xc3\xa9 x"), "jos\xc3\xa9 x");
+    ECF_CHECK_EQUAL(ecf::printable_text(std::string("a\x01") + "b"), "a<U+0001>b");
+    ECF_CHECK_EQUAL(ecf::printable_text("a\xff"), "a<0xFF>");
+    ECF_CHECK_EQUAL(ecf::printable_text(with(0x00A0)), with(0x00A0));
 }
 
 ///
 /// @brief Verifies that names are compared exactly: no case folding and no Unicode normalisation.
 ///
-BOOST_AUTO_TEST_CASE(test_user_name_model_exact_comparison) {
-    ECF_NAME_THIS_TEST();
-
-    BOOST_CHECK(ecf::Username{"alice"} != ecf::Username{"Alice"});
+ECF_TEST_CASE(test_user_name_model_exact_comparison) {
+    ECF_CHECK(ecf::Username{"alice"} != ecf::Username{"Alice"});
     // The precomposed (U+00E9) and decomposed (e + U+0301) forms of e acute are different names, both valid
     const std::string precomposed = "jos" + utf8(0x00E9);
     const std::string decomposed  = "jose" + utf8(0x0301);
     std::string error;
-    BOOST_CHECK(ecf::is_valid_user_name(precomposed, error));
-    BOOST_CHECK(ecf::is_valid_user_name(decomposed, error));
-    BOOST_CHECK(ecf::Username{precomposed} != ecf::Username{decomposed});
+    ECF_CHECK(ecf::is_valid_user_name(precomposed, error));
+    ECF_CHECK(ecf::is_valid_user_name(decomposed, error));
+    ECF_CHECK(ecf::Username{precomposed} != ecf::Username{decomposed});
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

@@ -9,23 +9,23 @@
 #include <thread>
 #include <vector>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerStartup.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/User.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Node.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
-BOOST_AUTO_TEST_SUITE(S_Foolproof)
+ECF_TEST_SUITE(S_Foolproof)
 
-BOOST_AUTO_TEST_SUITE(T_Mirror)
+ECF_TEST_SUITE(T_Mirror)
 
-BOOST_AUTO_TEST_CASE(test_e2e_disallows_loading_mirror_to_own_server) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a server refuses to load a suite with a mirror attribute that points to the host and port of
+///        that same server.
+///
+ECF_TEST_CASE(test_e2e_disallows_loading_mirror_to_own_server) {
     /*
      * Description
      *
@@ -46,11 +46,11 @@ BOOST_AUTO_TEST_CASE(test_e2e_disallows_loading_mirror_to_own_server) {
 
     const auto server = MakeServer{}.with(host).with(port).with(cwd).launch();
     {
-        BOOST_REQUIRE(server.ok());
+        ECF_REQUIRE(server.ok());
         auto& s = server.value();
-        BOOST_CHECK(s.pid() > 0);
-        BOOST_CHECK(s.port().value() == port.value());
-        BOOST_CHECK(s.host().is_valid());
+        ECF_CHECK(s.pid() > 0);
+        ECF_CHECK(s.port().value() == port.value());
+        ECF_CHECK(s.host().is_valid());
     }
 
     std::ostringstream suite;
@@ -69,13 +69,13 @@ BOOST_AUTO_TEST_CASE(test_e2e_disallows_loading_mirror_to_own_server) {
 
     { // load the full suite definition
         auto client = RunClient{}.with(host).with(port).with(cwd).execute(RunClient::CommandLoad{defs.path()});
-        BOOST_REQUIRE(!client.ok());
+        ECF_REQUIRE(!client.ok());
 
         auto expect = [](std::string_view s) -> bool {
             std::regex re{"Server reply: Mirror '[^']*' on node '[^']*' mirrors own server '[^']*'"};
             return std::regex_search(s.data(), re);
         };
-        BOOST_CHECK(expect(client.reason()));
+        ECF_CHECK(expect(client.reason()));
     }
 }
 
@@ -159,9 +159,11 @@ std::string describe(const std::optional<std::vector<std::vector<std::string>>>&
 
 } // namespace
 
-BOOST_AUTO_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that replacing a mirrored task, directly or through its family, stops the polling of the old remote
+///        node and starts the polling of the new one.
+///
+ECF_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
     /*
      * Description
      *
@@ -198,13 +200,13 @@ BOOST_AUTO_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
     auto remote_cwd   = MakeDirectory{}.create();
     auto remote_port  = MakePort{}.with(AutomaticPortValue{}).create();
     const auto remote = MakeServer{}.with(host).with(remote_port).with(remote_cwd).launch();
-    BOOST_REQUIRE(remote.ok());
+    ECF_REQUIRE(remote.ok());
 
     // The local server, mirroring the remote tasks
     auto local_cwd   = MakeDirectory{}.create();
     auto local_port  = MakePort{}.with(AutomaticPortValue{}).create();
     const auto local = MakeServer{}.with(host).with(local_port).with(local_cwd).launch();
-    BOOST_REQUIRE(local.ok());
+    ECF_REQUIRE(local.ok());
 
     ClientInvoker remote_client;
     ecf::test::foolproof::configure_client(remote_client, host.value(), remote_port.value());
@@ -223,13 +225,13 @@ BOOST_AUTO_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
         suites << "  task t\n";
         suites << "endsuite\n";
         auto defs = MakeTestFile{}.with(SpecificFileLocation{"remote.def", remote_cwd}).with(suites.str()).create();
-        BOOST_REQUIRE_MESSAGE(remote_client.loadDefs(defs.path().string()) == 0, remote_client.errorMsg());
-        BOOST_REQUIRE_MESSAGE(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
-        BOOST_REQUIRE_MESSAGE(remote_client.force("/rs1/t", "aborted") == 0, remote_client.errorMsg());
-        BOOST_REQUIRE_MESSAGE(remote_client.force("/rs2/t", "complete") == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.loadDefs(defs.path().string()) == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.force("/rs1/t", "aborted") == 0, remote_client.errorMsg());
+        ECF_REQUIREM(remote_client.force("/rs2/t", "complete") == 0, remote_client.errorMsg());
         const auto registered = registered_suites(remote_client);
-        BOOST_REQUIRE_MESSAGE(registered && registered->empty(),
-                              "Expected no handle on the remote server, found " << describe(registered));
+        ECF_REQUIREM(registered && registered->empty(),
+                     {"Expected no handle on the remote server, found ", describe(registered)});
     }
 
     auto local_suite = [&](const std::string& remote_path) {
@@ -251,54 +253,56 @@ BOOST_AUTO_TEST_CASE(test_e2e_replacing_mirrored_node_restarts_polling) {
 
     // The local task mirrors /rs1/t
     auto first = MakeTestFile{}.with(SpecificFileLocation{"first.def", local_cwd}).with(local_suite("/rs1/t")).create();
-    BOOST_REQUIRE_MESSAGE(local_client.loadDefs(first.path().string()) == 0, local_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(local_client.begin("ls") == 0, local_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(local_client.restartServer() == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.loadDefs(first.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.begin("ls") == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.restartServer() == 0, local_client.errorMsg());
 
-    BOOST_REQUIRE_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
-                          "The mirror did not synchronise with /rs1/t");
+    ECF_REQUIREM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
+                 "The mirror did not synchronise with /rs1/t");
     std::optional<Registrations> before;
-    BOOST_REQUIRE_MESSAGE(eventually([&] {
-                              before = registered_suites(remote_client);
-                              return before == Registrations{{"rs1"}};
-                          }),
-                          "Expected only the poller of /rs1/t on the remote server, found " << describe(before));
+    ECF_REQUIREM(eventually([&] {
+                     before = registered_suites(remote_client);
+                     return before == Registrations{{"rs1"}};
+                 }),
+                 {"Expected only the poller of /rs1/t on the remote server, found ", describe(before)});
 
     // The family holding the mirrored task is replaced; the new task mirrors /rs2/t
     auto second =
         MakeTestFile{}.with(SpecificFileLocation{"second.def", local_cwd}).with(local_suite("/rs2/t")).create();
-    BOOST_REQUIRE_MESSAGE(local_client.replace("/ls/f", second.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.replace("/ls/f", second.path().string()) == 0, local_client.errorMsg());
 
     // The new node polls its own remote node
-    BOOST_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::COMPLETE; }),
-                        "The replacing mirror did not synchronise with /rs2/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::COMPLETE; }),
+               "The replacing mirror did not synchronise with /rs2/t");
 
     // The poller of the node replaced has dropped its handle, and only the new poller remains
     std::optional<Registrations> after;
-    BOOST_CHECK_MESSAGE(eventually([&] {
-                            after = registered_suites(remote_client);
-                            return after == Registrations{{"rs2"}};
-                        }),
-                        "Expected only the poller of /rs2/t on the remote server, found " << describe(after));
+    ECF_CHECKM(eventually([&] {
+                   after = registered_suites(remote_client);
+                   return after == Registrations{{"rs2"}};
+               }),
+               {"Expected only the poller of /rs2/t on the remote server, found ", describe(after)});
 
     // The mirrored task itself is replaced; the new task mirrors /rs1/t again
     auto third = MakeTestFile{}.with(SpecificFileLocation{"third.def", local_cwd}).with(local_suite("/rs1/t")).create();
-    BOOST_REQUIRE_MESSAGE(local_client.replace("/ls/f/t", third.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.replace("/ls/f/t", third.path().string()) == 0, local_client.errorMsg());
 
-    BOOST_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
-                        "The replacing mirror did not synchronise with /rs1/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/f/t") == NState::ABORTED; }),
+               "The replacing mirror did not synchronise with /rs1/t");
 
     std::optional<Registrations> last;
-    BOOST_CHECK_MESSAGE(eventually([&] {
-                            last = registered_suites(remote_client);
-                            return last == Registrations{{"rs1"}};
-                        }),
-                        "Expected only the poller of /rs1/t on the remote server, found " << describe(last));
+    ECF_CHECKM(eventually([&] {
+                   last = registered_suites(remote_client);
+                   return last == Registrations{{"rs1"}};
+               }),
+               {"Expected only the poller of /rs1/t on the remote server, found ", describe(last)});
 }
 
-BOOST_AUTO_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a mirror synchronises although the default password file under HOME holds an unexpected
+///        password for the remote server.
+///
+ECF_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_the_test) {
     /*
      * Description
      *
@@ -335,16 +339,16 @@ BOOST_AUTO_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_th
     auto passwords =
         MakeTestFile{}.with(SpecificFileLocation{"ecf.passwd", account.path() / ".ecflowrc"}).with(content).create();
     // Without the entry, the test would pass whatever HOME the server has
-    BOOST_REQUIRE_EQUAL(ecf::test::foolproof::read_file_bytes(passwords.path()), content);
+    ECF_REQUIRE_EQUAL(ecf::test::foolproof::read_file_bytes(passwords.path()), content);
     WithTestEnvironmentVariable home("HOME", fs::absolute(account.path()).string());
 
     auto remote_cwd   = MakeDirectory{}.create();
     const auto remote = MakeServer{}.with(host).with(remote_port).with(remote_cwd).launch();
-    BOOST_REQUIRE_MESSAGE(remote.ok(), (remote.ok() ? std::string{} : remote.reason()));
+    ECF_REQUIREM(remote.ok(), (remote.ok() ? std::string{} : remote.reason()));
 
     auto local_cwd   = MakeDirectory{}.create();
     const auto local = MakeServer{}.with(host).with(local_port).with(local_cwd).launch();
-    BOOST_REQUIRE_MESSAGE(local.ok(), (local.ok() ? std::string{} : local.reason()));
+    ECF_REQUIREM(local.ok(), (local.ok() ? std::string{} : local.reason()));
 
     ClientInvoker remote_client;
     ecf::test::foolproof::configure_client(remote_client, host.value(), remote_port.value());
@@ -355,9 +359,9 @@ BOOST_AUTO_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_th
                            .with(SpecificFileLocation{"remote.def", remote_cwd})
                            .with(std::string{"suite rs\n  defstatus suspended\n  task t\nendsuite\n"})
                            .create();
-    BOOST_REQUIRE_MESSAGE(remote_client.loadDefs(remote_defs.path().string()) == 0, remote_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(remote_client.force("/rs/t", "aborted") == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.loadDefs(remote_defs.path().string()) == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.begin_all_suites() == 0, remote_client.errorMsg());
+    ECF_REQUIREM(remote_client.force("/rs/t", "aborted") == 0, remote_client.errorMsg());
 
     std::ostringstream suite;
     suite << "suite ls\n";
@@ -369,14 +373,14 @@ BOOST_AUTO_TEST_CASE(test_e2e_mirror_ignores_password_file_of_account_running_th
     suite << "    mirror --name m --remote_path /rs/t\n";
     suite << "endsuite\n";
     auto local_defs = MakeTestFile{}.with(SpecificFileLocation{"local.def", local_cwd}).with(suite.str()).create();
-    BOOST_REQUIRE_MESSAGE(local_client.loadDefs(local_defs.path().string()) == 0, local_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(local_client.begin("ls") == 0, local_client.errorMsg());
-    BOOST_REQUIRE_MESSAGE(local_client.restartServer() == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.loadDefs(local_defs.path().string()) == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.begin("ls") == 0, local_client.errorMsg());
+    ECF_REQUIREM(local_client.restartServer() == 0, local_client.errorMsg());
 
-    BOOST_CHECK_MESSAGE(eventually([&] { return state_of(local_client, "/ls/t") == NState::ABORTED; }),
-                        "The mirror did not synchronise with /rs/t");
+    ECF_CHECKM(eventually([&] { return state_of(local_client, "/ls/t") == NState::ABORTED; }),
+               "The mirror did not synchronise with /rs/t");
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()

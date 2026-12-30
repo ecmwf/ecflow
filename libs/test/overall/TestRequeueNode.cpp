@@ -5,8 +5,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <boost/test/unit_test.hpp>
-
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
@@ -17,17 +15,19 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/node/Task.hpp"
-#include "ecflow/test/scaffold/Naming.hpp"
+#include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
 
-BOOST_AUTO_TEST_SUITE(S_Test)
+ECF_TEST_SUITE(S_Test)
 
-BOOST_AUTO_TEST_SUITE(T_RequeueNode)
+ECF_TEST_SUITE(T_RequeueNode)
 
-BOOST_AUTO_TEST_CASE(test_requeue_node) {
-    ECF_NAME_THIS_TEST();
-
+///
+/// @brief Verifies that a requeue of a completed suite runs its nested repeats again, so that each task doubles its
+///        number of completions.
+///
+ECF_TEST_CASE(test_requeue_node) {
     DurationTimer timer;
     TestClean clean_at_start_and_end;
 
@@ -80,7 +80,7 @@ BOOST_AUTO_TEST_CASE(test_requeue_node) {
     int timeout             = 30;
     bool verifyAttrInServer = false;
     defs_ptr serverDefs     = serverTestHarness.testWaiter(theDefs, timeout, verifyAttrInServer);
-    BOOST_REQUIRE_MESSAGE(serverDefs.get(), " Failed to return server after re-queue");
+    ECF_REQUIREM(serverDefs.get(), " Failed to return server after re-queue");
 
     // cout << "Printing Defs \n";
     // std::cout << *serverDefs.get();
@@ -90,10 +90,12 @@ BOOST_AUTO_TEST_CASE(test_requeue_node) {
     for (Task* t : taskVec) {
         for (const VerifyAttr& v : t->verifys()) {
             if (v.state() == NState::COMPLETE) {
-                BOOST_CHECK_MESSAGE(v.actual() == 8,
-                                    "Expected task " << t->absNodePath()
-                                                     << " to complete 8 times, due to reque, but it completed only "
-                                                     << v.actual() << " times\n");
+                ECF_CHECKM(v.actual() == 8,
+                           {"Expected task ",
+                            t->absNodePath(),
+                            " to complete 8 times, due to reque, but it completed only ",
+                            v.actual(),
+                            " times\n"});
             }
         }
     }
@@ -102,6 +104,6 @@ BOOST_AUTO_TEST_CASE(test_requeue_node) {
               << ")\n";
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE_END()
+ECF_TEST_SUITE_END()
