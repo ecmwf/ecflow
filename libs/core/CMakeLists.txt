@@ -33,6 +33,8 @@ ecflow_add_library(
   PUBLIC_LIBS
     Boost::boost
     nlohmann::json
+  PUBLIC_DEFINITIONS
+    BOOST_ASIO_DISABLE_BOOST_DATE_TIME # as in ecflow_all
   CONDITION
     ENABLE_TESTS
   FORMAT
@@ -40,11 +42,13 @@ ecflow_add_library(
 
 set(test_srcs
   # Headers
+  test/ChronoAdapter.hpp
   test/TestVersioning.hpp
   # Sources
   test/TestAccountDatabase.cpp
   test/TestBase64.cpp
   test/TestCalendar.cpp
+  test/TestCalendarContract.cpp
   test/TestCereal.cpp
   test/TestCerealOptionalNVP.cpp
   test/TestCerealWithHierarchy.cpp
@@ -59,6 +63,7 @@ set(test_srcs
   test/TestCfgMapper.cpp
   test/TestCfgServerCatalogue.cpp
   test/TestChrono.cpp
+  test/TestChronoContract.cpp
   test/TestClassDataMemberInit.cpp
   test/TestCollections.cpp
   test/TestCommandLine.cpp

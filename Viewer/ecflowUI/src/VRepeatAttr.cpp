@@ -8,7 +8,7 @@
 #include "VAttributeType.hpp"
 #include "VNode.hpp"
 #include "ecflow/attribute/RepeatRange.hpp"
-#include "ecflow/core/Calendar.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 
 std::string VRepeatDateAttr::subType_("date");
 std::string VRepeatDateTimeAttr::subType_("datetime");
@@ -95,8 +95,7 @@ void VRepeatAttrType::encode(const Repeat& r,
     data << ra->startValue();                          // StartIndex
     data << ra->endValue();                            // EndIndex
     if (type == "datetime") {
-        data << QString::fromStdString(
-            ecf::Duration::format(ecf::Duration{std::chrono::seconds{r.step()}})); // StepIndex
+        data << QString::fromStdString(ecf::repeat::format(ecf::Duration::of_seconds(r.step()))); // StepIndex
     }
     else {
         data << QString::number(r.step()); // StepIndex
@@ -326,7 +325,7 @@ QString VRepeatDateTimeAttr::startValue() const {
         const auto& r = *repeat;
         auto rng      = ecf::make_range<RepeatDateTime>(r);
         auto val      = ecf::front(rng); // front(rng) returns the first value in the range;
-        auto fmt      = ecf::Instant::format(val);
+        auto fmt      = ecf::repeat::format(val);
         return QString::fromStdString(fmt);
     }
     return {};
@@ -337,7 +336,7 @@ QString VRepeatDateTimeAttr::endValue() const {
         const auto& r = *repeat;
         auto rng      = ecf::make_range<RepeatDateTime>(r);
         auto val      = ecf::back(rng); // back(rng) returns the last value in the range;
-        auto fmt      = ecf::Instant::format(val);
+        auto fmt      = ecf::repeat::format(val);
         return QString::fromStdString(fmt);
     }
     return {};
@@ -349,7 +348,7 @@ std::string VRepeatDateTimeAttr::value(int index) const {
         const auto& r = *repeat;
         auto rng      = ecf::make_range<RepeatDateTime>(r);
         auto val      = rng.at(index);
-        auto fmt      = ecf::Instant::format(val);
+        auto fmt      = ecf::repeat::format(val);
         ss << fmt;
     }
     return ss.str();
@@ -364,8 +363,8 @@ int VRepeatDateTimeAttr::currentPosition() const {
         else if (r.value() == r.start()) {
             return 0;
         }
-        else if (r.value() == r.end() || ecf::coerce_from_seconds_into_instant(r.value() + r.step()) >
-                                             ecf::coerce_from_seconds_into_instant(r.end())) {
+        else if (r.value() == r.end() ||
+                 ecf::repeat::from_seconds(r.value() + r.step()) > ecf::repeat::from_seconds(r.end())) {
             return 2;
         }
         else {

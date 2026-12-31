@@ -8,7 +8,6 @@
 
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Timer.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -99,7 +98,7 @@ ECF_TEST_CASE(test_suite_calendar_sync) {
         suite->addClock(clockAttr);
 
         // ** add tomorrow days so that node stays queued, hence EXPECT no job and no output **
-        task->addDay(DayAttr(today.date() + boost::gregorian::date_duration(1)));
+        task->addDay(DayAttr(today.date() + 1));
     }
 
     ServerTestHarness serverTestHarness;

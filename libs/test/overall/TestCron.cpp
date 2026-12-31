@@ -10,8 +10,8 @@
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/AssertTimer.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -91,10 +91,9 @@ ECF_TEST_CASE(test_cron_time_series) {
     {
         // The clock starts at a fixed 10:00, rather than the current time, so that the whole time series lies
         // within one day (a series cannot end before it starts, as it would if started at 23:58)
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(1);
-        auto time2 = theLocalTime + boost::posix_time::hours(12) + boost::posix_time::minutes(1);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(1);
+        auto time2        = theLocalTime + ecf::Duration::of_hours(12) + ecf::Duration::of_minutes(1);
 
         suite_ptr suite = theDefs.add_suite("test_cron_time_series");
         suite->addVariable(Variable("SLEEPTIME", std::to_string(job_duration)));

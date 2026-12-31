@@ -4,6 +4,7 @@
 #include "ecflow/simulator/SimulatorVisitor.hpp"
 
 #include "ecflow/core/Log.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -27,9 +28,9 @@ SimulatorVisitor::SimulatorVisitor(const std::string& defs_filename)
       foundTime_(false),
       hasTimeDependencies_(false),
       has_end_clock_(false),
-      max_sim_duration_(boost::posix_time::hours(24)),
-      max_suite_duration_(boost::posix_time::hours(24)),
-      ci_(boost::posix_time::hours(1)) {
+      max_sim_duration_(ecf::Duration::of_hours(24)),
+      max_suite_duration_(ecf::Duration::of_hours(24)),
+      ci_(ecf::Duration::of_hours(1)) {
 }
 
 void SimulatorVisitor::visitDefs(Defs* d) {
@@ -49,7 +50,7 @@ void SimulatorVisitor::visitSuite(Suite* s) {
     }
 
     if (s->clockAttr() && s->clock_end_attr()) {
-        max_suite_duration_ = s->clock_end_attr()->ptime() - s->clockAttr()->ptime();
+        max_suite_duration_ = s->clock_end_attr()->instant() - s->clockAttr()->instant();
         has_end_clock_      = true; // no need to determine max_length, user specified
     }
 
@@ -67,9 +68,9 @@ void SimulatorVisitor::visitSuite(Suite* s) {
 
     // If we have cron/time with calendar increment of 1 hour, where calendar start time is in minutes
     // we will miss the time/cron based attributes, hence use 1 minute resolution
-    if ((foundCrons_ || foundTime_) && ci_ == boost::posix_time::hours(1)) {
+    if ((foundCrons_ || foundTime_) && ci_ == ecf::Duration::of_hours(1)) {
         // simulation has not started so, suiteTime same as start time.
-        boost::posix_time::time_duration start_time = s->calendar().suiteTime().time_of_day();
+        ecf::Duration start_time = s->calendar().suiteTime().time_of_day();
         if (start_time.minutes() != 0) {
             // cout << " start_time " << start_time << "   " << defs_filename_ << "\n";
             log(Log::WAR,
@@ -77,7 +78,7 @@ void SimulatorVisitor::visitSuite(Suite* s) {
                 "minute resolution, reverting to minute resolution for simulation.");
             log(Log::WAR,
                 "To speed up resolution use suite calendar with hour setting only, i.e where minutes is zero");
-            ci_ = boost::posix_time::minutes(1);
+            ci_ = ecf::Duration::of_minutes(1);
         }
     }
 
@@ -90,7 +91,7 @@ void SimulatorVisitor::visitSuite(Suite* s) {
     }
 }
 
-boost::posix_time::time_duration SimulatorVisitor::max_simulation_period(Suite* s) const {
+ecf::Duration SimulatorVisitor::max_simulation_period(Suite* s) const {
     size_t suite_duration_vec_size = suite_duration_vec_.size();
     for (size_t i = 0; i < suite_duration_vec_size; i++) {
         if (suite_duration_vec_[i].first == s) {
@@ -105,7 +106,7 @@ void SimulatorVisitor::visitFamily(Family* f) {
 }
 
 void SimulatorVisitor::visitNodeContainer(NodeContainer* nc) {
-    if (ci_ == boost::posix_time::hours(1)) {
+    if (ci_ == ecf::Duration::of_hours(1)) {
         nc->get_time_resolution_for_simulation(ci_);
     }
     if (!has_end_clock_) {
@@ -127,7 +128,7 @@ void SimulatorVisitor::visitNodeContainer(NodeContainer* nc) {
 }
 
 void SimulatorVisitor::visitTask(Task* t) {
-    if (ci_ == boost::posix_time::hours(1)) {
+    if (ci_ == ecf::Duration::of_hours(1)) {
         t->get_time_resolution_for_simulation(ci_);
     }
     if (!has_end_clock_) {

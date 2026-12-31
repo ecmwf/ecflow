@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <chrono>
+
 #include "ecflow/base/cts/user/UserCmd.hpp"
 
 class ReplaceNodeCmd final : public UserCmd {

@@ -8,6 +8,7 @@
 ///
 
 #include "ecflow/core/Calendar.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -30,7 +31,7 @@ public:
 private:
     int timeConstraint_;
     bool doAssert_;
-    boost::posix_time::ptime start_time_;
+    ecf::Instant start_time_;
 };
 
 } // namespace ecf

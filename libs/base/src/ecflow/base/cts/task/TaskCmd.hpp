@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <chrono>
+
 #include "ecflow/base/cts/ClientToServerCmd.hpp"
 #include "ecflow/core/Child.hpp"
 

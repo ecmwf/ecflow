@@ -117,6 +117,21 @@ ECF_TEST_CASE(test_date_errors) {
     }
 }
 
+///
+/// @brief Verifies that a date attribute accepts the year 9999 and refuses later ones, given as numbers or as text.
+///
+ECF_TEST_CASE(test_years_after_the_last_one_are_refused) {
+    ECF_CHECK_EQUAL(DateAttr(31, 12, 9999).year(), 9999);
+
+    // 70000 is not taken for 4464, its value when cut to 16 bits
+    for (int year : {10000, 70000}) {
+        ECF_TEST_CONTEXT("year " << year) {
+            ECF_CHECK_THROW(DateAttr(1, 1, year), std::out_of_range);
+            ECF_CHECK_THROW(DateAttr("1.1." + std::to_string(year)), std::out_of_range);
+        }
+    }
+}
+
 ECF_TEST_SUITE_END()
 
 ECF_TEST_SUITE_END()

@@ -10,8 +10,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/TimeSlot.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 class Calendar;
@@ -85,7 +85,7 @@ public:
 
     /// if relativeToSuiteStart returns the relative duration, else returns calendar suite time of day.
     /// The returned resolution is in minutes
-    boost::posix_time::time_duration duration(const ecf::Calendar& calendar) const;
+    ecf::Duration duration(const ecf::Calendar& calendar) const;
 
     /// If time has expired, returns false
     /// Note: relative means relative to suite start, or relative to the beginning of repeated node.
@@ -194,7 +194,7 @@ public:
     const TimeSlot& incr() const { return incr_; }
     const TimeSlot& value() const { return nextTimeSlot_; }
     bool relative() const { return relativeToSuiteStart_; }
-    void free_slots(std::vector<boost::posix_time::time_duration>&) const;
+    void free_slots(std::vector<ecf::Duration>&) const;
 
     void print(std::string&) const;
     bool operator==(const TimeSeries& rhs) const;
@@ -251,7 +251,7 @@ private:
     // Need a different mechanism to determine the end.
     void compute_last_time_slot(); // only call for series
 
-    bool match_duration_with_time_series(const boost::posix_time::time_duration& relative_or_real_td) const;
+    bool match_duration_with_time_series(const ecf::Duration& relative_or_real_td) const;
 
 private:
     TimeSlot start_;
@@ -265,8 +265,8 @@ private:
     mutable TimeSlot suiteTimeAtRequeue_;
     bool runStarted_{false}; ///< A run started since the last reset/requeue/command (run_started()); not persisted.
     bool heldAcrossMidnight_{false}; ///< A run was outstanding at a change of day (midnight_passed()); not persisted.
-    boost::posix_time::time_duration relativeDuration_;
-    boost::posix_time::time_duration lastTimeSlot_; // Only used when we have a series, can be generated
+    ecf::Duration relativeDuration_;
+    ecf::Duration lastTimeSlot_; // Only used when we have a series, can be generated
     bool relativeToSuiteStart_{false};
     bool isValid_{true}; // Needed for single slot to avoid multiple jobs submissions
 

@@ -3,12 +3,17 @@
 
 #include "ecflow/client/Rtt.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <iomanip>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/File.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -58,7 +63,7 @@ std::string Rtt::analysis(const std::string& filename) {
     // localhost:3141 --zombie_get :ma0 rtt:00:00:00.003982
 
     /// Extract the command name and time, and add to map, to compute averages, min,max & standard deviation
-    std::map<std::string, std::vector<boost::posix_time::time_duration>> cmd_time_map;
+    std::map<std::string, std::vector<ecf::Duration>> cmd_time_map;
     size_t max_cmd_size = 0;
     for (auto& line : lines) {
 
@@ -88,13 +93,13 @@ std::string Rtt::analysis(const std::string& filename) {
         max_cmd_size    = std::max(max_cmd_size, cmd.size());
 
         std::string time = line.substr(rtt_pos + 4);
-        auto td          = boost::posix_time::duration_from_string(time);
+        auto td          = ecf::Duration::from_simple_string(time);
 
         auto cmd_iterator = cmd_time_map.find(cmd);
         if (cmd_iterator == cmd_time_map.end()) {
-            std::vector<boost::posix_time::time_duration> vec;
+            std::vector<ecf::Duration> vec;
             vec.push_back(td);
-            std::pair<std::string, std::vector<boost::posix_time::time_duration>> p = std::make_pair(cmd, vec);
+            std::pair<std::string, std::vector<ecf::Duration>> p = std::make_pair(cmd, vec);
             cmd_time_map.insert(p);
         }
         else {
@@ -102,18 +107,18 @@ std::string Rtt::analysis(const std::string& filename) {
         }
     }
 
-    auto total         = boost::posix_time::time_duration(0, 0, 0, 0);
+    auto total         = ecf::Duration(0, 0, 0);
     int total_requests = 0;
 
     // Create title
     std::ostringstream ss;
     ss << std::left << std::setw(max_cmd_size + 1) << "Command" << std::right << std::setw(5) << "count" << std::setw(9)
        << "min" << std::setw(9) << "average" << std::setw(9) << "max" << std::setw(9) << std::right << "std\n";
-    for (std::pair<std::string, std::vector<boost::posix_time::time_duration>> p : cmd_time_map) {
+    for (std::pair<std::string, std::vector<ecf::Duration>> p : cmd_time_map) {
 
-        auto average_td = boost::posix_time::time_duration(0, 0, 0, 0);
-        auto min        = boost::posix_time::time_duration(24, 59, 59, 0);
-        auto max        = boost::posix_time::time_duration(0, 0, 0, 0);
+        auto average_td = ecf::Duration(0, 0, 0);
+        auto min        = ecf::Duration(24, 59, 59);
+        auto max        = ecf::Duration(0, 0, 0);
         for (const auto& i : p.second) {
             average_td += i;
             total_requests++;

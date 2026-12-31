@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "ecflow/core/Converter.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
 #include "ecflow/node/ExprDuplicate.hpp"
@@ -463,7 +464,7 @@ ECF_TEST_CASE(test_parser_good_expressions) {
 
     //
     // Notice: in the following trigger expressions, when a variable is referred (e.g. :VAR), it is evaluated to 0.
-    // In this case, because of the DateTime instant nature of the comparison, value 0 represents 19700101T000000.
+    // In this case, because the comparison is between instants, value 0 represents 19700101T000000.
     //
 
     exprMap[":YYYYMMDDThhmmss == 19691231T235959"] = std::make_pair(AstEqual::stype(), false);
@@ -787,17 +788,17 @@ ECF_TEST_CASE(test_date_to_julian_with_repeat_YMD) {
 }
 
 ///
-/// @brief Verifies that the Julian day functions of triggers agree with Boost from 1 January to 30 December 2017, for
+/// @brief Verifies that the Julian day functions of triggers agree with Date from 1 January to 30 December 2017, for
 ///        dates with and without the hour.
 ///
-ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
+ECF_TEST_CASE(test_trigger_functions_with_date) {
     // The map key  = trigger expression,
     // value.first  = type of the expected root abstract syntax tree
     // value.second = result of expected evaluation
     std::map<std::string, std::pair<std::string, bool>> exprMap;
 
-    auto startDate = boost::gregorian::date(2017, 1, 1);
-    auto endDate   = boost::gregorian::date(2017, 12, 31);
+    auto startDate = ecf::Date(2017, 1, 1);
+    auto endDate   = ecf::Date(2017, 12, 31);
     while (startDate != endDate) {
         long julian_day                    = startDate.julian_day();
         std::string str_julian_day         = ecf::convert_to<std::string>(julian_day);
@@ -811,7 +812,7 @@ ECF_TEST_CASE(test_trigger_functions_with_boost_date) {
 
         std::string expr2 = to_iso_string(startDate) + " == cal::julian_to_date(" + str_julian_day + ")";
         exprMap[expr2]    = std::make_pair(AstEqual::stype(), true);
-        startDate += boost::gregorian::days(1);
+        startDate += 1;
     }
 
     int parse_failure = 0;

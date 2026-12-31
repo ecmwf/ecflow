@@ -206,11 +206,6 @@ if ( Boost_VERSION_STRING VERSION_LESS "1.69.0" )
   list(APPEND _boost_needed_libs system )
 endif ()
 
-if ( Boost_VERSION_STRING VERSION_LESS "1.73.0" )
-  # Boost::date_time is header-only from 1.73.0
-  list(APPEND _boost_needed_libs date_time )
-endif ()
-
 list(APPEND _boost_needed_libs program_options )
 
 find_package( Boost ${ECFLOW_BOOST_VERSION} QUIET REQUIRED COMPONENTS ${_boost_needed_libs})

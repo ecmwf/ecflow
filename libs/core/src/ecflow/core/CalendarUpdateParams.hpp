@@ -7,31 +7,29 @@
 /// \brief Collate list of arguments used to update calendar
 ///
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
 class CalendarUpdateParams {
 public:
     // For use in the server
-    CalendarUpdateParams(const boost::posix_time::ptime& time_now,
-                         const boost::posix_time::time_duration& serverPollPeriod,
-                         bool serverRunning)
+    CalendarUpdateParams(const ecf::Instant& time_now, const ecf::Duration& serverPollPeriod, bool serverRunning)
         : timeNow_(time_now),
           serverPollPeriod_(serverPollPeriod),
           serverRunning_(serverRunning),
           forTest_(false) {}
 
     // For use in the simulator/ unit tests
-    explicit CalendarUpdateParams(const boost::posix_time::time_duration& serverPollPeriod)
-        : timeNow_(boost::date_time::not_a_date_time),
+    explicit CalendarUpdateParams(const ecf::Duration& serverPollPeriod)
+        : timeNow_(),
           serverPollPeriod_(serverPollPeriod),
           serverRunning_(true),
           forTest_(true) {}
 
     // For use in test
-    CalendarUpdateParams(const boost::posix_time::ptime& time_now,
-                         const boost::posix_time::time_duration& serverPollPeriod,
+    CalendarUpdateParams(const ecf::Instant& time_now,
+                         const ecf::Duration& serverPollPeriod,
                          bool serverRunning,
                          bool forTest)
         : timeNow_(time_now),
@@ -45,16 +43,16 @@ public:
     CalendarUpdateParams(CalendarUpdateParams&&)                 = delete;
     CalendarUpdateParams& operator=(CalendarUpdateParams&&)      = delete;
 
-    const boost::posix_time::ptime& timeNow() const { return timeNow_; }
-    const boost::posix_time::time_duration& serverPollPeriod() const { return serverPollPeriod_; }
+    const ecf::Instant& timeNow() const { return timeNow_; }
+    const ecf::Duration& serverPollPeriod() const { return serverPollPeriod_; }
     bool serverRunning() const { return serverRunning_; }
     bool forTest() const { return forTest_; }
 
 private:
-    boost::posix_time::ptime timeNow_;                  // Current time and date, not used in simulator
-    boost::posix_time::time_duration serverPollPeriod_; // equivalent to calendar increment
-    bool serverRunning_;                                // Is the server running or stopped
-    bool forTest_;                                      // Used with Simulator
+    ecf::Instant timeNow_;           // Current time and date, not used in simulator
+    ecf::Duration serverPollPeriod_; // equivalent to calendar increment
+    bool serverRunning_;             // Is the server running or stopped
+    bool forTest_;                   // Used with Simulator
 };
 
 } // namespace ecf

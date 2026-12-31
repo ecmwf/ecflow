@@ -8,7 +8,7 @@
 #include <cassert>
 #include <iosfwd>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/attribute/RepeatInstant.hpp"
 #include "ecflow/core/DState.hpp"
 #include "ecflow/node/Flag.hpp"
 #include "ecflow/node/NodeFwd.hpp"
@@ -423,7 +423,7 @@ private:
 class AstInstant : public AstLeaf {
 public:
     explicit AstInstant(int value)
-        : value_(ecf::coerce_from_seconds_into_instant(value)) {}
+        : value_(ecf::repeat::from_seconds(value)) {}
     explicit AstInstant(ecf::Instant value)
         : value_(std::move(value)) {}
 
@@ -432,7 +432,7 @@ public:
 
     void accept(ecf::ExprAstVisitor&) override;
     AstInstant* clone() const override;
-    int value() const override { return ecf::coerce_from_instant_into_seconds(value_); }
+    int value() const override { return ecf::repeat::to_seconds(value_); }
     void print_flat(std::ostream&, bool add_brackets = false) const override;
     std::string type() const override { return stype(); }
     std::string expression() const override;

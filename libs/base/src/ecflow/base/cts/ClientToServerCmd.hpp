@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <chrono>
+
 #include <boost/program_options.hpp>
 
 #include "ecflow/attribute/Variable.hpp"

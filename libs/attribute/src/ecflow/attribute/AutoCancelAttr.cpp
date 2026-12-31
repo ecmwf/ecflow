@@ -4,10 +4,10 @@
 #include "ecflow/attribute/AutoCancelAttr.hpp"
 
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -40,8 +40,7 @@ bool AutoCancelAttr::operator==(const AutoCancelAttr& rhs) const {
     return time_.operator==(rhs.time_);
 }
 
-bool AutoCancelAttr::isFree(const ecf::Calendar& calendar,
-                            const boost::posix_time::time_duration& suiteDurationAtComplete) const {
+bool AutoCancelAttr::isFree(const ecf::Calendar& calendar, const ecf::Duration& suiteDurationAtComplete) const {
     //                                                               suiteTime()
     //  suiteDurationAtComplete        autocancel time               calendar duration
     //        |                             |                             |
@@ -53,7 +52,7 @@ bool AutoCancelAttr::isFree(const ecf::Calendar& calendar,
     //
 
     if (relative_) {
-        boost::posix_time::time_duration timeElapsedAfterComplete = calendar.duration() - suiteDurationAtComplete;
+        ecf::Duration timeElapsedAfterComplete = calendar.duration() - suiteDurationAtComplete;
         LOG_ASSERT(!timeElapsedAfterComplete.is_negative(), "should always be positive or some things gone wrong");
         if (timeElapsedAfterComplete >= time_.duration()) {
             return true;

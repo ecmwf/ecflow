@@ -2,10 +2,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <chrono>
-#include <string> // also defines _LIBCPP_VERSION, when built with libc++
+#include <cstdint>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
+
+//
+// The behaviour of the types of ecflow/core/chrono/Chrono.hpp that is not part of the contract in
+// TestChronoContract.cpp: the values that Boost.Date_Time, used before, treated in another way, and the details that
+// these types keep from it.
+//
 
 using namespace ecf;
 
@@ -14,338 +27,213 @@ ECF_TEST_SUITE(U_Core)
 ECF_TEST_SUITE(T_Chrono)
 
 ///
-/// @brief Verifies that a default instant is the start of the Unix epoch.
+/// @brief Verifies that the year 10000 is refused, given as numbers or as text, and that a date moved beyond the last
+///        day of 9999 cannot be read or written.
 ///
-ECF_TEST_CASE(is_able_to_create_reference_instant) {
-    Instant instant;
-    ECF_CHECK_EQUAL(Instant::format(instant), "19700101T000000");
+ECF_TEST_CASE(test_years_after_the_last_one_are_refused) {
+    ECF_CHECK_EQUAL(to_simple_string(Date(9999, 12, 31)), "9999-Dec-31");
+    ECF_CHECK_THROW(Date(10000, 1, 1), std::out_of_range);
+    ECF_CHECK_THROW(Date::from_simple_string("10000-Jan-01"), std::out_of_range);
+    ECF_CHECK_THROW(Instant::from_simple_string("10000-Jan-01 00:00:00"), std::out_of_range);
+
+    const Date beyond = Date(9999, 12, 31) + 1;
+    ECF_CHECK_THROW(beyond.year(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.month(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.day(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.day_of_week(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.day_of_year(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.julian_day(), std::out_of_range);
+    ECF_CHECK_THROW(beyond.end_of_month(), std::out_of_range);
+    ECF_CHECK_THROW(to_simple_string(beyond), std::out_of_range);
+    ECF_CHECK_THROW(to_simple_string(Instant(beyond)), std::out_of_range);
 }
 
 ///
-/// @brief Verifies that an instant created from the current system time is unchanged after being formatted and parsed.
+/// @brief Verifies that a year, month or day too large for the type that holds it is refused, instead of being cut to
+///        another valid value.
 ///
-ECF_TEST_CASE(is_able_to_create_instant_based_on_std_chrono_time_point) {
-    Instant original{std::chrono::system_clock::now()};
-
-    auto timestamp        = Instant::format(original);
-    Instant reconstructed = Instant::parse(timestamp);
-    auto timestamp2       = Instant::format(reconstructed);
-
-    ECF_CHECK_EQUAL(original, reconstructed);
-    ECF_CHECK_EQUAL(timestamp, timestamp2);
+ECF_TEST_CASE(test_parts_that_do_not_fit_are_refused) {
+    // 67548 is 2012 when cut to 16 bits
+    ECF_CHECK_THROW(Date(67548, 7, 16), std::out_of_range);
+    ECF_CHECK_THROW(Date(2012, 65536 + 7, 16), std::out_of_range);
+    ECF_CHECK_THROW(Date(2012, 7, 65536 + 16), std::out_of_range);
+    ECF_CHECK_THROW(Date(2012 - 65536, 7, 16), std::out_of_range);
+    ECF_CHECK_THROW(Date(std::numeric_limits<int>::max(), 7, 16), std::out_of_range);
+    ECF_CHECK_THROW(Date(std::numeric_limits<int>::min(), 7, 16), std::out_of_range);
 }
 
 ///
-/// @brief Verifies that the text of an instant is unchanged after being parsed and formatted, for the epoch and for the
-///        last second of a day.
+/// @brief Verifies that an instant is not read from an empty text, nor from the names of the special values of
+///        Boost.Date_Time.
 ///
-ECF_TEST_CASE(is_able_to_parse_and_format_instant) {
-    {
-        std::string value = "19700101T000000";
-        Instant instant   = Instant::parse(value);
-        ECF_CHECK_EQUAL(Instant::format(instant), value);
-    }
-    {
-        std::string value = "20000101T235959";
-        Instant instant   = Instant::parse(value);
-        ECF_CHECK_EQUAL(Instant::format(instant), value);
-    }
-}
-
-///
-/// @brief Verifies that two instants are equal only when they designate the same second, including for a copy.
-///
-ECF_TEST_CASE(is_able_to_compare_instants_for_equality) {
-    Instant instant0 = Instant::parse("20000101T235959");
-
-    Instant instant1 = instant0;
-    Instant instant2 = Instant::parse("20000102T000000");
-    Instant instant3 = Instant::parse("20000102T000001");
-
-    ECF_CHECK(instant0 == instant1);
-
-    ECF_CHECK(instant1 == instant1);
-    ECF_CHECK(instant1 != instant2);
-    ECF_CHECK(instant1 != instant3);
-
-    ECF_CHECK(instant2 != instant1);
-    ECF_CHECK(instant2 == instant2);
-    ECF_CHECK(instant2 != instant3);
-
-    ECF_CHECK(instant3 != instant1);
-    ECF_CHECK(instant3 != instant2);
-    ECF_CHECK(instant3 == instant3);
-}
-
-///
-/// @brief Verifies that earlier instants compare as less than later ones, down to a difference of one second.
-///
-ECF_TEST_CASE(is_able_to_compare_instants_for_inequality) {
-    Instant instant1 = Instant::parse("20000101T235959");
-    Instant instant2 = Instant::parse("20000102T000000");
-    Instant instant3 = Instant::parse("20000102T000001");
-
-    ECF_CHECK(instant1 < instant2);
-    ECF_CHECK(instant1 < instant3);
-
-    ECF_CHECK(instant2 > instant1);
-    ECF_CHECK(instant2 < instant3);
-
-    ECF_CHECK(instant3 > instant1);
-    ECF_CHECK(instant3 > instant2);
-}
-
-///
-/// @brief Verifies that adding a duration to an instant moves it forward into the next day, and backward when the
-///        duration is negative.
-///
-ECF_TEST_CASE(is_able_to_add_duration_to_instant) {
-    {
-        Instant instant = Instant::parse("20000101T235959");
-        Instant next    = instant + Duration{std::chrono::seconds{1}};
-        ECF_CHECK_EQUAL(Instant::format(next), "20000102T000000");
-    }
-    {
-        Instant instant = Instant::parse("20000101T235959");
-        Instant next    = instant + Duration{-std::chrono::seconds{1}};
-        ECF_CHECK_EQUAL(Instant::format(next), "20000101T235958");
+ECF_TEST_CASE(test_iso_texts_of_special_values_are_refused) {
+    for (const std::string text :
+         {"", "not-a-date-time", "+infinity", "-infinity", "minimum-date-time", "maximum-date-time"}) {
+        ECF_TEST_CONTEXT("text: '" << text << "'") {
+            ECF_CHECK_THROW(Instant::from_iso_string(text), std::invalid_argument);
+        }
     }
 }
 
 ///
-/// @brief Verifies that subtracting a duration from an instant moves it backward, and forward into the next day when
-///        the duration is negative.
+/// @brief Verifies that a date moved by the largest numbers of days stays outside the range of years, on the right
+///        side, instead of wrapping around or becoming unset.
 ///
-ECF_TEST_CASE(is_able_to_subtract_duration_from_instant) {
-    {
-        Instant instant = Instant::parse("20000101T235959");
-        Instant next    = instant - Duration{std::chrono::seconds{1}};
-        ECF_CHECK_EQUAL(Instant::format(next), "20000101T235958");
+ECF_TEST_CASE(test_steps_that_do_not_fit_stay_outside_the_range) {
+    constexpr int highest = std::numeric_limits<int>::max();
+    constexpr int lowest  = std::numeric_limits<int>::min();
+    const Date date(2012, 7, 16);
+    for (const Date& far : {date + highest, date + highest + highest, date - lowest, date - highest, date + lowest}) {
+        ECF_CHECK(!far.is_unset());
+        ECF_CHECK(!Instant(far).is_unset());
+        ECF_CHECK_THROW(far.year(), std::out_of_range);
+        ECF_CHECK_THROW(to_simple_string(Instant(far)), std::out_of_range);
     }
-    {
-        Instant instant = Instant::parse("20000101T235959");
-        Instant next    = instant - Duration{-std::chrono::seconds{1}};
-        ECF_CHECK_EQUAL(Instant::format(next), "20000102T000000");
-    }
+    ECF_CHECK(date + highest > date);
+    ECF_CHECK(date - lowest > date);
+    ECF_CHECK(date - highest < date);
+    ECF_CHECK(date + lowest < date);
 }
 
 ///
-/// @brief Verifies that parsing an instant with an hour, minute, second or day out of range throws, including days that
-///        the month does not have.
+/// @brief Verifies the message of each error raised for an invalid or unset date.
 ///
-ECF_TEST_CASE(parsing_invalid_value_throws) {
-    using expected = std::runtime_error;
-    ECF_CHECK_THROW(Instant::parse("20000101T235961"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000101T236059"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000101T240000"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000101T555555"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000132T000000"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000230T000000"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000431T000000"), expected);
-    ECF_CHECK_THROW(Instant::parse("20000631T000000"), expected);
-}
-
-///
-/// @brief Verifies that an instant converts to the number of seconds and of nanoseconds since the Unix epoch.
-///
-ECF_TEST_CASE(is_able_to_cast_instant_to_duration) {
-    {
-        ecf::Instant instant;
-        ECF_CHECK_EQUAL(ecf::Instant::format(instant), "19700101T000000");
-        ECF_CHECK_EQUAL(ecf::coerce_from_instant_into_seconds(instant), 0);
-        ECF_CHECK_EQUAL(ecf::coerce_from_instant_into<std::chrono::nanoseconds>(instant), 0);
+ECF_TEST_CASE(test_messages_of_the_errors) {
+    // The messages are shown to the users, for example for the dates of a repeat
+    const std::string year   = "Year is out of valid range: 1400..9999";
+    const std::string month  = "Month number is out of range 1..12";
+    const std::string day    = "Day of month value is out of range 1..31";
+    const std::string both   = "Day of month is not valid for year";
+    const std::string number = "bad conversion: the value cannot be represented in the requested type";
+    for (const auto& [text, expected] : std::vector<std::pair<std::string, std::string>>{{"13991231", year},
+                                                                                         {"20121301", month},
+                                                                                         {"20120001", month},
+                                                                                         {"20120732", day},
+                                                                                         {"20120700", day},
+                                                                                         {"20110229", both},
+                                                                                         {"20120431", both},
+                                                                                         {"201x0101", number},
+                                                                                         {"", year}}) {
+        ECF_TEST_CONTEXT("text: '" << text << "'") {
+            const std::string& input   = text; // a lambda cannot capture a structured binding
+            const std::string& message = expected;
+            ECF_CHECK_EXCEPTION(
+                Date::from_iso_string(input), std::exception, [&](const auto& e) { return e.what() == message; });
+        }
     }
-
-    {
-        ecf::Instant instant = ecf::Instant::parse("20230601T000000");
-        ECF_CHECK_EQUAL(ecf::Instant::format(instant), "20230601T000000");
-        ECF_CHECK_EQUAL(ecf::coerce_from_instant_into_seconds(instant), 1685577600);
-        ECF_CHECK_EQUAL(ecf::coerce_from_instant_into<std::chrono::nanoseconds>(instant), 1685577600000000000);
-    }
+    ECF_CHECK_EXCEPTION(Date().year(), std::out_of_range, [&](const auto& e) { return e.what() == year; });
 }
 
 ///
-/// @brief Verifies that durations with one to three fields and an optional sign are parsed, and that formatted
-///        durations parse back to the same value.
+/// @brief Verifies the irregular texts accepted for dates and durations: a last digit missing, repeated separators,
+///        signs, and other text at the end.
 ///
-ECF_TEST_CASE(is_able_to_parse_and_format_duration) {
-    auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
+ECF_TEST_CASE(test_lenient_texts) {
+    // The last part of a date can be one digit short
+    ECF_CHECK_EQUAL(Date::from_iso_string("2012071"), Date(2012, 7, 1));
+    ECF_CHECK_THROW(Date::from_iso_string("201207"), std::out_of_range);
 
-    ECF_CHECK_EQUAL(seconds("12"), 43200);
-    ECF_CHECK_EQUAL(seconds("12:00"), 43200);
-    ECF_CHECK_EQUAL(seconds("12:00:00"), 43200);
-    ECF_CHECK_EQUAL(seconds("01:02:03"), 3723);
-    ECF_CHECK_EQUAL(seconds("+01:00:00"), 3600);
-    ECF_CHECK_EQUAL(seconds("-06:00:00"), -21600);
-    ECF_CHECK_EQUAL(seconds("-01:30:00"), -5400);
-    ECF_CHECK_EQUAL(seconds("00:-30:00"), -1800);
-    ECF_CHECK_THROW(seconds("1.5"), std::runtime_error);
-    ECF_CHECK_THROW(seconds("abc"), std::runtime_error);
+    // The separators can be repeated, and the numbers can have a sign
+    ECF_CHECK_EQUAL(Date::from_simple_string("2012--Jul, +6"), Date(2012, 7, 6));
+    ECF_CHECK_EQUAL(Duration::from_simple_string("+1::2,3.5"), Duration::from_simple_string("01:02:03.500000"));
 
-    ECF_CHECK_EQUAL(Duration::format(Duration{std::chrono::seconds{43200}}), "12:00:00");
-    ECF_CHECK_EQUAL(Duration::format(Duration{std::chrono::seconds{-5400}}), "-1:30:00");
-    ECF_CHECK_EQUAL(Duration::format(Duration{std::chrono::seconds{-1800}}), "00:-30:00");
-
-    // The formatted durations parse back to the same value
-    for (long value : {43200L, 3723L, -5400L, -1800L, -30L}) {
-        auto duration = Duration{std::chrono::seconds{value}};
-        ECF_CHECK_EQUAL(seconds(Duration::format(duration)), value);
-    }
+    // The text after the last part is ignored
+    ECF_CHECK_EQUAL(Date::from_simple_string("2012-Jul-06-x"), Date(2012, 7, 6));
+    ECF_CHECK_EQUAL(Date::from_iso_string("20120706x"), Date(2012, 7, 6));
+    ECF_CHECK_EQUAL(Duration::from_simple_string("1:2:3.1234567x:y"), Duration::from_simple_string("1:2:3.123456"));
 }
 
 ///
-/// @brief Verifies that a sign before the first field applies to the whole duration, even when that field is zero.
+/// @brief Verifies that the time in the text of an instant is an offset from its date, which can be negative or reach
+///        another day, and that a result outside the range of years is refused.
 ///
-ECF_TEST_CASE(duration_parsing_applies_a_leading_sign_to_the_whole_duration) {
-    auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
+ECF_TEST_CASE(test_time_in_the_text_of_a_date_and_time) {
+    // The time is an offset from the date: it can have a fraction and a sign, and reach another day
+    const Date date(2012, 7, 16);
+    ECF_CHECK_EQUAL(Instant::from_iso_string("20120716T010203.5"),
+                    Instant(date, Duration::from_simple_string("01:02:03.500000")));
+    ECF_CHECK_EQUAL(Instant::from_iso_string("20120716T-010000"), Instant(Date(2012, 7, 15), Duration(23, 0, 0)));
+    ECF_CHECK_EQUAL(Instant::from_iso_string("20120716T250000"), Instant(Date(2012, 7, 17), Duration(1, 0, 0)));
 
-    ECF_CHECK_EQUAL(seconds("-00:30:00"), -1800);
-    ECF_CHECK_EQUAL(seconds("-0:0:30"), -30);
-    ECF_CHECK_EQUAL(seconds("-00:30"), -1800);
-    ECF_CHECK_EQUAL(seconds("-1:30:00"), -5400);
-    ECF_CHECK_EQUAL(seconds("-12"), -43200);
-    ECF_CHECK_EQUAL(seconds("-0"), 0);
-    ECF_CHECK_EQUAL(seconds("+00:30:00"), 1800);
-    ECF_CHECK_EQUAL(seconds("+0:0:30"), 30);
+    // The result is refused when it is outside the range of years
+    ECF_CHECK_THROW(Instant::from_iso_string("99991231T240000"), std::out_of_range);
+    ECF_CHECK_THROW(Instant::from_simple_string("9999-Dec-31 24:00:00"), std::out_of_range);
+    ECF_CHECK_THROW(Instant::from_simple_string("1400-Jan-01 -00:00:01"), std::out_of_range);
 }
 
 ///
-/// @brief Verifies that a sign placed after fields that are zero, as written when formatting a negative duration,
-///        applies to the whole duration.
+/// @brief Verifies that the stream operators write the simple text of dates, instants and durations, also of unset
+///        ones.
 ///
-ECF_TEST_CASE(duration_parsing_accepts_the_sign_written_by_format) {
-    auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
-
-    // A negative duration is written with the sign on its first non-zero field, the preceding fields being zero
-    ECF_CHECK_EQUAL(seconds("00:-30:00"), -1800);
-    ECF_CHECK_EQUAL(seconds("00:00:-30"), -30);
-    ECF_CHECK_EQUAL(seconds("00:-1:30"), -90);
-    ECF_CHECK_EQUAL(seconds("0:-30"), -1800);
-    ECF_CHECK_EQUAL(seconds("00:-00:30"), -30);
-
-    // Every formatted duration parses back to the same value
-    for (long value : {0L,  1L,   59L,  60L,  61L,    3599L,  3600L,  3601L,   86399L,  86400L,  259200L,
-                       -1L, -59L, -60L, -61L, -3599L, -3600L, -3601L, -86399L, -86400L, -259200L}) {
-        auto formatted = Duration::format(Duration{std::chrono::seconds{value}});
-        ECF_CHECKM(seconds(formatted) == value,
-                   {value, " is formatted as ", formatted, ", which parses as ", seconds(formatted)});
-    }
+ECF_TEST_CASE(test_stream_operators_write_the_simple_text) {
+    std::ostringstream os;
+    os << Date(2012, 7, 16) << '|' << Instant(Date(2012, 7, 16), Duration(16, 19, 35)) << '|' << Duration(-1, 2, 3)
+       << '|' << Date() << '|' << Instant() << '|' << Instant().time_of_day();
+    ECF_CHECK_EQUAL(os.str(),
+                    "2012-Jul-16|2012-Jul-16 16:19:35|-01:02:03|not-a-date-time|not-a-date-time|not-a-date-time");
 }
 
 ///
-/// @brief Verifies that parsing a duration throws when a sign is repeated, stands alone, follows a digit or a field
-///        that is signed or not zero, or is a plus sign after the first field.
+/// @brief Verifies that instants and durations are held as a count of microseconds in 64 bits, on every platform.
 ///
-ECF_TEST_CASE(duration_parsing_refuses_misplaced_signs) {
-    for (const std::string value : {"01:-30:00",
-                                    "-1:-30:00",
-                                    "-00:-30:00",
-                                    "00:-30:-10",
-                                    "00:30:-10",
-                                    "00:+30:00",
-                                    "00:00:+30",
-                                    "--1",
-                                    "+-1",
-                                    "-+1",
-                                    "-",
-                                    "+",
-                                    "00:-",
-                                    "1-",
-                                    "1:3-0"}) {
-        ECF_CHECK_THROW(Duration::parse(value), std::runtime_error);
-    }
+ECF_TEST_CASE(test_values_are_held_in_microseconds) {
+    // The same unit on every platform, unlike std::chrono::system_clock
+    using held_duration = decltype(Duration().as_chrono());
+    using held_time     = decltype(Instant().as_chrono());
+    ECF_CHECK((std::is_same_v<held_duration, std::chrono::duration<std::int64_t, std::micro>>));
+    ECF_CHECK((std::is_same_v<held_time::duration, held_duration>));
+    ECF_CHECK_EQUAL(sizeof(Duration), 8U);
+    ECF_CHECK_EQUAL(sizeof(Instant), 8U);
 }
 
 ///
-/// @brief Verifies that parsing a duration throws for empty fields, more than three fields, spaces, decimals, letters
-///        or other number notations.
+/// @brief Verifies the conversion of durations from and to std::chrono, also of an unset one, and that no conversion is
+///        implicit or loses precision.
 ///
-ECF_TEST_CASE(duration_parsing_refuses_malformed_fields) {
-    for (const std::string value :
-         {"",   ":",     "::",    ":30", "1:",     "1::", "1::00", "01:02:03:04", "1:2:3:4", "00:00:00:00", " 1",
-          "1 ", "1:00 ", "1: 00", "1.5", "1:30.5", "abc", "1h",    "0x10",        "1e2",     "12:3a"}) {
-        ECF_CHECK_THROW(Duration::parse(value), std::runtime_error);
-    }
+ECF_TEST_CASE(test_durations_convert_from_and_to_chrono) {
+    using std::chrono::microseconds;
+    ECF_CHECK_EQUAL(Duration(std::chrono::hours(-25)), Duration::of_hours(-25));
+    ECF_CHECK_EQUAL(to_simple_string(Duration(microseconds(-1))), "-00:00:00.000001");
+    ECF_CHECK_EQUAL(Duration(1, 2, 3).as_chrono().count(), 3723000000);
+    ECF_CHECK_EQUAL(Duration().as_chrono().count(), 0);
+
+    // A finer unit is not rounded silently, and no conversion is implicit
+    ECF_CHECK(!(std::is_constructible_v<Duration, std::chrono::nanoseconds>));
+    ECF_CHECK(!(std::is_convertible_v<std::chrono::seconds, Duration>));
+    ECF_CHECK(!(std::is_constructible_v<Duration, int>));
+
+    ECF_CHECK(Duration(Duration::duration_t::max()).is_unset());
+    ECF_CHECK(Duration((Instant() - Instant()).as_chrono()).is_unset());
 }
 
 ///
-/// @brief Verifies that the minutes and seconds of a duration are limited to 59, and that fields can have one digit or
-///        leading zeros.
+/// @brief Verifies the conversion of instants from and to std::chrono, from 1400 to 9999 and for an unset one, and that
+///        no conversion is implicit or loses precision.
 ///
-ECF_TEST_CASE(duration_parsing_limits_minutes_and_seconds_to_59) {
-    auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
+ECF_TEST_CASE(test_date_times_convert_from_and_to_chrono) {
+    using std::chrono::microseconds;
+    using time_point = decltype(Instant().as_chrono());
+    ECF_CHECK_EQUAL(to_iso_string(Instant(time_point())), "19700101T000000");
+    ECF_CHECK_EQUAL(to_iso_string(Instant(time_point(microseconds(-1)))), "19691231T235959.999999");
+    ECF_CHECK_EQUAL(Instant::from_iso_string("20380119T031408").as_chrono().time_since_epoch().count(),
+                    2147483648000000);
 
-    ECF_CHECK_EQUAL(seconds("00:59:59"), 3599);
-    ECF_CHECK_EQUAL(seconds("0:0:59"), 59);
-    ECF_CHECK_EQUAL(seconds("00:-59:59"), -3599);
-    ECF_CHECK_EQUAL(seconds("1:2:3"), 3723);
-    ECF_CHECK_EQUAL(seconds("007:05:09"), 25509);
-
-    for (const std::string value : {"00:60", "00:60:00", "00:00:60", "00:90:00", "00:-60:00", "0:0:-60", "1:100:00"}) {
-        ECF_CHECK_THROW(Duration::parse(value), std::runtime_error);
-    }
-}
-
-///
-/// @brief Verifies that the longest duration that fits in 64-bit seconds is parsed, and that a longer one throws
-///        instead of overflowing.
-///
-ECF_TEST_CASE(duration_parsing_refuses_hours_beyond_the_range_of_seconds) {
-    auto seconds = [](const std::string& value) { return Duration::parse(value).as_seconds().count(); };
-
-    // The largest number of seconds is 9223372036854775807, i.e. 2562047788015215 hours, 30 minutes and 7 seconds
-    ECF_CHECK_EQUAL(seconds("4800:00:00"), 17280000);
-    ECF_CHECK_EQUAL(seconds("2562047788015215:30:07"), 9223372036854775807L);
-    ECF_CHECK_EQUAL(seconds("-2562047788015215:30:07"), -9223372036854775807L);
-
-    for (const std::string value :
-         {"2562047788015215:30:08", "2562047788015216", "-2562047788015216", "99999999999999999999"}) {
-        ECF_CHECK_THROW(Duration::parse(value), std::runtime_error);
-    }
-}
-
-///
-/// @brief Verifies that instants across and beyond the signed 32-bit range survive parsing and formatting, with correct
-///        second counts at the epoch and just outside both limits.
-///
-ECF_TEST_CASE(instants_beyond_the_range_of_32_bit_seconds_round_trip) {
-    // The range of 32-bit seconds since the epoch is [19011213T204552, 20380119T031407]. The values stay within the
-    // range of std::chrono::system_clock with libstdc++ (nanoseconds, [16770922, 22620411]); libc++ uses microseconds
-    for (const std::string value : {"16780101T000000",
-                                    "18000101T000000",
-                                    "19011213T204551",
-                                    "19011213T204552",
-                                    "19700101T000000",
-                                    "20380119T031407",
-                                    "20380119T031408",
-                                    "21000101T000000",
-                                    "22611231T235959"}) {
-        ECF_CHECK_EQUAL(Instant::format(Instant::parse(value)), value);
+    // The limits of the years, which a count of nanoseconds cannot hold
+    for (const std::string text : {"14000101T000000", "99991231T235959"}) {
+        ECF_CHECK_EQUAL(to_iso_string(Instant(Instant::from_iso_string(text).as_chrono())), text);
     }
 
-    ECF_CHECK_EQUAL(ecf::coerce_from_instant_into_seconds(Instant::parse("20380119T031408")), 2147483648L);
-    ECF_CHECK_EQUAL(ecf::coerce_from_instant_into_seconds(Instant::parse("19011213T204551")), -2147483649L);
-    ECF_CHECK_EQUAL(ecf::coerce_from_instant_into_seconds(Instant::parse("19700101T000000")), 0L);
-}
+    ECF_CHECK(Instant(Instant().as_chrono()).is_unset());
+    ECF_CHECK(Instant(time_point::max()).is_unset());
 
-#if defined(_LIBCPP_VERSION)
-
-///
-/// @brief Verifies that, with libc++, parsing an instant tolerates a leading space, trailing text, missing time fields
-///        and a second of 60, but not an incomplete date.
-///
-ECF_TEST_CASE(instant_parsing_is_lenient_with_libcxx) {
-    // No check is made for the end of the input, and libc++ stops at the end of the input after any complete field
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101T000000Z")), "20240101T000000");
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse(" 20240101T000000")), "20240101T000000");
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101")), "20240101T000000");
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101T1")), "20240101T010000");
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101t000000")), "20240101T000000");
-    ECF_CHECK_EQUAL(Instant::format(Instant::parse("20240101T235960")), "20240102T000000");
-    ECF_CHECK_THROW(Instant::parse("20240101T"), std::runtime_error);
-    ECF_CHECK_THROW(Instant::parse("202401"), std::runtime_error);
+    // A coarser unit is accepted; a finer one is not rounded silently, and no conversion is implicit
+    using std::chrono::system_clock;
+    using in_seconds     = std::chrono::time_point<system_clock, std::chrono::seconds>;
+    using in_nanoseconds = std::chrono::time_point<system_clock, std::chrono::nanoseconds>;
+    ECF_CHECK_EQUAL(to_iso_string(Instant(in_seconds(std::chrono::seconds(86399)))), "19700101T235959");
+    ECF_CHECK(!(std::is_constructible_v<Instant, in_nanoseconds>));
+    ECF_CHECK(!(std::is_convertible_v<time_point, Instant>));
 }
-#endif
 
 ECF_TEST_SUITE_END()
 

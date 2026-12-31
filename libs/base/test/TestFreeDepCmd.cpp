@@ -6,6 +6,7 @@
 #include "MockServer.hpp"
 #include "ecflow/base/cts/user/FreeDepCmd.hpp"
 #include "ecflow/base/stc/ServerToClientCmd.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Expression.hpp"
 #include "ecflow/node/Family.hpp"
@@ -30,17 +31,16 @@ ECF_TEST_CASE(test_free_dep_cmd) {
     TestLog test_log("test_free_dep_cmd.log"); // will create log file, and destroy log and remove file at end of scope
 
     // Create a test and add the date and time dependencies
-    auto theLocalTime     = boost::posix_time::ptime(boost::gregorian::date(2011, boost::gregorian::Nov, 4),
-                                                 boost::posix_time::time_duration(9, 30, 0));
-    auto time_plus_hour   = theLocalTime + boost::posix_time::hours(1);
-    auto time_plus_2_hour = theLocalTime + boost::posix_time::hours(2);
+    auto theLocalTime     = ecf::Instant(ecf::Date(2011, 11, 4), ecf::Duration(9, 30, 0));
+    auto time_plus_hour   = theLocalTime + ecf::Duration::of_hours(1);
+    auto time_plus_2_hour = theLocalTime + ecf::Duration::of_hours(2);
     auto todaysDate       = theLocalTime.date();
-    auto tomorrows_date   = todaysDate + boost::gregorian::date_duration(1);
-    auto tomorrows_date_1 = todaysDate + boost::gregorian::date_duration(2);
+    auto tomorrows_date   = todaysDate + 1;
+    auto tomorrows_date_1 = todaysDate + 2;
 
     // Get tomorrow as a day so that isFree fails.
-    tm day_1 = to_tm(tomorrows_date);
-    tm day_2 = to_tm(tomorrows_date_1);
+    int day_1 = tomorrows_date.day_of_week();
+    int day_2 = tomorrows_date_1.day_of_week();
 
     suite_ptr suite;
     task_ptr task;
@@ -61,8 +61,8 @@ ECF_TEST_CASE(test_free_dep_cmd) {
         task->addToday(ecf::TodayAttr(TimeSlot(time_plus_2_hour.time_of_day())));
         task->addDate(DateAttr(tomorrows_date));
         task->addDate(DateAttr(tomorrows_date_1));
-        task->addDay(DayAttr(static_cast<DayAttr::Day_t>(day_1.tm_wday)));
-        task->addDay(DayAttr(static_cast<DayAttr::Day_t>(day_2.tm_wday)));
+        task->addDay(DayAttr(static_cast<DayAttr::Day_t>(day_1)));
+        task->addDay(DayAttr(static_cast<DayAttr::Day_t>(day_2)));
         task->add_trigger("t2 == complete");
 
         CronAttr cronAttr;
@@ -168,9 +168,8 @@ ECF_TEST_CASE(test_free_dep_cmd_single_time_slot) {
     // We add a time dependency *AFTER* the suite/calendar time
     // This checks that we DO NOT re-queue a task with a future time dependency
     // when a time dependency has been freed
-    auto theLocalTime      = boost::posix_time::ptime(boost::gregorian::date(2011, boost::gregorian::Nov, 4),
-                                                 boost::posix_time::time_duration(9, 30, 0));
-    auto time_plus_2minute = theLocalTime + boost::posix_time::minutes(2);
+    auto theLocalTime      = ecf::Instant(ecf::Date(2011, 11, 4), ecf::Duration(9, 30, 0));
+    auto time_plus_2minute = theLocalTime + ecf::Duration::of_minutes(2);
 
     suite_ptr suite;
     task_ptr task;
@@ -230,8 +229,7 @@ ECF_TEST_CASE(test_free_dep_cmd_with_time_series) {
     // We start the suite *IN BETWEEN* a time series, and the force free dependency
     // This checks that we DO NOT re-queue a task with a future time dependency
     // when a time dependency has been freed
-    auto theLocalTime = boost::posix_time::ptime(boost::gregorian::date(2011, boost::gregorian::Nov, 4),
-                                                 boost::posix_time::time_duration(9, 29, 0));
+    auto theLocalTime = ecf::Instant(ecf::Date(2011, 11, 4), ecf::Duration(9, 29, 0));
     suite_ptr suite;
     task_ptr task;
     Defs theDefs;
@@ -292,8 +290,7 @@ ECF_TEST_CASE(test_free_dep_cmd_with_time_series_2) {
 
     // We start the suite *IN BETWEEN* a time series, and the force free dependency
     // This time we have a larger range, and *SHOULD* re-queue, even if we miss a time slot
-    auto theLocalTime = boost::posix_time::ptime(boost::gregorian::date(2011, boost::gregorian::Nov, 4),
-                                                 boost::posix_time::time_duration(9, 29, 0));
+    auto theLocalTime = ecf::Instant(ecf::Date(2011, 11, 4), ecf::Duration(9, 29, 0));
     suite_ptr suite;
     task_ptr task;
     Defs theDefs;

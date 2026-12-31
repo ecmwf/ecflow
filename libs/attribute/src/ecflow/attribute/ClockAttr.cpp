@@ -8,12 +8,13 @@
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 using namespace ecf;
 
 //==========================================================================================
 
-ClockAttr::ClockAttr(const boost::posix_time::ptime& time, bool hybrid, bool positiveGain)
+ClockAttr::ClockAttr(const ecf::Instant& time, bool hybrid, bool positiveGain)
     : state_change_no_(Ecf::incr_state_change_no()),
       hybrid_(hybrid),
       positiveGain_(positiveGain) {
@@ -22,8 +23,7 @@ ClockAttr::ClockAttr(const boost::posix_time::ptime& time, bool hybrid, bool pos
     month_       = theDate.month();
     year_        = theDate.year();
 
-    tm t  = to_tm(time);
-    gain_ = t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
+    gain_ = static_cast<int>(time.time_of_day().total_seconds());
 }
 
 ClockAttr::ClockAttr(int day, int month, int year, bool hybrid)
@@ -178,19 +178,19 @@ void ClockAttr::init_calendar(ecf::Calendar& calendar) const {
 }
 
 void ClockAttr::begin_calendar(ecf::Calendar& calendar) const {
-    calendar.begin(ptime());
+    calendar.begin(instant());
 }
 
-boost::posix_time::ptime ClockAttr::ptime() const {
+ecf::Instant ClockAttr::instant() const {
     if (day_ != 0) {
         // Use the date given. i.e., we start from midnight on the given day + gain.
-        auto theDate = boost::gregorian::date(year_, month_, day_);
-        return {theDate, boost::posix_time::seconds(gain_)};
+        auto theDate = ecf::Date(year_, month_, day_);
+        return {theDate, ecf::Duration::of_seconds(gain_)};
     }
 
-    // Get the local time, second level resolution, based on the time zone settings of the computer.
-    auto the_time = boost::posix_time::ptime(Calendar::second_clock_time());
-    the_time += boost::posix_time::seconds(gain_);
+    // The current time in UTC, in whole seconds
+    auto the_time = Calendar::second_clock_time();
+    the_time += ecf::Duration::of_seconds(gain_);
     return the_time;
 }
 

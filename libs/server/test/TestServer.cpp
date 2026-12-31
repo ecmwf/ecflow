@@ -56,7 +56,7 @@ public:
     bool lock(const std::string& user) override { return BasicServer::lock(user); }
     void unlock() override { BasicServer::unlock(); }
     const std::string& lockedUser() const override { return BasicServer::lockedUser(); }
-    //   virtual void traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now, bool
+    //   virtual void traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool
     //   user_cmd_context) const;
     int poll_interval() const override { return BasicServer::poll_interval(); }
     //   virtual void debug_server_on();

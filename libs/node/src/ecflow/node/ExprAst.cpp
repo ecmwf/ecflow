@@ -5,10 +5,10 @@
 
 #include <iostream>
 
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAstVisitor.hpp"
 #include "ecflow/node/Node.hpp"
@@ -1229,13 +1229,11 @@ AstInstant* AstInstant::clone() const {
 }
 
 void AstInstant::print_flat(std::ostream& os, bool /*add_bracket*/) const {
-    os << value_;
+    os << expression();
 }
 
 std::string AstInstant::expression() const {
-    std::ostringstream ss;
-    ss << value_;
-    return ss.str();
+    return ecf::repeat::format(value_);
 }
 
 std::string AstInstant::why_expression(bool /*html*/) const {

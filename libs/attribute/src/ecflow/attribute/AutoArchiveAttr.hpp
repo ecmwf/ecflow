@@ -7,6 +7,7 @@
 
 #include "ecflow/core/NState.hpp"
 #include "ecflow/core/TimeSlot.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 class Calendar;
@@ -33,8 +34,7 @@ public:
 
     bool operator==(const AutoArchiveAttr& rhs) const;
     bool operator<(const AutoArchiveAttr& rhs) const { return time_ < rhs.time(); }
-    bool isFree(const ecf::Calendar&,
-                const std::pair<NState, boost::posix_time::time_duration>& last_state_and_change_duration) const;
+    bool isFree(const ecf::Calendar&, const std::pair<NState, ecf::Duration>& last_state_and_change_duration) const;
 
     std::string toString() const;
 

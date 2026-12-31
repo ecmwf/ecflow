@@ -11,6 +11,7 @@
 #include <memory>
 #include <pwd.h>
 #include <random>
+#include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <unistd.h>
@@ -1286,6 +1287,12 @@ ECF_TEST_CASE(test_node_info) {
         ECF_REQUIRE(content.contains("path"));
         ECF_REQUIRE(content.contains("state"));
         ECF_REQUIRE(content.contains("state_change_time"));
+
+        // The time is written as YYYY-MM-DDTHH:MM:SS, without a time zone; the times of a server are whole seconds.
+        // The order requested by sortby=state_change_time compares these texts
+        const std::string time = content["state_change_time"].get<std::string>();
+        ECF_CHECKM(std::regex_match(time, std::regex(R"(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d)")),
+                   {"Unexpected format: ", time});
     }
 
     // Check sortby=+path, must return output in ascending lexicographic order of the path
@@ -3224,6 +3231,18 @@ ECF_TEST_CASE(test_statistics, *ecf::test::depends_on("S_Http/T_ApiV1/test_serve
 
     ECF_REQUIRE(j["num_requests"].get<int>() > 0);
     ECF_REQUIRE(j["num_errors"].get<int>() > 0);
+}
+
+///
+/// @brief Verifies that the status of the server gives the time of its start in the form YYYY-Mon-DD HH:MM:SS.
+///
+ECF_TEST_CASE(test_server_status_reports_the_start_of_the_server,
+              *ecf::test::depends_on("S_Http/T_ApiV1/test_server")) {
+    // The start of the server is written as YYYY-Mon-DD HH:MM:SS
+    const auto status       = ojson::parse(handle_response(request("get", "/v1/server/status")).body);
+    const std::string since = status.at("up_since").get<std::string>();
+    ECF_CHECKM(std::regex_match(since, std::regex(R"(\d{4}-[A-Z][a-z]{2}-[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d)")),
+               {"Unexpected format: ", since});
 }
 
 ECF_TEST_SUITE_END()

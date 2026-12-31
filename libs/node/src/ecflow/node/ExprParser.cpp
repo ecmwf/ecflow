@@ -18,10 +18,13 @@
 #include <mutex>
 #include <sstream>
 #include <stack>
+#include <stdexcept>
 #include <string>
 
-#include <boost/spirit/include/classic.hpp>
+// Not classic.hpp, which includes Boost.Thread, and with it Boost.Date_Time, in older versions of Boost
 #include <boost/spirit/include/classic_ast.hpp>
+#include <boost/spirit/include/classic_core.hpp>
+#include <boost/spirit/include/classic_loops.hpp>
 #include <boost/spirit/include/classic_tree_to_xml.hpp>
 
 #include "ecflow/attribute/NodeAttr.hpp"
@@ -43,7 +46,6 @@
 ////////////////////////////////////////////////////////////////////////////
 using namespace ecf;
 using namespace boost::spirit;
-using namespace phoenix;
 using namespace BOOST_SPIRIT_CLASSIC_NS;
 
 // ECFLOW-2112:
@@ -847,7 +849,7 @@ Ast* createAst(const tree_iter_t& i, const std::map<parser_id, std::string>& rul
     else if (i->value.id() == ExpressionGrammer::datetime_ID) {
 
         std::string thevalue(std::begin(i->value), std::end(i->value));
-        ecf::Instant instant = Instant::parse(thevalue);
+        ecf::Instant instant = ecf::repeat::parse_instant(thevalue);
         return new AstInstant(instant);
     }
     else if (i->value.id() == ExpressionGrammer::integer_ID) {

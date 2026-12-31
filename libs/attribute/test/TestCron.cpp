@@ -10,6 +10,7 @@
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
@@ -371,8 +372,7 @@ ECF_TEST_CASE(test_cron_state_parsing) {
 ///
 ECF_TEST_CASE(test_cron_once_free_stays_free) {
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     TimeSeries timeSeriesX(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0), false /* relative */);
     TimeSeries timeSeries2X(TimeSlot(11, 0), TimeSlot(15, 0), TimeSlot(1, 0), false /* relative */);
@@ -388,8 +388,8 @@ ECF_TEST_CASE(test_cron_once_free_stays_free) {
     CronAttr timeSeries4;
     timeSeries4.addTimeSeries(timeSeries4X);
 
-    std::vector<boost::posix_time::time_duration> timeSeries_free_slots;
-    std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
+    std::vector<ecf::Duration> timeSeries_free_slots;
+    std::vector<ecf::Duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
     ECF_CHECKM(timeSeries_free_slots.size() == 11,
@@ -399,11 +399,11 @@ ECF_TEST_CASE(test_cron_once_free_stays_free) {
 
     bool day_changed = false; // after midnight make sure we keep day_changed
     for (int m = 1; m < 96; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(30)));
+        calendar.update(ecf::Duration::of_minutes(30));
         if (!day_changed) {
             day_changed = calendar.dayChanged();
         }
-        boost::posix_time::time_duration time = calendar.suiteTime().time_of_day();
+        ecf::Duration time = calendar.suiteTime().time_of_day();
 
         timeSeries.calendarChanged(calendar);
         timeSeries2.calendarChanged(calendar);
@@ -491,8 +491,7 @@ ECF_TEST_CASE(test_cron_time_series) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     TimeSeries timeSeriesX(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0), false /* relative */);
     TimeSeries timeSeries2X(TimeSlot(11, 0), TimeSlot(15, 0), TimeSlot(1, 0), false /* relative */);
@@ -508,8 +507,8 @@ ECF_TEST_CASE(test_cron_time_series) {
     CronAttr timeSeries4;
     timeSeries4.addTimeSeries(timeSeries4X);
 
-    std::vector<boost::posix_time::time_duration> timeSeries_free_slots;
-    std::vector<boost::posix_time::time_duration> timeSeries2_free_slots;
+    std::vector<ecf::Duration> timeSeries_free_slots;
+    std::vector<ecf::Duration> timeSeries2_free_slots;
     timeSeries.time_series().free_slots(timeSeries_free_slots);
     timeSeries2.time_series().free_slots(timeSeries2_free_slots);
     ECF_CHECKM(timeSeries_free_slots.size() == 11,
@@ -519,11 +518,11 @@ ECF_TEST_CASE(test_cron_time_series) {
 
     bool day_changed = false; // after midnight make sure we keep day_changed
     for (int m = 1; m < 96; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::minutes(30)));
+        calendar.update(ecf::Duration::of_minutes(30));
         if (!day_changed) {
             day_changed = calendar.dayChanged();
         }
-        boost::posix_time::time_duration time = calendar.suiteTime().time_of_day();
+        ecf::Duration time = calendar.suiteTime().time_of_day();
 
         timeSeries.calendarChanged(calendar);
         timeSeries2.calendarChanged(calendar);

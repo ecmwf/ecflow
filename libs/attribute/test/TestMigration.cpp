@@ -19,7 +19,8 @@
 #include "ecflow/attribute/ZombieAttr.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/TimeSlot.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -241,17 +242,17 @@ public:
     DayAttr::Day_t day() const { return day_; }
     bool expired() const { return expired_; }
     bool free() const { return free_; }
-    boost::gregorian::date date() const { return date_; }
+    ecf::Date date() const { return date_; }
 
     void set_free() { free_ = true; }
     void set_expired() { expired_ = true; }
-    void set_date(boost::gregorian::date date) { date_ = std::move(date); }
+    void set_date(ecf::Date date) { date_ = std::move(date); }
 
 private:
     DayAttr::Day_t day_{DayAttr::SUNDAY};
     bool free_{false};
-    bool expired_{false};         // new data member 5.4.0
-    boost::gregorian::date date_; // new data member 5.5.0
+    bool expired_{false}; // new data member 5.4.0
+    ecf::Date date_;      // new data member 5.5.0
 
     friend class cereal::access;
     template <class Archive>
@@ -260,7 +261,7 @@ private:
         CEREAL_OPTIONAL_NVP(ar, free_, [this]() { return free_; });       // conditionally save
         CEREAL_OPTIONAL_NVP(ar, expired_, [this]() { return expired_; }); // conditionally save
         CEREAL_OPTIONAL_NVP(
-            ar, date_, [this]() { return !date_.is_special(); }); // conditionally save, new to ecflow 5.5.0,
+            ar, date_, [this]() { return !date_.is_unset(); }); // conditionally save, new to ecflow 5.5.0,
     }
 };
 } // namespace version_new_data_member
@@ -303,7 +304,7 @@ ECF_TEST_CASE(test_day_migration) {
         version_new_data_member::DayAttr def_free_expired_date;
         def_free_expired_date.set_expired();
         def_free_expired_date.set_free();
-        def_free_expired_date.set_date(boost::gregorian::date(2020, 06, 28)); // sunday
+        def_free_expired_date.set_date(ecf::Date(2020, 06, 28)); // sunday
         ecf::save("test_day_migration_free_expired_date", def_free_expired_date);
     }
     {

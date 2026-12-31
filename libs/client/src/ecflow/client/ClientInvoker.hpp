@@ -12,8 +12,8 @@
 #include "ecflow/base/cts/user/CtsApi.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientOptions.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/NOrder.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/NodeFwd.hpp"
 
 class CommandLine;
@@ -116,7 +116,7 @@ public:
     bool is_auto_sync_enabled() const { return auto_sync_; }
 
     /// Return the time it takes to contact server and get a reply.
-    const boost::posix_time::time_duration& round_trip_time() const { return rtt_; }
+    const ecf::Duration& round_trip_time() const { return rtt_; }
 
     /// Configure to using command line interface
     /// This affect commands like ping, log & file, so that, output is written to standard out
@@ -691,8 +691,8 @@ private:
     mutable ecf::Protocol effective_protocol_{ecf::Protocol::Plain}; // transport used by the last request
     mutable ecf::ConnectionDiagnosis diagnosis_;                     // diagnosis of the last request
 
-    mutable boost::posix_time::time_duration rtt_; // record latency for each cmd.
-    mutable boost::posix_time::ptime start_time_;  // Used for time out and measuring latency
+    mutable ecf::Duration rtt_;       // record latency for each cmd.
+    mutable ecf::Instant start_time_; // Used for time out and measuring latency
 
     bool on_error_throw_exception_{true};
     bool auto_sync_{false};

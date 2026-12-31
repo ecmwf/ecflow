@@ -10,9 +10,9 @@
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
 #include "ecflow/core/AssertTimer.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/NodeAlgorithms.hpp"
@@ -110,7 +110,7 @@ ECF_TEST_CASE(test_shutdown) {
         for (int i = 0; i < taskSize; i++) {
             task_ptr task = fam->add_task("t" + ecf::convert_to<std::string>(i));
 
-            auto time1 = theLocalTime + boost::posix_time::minutes(1 + i);
+            auto time1 = theLocalTime + ecf::Duration::of_minutes(1 + i);
             task->addTime(ecf::TimeAttr(ecf::TimeSlot(time1.time_of_day())));
 
             task->addVerify(VerifyAttr(NState::COMPLETE, 1)); // task should complete 1 times
@@ -182,11 +182,11 @@ ECF_TEST_CASE(test_suspend_node) {
         suite->addClock(clockAttr);
 
         task_ptr t1 = suite->add_task("t1");
-        auto time1  = theLocalTime + boost::posix_time::minutes(1);
+        auto time1  = theLocalTime + ecf::Duration::of_minutes(1);
         t1->addTime(ecf::TimeAttr(ecf::TimeSlot(time1.time_of_day())));
 
         task_ptr t2 = suite->add_task("t2");
-        auto time2  = theLocalTime + boost::posix_time::minutes(2);
+        auto time2  = theLocalTime + ecf::Duration::of_minutes(2);
         t2->addTime(ecf::TimeAttr(ecf::TimeSlot(time2.time_of_day())));
 
         family_ptr fam = suite->add_family("family");
@@ -194,7 +194,7 @@ ECF_TEST_CASE(test_suspend_node) {
             task_ptr task = fam->add_task("t" + ecf::convert_to<std::string>(i));
             task->addVerify(VerifyAttr(NState::COMPLETE, 1)); // task should complete 1 times
 
-            auto time3 = theLocalTime + boost::posix_time::minutes(1 + i);
+            auto time3 = theLocalTime + ecf::Duration::of_minutes(1 + i);
             task->addTime(ecf::TimeAttr(ecf::TimeSlot(time3.time_of_day())));
         }
     }

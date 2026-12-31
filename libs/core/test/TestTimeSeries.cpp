@@ -7,6 +7,7 @@
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
@@ -16,11 +17,11 @@ ECF_TEST_SUITE(U_Core)
 ECF_TEST_SUITE(T_TimeSeries)
 
 ///
-/// @brief Verifies that a default constructed Boost time duration is zero, and is not a special value.
+/// @brief Verifies that a default duration is zero, and is not unset.
 ///
-ECF_TEST_CASE(test_default_boost_time_duration) {
-    boost::posix_time::time_duration td;
-    ECF_CHECKM(td.is_special() == false, "Default constructed boost::posix_time::time_duration, should not be special");
+ECF_TEST_CASE(test_default_duration) {
+    ecf::Duration td;
+    ECF_CHECKM(td.is_unset() == false, "Default constructed ecf::Duration, should not be unset");
     ECF_CHECKM(td.hours() == 0, "Expected 0 for hours");
     ECF_CHECKM(td.minutes() == 0, "Expected 0 for minutes");
     ECF_CHECKM(td.seconds() == 0, "Expected 0 for seconds ");
@@ -153,8 +154,7 @@ ECF_TEST_CASE(test_time_series_increment_real) {
     // Test time series with  a calendar, we update calendar then
     // test time series isFree(), and checkForRequeue
     Calendar c;
-    c.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-           Calendar::REAL);
+    c.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     // Create a test when we can match a time series. Need to sync hour with suite time
     // at hour 1, suite time should also be 01:00, for test to work
@@ -182,7 +182,7 @@ ECF_TEST_CASE(test_time_series_increment_real) {
     bool cmd_context = true;
     for (int hour = 1; hour < 24; hour++) {
         // Update calendar every hour, then see we can match time series, *RELATIVE* to suite start
-        c.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        c.update(ecf::Duration::of_hours(1));
         timeSeries.calendarChanged(c);
         timeSeries2.calendarChanged(c);
         timeSeries3.calendarChanged(c);
@@ -270,8 +270,7 @@ ECF_TEST_CASE(test_time_series_requeueable_and_compute_next_time_slot) {
     // test time series requeueable(), and compute_next_time_slot
     // This are used with the WHY command
     Calendar c;
-    c.init(boost::posix_time::ptime(boost::gregorian::date(2010, 2, 10), boost::posix_time::minutes(0)),
-           Calendar::REAL);
+    c.init(ecf::Instant(ecf::Date(2010, 2, 10), ecf::Duration::of_minutes(0)), Calendar::REAL);
 
     // Create a test when we can match a time series. Need to sync hour with suite time
     // at hour 1, suite time should also be 01:00, for test to work
@@ -285,7 +284,7 @@ ECF_TEST_CASE(test_time_series_requeueable_and_compute_next_time_slot) {
 
     for (int hour = 1; hour < 24; hour++) {
         // Update calendar every hour, then see we can match time series,
-        c.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        c.update(ecf::Duration::of_hours(1));
         timeSeries.calendarChanged(c);
         timeSeries2.calendarChanged(c);
         timeSeries3.calendarChanged(c);
@@ -452,8 +451,7 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     // Test time series with  a calendar, we update calendar then
     // test time series isFree(), and checkForRequeue
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(0)), Calendar::REAL);
 
     // Create a test when we can match a time series.
     // NOTE: Finish minute is not a multiple of INCREMENT hence last valid time slot is 23:50
@@ -470,8 +468,8 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     ECF_CHECKM(t1_min == TimeSlot(0, 0) && t1_max == TimeSlot(23, 59), "Not as expected");
     ECF_CHECKM(t2_min == TimeSlot(0, 30) && t2_max == TimeSlot(23, 59), "Not as expected");
 
-    auto last  = boost::posix_time::hours(23) + boost::posix_time::minutes(50); // last valid time is 23:50
-    auto last2 = boost::posix_time::hours(20) + boost::posix_time::minutes(30); // last valid time is 20:30
+    auto last  = ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(50); // last valid time is 23:50
+    auto last2 = ecf::Duration::of_hours(20) + ecf::Duration::of_minutes(30); // last valid time is 20:30
 
     // follow normal process
     timeSeries.reset(calendar);
@@ -480,7 +478,7 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
     for (int hour = 0; hour < 24; hour++) {
         for (int minute = 0; minute < 60; minute++) {
 
-            calendar.update(boost::posix_time::minutes(1));
+            calendar.update(ecf::Duration::of_minutes(1));
             timeSeries.calendarChanged(calendar);
             timeSeries2.calendarChanged(calendar);
 
@@ -559,8 +557,7 @@ ECF_TEST_CASE(test_time_series_finish_not_divisble_by_increment) {
 ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
     // The series is reset on Friday at 10:00, after its last slot, and first runs on Saturday at 00:00
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(10)), Calendar::REAL);
 
     TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), false /* relative */);
     TimeSlot the_min, the_max;
@@ -569,11 +566,10 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
     ECF_REQUIRE(!timeSeries.is_valid());
 
     for (int minute = 0; minute < 14 * 60; ++minute) { // 10:00 to midnight
-        calendar.update(boost::posix_time::minutes(1));
+        calendar.update(ecf::Duration::of_minutes(1));
         timeSeries.calendarChanged(calendar);
     }
-    ECF_REQUIRE_EQUAL(calendar.suiteTime(),
-                      boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::hours(0)));
+    ECF_REQUIRE_EQUAL(calendar.suiteTime(), ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_hours(0)));
     ECF_REQUIRE(calendar.dayChanged());
     ECF_REQUIRE(timeSeries.isFree(calendar));
 
@@ -605,14 +601,13 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_waiting) {
 ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
     // The series is reset on Saturday at 00:00; at 00:30 the time recorded at the reset no longer holds the requeue
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::hours(0)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_hours(0)), Calendar::REAL);
 
     TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30), false /* relative */);
     TimeSlot the_min, the_max;
     timeSeries.min_max_time_slots(the_min, the_max);
     timeSeries.reset(calendar);
-    calendar.update(boost::posix_time::minutes(30));
+    calendar.update(ecf::Duration::of_minutes(30));
     ECF_REQUIRE(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max));
 
     // A node with a job in flight at a change of day holds the requeue, whatever the time of day
@@ -670,21 +665,18 @@ ECF_TEST_CASE(test_time_series_midnight_passed_while_running) {
 ECF_TEST_CASE(test_time_series_run_started_and_ended) {
     // The series waits across midnight (the time recorded at the reset is forgotten), then runs at 23:00
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(10)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(10)), Calendar::REAL);
     TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30), false /* relative */);
     TimeSlot the_min, the_max;
     timeSeries.min_max_time_slots(the_min, the_max);
     timeSeries.reset(calendar);
     timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Waiting);
 
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(23)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(23)), Calendar::REAL);
     timeSeries.run_started(calendar);
 
     // With no time recorded, the start of the run is recorded: a completion at 00:10 is held, with no hold set
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(10)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_minutes(10)), Calendar::REAL);
     ECF_CHECK(!timeSeries.held_across_midnight());
     ECF_CHECKM(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
                "Expected the requeue to be held by the time of day of the start of the run");
@@ -692,28 +684,26 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
     // A later start does not replace the recorded time
     {
         TimeSeries series = timeSeries;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16),
-                                               boost::posix_time::hours(23) + boost::posix_time::minutes(50)),
-                      Calendar::REAL);
+        calendar.init(
+            ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(50)),
+            Calendar::REAL);
         series.run_started(calendar);
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
-                                               boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
-                      Calendar::REAL);
+        calendar.init(
+            ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(10)),
+            Calendar::REAL);
         ECF_CHECKM(series.checkForRequeue(calendar, the_min, the_max),
                    "Expected the requeue at 23:10, later than the recorded 23:00");
     }
 
     // A hold set at midnight is released when the job aborts; the recorded time still applies
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(10)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_minutes(10)), Calendar::REAL);
     timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Running);
     ECF_REQUIRE(timeSeries.held_across_midnight());
     timeSeries.run_ended();
     ECF_CHECK(!timeSeries.held_across_midnight());
     ECF_CHECKM(!TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
                "Expected the requeue to be held at 00:10 by the recorded 23:00");
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17),
-                                           boost::posix_time::hours(23) + boost::posix_time::minutes(10)),
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(10)),
                   Calendar::REAL);
     ECF_CHECKM(timeSeries.checkForRequeue(calendar, the_min, the_max),
                "Expected the requeue at 23:10, later than the recorded 23:00");
@@ -726,22 +716,19 @@ ECF_TEST_CASE(test_time_series_run_started_and_ended) {
 ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
     // A run starts on Friday at 23:30 and is still in progress at midnight: the requeue is held
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16), boost::posix_time::hours(23)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(23)), Calendar::REAL);
     TimeSeries timeSeries(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30), false /* relative */);
     TimeSlot the_min, the_max;
     timeSeries.min_max_time_slots(the_min, the_max);
     timeSeries.reset(calendar);
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 16),
-                                           boost::posix_time::hours(23) + boost::posix_time::minutes(30)),
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 16), ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(30)),
                   Calendar::REAL);
     timeSeries.run_started(calendar);
     timeSeries.midnight_passed(TimeSeries::NodeAtMidnight::Running);
     ECF_REQUIRE(timeSeries.held_across_midnight());
 
     // A command of the user at 00:20 on Saturday clears the hold and records 00:20
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 17), boost::posix_time::minutes(20)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2009, 10, 17), ecf::Duration::of_minutes(20)), Calendar::REAL);
     timeSeries.reset_midnight_guard(calendar);
     ECF_CHECK(!timeSeries.held_across_midnight());
     ECF_CHECKM(TimeSeries(timeSeries).checkForRequeue(calendar, the_min, the_max),
@@ -757,8 +744,7 @@ ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
     }
     {
         TimeSeries series = timeSeries;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2009, 10, 18), boost::posix_time::minutes(10)),
-                      Calendar::REAL);
+        calendar.init(ecf::Instant(ecf::Date(2009, 10, 18), ecf::Duration::of_minutes(10)), Calendar::REAL);
         ECF_CHECKM(!series.checkForRequeue(calendar, the_min, the_max),
                    "Expected the requeue to be held at 00:10, earlier than the command at 00:20");
     }
@@ -778,8 +764,7 @@ ECF_TEST_CASE(test_time_series_reset_midnight_guard) {
 ///
 ECF_TEST_CASE(test_time_series_miss_time_slot) {
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(10)),
-                  Calendar::REAL);
+    calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(10)), Calendar::REAL);
 
     // Create a test when we can match a time series.
     // NOTE: Finish minute is not a multiple of INCREMENT hence last valid time slot is 23:50
@@ -807,7 +792,7 @@ ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
     // Create calendar before time series
     {
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(9)),
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(9)),
                       Calendar::REAL); // 09:00
 
         TimeSeries timeSeries(10, 0, false /* relative */); // 10:00
@@ -832,7 +817,7 @@ ECF_TEST_CASE(test_time_series_miss_time_slot_1) {
     {
         // Create a time after the time series
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(11)),
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(11)),
                       Calendar::REAL); // 11:00
 
         TimeSeries timeSeries(10, 0, false /* relative */); // 10:00
@@ -874,8 +859,7 @@ ECF_TEST_CASE(test_time_series_reset) {
     { // set calendar before time series start & then reset
 
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(9)),
-                      Calendar::REAL);
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(9)), Calendar::REAL);
         timeSeries.reset(calendar);
         ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0),
                    {"Reset should set value(next_valid_time_slot) to start.", timeSeries.dump()});
@@ -889,8 +873,7 @@ ECF_TEST_CASE(test_time_series_reset) {
     { // set calendar at time series start & then reset
 
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(10)),
-                      Calendar::REAL);
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(10)), Calendar::REAL);
         timeSeries.reset(calendar);
         ECF_CHECKM(timeSeries.value() == TimeSlot(10, 0),
                    {"Reset should set value(next_valid_time_slot) to start.", timeSeries.dump()});
@@ -904,8 +887,7 @@ ECF_TEST_CASE(test_time_series_reset) {
     { // set calendar after time series start & before time series end, then reset
 
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(11)),
-                      Calendar::REAL);
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(11)), Calendar::REAL);
         timeSeries.reset(calendar);
         ECF_CHECKM(timeSeries.value() == TimeSlot(11, 0), {"Reset should update free slot.", timeSeries.dump()});
 
@@ -1007,9 +989,8 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         expected.set_isValid(false);
 
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(0)),
-                      Calendar::REAL);
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(0)), Calendar::REAL);
+        calendar.update(ecf::Duration::of_hours(1));
         expected.calendarChanged(calendar);
 
         std::vector<std::string> lineTokens;
@@ -1033,8 +1014,7 @@ ECF_TEST_CASE(test_time_series_state_parsing) {
         expected.set_isValid(false);
 
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2008, 10, 8), boost::posix_time::hours(9)),
-                      Calendar::REAL);
+        calendar.init(ecf::Instant(ecf::Date(2008, 10, 8), ecf::Duration::of_hours(9)), Calendar::REAL);
         expected.requeue(calendar); // this will reset isValid to true
         expected.set_isValid(false);
 

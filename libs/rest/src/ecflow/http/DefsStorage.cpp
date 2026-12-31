@@ -9,6 +9,8 @@
 #include <string>
 #include <thread>
 
+#include <sys/time.h>
+
 #include "ecflow/base/ConnectionDiagnosis.hpp"
 #include "ecflow/base/PermissionDenied.hpp"
 #include "ecflow/client/ClientInvoker.hpp"

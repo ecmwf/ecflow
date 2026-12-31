@@ -60,7 +60,6 @@ ECF_TEST_SUITE(serialisation)
 ///        restored, even when it lies outside the range.
 ///
 ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
-    using ecf::Instant;
     std::vector<Repeat> repeats;
 
     {
@@ -74,12 +73,14 @@ ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
         repeats.push_back(rep);
     }
     {
-        Repeat rep(RepeatDateTimeList("DTL", {Instant::parse("20240101T000000"), Instant::parse("20240102T000000")}));
+        Repeat rep(RepeatDateTimeList(
+            "DTL", {ecf::repeat::parse_instant("20240101T000000"), ecf::repeat::parse_instant("20240102T000000")}));
         rep.set_value(-1); // before the first
         repeats.push_back(rep);
     }
     {
-        Repeat rep(RepeatDateTimeList("DTL", {Instant::parse("20240101T000000"), Instant::parse("20240102T000000")}));
+        Repeat rep(RepeatDateTimeList(
+            "DTL", {ecf::repeat::parse_instant("20240101T000000"), ecf::repeat::parse_instant("20240102T000000")}));
         rep.set_value(2); // past the last
         repeats.push_back(rep);
     }
@@ -102,12 +103,10 @@ ECF_TEST_CASE(round_trip_keeps_the_value_of_every_kind) {
 ///        the expected value after copying and refreshing the restored repeat.
 ///
 ECF_TEST_CASE(round_trip_of_datetime_loses_the_names_of_the_generated_variables) {
-    using ecf::Instant;
-
     // The generated variables of a datetime Repeat are named when constructed, from the name of the Repeat, which
     // is still empty in the default constructor used by the deserialisation; a copy names them again
     for (const Repeat& rep : {Repeat(RepeatDateTime("DT", "20240101T000000", "20240102T000000", "06:00:00")),
-                              Repeat(RepeatDateTimeList("DT", {Instant::parse("20240101T000000")}))}) {
+                              Repeat(RepeatDateTimeList("DT", {ecf::repeat::parse_instant("20240101T000000")}))}) {
         Repeat restored = cereal_round_trip(rep);
         restored.update_repeat_genvar();
         ECF_CHECK(restored.find_gen_variable("DT_DATE").empty());
@@ -264,6 +263,121 @@ ECF_TEST_CASE(datetime_beyond_2038) {
 }
 
 ///
+/// @brief Verifies that the datetime repeats refuse, at creation and when changed, a time or a step outside the range
+///        of the saved form, and accept and restore the values at its limits.
+///
+ECF_TEST_CASE(datetime_that_cannot_be_saved_is_refused) {
+    const std::string first = "16770921T001244";
+    const std::string last  = "22620411T234716";
+
+    // The value moves one step past the end when the repeat completes, and is saved as well
+    const auto check_completes = [](const std::string& start, const std::string& end, const std::string& step) {
+        Repeat rep(RepeatDateTime("DT", start, end, step));
+        rep.setToLastValue();
+        rep.increment();
+        ECF_CHECK(!rep.valid());
+        const Repeat restored = cereal_round_trip(rep);
+        ECF_CHECK(!restored.valid());
+        ECF_CHECK_EQUAL(restored.value(), rep.value());
+    };
+    check_completes("22620410T234716", "22620410T234716", "24:00:00");
+    check_completes("16770922T001244", "16770922T001244", "-24:00:00");
+
+    auto error = error_of([&]() { RepeatDateTime("DT", "22620410T234717", "22620410T234717", "24:00:00"); });
+    ECF_CHECKM(error.find("the value one step after the end is outside the range") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTime("DT", "16770922T001243", "16770922T001243", "-24:00:00"); });
+    ECF_CHECKM(error.find("the value one step after the end is outside the range") != std::string::npos, error);
+
+    ECF_CHECK_THROW(RepeatDateTime("DT", first, last, "00:00:01"), std::runtime_error);
+    ECF_CHECK_THROW(RepeatDateTime("DT", last, first, "-00:00:01"), std::runtime_error);
+    ECF_CHECK_THROW(RepeatDateTime("DT", "20260101T000000", "99991231T000000", "24:00:00"), std::runtime_error);
+    ECF_CHECK_THROW(RepeatDateTime("DT", "20260101T000000", "20260102T000000", "2562048:00:00"), std::runtime_error);
+
+    error = error_of([&]() { RepeatDateTime("DT", "20260101T000000", "20260102T000000", "2562047:47:17"); });
+    ECF_CHECKM(error.find("the step is longer than 2562047:47:16") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTimeList("DTL", {ecf::repeat::parse_instant("22620411T234717")}); });
+    ECF_CHECKM(error.find("22620411T234717 is outside the range") != std::string::npos, error);
+
+    error = error_of([&]() { RepeatDateTimeList("DTL", {ecf::repeat::parse_instant("16770921T001243")}); });
+    ECF_CHECKM(error.find("16770921T001243 is outside the range") != std::string::npos, error);
+    ECF_CHECK_NO_THROW(
+        RepeatDateTimeList("DTL", {ecf::repeat::parse_instant(first), ecf::repeat::parse_instant(last)}));
+
+    // The start, the end and a negative step, each one a second beyond its limit
+    error = error_of([&]() { RepeatDateTime("DT", "16770921T001243", "20260101T000000", "24:00:00"); });
+    ECF_CHECKM(error.find("the start is outside the range") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTime("DT", "20260101T000000", "16770921T001243", "-24:00:00"); });
+    ECF_CHECKM(error.find("the end is outside the range") != std::string::npos, error);
+    error = error_of([&]() { RepeatDateTime("DT", "20260102T000000", "20260101T000000", "-2562047:47:17"); });
+    ECF_CHECKM(error.find("the step is longer than 2562047:47:16") != std::string::npos, error);
+
+    // A refused change leaves the repeat as it was
+    Repeat rep(RepeatDateTime("DT", "20260101T000000", "20260103T000000", "24:00:00"));
+    const std::string before = rep.toString();
+    for (const std::string change :
+         {"23000101T000000", "--end 23000101T000000", "--end 22620411T234716", "--step 2562047:47:16"}) {
+        ECF_CHECK_THROW(rep.change(change), std::runtime_error);
+        ECF_CHECK_EQUAL(rep.toString(), before);
+    }
+
+    error = error_of([&]() { rep.change("--end 23000101T000000"); });
+    ECF_CHECKM(error.find("the end is outside the range") != std::string::npos, error);
+
+    Repeat seconds(RepeatDateTime("DT", "20260101T000000", "20260103T000000", "00:00:01"));
+    for (const long value :
+         {ecf::repeat::largest_saved_seconds.count() + 1, -ecf::repeat::largest_saved_seconds.count() - 1}) {
+        error = error_of([&]() { seconds.changeValue(value); });
+        ECF_CHECKM(error.find(std::to_string(value) + " (seconds since 1970) is outside the range") !=
+                       std::string::npos,
+                   error);
+    }
+    ECF_CHECK_EQUAL(seconds.valueAsString(), "20260101T000000");
+}
+
+///
+/// @brief Verifies that the datetime repeats drop the fraction of a second of their times and step, and refuse a step
+///        of less than one second.
+///
+ECF_TEST_CASE(datetime_is_cut_to_whole_seconds) {
+    using ecf::Duration;
+    const auto start    = ecf::repeat::parse_instant("20260101T000000");
+    const auto end      = ecf::repeat::parse_instant("20260103T000000");
+    const auto fraction = Duration(std::chrono::microseconds(500000));
+
+    // A step of less than one second is a step of zero
+    ECF_CHECK_THROW(RepeatDateTime("DT", start, end, fraction), std::runtime_error);
+
+    const RepeatDateTime rep("DT", start + fraction, end + fraction, Duration(24, 0, 0) + fraction);
+    ECF_CHECK(rep == RepeatDateTime("DT", start, end, Duration(24, 0, 0)));
+
+    RepeatDateTime changed("DT", start, end, Duration(24, 0, 0));
+    changed.delta(Duration(12, 0, 0) + fraction);
+    ECF_CHECK_EQUAL(changed.step_duration(), Duration(12, 0, 0));
+
+    RepeatDateTimeList list("DTL", {start + fraction, end + fraction});
+    list.change("20260103T000000");
+    ECF_CHECK_EQUAL(list.current_index(), 1);
+}
+
+///
+/// @brief Verifies that a datetime repeat longer than a count of nanoseconds can hold moves to its last values, and
+///        that the value before the first one is the first one.
+///
+ECF_TEST_CASE(datetime_over_more_than_292_years) {
+    // The range is longer than a difference in nanoseconds can hold
+    Repeat rep(RepeatDateTime("DT", "17000101T000000", "22000101T000000", "24:00:00"));
+    rep.change("21991231T000000");
+    ECF_CHECK_EQUAL(rep.valueAsString(), "21991231T000000");
+    ECF_CHECK_EQUAL(rep.next_value_as_string(), "22000101T000000");
+    rep.change("--step 48:00:00");
+    ECF_CHECK_EQUAL(rep.valueAsString(), "21991231T000000");
+
+    // The value before the first one is the first one, also when it is outside the range that can be saved
+    const Repeat first(RepeatDateTime("DT", "16770921T001244", "16780101T000000", "24:00:00"));
+    ECF_CHECK_EQUAL(first.prev_value_as_string(), "16770921T001244");
+}
+
+///
 /// @brief Verifies that date and date list repeats enforce leap-day rules and reject dates before 1400, and that date
 ///        repeats accept dates in 1400 and 9999.
 ///
@@ -348,8 +462,6 @@ ECF_TEST_CASE(integer_with_a_zero_step_is_at_index_zero) {
 ///        date-time list retains the order of unsorted members.
 ///
 ECF_TEST_CASE(duplicate_and_unsorted_members_are_accepted) {
-    using ecf::Instant;
-
     {
         Repeat rep(RepeatDateList("D", {20200101, 20200102, 20200101}));
         rep.set_value(1);
@@ -369,12 +481,12 @@ ECF_TEST_CASE(duplicate_and_unsorted_members_are_accepted) {
         ECF_CHECK_EQUAL(rep.index_or_value(), 0);
     }
     {
-        auto later   = Instant::parse("20240102T000000");
-        auto earlier = Instant::parse("20240101T000000");
+        auto later   = ecf::repeat::parse_instant("20240102T000000");
+        auto earlier = ecf::repeat::parse_instant("20240101T000000");
         Repeat rep(RepeatDateTimeList("DTL", {later, earlier}));
         // start and end are the first and the last members, in the order given
-        ECF_CHECK_EQUAL(rep.start(), ecf::coerce_from_instant_into_seconds(later));
-        ECF_CHECK_EQUAL(rep.end(), ecf::coerce_from_instant_into_seconds(earlier));
+        ECF_CHECK_EQUAL(rep.start(), ecf::repeat::to_seconds(later));
+        ECF_CHECK_EQUAL(rep.end(), ecf::repeat::to_seconds(earlier));
     }
 }
 

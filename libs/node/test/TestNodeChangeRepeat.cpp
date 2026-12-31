@@ -5,8 +5,8 @@
 #include <string>
 
 #include "ecflow/attribute/RepeatAttr.hpp"
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Ecf.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/ExprAst.hpp"
 #include "ecflow/node/Family.hpp"

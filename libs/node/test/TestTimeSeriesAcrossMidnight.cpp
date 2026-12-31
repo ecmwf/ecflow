@@ -6,9 +6,8 @@
 #include <string>
 #include <vector>
 
-#include <boost/date_time/posix_time/posix_time.hpp>
-
 #include "ecflow/core/CalendarUpdateParams.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Alias.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -21,42 +20,41 @@
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using namespace ecf;
-using boost::posix_time::hours;
-using boost::posix_time::minutes;
-using boost::posix_time::ptime;
+constexpr auto hours   = &Duration::of_hours;   ///< A short name for Duration::of_hours.
+constexpr auto minutes = &Duration::of_minutes; ///< A short name for Duration::of_minutes.
 
 namespace {
 
-const auto thursday = boost::gregorian::date(2009, 10, 15);
-const auto friday   = boost::gregorian::date(2009, 10, 16);
-const auto saturday = boost::gregorian::date(2009, 10, 17);
-const auto sunday   = boost::gregorian::date(2009, 10, 18);
+const auto thursday = ecf::Date(2009, 10, 15);
+const auto friday   = ecf::Date(2009, 10, 16);
+const auto saturday = ecf::Date(2009, 10, 17);
+const auto sunday   = ecf::Date(2009, 10, 18);
 
 ///
 /// @brief Suite times at which each task was submitted, keyed by the absolute path of the task.
 ///
-using Submissions = std::map<std::string, std::vector<ptime>>;
+using Submissions = std::map<std::string, std::vector<Instant>>;
 
 ///
 /// @brief Decides whether an active task completes at the current suite time.
 ///
 /// The arguments are the task, the current suite time, and the suite time of its last submission.
 ///
-using CompletesAt = std::function<bool(const Submittable&, const ptime&, const ptime&)>;
+using CompletesAt = std::function<bool(const Submittable&, const Instant&, const Instant&)>;
 
 ///
 /// @brief Applies an action on the definition at the current suite time, before the jobs are generated.
 ///
-using OnTick = std::function<void(const ptime&)>;
+using OnTick = std::function<void(const Instant&)>;
 
 ///
 /// @brief Decides whether a submitted task becomes active at the current suite time.
 ///
 /// The arguments are the task, the current suite time, and the suite time of its last submission.
 ///
-using ActivatesAt = std::function<bool(const Submittable&, const ptime&, const ptime&)>;
+using ActivatesAt = std::function<bool(const Submittable&, const Instant&, const Instant&)>;
 
-bool activates_immediately(const Submittable&, const ptime&, const ptime&) {
+bool activates_immediately(const Submittable&, const Instant&, const Instant&) {
     return true;
 }
 
@@ -76,17 +74,17 @@ bool activates_immediately(const Submittable&, const ptime&, const ptime&) {
 ///
 Submissions run_minute_by_minute(
     Defs& defs,
-    boost::posix_time::time_duration period,
+    ecf::Duration period,
     const CompletesAt& completes_at,
-    const OnTick& on_tick           = [](const ptime&) {},
+    const OnTick& on_tick           = [](const Instant&) {},
     const ActivatesAt& activates_at = activates_immediately) {
     Submissions submissions;
-    std::map<Submittable*, ptime> active; // the tasks submitted, with the time of their last submission
+    std::map<Submittable*, Instant> active; // the tasks submitted, with the time of their last submission
     CalendarUpdateParams params(minutes(1));
     const Calendar& calendar = defs.suites().front()->calendar();
 
-    for (auto elapsed = boost::posix_time::time_duration(0, 0, 0); elapsed <= period; elapsed += minutes(1)) {
-        const ptime now = calendar.suiteTime();
+    for (auto elapsed = ecf::Duration(0, 0, 0); elapsed <= period; elapsed += minutes(1)) {
+        const Instant now = calendar.suiteTime();
         on_tick(now);
 
         Jobs jobs(&defs);
@@ -114,7 +112,7 @@ Submissions run_minute_by_minute(
     return submissions;
 }
 
-bool completes_immediately(const Submittable&, const ptime&, const ptime&) {
+bool completes_immediately(const Submittable&, const Instant&, const Instant&) {
     return true;
 }
 
@@ -127,8 +125,8 @@ bool completes_immediately(const Submittable&, const ptime&, const ptime&) {
 /// @param[in] increment_minutes Minutes between two consecutive slots.
 /// @return The suite times of the slots, in increasing order.
 ///
-std::vector<ptime> slots(boost::gregorian::date day, int first_hour, int count, int increment_minutes) {
-    std::vector<ptime> result;
+std::vector<Instant> slots(ecf::Date day, int first_hour, int count, int increment_minutes) {
+    std::vector<Instant> result;
     for (int i = 0; i < count; ++i) {
         result.emplace_back(day, hours(first_hour) + minutes(i * increment_minutes));
     }
@@ -142,9 +140,9 @@ std::vector<ptime> slots(boost::gregorian::date day, int first_hour, int count, 
 /// @param[in] path        Absolute path of the task.
 /// @param[in] expected    Expected suite times; empty when the task is expected never to be submitted.
 ///
-void check_submissions(const Submissions& submissions, const std::string& path, const std::vector<ptime>& expected) {
+void check_submissions(const Submissions& submissions, const std::string& path, const std::vector<Instant>& expected) {
     auto found = submissions.find(path);
-    std::vector<ptime> actual;
+    std::vector<Instant> actual;
     if (found != submissions.end()) {
         actual = found->second;
     }
@@ -178,7 +176,7 @@ ECF_TEST_CASE(test_task_series_and_day_queued_across_midnight) {
     //     day saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     t->addDay(DayAttr(DayAttr::SATURDAY));
@@ -201,7 +199,7 @@ ECF_TEST_CASE(test_task_series_queued_across_midnight) {
     //     time 00:00 02:00 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     defs.beginAll();
@@ -224,7 +222,7 @@ ECF_TEST_CASE(test_task_today_series_and_day_queued_across_midnight) {
     //     day saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     task_ptr t = suite->add_task("t");
     t->addToday(TodayAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     t->addDay(DayAttr(DayAttr::SATURDAY));
@@ -251,7 +249,7 @@ ECF_TEST_CASE(test_task_series_under_family_day_queued_across_midnights) {
     //       time 00:00 02:00 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(thursday, hours(10))));
+    suite->addClock(ClockAttr(Instant(thursday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addDay(DayAttr(DayAttr::SATURDAY));
     task_ptr t = f->add_task("t");
@@ -277,7 +275,7 @@ ECF_TEST_CASE(test_family_series_and_day_queued_across_midnight) {
     //     task t
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     f->addDay(DayAttr(DayAttr::SATURDAY));
@@ -307,7 +305,7 @@ ECF_TEST_CASE(test_family_series_with_complete_default_child_queued_across_midni
     //       defstatus complete
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     f->addDay(DayAttr(DayAttr::SATURDAY));
@@ -340,17 +338,17 @@ ECF_TEST_CASE(test_task_series_active_across_midnight_does_not_requeue) {
     // The task runs at 23:00 and at 23:30; the second job completes at 00:10 on Saturday.
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     defs.beginAll();
 
-    auto completes = [](const Submittable&, const ptime& now, const ptime& submitted) {
-        return submitted.time_of_day() != hours(23) + minutes(30) || now == ptime(saturday, minutes(10));
+    auto completes = [](const Submittable&, const Instant& now, const Instant& submitted) {
+        return submitted.time_of_day() != hours(23) + minutes(30) || now == Instant(saturday, minutes(10));
     };
     auto submissions = run_minute_by_minute(defs, hours(3), completes);
 
-    check_submissions(submissions, "/s/t", {ptime(friday, hours(23)), ptime(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/t", {Instant(friday, hours(23)), Instant(friday, hours(23) + minutes(30))});
     check_complete(*t);
 }
 
@@ -366,18 +364,18 @@ ECF_TEST_CASE(test_family_series_active_across_midnight_does_not_requeue) {
     //     task t
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     task_ptr t = f->add_task("t");
     defs.beginAll();
 
-    auto completes = [](const Submittable&, const ptime& now, const ptime& submitted) {
-        return submitted.time_of_day() != hours(23) + minutes(30) || now == ptime(saturday, minutes(10));
+    auto completes = [](const Submittable&, const Instant& now, const Instant& submitted) {
+        return submitted.time_of_day() != hours(23) + minutes(30) || now == Instant(saturday, minutes(10));
     };
     auto submissions = run_minute_by_minute(defs, hours(3), completes);
 
-    check_submissions(submissions, "/s/f/t", {ptime(friday, hours(23)), ptime(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/f/t", {Instant(friday, hours(23)), Instant(friday, hours(23) + minutes(30))});
     check_complete(*f);
 }
 
@@ -397,7 +395,7 @@ ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     //     task t2                     # suspended until 00:05 on Saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23) + minutes(30))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23) + minutes(30))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     task_ptr t1 = f->add_task("t1");
@@ -405,8 +403,8 @@ ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     t2->addDefStatus(DState::SUSPENDED);
     defs.beginAll();
 
-    auto on_tick = [&t2](const ptime& now) {
-        if (now == ptime(saturday, minutes(5))) {
+    auto on_tick = [&t2](const Instant& now) {
+        if (now == Instant(saturday, minutes(5))) {
             ECF_REQUIREM(t2->parent()->state() == NState::QUEUED,
                          {"Expected the family to be queued, found ", NState::toString(t2->parent()->state())});
             t2->resume();
@@ -414,8 +412,8 @@ ECF_TEST_CASE(test_family_series_partly_run_across_midnight_does_not_requeue) {
     };
     auto submissions = run_minute_by_minute(defs, hours(3), completes_immediately, on_tick);
 
-    check_submissions(submissions, "/s/f/t1", {ptime(friday, hours(23) + minutes(30))});
-    check_submissions(submissions, "/s/f/t2", {ptime(saturday, minutes(5))});
+    check_submissions(submissions, "/s/f/t1", {Instant(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/f/t2", {Instant(saturday, minutes(5))});
     check_complete(*f);
 }
 
@@ -434,23 +432,23 @@ ECF_TEST_CASE(test_task_series_queued_then_active_across_midnights_does_not_requ
     // The job released at 23:30 on Saturday completes at 00:10 on Sunday.
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     t->addDefStatus(DState::SUSPENDED);
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(saturday, hours(23) + minutes(30))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(saturday, hours(23) + minutes(30))) {
             t->resume();
         }
     };
-    auto completes = [](const Submittable&, const ptime& now, const ptime&) {
-        return now == ptime(sunday, minutes(10));
+    auto completes = [](const Submittable&, const Instant& now, const Instant&) {
+        return now == Instant(sunday, minutes(10));
     };
     auto submissions = run_minute_by_minute(defs, hours(41), completes, on_tick);
 
-    check_submissions(submissions, "/s/t", {ptime(saturday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/t", {Instant(saturday, hours(23) + minutes(30))});
     check_complete(*t);
 }
 
@@ -470,26 +468,26 @@ ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not
     //     task b
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(23) + minutes(20))));
+    suite->addClock(ClockAttr(Instant(friday, hours(23) + minutes(20))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     task_ptr a = f->add_task("a");
     task_ptr b = f->add_task("b");
     defs.beginAll();
 
-    auto on_tick = [&a, &f](const ptime& now) {
-        if (now == ptime(friday, hours(23) + minutes(25))) {
+    auto on_tick = [&a, &f](const Instant& now) {
+        if (now == Instant(friday, hours(23) + minutes(25))) {
             a->suspend(); // otherwise the aborted task is submitted again
             a->set_state(NState::ABORTED);
         }
-        else if (now == ptime(friday, hours(23) + minutes(30))) {
+        else if (now == Instant(friday, hours(23) + minutes(30))) {
             ECF_REQUIREM(f->state() == NState::ABORTED,
                          {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
-        else if (now == ptime(friday, hours(23) + minutes(40))) {
+        else if (now == Instant(friday, hours(23) + minutes(40))) {
             a->set_state(NState::QUEUED);
         }
-        else if (now == ptime(saturday, minutes(5))) {
+        else if (now == Instant(saturday, minutes(5))) {
             ECF_REQUIREM(f->state() == NState::QUEUED,
                          {"Expected the family to be queued, found ", NState::toString(f->state())});
             a->resume();
@@ -497,8 +495,8 @@ ECF_TEST_CASE(test_family_series_with_aborted_child_run_across_midnight_does_not
     };
     auto submissions = run_minute_by_minute(defs, hours(3), completes_immediately, on_tick);
 
-    check_submissions(submissions, "/s/f/a", {ptime(saturday, minutes(5))});
-    check_submissions(submissions, "/s/f/b", {ptime(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/f/a", {Instant(saturday, minutes(5))});
+    check_submissions(submissions, "/s/f/b", {Instant(friday, hours(23) + minutes(30))});
     check_complete(*f);
 }
 
@@ -518,7 +516,7 @@ ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_
     //     task b                      # active until 00:10 on Saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(thursday, hours(10))));
+    suite->addClock(ClockAttr(Instant(thursday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     f->addDefStatus(DState::SUSPENDED);
@@ -526,30 +524,30 @@ ECF_TEST_CASE(test_family_series_aborted_with_child_active_across_midnight_does_
     task_ptr b = f->add_task("b");
     defs.beginAll();
 
-    auto on_tick = [&a, &f](const ptime& now) {
-        if (now == ptime(friday, hours(23) + minutes(30))) {
+    auto on_tick = [&a, &f](const Instant& now) {
+        if (now == Instant(friday, hours(23) + minutes(30))) {
             f->resume();
         }
-        else if (now == ptime(friday, hours(23) + minutes(35))) {
+        else if (now == Instant(friday, hours(23) + minutes(35))) {
             a->suspend(); // otherwise the aborted task is submitted again
             a->set_state(NState::ABORTED);
         }
-        else if (now == ptime(saturday, hours(0))) {
+        else if (now == Instant(saturday, hours(0))) {
             ECF_REQUIREM(f->state() == NState::ABORTED,
                          {"Expected the family to be aborted, found ", NState::toString(f->state())});
         }
-        else if (now == ptime(saturday, minutes(15))) {
+        else if (now == Instant(saturday, minutes(15))) {
             a->resume();
             a->set_state(NState::COMPLETE);
         }
     };
-    auto completes = [](const Submittable& task, const ptime& now, const ptime&) {
-        return task.name() == "b" && now == ptime(saturday, minutes(10));
+    auto completes = [](const Submittable& task, const Instant& now, const Instant&) {
+        return task.name() == "b" && now == Instant(saturday, minutes(10));
     };
     auto submissions = run_minute_by_minute(defs, hours(39), completes, on_tick);
 
-    check_submissions(submissions, "/s/f/a", {ptime(friday, hours(23) + minutes(30))});
-    check_submissions(submissions, "/s/f/b", {ptime(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/f/a", {Instant(friday, hours(23) + minutes(30))});
+    check_submissions(submissions, "/s/f/b", {Instant(friday, hours(23) + minutes(30))});
     check_complete(*f);
 }
 
@@ -567,14 +565,14 @@ ECF_TEST_CASE(test_task_series_with_alias_run_queued_across_midnight) {
     //     day saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     t->addDay(DayAttr(DayAttr::SATURDAY));
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(friday, hours(15))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(friday, hours(15))) {
             alias_ptr alias = t->add_alias_only();
             alias->set_state(NState::SUBMITTED);
             alias->set_state(NState::ACTIVE);
@@ -606,7 +604,7 @@ ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
         ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
-            suite->addClock(ClockAttr(ptime(friday, hours(9))));
+            suite->addClock(ClockAttr(Instant(friday, hours(9))));
             suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
             task_ptr t = suite->add_task("t");
             if (today) {
@@ -617,11 +615,11 @@ ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
             }
             defs.beginAll();
 
-            auto on_tick = [&t](const ptime& now) {
-                if (now == ptime(saturday, minutes(1))) {
+            auto on_tick = [&t](const Instant& now) {
+                if (now == Instant(saturday, minutes(1))) {
                     t->set_state(NState::ABORTED);
                 }
-                else if (now == ptime(saturday, hours(13) + minutes(10))) {
+                else if (now == Instant(saturday, hours(13) + minutes(10))) {
                     ECF_REQUIREM(t->state() == NState::ABORTED,
                                  {"Expected the task to be aborted, found ", NState::toString(t->state())});
                     // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as
@@ -632,8 +630,8 @@ ECF_TEST_CASE(test_task_series_aborted_after_midnight_resumes_after_rerun) {
                     t->set_state(NState::COMPLETE);
                 }
             };
-            auto completes = [](const Submittable&, const ptime&, const ptime& submitted) {
-                return submitted != ptime(friday, hours(12));
+            auto completes = [](const Submittable&, const Instant&, const Instant& submitted) {
+                return submitted != Instant(friday, hours(12));
             };
             auto submissions = run_minute_by_minute(defs, hours(36), completes, on_tick);
 
@@ -661,18 +659,18 @@ ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
     //     task t
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(9))));
+    suite->addClock(ClockAttr(Instant(friday, hours(9))));
     suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
     task_ptr t = f->add_task("t");
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(saturday, minutes(1))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(saturday, minutes(1))) {
             t->set_state(NState::ABORTED);
         }
-        else if (now == ptime(saturday, hours(13) + minutes(10))) {
+        else if (now == Instant(saturday, hours(13) + minutes(10))) {
             ECF_REQUIREM(t->state() == NState::ABORTED,
                          {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
@@ -683,8 +681,8 @@ ECF_TEST_CASE(test_family_series_aborted_after_midnight_resumes_after_rerun) {
             t->set_state(NState::COMPLETE);
         }
     };
-    auto completes = [](const Submittable&, const ptime&, const ptime& submitted) {
-        return submitted != ptime(friday, hours(12));
+    auto completes = [](const Submittable&, const Instant&, const Instant& submitted) {
+        return submitted != Instant(friday, hours(12));
     };
     auto submissions = run_minute_by_minute(defs, hours(36), completes, on_tick);
 
@@ -711,7 +709,7 @@ ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue)
     //     task b                      # suspended; aborted at 12:30 and completed at 13:10 on Saturday
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(9))));
+    suite->addClock(ClockAttr(Instant(friday, hours(9))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
     task_ptr a = f->add_task("a");
@@ -720,22 +718,22 @@ ECF_TEST_CASE(test_family_series_with_sibling_aborted_by_force_does_not_requeue)
     defs.beginAll();
 
     const TimeSeries& series = f->timeVec().front().time_series();
-    auto on_tick             = [&](const ptime& now) {
-        if (now == ptime(saturday, hours(12) + minutes(30))) {
+    auto on_tick             = [&](const Instant& now) {
+        if (now == Instant(saturday, hours(12) + minutes(30))) {
             ECF_REQUIRE(series.held_across_midnight());
             b->set_state(NState::ABORTED); // as --force aborted does
             ECF_CHECKM(series.held_across_midnight(), "Expected the hold to survive the abort of b");
         }
-        else if (now == ptime(saturday, hours(13) + minutes(10))) {
+        else if (now == Instant(saturday, hours(13) + minutes(10))) {
             b->set_state(NState::COMPLETE); // as --force complete does; b has no series of its own to reset
         }
     };
-    auto completes = [](const Submittable&, const ptime& now, const ptime&) {
-        return now == ptime(saturday, hours(12));
+    auto completes = [](const Submittable&, const Instant& now, const Instant&) {
+        return now == Instant(saturday, hours(12));
     };
     auto submissions = run_minute_by_minute(defs, hours(30), completes, on_tick);
 
-    check_submissions(submissions, "/s/f/a", {ptime(friday, hours(10))});
+    check_submissions(submissions, "/s/f/a", {Instant(friday, hours(10))});
     check_submissions(submissions, "/s/f/b", {});
     check_complete(*f);
 }
@@ -758,22 +756,22 @@ ECF_TEST_CASE(test_task_series_run_by_hand_under_holding_family_day) {
     //       time 00:00 23:30 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addDay(DayAttr(DayAttr::SUNDAY));
     task_ptr t = f->add_task("t");
     t->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(friday, hours(11))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(friday, hours(11))) {
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
             // (the commands are tested in U_Base/T_TimeSeriesUserCommands)
             t->miss_next_time_slot();
             t->set_state(NState::SUBMITTED);
             t->set_state(NState::ACTIVE);
         }
-        else if (now == ptime(saturday, hours(12))) {
+        else if (now == Instant(saturday, hours(12))) {
             t->set_state(NState::COMPLETE);
             ECF_CHECKM(t->state() == NState::QUEUED,
                        {"Expected the task to be requeued, found ", NState::toString(t->state())});
@@ -802,7 +800,7 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_re
         ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
-            suite->addClock(ClockAttr(ptime(thursday, hours(10))));
+            suite->addClock(ClockAttr(Instant(thursday, hours(10))));
             suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
             task_ptr t = suite->add_task("t");
             if (today) {
@@ -814,21 +812,21 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_after_waiting_does_not_re
             t->addDefStatus(DState::SUSPENDED);
             defs.beginAll();
 
-            auto on_tick = [&t](const ptime& now) {
-                if (now == ptime(friday, hours(23))) {
+            auto on_tick = [&t](const Instant& now) {
+                if (now == Instant(friday, hours(23))) {
                     t->resume();
                 }
-                else if (now == ptime(friday, hours(23) + minutes(35))) {
+                else if (now == Instant(friday, hours(23) + minutes(35))) {
                     t->set_state(NState::ABORTED);
                 }
-                else if (now == ptime(saturday, minutes(5))) {
+                else if (now == Instant(saturday, minutes(5))) {
                     t->set_state(NState::COMPLETE); // not a command of the user
                 }
             };
-            auto completes   = [](const Submittable&, const ptime&, const ptime&) { return false; };
+            auto completes   = [](const Submittable&, const Instant&, const Instant&) { return false; };
             auto submissions = run_minute_by_minute(defs, hours(39), completes, on_tick);
 
-            check_submissions(submissions, "/s/t", {ptime(friday, hours(23))});
+            check_submissions(submissions, "/s/t", {Instant(friday, hours(23))});
             check_complete(*t);
         }
     }
@@ -850,7 +848,7 @@ ECF_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
         ECF_TEST_CONTEXT((today ? "today" : "time")) {
             Defs defs;
             suite_ptr suite = defs.add_suite("s");
-            suite->addClock(ClockAttr(ptime(friday, hours(23))));
+            suite->addClock(ClockAttr(Instant(friday, hours(23))));
             task_ptr t = suite->add_task("t");
             if (today) {
                 t->addToday(TodayAttr(TimeSlot(0, 0), TimeSlot(23, 30), TimeSlot(0, 30)));
@@ -860,17 +858,17 @@ ECF_TEST_CASE(test_task_series_submitted_across_midnight_does_not_requeue) {
             }
             defs.beginAll();
 
-            const ptime late = ptime(friday, hours(23) + minutes(30));
-            auto activates   = [late](const Submittable&, const ptime& now, const ptime& submitted) {
-                return submitted != late || now == ptime(saturday, hours(23) + minutes(10));
+            const Instant late = Instant(friday, hours(23) + minutes(30));
+            auto activates     = [late](const Submittable&, const Instant& now, const Instant& submitted) {
+                return submitted != late || now == Instant(saturday, hours(23) + minutes(10));
             };
-            auto completes = [late](const Submittable&, const ptime& now, const ptime& submitted) {
-                return submitted != late || now == ptime(saturday, hours(23) + minutes(15));
+            auto completes = [late](const Submittable&, const Instant& now, const Instant& submitted) {
+                return submitted != late || now == Instant(saturday, hours(23) + minutes(15));
             };
             auto submissions =
-                run_minute_by_minute(defs, hours(24) + minutes(50), completes, [](const ptime&) {}, activates);
+                run_minute_by_minute(defs, hours(24) + minutes(50), completes, [](const Instant&) {}, activates);
 
-            check_submissions(submissions, "/s/t", {ptime(friday, hours(23)), late});
+            check_submissions(submissions, "/s/t", {Instant(friday, hours(23)), late});
             check_complete(*t);
         }
     }
@@ -892,7 +890,7 @@ ECF_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_
     //       time 00:00 23:30 00:30
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(thursday, hours(10))));
+    suite->addClock(ClockAttr(Instant(thursday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addDay(DayAttr(DayAttr::FRIDAY));
     task_ptr t = f->add_task("t");
@@ -900,17 +898,17 @@ ECF_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_
     t->addDefStatus(DState::SUSPENDED);
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(friday, hours(23))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(friday, hours(23))) {
             t->resume();
         }
     };
-    auto completes = [](const Submittable&, const ptime& now, const ptime&) {
-        return now == ptime(saturday, hours(23) + minutes(10));
+    auto completes = [](const Submittable&, const Instant& now, const Instant&) {
+        return now == Instant(saturday, hours(23) + minutes(10));
     };
     auto submissions = run_minute_by_minute(defs, hours(62), completes, on_tick);
 
-    check_submissions(submissions, "/s/f/t", {ptime(friday, hours(23))});
+    check_submissions(submissions, "/s/f/t", {Instant(friday, hours(23))});
     check_complete(*t);
     check_complete(*f);
 }
@@ -934,7 +932,7 @@ ECF_TEST_CASE(test_task_series_under_family_day_active_across_midnight_does_not_
 ///
 void make_family_with_mirrored_child(Defs& defs) {
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(10))));
+    suite->addClock(ClockAttr(Instant(friday, hours(10))));
     family_ptr f = suite->add_family("f");
     f->addTime(TimeAttr(TimeSlot(0, 0), TimeSlot(2, 0), TimeSlot(0, 30)));
     f->addDay(DayAttr(DayAttr::SATURDAY));
@@ -951,7 +949,7 @@ void make_family_with_mirrored_child(Defs& defs) {
 /// @param[in]     until   Suite time of the last call of @p on_tick.
 /// @param[in]     on_tick Action applied at each minute, before the calendar is updated.
 ///
-void update_calendar_until(Defs& defs, const ptime& until, const OnTick& on_tick) {
+void update_calendar_until(Defs& defs, const Instant& until, const OnTick& on_tick) {
     CalendarUpdateParams params(minutes(1));
     const Calendar& calendar = defs.suites().front()->calendar();
     while (calendar.suiteTime() < until) {
@@ -979,13 +977,13 @@ ECF_TEST_CASE(test_family_series_with_mirrored_child_run_queued_across_midnight)
                  {"Expected the family to be queued, found ", NState::toString(f->state())});
 
     bool checked = false;
-    auto on_tick = [&](const ptime& now) {
-        if (now == ptime(saturday, hours(0))) {
+    auto on_tick = [&](const Instant& now) {
+        if (now == Instant(saturday, hours(0))) {
             ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote run is not a local one");
             checked = true;
         }
     };
-    update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
+    update_calendar_until(defs, Instant(saturday, hours(0)), on_tick);
     ECF_CHECK(checked);
 }
 
@@ -1005,21 +1003,21 @@ ECF_TEST_CASE(test_family_series_active_by_mirrored_child_across_midnight) {
     series.min_max_time_slots(the_min, the_max);
 
     bool checked = false;
-    auto on_tick = [&](const ptime& now) {
-        if (now == ptime(friday, hours(23))) {
+    auto on_tick = [&](const Instant& now) {
+        if (now == Instant(friday, hours(23))) {
             m->setStateOnly(NState::ACTIVE, true);
             m->set_most_significant_state_up_node_tree();
             ECF_REQUIREM(f->state() == NState::ACTIVE,
                          {"Expected the family to be active, found ", NState::toString(f->state())});
         }
-        else if (now == ptime(saturday, hours(0))) {
+        else if (now == Instant(saturday, hours(0))) {
             ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
             ECF_CHECKM(TimeSeries(series).checkForRequeue(f->suite()->calendar(), the_min, the_max),
                        "Expected the time of day of Friday to be forgotten");
             checked = true;
         }
     };
-    update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
+    update_calendar_until(defs, Instant(saturday, hours(0)), on_tick);
     ECF_CHECK(checked);
 }
 
@@ -1037,20 +1035,20 @@ ECF_TEST_CASE(test_family_series_aborted_with_mirrored_child_active_across_midni
     const TimeSeries& series = f->timeVec().front().time_series();
 
     bool checked = false;
-    auto on_tick = [&](const ptime& now) {
-        if (now == ptime(friday, hours(23))) {
+    auto on_tick = [&](const Instant& now) {
+        if (now == Instant(friday, hours(23))) {
             t->suspend(); // otherwise the aborted task is submitted again
             t->set_state(NState::ABORTED);
             m->setStateOnly(NState::ACTIVE, true);
         }
-        else if (now == ptime(saturday, hours(0))) {
+        else if (now == Instant(saturday, hours(0))) {
             ECF_REQUIREM(f->state() == NState::ABORTED,
                          {"Expected the family to be aborted, found ", NState::toString(f->state())});
             ECF_CHECKM(!series.held_across_midnight(), "Expected no hold: a remote job is not a local one");
             checked = true;
         }
     };
-    update_calendar_until(defs, ptime(saturday, hours(0)), on_tick);
+    update_calendar_until(defs, Instant(saturday, hours(0)), on_tick);
     ECF_CHECK(checked);
 }
 
@@ -1075,17 +1073,17 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
     //     time 10:00 20:00 01:00
     Defs defs;
     suite_ptr suite = defs.add_suite("s");
-    suite->addClock(ClockAttr(ptime(friday, hours(9))));
+    suite->addClock(ClockAttr(Instant(friday, hours(9))));
     suite->add_variable("ECF_TRIES", "1"); // an aborted task is not submitted again
     task_ptr t = suite->add_task("t");
     t->addTime(TimeAttr(TimeSlot(10, 0), TimeSlot(20, 0), TimeSlot(1, 0)));
     defs.beginAll();
 
-    auto on_tick = [&t](const ptime& now) {
-        if (now == ptime(friday, hours(12) + minutes(1))) {
+    auto on_tick = [&t](const Instant& now) {
+        if (now == Instant(friday, hours(12) + minutes(1))) {
             t->set_state(NState::ABORTED);
         }
-        else if (now == ptime(saturday, hours(13) + minutes(10))) {
+        else if (now == Instant(saturday, hours(13) + minutes(10))) {
             ECF_REQUIREM(t->state() == NState::ABORTED,
                          {"Expected the task to be aborted, found ", NState::toString(t->state())});
             // a run by hand, simulated without the command: unlike --run, it leaves the guard of the series as it is
@@ -1096,8 +1094,8 @@ ECF_TEST_CASE(test_task_series_aborted_across_midnight_resumes_after_rerun) {
             t->set_state(NState::COMPLETE);
         }
     };
-    auto completes = [](const Submittable&, const ptime&, const ptime& submitted) {
-        return submitted != ptime(friday, hours(12));
+    auto completes = [](const Submittable&, const Instant&, const Instant& submitted) {
+        return submitted != Instant(friday, hours(12));
     };
     auto submissions = run_minute_by_minute(defs, hours(36), completes, on_tick);
 

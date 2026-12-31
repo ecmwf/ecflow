@@ -3,14 +3,16 @@
 
 #include "ecflow/core/Calendar.hpp"
 
+#include <cassert>
+#include <iostream>
 #include <stdexcept>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Extract.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 
 #ifdef DEBUG
     #include "ecflow/core/Ecf.hpp"
@@ -19,175 +21,6 @@
 // #define DEBUG_CALENDAR 1;
 
 namespace ecf {
-
-namespace implementation {
-
-CalendarDate::value_t julian_day_to_calendar_date(long jdate) {
-    long x = 0, y = 0, d = 0, m = 0, e = 0;
-    long day = 0, month = 0, year = 0;
-
-    x = 4 * jdate - 6884477;
-    y = (x / 146097) * 100;
-    e = x % 146097;
-    d = e / 4;
-
-    x = 4 * d + 3;
-    y = (x / 1461) + y;
-    e = x % 1461;
-    d = e / 4 + 1;
-
-    x = 5 * d - 3;
-    m = x / 153 + 1;
-    e = x % 153;
-    d = e / 5 + 1;
-
-    if (m < 11) {
-        month = m + 2;
-    }
-    else {
-        month = m - 10;
-    }
-
-    day  = d;
-    year = y + m / 11;
-
-    return year * 10000 + month * 100 + day;
-}
-
-JulianDay::value_t calendar_date_to_julian_day(long ddate) {
-    long m1 = 0, y1 = 0, a = 0, b = 0, c = 0, d = 0, j1 = 0;
-
-    long month = 0, day = 0, year = 0;
-
-    year = ddate / 10000;
-    ddate %= 10000;
-    month = ddate / 100;
-    ddate %= 100;
-    day = ddate;
-
-    if (month > 2) {
-        m1 = month - 3;
-        y1 = year;
-    }
-    else {
-        m1 = month + 9;
-        y1 = year - 1;
-    }
-    a  = 146097 * (y1 / 100) / 4;
-    d  = y1 % 100;
-    b  = 1461 * d / 4;
-    c  = (153 * m1 + 2) / 5 + day + 1721119;
-    j1 = a + b + c;
-
-    return j1;
-}
-
-} // namespace implementation
-
-JulianDay CalendarDate::as_julian_day() const {
-    return JulianDay(implementation::calendar_date_to_julian_day(value_));
-}
-
-CalendarDate JulianDay::as_calendar_date() const {
-    return CalendarDate(implementation::julian_day_to_calendar_date(value_));
-}
-
-bool operator==(const CalendarDate& lhs, const CalendarDate& rhs) {
-    return lhs.value() == rhs.value();
-}
-
-bool operator==(const CalendarDate& lhs, const JulianDay& rhs) {
-    return lhs.as_julian_day() == rhs;
-}
-
-bool operator==(const JulianDay& lhs, const CalendarDate& rhs) {
-    return lhs == rhs.as_julian_day();
-}
-
-bool operator==(const JulianDay& lhs, const JulianDay& rhs) {
-    return lhs.value() == rhs.value();
-}
-
-bool operator<(const CalendarDate& lhs, const CalendarDate& rhs) {
-    return lhs.as_julian_day() < rhs.as_julian_day();
-}
-
-bool operator<=(const CalendarDate& lhs, const CalendarDate& rhs) {
-    return lhs.as_julian_day() <= rhs.as_julian_day();
-}
-
-bool operator>(const CalendarDate& lhs, const CalendarDate& rhs) {
-    return lhs.as_julian_day() > rhs.as_julian_day();
-}
-
-bool operator>=(const CalendarDate& lhs, const CalendarDate& rhs) {
-    return lhs.as_julian_day() >= rhs.as_julian_day();
-}
-
-bool operator<(const JulianDay& lhs, const JulianDay& rhs) {
-    return lhs.value() < rhs.value();
-}
-
-bool operator<=(const JulianDay& lhs, const JulianDay& rhs) {
-    return lhs.value() <= rhs.value();
-}
-
-bool operator>(const JulianDay& lhs, const JulianDay& rhs) {
-    return lhs.value() > rhs.value();
-}
-
-bool operator>=(const JulianDay& lhs, const JulianDay& rhs) {
-    return lhs.value() >= rhs.value();
-}
-
-CalendarDate& operator+=(CalendarDate& lhs, CalendarDate::value_t rhs) {
-    auto jd    = lhs.as_julian_day() + rhs;
-    lhs.value_ = jd.as_calendar_date().value();
-    return lhs;
-}
-
-CalendarDate& operator-=(CalendarDate& lhs, CalendarDate::value_t rhs) {
-    auto jd    = lhs.as_julian_day() - rhs;
-    lhs.value_ = jd.as_calendar_date().value();
-    return lhs;
-}
-
-CalendarDate operator+(const CalendarDate& lhs, CalendarDate::value_t rhs) {
-    auto result = lhs;
-    return result += rhs;
-}
-
-CalendarDate operator-(const CalendarDate& lhs, CalendarDate::value_t rhs) {
-    auto result = lhs;
-    return result -= rhs;
-}
-
-JulianDay& operator+=(JulianDay& lhs, JulianDay::value_t rhs) {
-    lhs.value_ += rhs;
-    return lhs;
-}
-
-JulianDay& operator-=(JulianDay& lhs, JulianDay::value_t rhs) {
-    lhs.value_ -= rhs;
-    return lhs;
-}
-
-JulianDay operator+(const JulianDay& lhs, JulianDay::value_t rhs) {
-    return JulianDay(lhs.value() + rhs);
-}
-
-JulianDay operator-(const JulianDay& lhs, JulianDay::value_t rhs) {
-    return JulianDay(lhs.value() - rhs);
-}
-
-std::ostream& operator<<(std::ostream& os, const CalendarDate& cd) {
-    os << cd.value();
-    return os;
-}
-std::ostream& operator<<(std::ostream& os, const JulianDay& jd) {
-    os << jd.value();
-    return os;
-}
 
 Calendar::Calendar() = default;
 
@@ -248,18 +81,18 @@ void Calendar::init(Clock_t clock) {
     ctype_ = clock;
 }
 
-void Calendar::init(const boost::posix_time::ptime& time, Clock_t clock) {
+void Calendar::init(const ecf::Instant& time, Clock_t clock) {
     init(clock);
     begin(time);
 }
 
 /// Start the Calendar.  Parameter time can include gain.
-void Calendar::begin(const boost::posix_time::ptime& the_time) {
-    duration_  = boost::posix_time::time_duration(0, 0, 0, 0);
-    increment_ = boost::posix_time::time_duration(0, 1, 0, 0); // This will get overwritten on update
-                                                               // But allows some tests to run
-    suiteTime_     = the_time;                                 // includes gain _IF_ it was specified
-    initTime_      = the_time;                                 // includes gain
+void Calendar::begin(const ecf::Instant& the_time) {
+    duration_  = ecf::Duration(0, 0, 0);
+    increment_ = ecf::Duration(0, 1, 0); // This will get overwritten on update
+                                         // But allows some tests to run
+    suiteTime_     = the_time;           // includes gain _IF_ it was specified
+    initTime_      = the_time;           // includes gain
     dayChanged_    = false;
     initLocalTime_ = second_clock_time(); // for real time clock
     lastTime_      = initLocalTime_;      // for real time clock
@@ -269,11 +102,11 @@ void Calendar::begin(const boost::posix_time::ptime& the_time) {
 }
 
 void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
-    assert(!suiteTime_.is_special()); // begin has not been called.
+    assert(!suiteTime_.is_unset()); // begin has not been called.
 
     // Get the day of week before we update calendar, then same after to determine if the day changed
     auto currentdate = suiteTime_.date();
-    int theDayOfWeek = currentdate.day_of_week().as_number();
+    int theDayOfWeek = currentdate.day_of_week();
 
     // However there are two ways of incremented/updating calendar.
     if (!calUpdateParams.forTest()) {
@@ -282,7 +115,7 @@ void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
             // 0/ We are still testing. User wants to speed up calendar.
             //    i.e. if server poll period is 2 seconds, we increment calendar by 1 minute
 
-            auto one_minute = boost::posix_time::time_duration(0, 1, 0, 0);
+            auto one_minute = ecf::Duration(0, 1, 0);
             duration_ += one_minute;
             suiteTime_ += one_minute;
             increment_ = one_minute;
@@ -297,8 +130,8 @@ void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
             //
             // Take a difference, which means we can ignore dates
             const auto& time_now = calUpdateParams.timeNow();
-            assert(!time_now.is_special()); // This should have been set
-            duration_  = boost::posix_time::time_period(initLocalTime_, time_now).length();
+            assert(!time_now.is_unset()); // This should have been set
+            duration_  = time_now - initLocalTime_;
             increment_ = time_now - lastTime_;
             suiteTime_ += increment_;
             lastTime_ = time_now;
@@ -322,7 +155,7 @@ void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
 
     // Day change required for both REAL and HYBRID. See TimeDependencies.ddoc for reason
     // This must be done before change date back. (i.e. in hybrid case, below)
-    int new_day_of_week = suiteTime_.date().day_of_week().as_number();
+    int new_day_of_week = suiteTime_.date().day_of_week();
     if (theDayOfWeek != new_day_of_week) {
         dayChanged_ = true;
     }
@@ -341,7 +174,7 @@ void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
 
             auto td = suiteTime_.time_of_day();
 
-            suiteTime_ = boost::posix_time::ptime(initTime_.date(), td);
+            suiteTime_ = ecf::Instant(initTime_.date(), td);
 
 #ifdef DEBUG_CALENDAR
             cout << "suiteTime_ = " << to_simple_string(suiteTime_) << "\n";
@@ -359,12 +192,12 @@ void Calendar::update(const ecf::CalendarUpdateParams& calUpdateParams) {
 #endif
 }
 
-void Calendar::update_duration_only(boost::posix_time::ptime& time_now) {
+void Calendar::update_duration_only(ecf::Instant& time_now) {
     // 1. Always Maintain phase with system clock. The calUpdateParams.timeNow()
     //    time was constructed from a system call in the server.
     //
     // Take a difference, which means we can ignore dates
-    auto dur = boost::posix_time::time_period(initLocalTime_, time_now).length();
+    auto dur = time_now - initLocalTime_;
     if (dur > duration_) {
         duration_ = dur;
     }
@@ -372,12 +205,12 @@ void Calendar::update_duration_only(boost::posix_time::ptime& time_now) {
 
 void Calendar::update_cache() const {
     // begin() has not been called yet
-    if (suiteTime_.is_special()) {
+    if (suiteTime_.is_unset()) {
         return;
     }
 
     auto newDate  = suiteTime_.date();
-    day_of_week_  = newDate.day_of_week().as_number();
+    day_of_week_  = newDate.day_of_week();
     day_of_year_  = newDate.day_of_year();
     day_of_month_ = newDate.day();
     month_        = newDate.month();
@@ -414,19 +247,19 @@ int Calendar::year() const {
     return year_;
 }
 
-void Calendar::update(const boost::posix_time::time_duration& serverPollPeriod) {
+void Calendar::update(const ecf::Duration& serverPollPeriod) {
     CalendarUpdateParams p(serverPollPeriod);
     update(p);
 }
 
-void Calendar::update(const boost::posix_time::ptime& time_now) {
+void Calendar::update(const ecf::Instant& time_now) {
     // Used for tests even though for_test is false, as we want to test that path in UNIT tests
     // Test path `1.` shown above. Note: we pass minutes(1), to ensure path `1.` is taken
-    CalendarUpdateParams p(time_now, boost::posix_time::minutes(1), true /* server running */, false /* for Test*/);
+    CalendarUpdateParams p(time_now, ecf::Duration::of_minutes(1), true /* server running */, false /* for Test*/);
     update(p);
 }
 
-boost::gregorian::date Calendar::date() const {
+ecf::Date Calendar::date() const {
     return suiteTime_.date();
 }
 
@@ -498,11 +331,11 @@ std::string Calendar::toString() const {
 }
 
 void Calendar::write_state(std::string& ret) const {
-    if (initTime_.is_special()) {
+    if (initTime_.is_unset()) {
         return;
     }
 
-    bool increment_changed = (!increment_.is_special() && increment_.total_seconds() != 0);
+    bool increment_changed = (!increment_.is_unset() && increment_.total_seconds() != 0);
 
     // cType is obtained from the suite clock attribute, and not persisted
     ret += " initTime:";
@@ -545,7 +378,7 @@ void Calendar::read_state(const std::string& line, const std::vector<std::string
             else {
                 throw std::runtime_error("Calendar::read_state failed: 1");
             }
-            initTime_ = boost::posix_time::time_from_string(time);
+            initTime_ = ecf::Instant::from_simple_string(time);
         }
         else if (line_token.find("suiteTime:") != std::string::npos) {
             if (!Extract::split_get_second(line_token, time)) {
@@ -558,7 +391,7 @@ void Calendar::read_state(const std::string& line, const std::vector<std::string
             else {
                 throw std::runtime_error("Calendar::read_state failed: 1");
             }
-            suiteTime_ = boost::posix_time::time_from_string(time);
+            suiteTime_ = ecf::Instant::from_simple_string(time);
         }
         else if (line_token.find("initLocalTime:") != std::string::npos) {
             if (!Extract::split_get_second(line_token, time)) {
@@ -571,7 +404,7 @@ void Calendar::read_state(const std::string& line, const std::vector<std::string
             else {
                 throw std::runtime_error("Calendar::read_state failed: 1");
             }
-            initLocalTime_ = boost::posix_time::time_from_string(time);
+            initLocalTime_ = ecf::Instant::from_simple_string(time);
         }
         else if (line_token.find("lastTime:") != std::string::npos) {
             if (!Extract::split_get_second(line_token, time)) {
@@ -584,19 +417,19 @@ void Calendar::read_state(const std::string& line, const std::vector<std::string
             else {
                 throw std::runtime_error("Calendar::read_state failed: 1");
             }
-            lastTime_ = boost::posix_time::time_from_string(time);
+            lastTime_ = ecf::Instant::from_simple_string(time);
         }
         else if (line_token.find("duration:") != std::string::npos) {
             if (!Extract::split_get_second(line_token, time)) {
                 throw std::runtime_error("Calendar::read_state failed: (duration)");
             }
-            duration_ = boost::posix_time::duration_from_string(time);
+            duration_ = ecf::Duration::from_simple_string(time);
         }
         else if (line_token.find("calendarIncrement:") != std::string::npos) {
             if (!Extract::split_get_second(line_token, time)) {
                 throw std::runtime_error("Calendar::read_state failed: (calendarIncrement)");
             }
-            increment_ = boost::posix_time::duration_from_string(time);
+            increment_ = ecf::Duration::from_simple_string(time);
         }
         else if (line_token == "dayChanged:1") {
             dayChanged_ = true;
@@ -605,7 +438,7 @@ void Calendar::read_state(const std::string& line, const std::vector<std::string
 }
 
 bool Calendar::checkInvariants(std::string& errorMsg) const {
-    if (!duration_.is_special()) {
+    if (!duration_.is_unset()) {
         if (duration_.is_negative()) {
             errorMsg += "Calendar::checkInvariants duration is negative " + toString() + "\n";
             return false;
@@ -614,9 +447,8 @@ bool Calendar::checkInvariants(std::string& errorMsg) const {
     return true;
 }
 
-boost::posix_time::ptime Calendar::second_clock_time() {
-    /// Chose UTC since it s compatible with boost deadline timer
-    return boost::posix_time::second_clock::universal_time(); // UTC
+ecf::Instant Calendar::second_clock_time() {
+    return ecf::Instant::utc_now_seconds(); // UTC
 }
 
 // ==================================================================================
@@ -624,9 +456,9 @@ boost::posix_time::ptime Calendar::second_clock_time() {
 template <class Archive>
 void Calendar::serialize(Archive& ar, std::uint32_t const /*version*/) {
     if (Archive::is_saving::value) {
-        if (initTime_.is_special()) {
-            // Initialise the ptimes to avoid serialisation exceptions
-            // The serialisation of ptime makes use of exceptions, especially
+        if (initTime_.is_unset()) {
+            // Initialise the instants to avoid serialisation exceptions
+            // The serialisation of Instant makes use of exceptions, especially
             // when dealing with a date that has *not* been initialised.
             // To avoid this we take a small hit to initialise the calendar with
             // time now. This will get overridden with suite clock at begin
@@ -638,18 +470,17 @@ void Calendar::serialize(Archive& ar, std::uint32_t const /*version*/) {
     CEREAL_OPTIONAL_NVP(ar, initLocalTime_, [this]() { return initLocalTime_ != initTime_; });
     CEREAL_OPTIONAL_NVP(ar, lastTime_, [this]() { return lastTime_ != initTime_; });
     CEREAL_OPTIONAL_NVP(ar, dayChanged_, [this]() { return dayChanged_; });
-    CEREAL_OPTIONAL_NVP(ar, duration_, [this]() { return duration_ != boost::posix_time::time_duration(0, 0, 0, 0); });
-    CEREAL_OPTIONAL_NVP(
-        ar, increment_, [this]() { return increment_ != boost::posix_time::time_duration(0, 1, 0, 0); });
+    CEREAL_OPTIONAL_NVP(ar, duration_, [this]() { return duration_ != ecf::Duration(0, 0, 0); });
+    CEREAL_OPTIONAL_NVP(ar, increment_, [this]() { return increment_ != ecf::Duration(0, 1, 0); });
 
     if (Archive::is_loading::value) {
-        if (lastTime_.is_special()) {
+        if (lastTime_.is_unset()) {
             lastTime_ = initTime_;
         }
-        if (initLocalTime_.is_special()) {
+        if (initLocalTime_.is_unset()) {
             initLocalTime_ = initTime_;
         }
-        if (suiteTime_.is_special()) {
+        if (suiteTime_.is_unset()) {
             suiteTime_ = initTime_;
         }
     }

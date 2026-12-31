@@ -3,6 +3,9 @@
 
 #include "ecflow/attribute/Zombie.hpp"
 
+#include <iomanip>
+#include <sstream>
+
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Serialization.hpp"

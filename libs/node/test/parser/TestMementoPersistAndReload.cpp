@@ -7,6 +7,7 @@
 #include "PersistHelper.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Memento.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -58,9 +59,9 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         suite_ptr suite = defs.add_suite("s1");
         node_ptr t      = suite->add_task("t1");
 
-        std::pair<NState::State, boost::posix_time::time_duration> state;
+        std::pair<NState::State, ecf::Duration> state;
         state.first  = NState::ABORTED;
-        state.second = boost::posix_time::time_duration(1, 1, 1, 0);
+        state.second = ecf::Duration(1, 1, 1);
         NodeStateMemento memento(state);
         t->set_memento(&memento, aspects, aspect_only);
 
@@ -253,9 +254,9 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         suite_ptr suite = defs.add_suite("s1");
         node_ptr t      = suite->add_task("t1");
 
-        Instant dt0    = Instant::parse("20240101T000000");
-        Instant dt1    = Instant::parse("20240105T000000");
-        Duration delta = Duration::parse("1:00:00");
+        Instant dt0    = ecf::repeat::parse_instant("20240101T000000");
+        Instant dt1    = ecf::repeat::parse_instant("20240105T000000");
+        Duration delta = ecf::repeat::parse_duration("1:00:00");
         Repeat repeat(RepeatDateTime("YMDTHMS", dt0, dt1, delta));
 
         NodeRepeatMemento memento(repeat);
@@ -278,9 +279,9 @@ ECF_TEST_CASE(test_memento_persist_and_reload) {
         node_ptr t      = suite->add_task("t1");
 
         using ecf::Instant;
-        Instant dt0 = Instant::parse("20240101T000000");
-        Instant dt1 = Instant::parse("20240102T120000");
-        Instant dt2 = Instant::parse("20240103T060000");
+        Instant dt0 = ecf::repeat::parse_instant("20240101T000000");
+        Instant dt1 = ecf::repeat::parse_instant("20240102T120000");
+        Instant dt2 = ecf::repeat::parse_instant("20240103T060000");
         Repeat repeat(RepeatDateTimeList("YMDTHMS", {dt0, dt1, dt2}));
 
         NodeRepeatMemento memento(repeat);

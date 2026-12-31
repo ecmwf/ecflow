@@ -78,10 +78,10 @@ void to_json(ojson& j, const ::RepeatDate& a) {
 
 void to_json(ojson& j, const RepeatDateTime& a) {
     j = ojson({{"name", a.name()},
-               {"start", ecf::Instant::format(a.start_instant())},
-               {"end", ecf::Instant::format(a.end_instant())},
-               {"step", ecf::Duration::format(a.step_duration())},
-               {"value", ecf::Instant::format(a.value_instant())}});
+               {"start", ecf::repeat::format(a.start_instant())},
+               {"end", ecf::repeat::format(a.end_instant())},
+               {"step", ecf::repeat::format(a.step_duration())},
+               {"value", ecf::repeat::format(a.value_instant())}});
 }
 
 void to_json(ojson& j, const ::RepeatDay& a) {

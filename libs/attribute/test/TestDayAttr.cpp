@@ -8,6 +8,7 @@
 #include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -24,7 +25,7 @@ ECF_TEST_CASE(test_day_attr) {
     // See TimeAttr.hpp for rules concerning isFree() and checkForReque()
     // test time attr isFree(), and checkForRequeue
     Calendar calendar;
-    calendar.init(boost::posix_time::ptime(boost::gregorian::date(2013, 7, 9), boost::posix_time::minutes(0)),
+    calendar.init(ecf::Instant(ecf::Date(2013, 7, 9), ecf::Duration::of_minutes(0)),
                   Calendar::REAL); // tuesday
 
     // Represent a day within a week (range 0==Sun to 6==Sat)
@@ -38,7 +39,7 @@ ECF_TEST_CASE(test_day_attr) {
     // day_changed = 1;  wednesday
     // day_changed = 3;  thursday
     for (int m = 1; m < 96; m++) {
-        calendar.update(boost::posix_time::time_duration(boost::posix_time::hours(1)));
+        calendar.update(ecf::Duration::of_hours(1));
         // if (calendar.dayChanged())
         //     day_changed++;
 
@@ -128,7 +129,7 @@ ECF_TEST_CASE(test_day_parsing) {
     }
     {
         Calendar calendar;
-        calendar.init(boost::posix_time::ptime(boost::gregorian::date(2020, 6, 26), boost::posix_time::minutes(0)),
+        calendar.init(ecf::Instant(ecf::Date(2020, 6, 26), ecf::Duration::of_minutes(0)),
                       Calendar::REAL); // friday
 
         DayAttr day(calendar.date());
@@ -138,11 +139,11 @@ ECF_TEST_CASE(test_day_parsing) {
     }
     {
         Calendar c;
-        c.init(boost::posix_time::ptime(boost::gregorian::date(2020, 6, 26), boost::posix_time::minutes(0)),
+        c.init(ecf::Instant(ecf::Date(2020, 6, 26), ecf::Duration::of_minutes(0)),
                Calendar::REAL); // friday
 
-        auto one_day  = boost::gregorian::date_duration(1);
-        auto next_day = c.date(); // todays date
+        constexpr int one_day = 1;
+        auto next_day         = c.date(); // todays date
 
         for (int i = 0; i < 7; i++) {
             next_day += one_day;

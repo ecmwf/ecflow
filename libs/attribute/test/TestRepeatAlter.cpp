@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "ecflow/attribute/RepeatAttr.hpp"
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Ecf.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
@@ -90,7 +90,7 @@ void check_refused(Repeat& rep, const std::string& value, const std::string& fra
 }
 
 long seconds(const char* instant) {
-    return ecf::coerce_from_instant_into_seconds(ecf::Instant::parse(instant));
+    return ecf::repeat::to_seconds(ecf::repeat::parse_instant(instant));
 }
 
 } // namespace
@@ -767,8 +767,8 @@ ECF_TEST_CASE(range_options_that_match_no_member_are_refused_clearly) {
         check_refused(rep, "--current", "the option --current expects a value");
     }
     {
-        using ecf::Instant;
-        Repeat rep(RepeatDateTimeList("DTL", {Instant::parse("20260101T000000"), Instant::parse("20260102T000000")}));
+        Repeat rep(RepeatDateTimeList(
+            "DTL", {ecf::repeat::parse_instant("20260101T000000"), ecf::repeat::parse_instant("20260102T000000")}));
         check_changed(rep, "--current 20260102T000000", R"(datetimelist DTL "20260101T000000" "20260102T000000")", 1);
         check_refused(rep, "--step 1", "the option --step does not apply to repeat datetimelist");
         check_refused(rep, "--current 20260103T000000", "is not a valid member of the datetimelist");

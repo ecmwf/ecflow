@@ -328,7 +328,7 @@ ECF_TEST_CASE(can_access_iterating) {
             "19700101T000001", "19700101T060001", "19700101T120001", "19700101T180001", "19700102T000001"};
         CHECK_EQUAL(rng.size(), expected.size());
         for (auto i = std::begin(rng); i != std::end(rng); ++i) {
-            ECF_CHECK_EQUAL(Instant::format(rng.at(i)), expected[i]);
+            ECF_CHECK_EQUAL(ecf::repeat::format(rng.at(i)), expected[i]);
         }
     }
     {
@@ -338,7 +338,7 @@ ECF_TEST_CASE(can_access_iterating) {
         std::vector expected = {"19700101T000001", "19700101T060001", "19700101T120001", "19700101T180001"};
         CHECK_EQUAL(rng.size(), expected.size());
         for (auto i = std::begin(rng); i != std::end(rng); ++i) {
-            ECF_CHECK_EQUAL(Instant::format(rng.at(i)), expected[i]);
+            ECF_CHECK_EQUAL(ecf::repeat::format(rng.at(i)), expected[i]);
         }
     }
 }
@@ -353,17 +353,17 @@ ECF_TEST_CASE(can_access_current) {
 
         Range rng(repeat);
         ECF_CHECK_EQUAL(repeat.valueAsString(), "19700101T000001");
-        ECF_CHECK_EQUAL(Instant::format(rng.current_value()), "19700101T000001");
+        ECF_CHECK_EQUAL(ecf::repeat::format(rng.current_value()), "19700101T000001");
         CHECK_EQUAL(rng.current_index(), 0);
 
         repeat.increment();
         ECF_CHECK_EQUAL(repeat.valueAsString(), "19700101T120001");
-        ECF_CHECK_EQUAL(Instant::format(rng.current_value()), "19700101T120001");
+        ECF_CHECK_EQUAL(ecf::repeat::format(rng.current_value()), "19700101T120001");
         CHECK_EQUAL(rng.current_index(), 1);
 
         repeat.increment();
         ECF_CHECK_EQUAL(repeat.valueAsString(), "19700102T000001");
-        ECF_CHECK_EQUAL(Instant::format(rng.current_value()), "19700102T000001");
+        ECF_CHECK_EQUAL(ecf::repeat::format(rng.current_value()), "19700102T000001");
         CHECK_EQUAL(rng.current_index(), 2);
     }
 }

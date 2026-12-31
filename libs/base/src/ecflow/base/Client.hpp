@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <chrono>
+
 #include <boost/asio.hpp>
 
 #include "ecflow/base/ClientToServerRequest.hpp"

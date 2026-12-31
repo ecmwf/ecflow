@@ -22,8 +22,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "ecflow/attribute/RepeatInstant.hpp"
 #include "ecflow/attribute/Variable.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/TypeTraits.hpp"
 
 /////////////////////////////////////////////////////////////////////////
@@ -283,7 +283,20 @@ public:
                    const std::string& start,
                    const std::string& end,
                    const std::string& delta = "24:00:00");
+
+    ///
+    /// @brief Creates a repeat over the instants from a start to an end, by a step; each one is cut to whole seconds.
+    ///
+    /// @param[in] variable The name of the repeat.
+    /// @param[in] start The first value.
+    /// @param[in] end The limit of the values: not before the start for a positive step, not after it for a negative
+    /// one.
+    /// @param[in] delta The step, which cannot be zero.
+    /// @throws std::runtime_error when an argument is not valid, or when the start, the end, the step, or the value one
+    /// step after the end cannot be saved.
+    ///
     RepeatDateTime(const std::string& variable, ecf::Instant start, ecf::Instant end, ecf::Duration delta);
+
     RepeatDateTime() = default;
 
     void gen_variables(std::vector<Variable>& vec) const override;
@@ -295,11 +308,11 @@ public:
     const ecf::Duration& step_duration() const { return delta_; }
     const ecf::Instant& value_instant() const { return value_; }
 
-    int start() const override { return coerce_from_instant_into_seconds(start_); }
-    int end() const override { return coerce_from_instant_into_seconds(end_); }
-    int step() const override { return delta_.as_seconds().count(); }
-    long value() const override { return coerce_from_instant_into_seconds(value_); }
-    long index_or_value() const override { return coerce_from_instant_into_seconds(value_); }
+    int start() const override { return ecf::repeat::to_seconds(start_); }
+    int end() const override { return ecf::repeat::to_seconds(end_); }
+    int step() const override { return delta_.total_seconds(); }
+    long value() const override { return ecf::repeat::to_seconds(value_); }
+    long index_or_value() const override { return ecf::repeat::to_seconds(value_); }
     long last_valid_value() const override;
     long last_valid_value_minus(int value) const override;
     long last_valid_value_plus(int value) const override;
@@ -316,16 +329,16 @@ public:
     ///
     /// @return the current value formatted as a yyyymmddTHHMMSS string.
     ///
-    std::string current_value() const override { return ecf::Instant::format(value_); }
+    std::string current_value() const override { return ecf::repeat::format(value_); }
 
-    void delta(const ecf::Duration& d) { delta_ = d; }
+    void delta(const ecf::Duration& d) { delta_ = ecf::repeat::whole_seconds(d); }
     bool operator==(const RepeatDateTime& rhs) const;
     bool operator<(const RepeatDateTime& rhs) const { return name() < rhs.name(); }
 
     RepeatDateTime* clone() const override { return new RepeatDateTime(name_, start_, end_, delta_, value_); }
     bool compare(RepeatBase*) const override;
     bool valid() const override {
-        return (delta_ > ecf::Duration{std::chrono::seconds{0}}) ? (value_ <= end_) : (value_ >= end_);
+        return (delta_ > ecf::Duration::of_seconds(0)) ? (value_ <= end_) : (value_ >= end_);
     }
     std::string valueAsString() const override;
     std::string value_as_string(int index) const override;
@@ -376,10 +389,10 @@ private:
     void update_repeat_genvar_value() const;
 
 private:
-    ecf::Instant start_;
-    ecf::Instant end_;
+    ecf::Instant start_{ecf::repeat::from_seconds(0)};
+    ecf::Instant end_{ecf::repeat::from_seconds(0)};
     ecf::Duration delta_;
-    ecf::Instant value_;
+    ecf::Instant value_{ecf::repeat::from_seconds(0)};
 
     // *not* persisted
     mutable VariableMap generated_{
@@ -508,7 +521,16 @@ private:
 
 class RepeatDateTimeList final : public RepeatBase {
 public:
-    RepeatDateTimeList(const std::string& variable, const std::vector<ecf::Instant>&); // will throw for empty list
+    ///
+    /// @brief Creates a repeat over a list of instants, each one cut to whole seconds.
+    ///
+    /// @param[in] variable The name of the repeat.
+    /// @param[in] list The values, in the order in which they are used.
+    /// @throws std::runtime_error when the name is not valid, the list is empty, or a value is not valid or cannot be
+    /// saved.
+    ///
+    RepeatDateTimeList(const std::string& variable, const std::vector<ecf::Instant>& list);
+
     RepeatDateTimeList() = default;
 
     void gen_variables(std::vector<Variable>& vec) const override;
@@ -541,7 +563,7 @@ public:
     ///
     std::string current_value() const override {
         return currentIndex_ >= 0 && currentIndex_ < static_cast<int>(list_.size())
-                   ? ecf::Instant::format(list_[currentIndex_])
+                   ? ecf::repeat::format(list_[currentIndex_])
                    : "";
     }
 

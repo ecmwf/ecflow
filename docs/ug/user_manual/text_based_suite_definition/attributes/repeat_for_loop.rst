@@ -61,6 +61,8 @@ generated for each iteration):
     # <delta> is given as a duration in the format [+|-]H[:MM[:SS]]
     # minutes and seconds are below 60, and a leading sign applies to the whole duration (e.g. -00:30:00)
     # if <delta> is not provided, the default value is '24:00:00'
+    # <begin> and <end>, and the instant one step after <end>, are from 16770921T001244 to 22620411T234716
+    # <delta> is at most 2562047:47:16, in either direction
     # seconds-based arithmetic is used when evaluating trigger/complete expressions
 
 - a sequence of time instants, determined by an arbitrary list of time instants
@@ -68,7 +70,7 @@ generated for each iteration):
 .. code-block:: shell
 
   repeat datetimelist <variable> <instant-1> [<instant-2> [... <instant-N>]]
-    # <instant-X> are given as YYYYMMDDTHHMMSS
+    # <instant-X> are given as YYYYMMDDTHHMMSS, from 16770921T001244 to 22620411T234716
     # seconds-based arithmetic is used when evaluating trigger/complete expressions
     # the iteration will follow the order of the list, and not the chronological order of the time instants
 

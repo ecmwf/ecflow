@@ -13,6 +13,7 @@
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace ecf {
 
@@ -141,7 +142,7 @@ bool TimeAttr::why(const ecf::Calendar& c,
     // Check to see if time has expired; if not, then report why
     if (ts_.is_valid()) {
         // This can apply to single and series
-        boost::posix_time::time_duration calendar_time = ts_.duration(c);
+        ecf::Duration calendar_time = ts_.duration(c);
         if (calendar_time < ts_.start().duration()) {
             ts_.why(c, theReasonWhy);
             return true;
@@ -180,12 +181,12 @@ bool TimeAttr::why(const ecf::Calendar& c,
             theReasonWhy += " please *re-queue*, to reset the relative duration";
         }
         else {
-            boost::gregorian::date the_min_next_date;
+            ecf::Date the_min_next_date;
 
             if (!days.empty() || !dates.empty()) {
                 for (const auto& day : days) {
                     auto the_next_matching_date = day.next_matching_date(c);
-                    if (the_min_next_date.is_special()) {
+                    if (the_min_next_date.is_unset()) {
                         the_min_next_date = the_next_matching_date;
                     }
                     if (the_next_matching_date < the_min_next_date) {
@@ -194,7 +195,7 @@ bool TimeAttr::why(const ecf::Calendar& c,
                 }
                 for (const auto& date : dates) {
                     auto the_next_matching_date = date.next_matching_date(c);
-                    if (the_min_next_date.is_special()) {
+                    if (the_min_next_date.is_unset()) {
                         the_min_next_date = the_next_matching_date;
                     }
                     if (the_next_matching_date < the_min_next_date) {
@@ -205,9 +206,9 @@ bool TimeAttr::why(const ecf::Calendar& c,
                 theReasonWhy += " next run at ";
             }
             else {
-                auto one_day      = boost::gregorian::date_duration(1);
-                the_min_next_date = c.date(); // today's date
-                the_min_next_date += one_day; // add one day, so its in the future
+                constexpr int one_day = 1;
+                the_min_next_date     = c.date(); // today's date
+                the_min_next_date += one_day;     // add one day, so its in the future
                 theReasonWhy += " next run tomorrow at ";
             }
 

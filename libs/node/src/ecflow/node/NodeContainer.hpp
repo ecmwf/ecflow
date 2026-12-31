@@ -9,6 +9,7 @@
 
 #include <limits>
 
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Node.hpp"
 
 class NodeContainer : public Node {
@@ -146,7 +147,7 @@ public:
     void remove_archived_files();     // used in delete
     std::string archive_path() const; // can throw if ECF_HOME not defined
 
-    boost::posix_time::time_duration sum_runtime() override;
+    ecf::Duration sum_runtime() override;
 
 private:
     void restore_on_begin_or_requeue();

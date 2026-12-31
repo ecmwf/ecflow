@@ -7,6 +7,7 @@
 #include "ecflow/core/File.hpp"
 #include "ecflow/core/NState.hpp"
 #include "ecflow/core/TimeSeries.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/test/scaffold/Serialisation.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -28,8 +29,8 @@ ECF_TEST_CASE(test_migration_restore_cereal) {
 
     // Note: default calendar constructor will init with current time: Hence set for comparison
     Calendar calendar;
-    auto theDate = boost::gregorian::date(2011, 2, 10);
-    auto time    = boost::posix_time::ptime(theDate, boost::posix_time::hours(23) + boost::posix_time::minutes(59));
+    auto theDate = ecf::Date(2011, 2, 10);
+    auto time    = ecf::Instant(theDate, ecf::Duration::of_hours(23) + ecf::Duration::of_minutes(59));
     calendar.init(time, Calendar::REAL); // Calendar type is derived from the clock attribute & hence is not persisted
 
     DebugEquality debug_equality; // only as affect in DEBUG build

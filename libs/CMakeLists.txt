@@ -85,6 +85,7 @@ set(srcs
   attribute/src/ecflow/attribute/PersonaAttr.hpp
   attribute/src/ecflow/attribute/QueueAttr.hpp
   attribute/src/ecflow/attribute/RepeatAttr.hpp
+  attribute/src/ecflow/attribute/RepeatInstant.hpp
   attribute/src/ecflow/attribute/RepeatRange.hpp
   attribute/src/ecflow/attribute/TimeAttr.hpp
   attribute/src/ecflow/attribute/TodayAttr.hpp
@@ -106,6 +107,7 @@ set(srcs
   attribute/src/ecflow/attribute/PersonaAttr.cpp
   attribute/src/ecflow/attribute/QueueAttr.cpp
   attribute/src/ecflow/attribute/RepeatAttr.cpp
+  attribute/src/ecflow/attribute/RepeatInstant.cpp
   attribute/src/ecflow/attribute/TimeAttr.cpp
   attribute/src/ecflow/attribute/TodayAttr.cpp
   attribute/src/ecflow/attribute/Variable.cpp
@@ -325,7 +327,6 @@ set(srcs
   core/src/ecflow/core/CalendarUpdateParams.hpp
   core/src/ecflow/core/CheckPt.hpp
   core/src/ecflow/core/Child.hpp
-  core/src/ecflow/core/Chrono.hpp
   core/src/ecflow/core/CommandLine.hpp
   core/src/ecflow/core/Converter.hpp
   core/src/ecflow/core/DState.hpp
@@ -373,8 +374,10 @@ set(srcs
   core/src/ecflow/core/Version.hpp
   core/src/ecflow/core/WhiteListFile.hpp
   core/src/ecflow/core/ZombieCtrlAction.hpp
-  core/src/ecflow/core/cereal_boost_time.hpp
   core/src/ecflow/core/cereal_optional_nvp.hpp
+  core/src/ecflow/core/chrono/CalendarDate.hpp
+  core/src/ecflow/core/chrono/Chrono.hpp
+  core/src/ecflow/core/chrono/ChronoSerialization.hpp
   core/src/ecflow/core/cfg/CTree.hpp
   core/src/ecflow/core/cfg/Catalogue.hpp
   core/src/ecflow/core/cfg/CfgReader.hpp
@@ -397,7 +400,8 @@ set(srcs
   core/src/ecflow/core/Base64.cpp
   core/src/ecflow/core/Calendar.cpp
   core/src/ecflow/core/Child.cpp
-  core/src/ecflow/core/Chrono.cpp
+  core/src/ecflow/core/chrono/CalendarDate.cpp
+  core/src/ecflow/core/chrono/Chrono.cpp
   core/src/ecflow/core/CommandLine.cpp
   core/src/ecflow/core/DState.cpp
   core/src/ecflow/core/Ecf.cpp
@@ -720,7 +724,6 @@ ecflow_add_library(
     cereal::cereal # this needs to be public as it appears in public header files used downstream
     httplib::httplib
     $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.69.0>:Boost::system>
-    $<$<VERSION_LESS:${SELECTED_BOOST_VERSION},1.73.0>:Boost::date_time>
     Boost::program_options
     $<$<BOOL:${OPENSSL_FOUND}>:OpenSSL::SSL>
     $<$<BOOL:${Crypt_FOUND}>:crypt::crypt>
@@ -728,6 +731,7 @@ ecflow_add_library(
     $<$<BOOL:${ZLIB_FOUND}>:ZLIB::ZLIB>
   PUBLIC_DEFINITIONS
     CMAKE
+    BOOST_ASIO_DISABLE_BOOST_DATE_TIME # otherwise, older versions of Boost.Asio include Boost.Date_Time
     $<$<BOOL:${ZLIB_FOUND}>:ECF_HTTP_COMPRESSION>
     $<$<VERSION_GREATER_EQUAL:${SELECTED_BOOST_VERSION},1.69.0>:BOOST_ASIO_NO_DEPRECATED>
   FORMAT

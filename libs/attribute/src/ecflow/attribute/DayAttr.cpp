@@ -12,7 +12,8 @@
 #include "ecflow/core/Extract.hpp"
 #include "ecflow/core/Message.hpp"
 #include "ecflow/core/Serialization.hpp"
-#include "ecflow/core/cereal_boost_time.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
+#include "ecflow/core/chrono/ChronoSerialization.hpp"
 
 using namespace ecf;
 
@@ -98,7 +99,7 @@ void DayAttr::calendarChanged(const ecf::Calendar& c, bool clear_at_midnight) {
 void DayAttr::reset() {
     expired_         = false;
     free_            = false;
-    date_            = boost::gregorian::date();
+    date_            = ecf::Date();
     state_change_no_ = Ecf::incr_state_change_no();
 
 #ifdef DEBUG_DAYS
@@ -108,8 +109,8 @@ void DayAttr::reset() {
 
 void DayAttr::handle_migration(const ecf::Calendar& c) {
     // <TODO> temp once in Bologna, and when ecflow4 no longer used.
-    if (date_.is_special()) {
-        if (!c.is_special()) {
+    if (date_.is_unset()) {
+        if (!c.is_unset()) {
             date_ = matching_date(c);
         }
     }
@@ -237,7 +238,7 @@ void DayAttr::check_for_expiration(const ecf::Calendar& c) {
     // date Note: time attribute, they get handled before. i.e. allowing multiple re-queues on the same date This
     // function *MUST* be called before checkForRequeue.
 
-    if (date_.is_special()) {
+    if (date_.is_unset()) {
         // migration 4->5, or 5->5 from checkpoint
         date_ = matching_date(c);
     }
@@ -270,7 +271,7 @@ bool DayAttr::checkForRequeue(const ecf::Calendar& c) const {
     // Hence we *MUST* have completed. Also, all cron, time, and today attributes have returned false.
     // *IF* this date is in the future, we should re-queue
 
-    assert(!date_.is_special());
+    assert(!date_.is_unset());
 
     bool future_date = (date_ > c.date());
 
@@ -293,7 +294,7 @@ bool DayAttr::why(const ecf::Calendar& c, std::string& theReasonWhy) const {
     theReasonWhy += " is day dependent ( next run on ";
     theReasonWhy += theDay(day_);
     theReasonWhy += " ";
-    if (date_.is_special()) {
+    if (date_.is_unset()) {
         theReasonWhy += to_simple_string(next_matching_date(c));
     }
     else {
@@ -351,7 +352,7 @@ std::string DayAttr::dump() const {
 }
 
 std::string DayAttr::as_simple_string() const {
-    return boost::gregorian::to_simple_string(date_);
+    return ecf::to_simple_string(date_);
 }
 
 bool DayAttr::operator==(const DayAttr& rhs) const {
@@ -428,9 +429,9 @@ void DayAttr::read_state(const std::vector<std::string>& lineTokens) {
             if (!Extract::split_get_second(lineTokens[i], date)) {
                 throw std::runtime_error("DayAttr::read_state failed: (date:)");
             }
-            // when a date_ is special date = not-a-date-time\n"
+            // The text of an unset date is not-a-date-time
             if (date.find("not") == std::string::npos) {
-                date_ = boost::gregorian::from_simple_string(date);
+                date_ = ecf::Date::from_simple_string(date);
             }
         }
     }
@@ -477,12 +478,12 @@ std::vector<std::string> DayAttr::allDays() {
     return vec;
 }
 
-boost::gregorian::date DayAttr::matching_date(const ecf::Calendar& c) const {
-    auto one_day       = boost::gregorian::date_duration(1);
-    auto matching_date = c.date(); // today's date
+ecf::Date DayAttr::matching_date(const ecf::Calendar& c) const {
+    constexpr int one_day = 1;
+    auto matching_date    = c.date(); // today's date
 
     for (int i = 0; i < 7; i++) {
-        if (matching_date.day_of_week().as_number() == day_) {
+        if (matching_date.day_of_week() == day_) {
             return matching_date;
         }
         matching_date += one_day;
@@ -491,13 +492,13 @@ boost::gregorian::date DayAttr::matching_date(const ecf::Calendar& c) const {
     return c.date();
 }
 
-boost::gregorian::date DayAttr::next_matching_date(const ecf::Calendar& c) const {
-    auto one_day                = boost::gregorian::date_duration(1);
+ecf::Date DayAttr::next_matching_date(const ecf::Calendar& c) const {
+    constexpr int one_day       = 1;
     auto the_next_matching_date = c.date(); // today's date
 
     for (int i = 0; i < 7; i++) {
         the_next_matching_date += one_day;
-        if (the_next_matching_date.day_of_week().as_number() == day_) {
+        if (the_next_matching_date.day_of_week() == day_) {
             return the_next_matching_date;
         }
     }
@@ -513,7 +514,7 @@ void DayAttr::serialize(Archive& ar) {
         return expired_;
     }); // conditionally save, new to ecflow 5.4.0, should be ignored by old clients. see tests
     CEREAL_OPTIONAL_NVP(ar, date_, [this]() {
-        return !date_.is_special();
+        return !date_.is_unset();
     }); // conditionally save, new to ecflow 5.5.0, should be ignored by old clients. see tests
 }
 CEREAL_TEMPLATE_SPECIALIZE(DayAttr);

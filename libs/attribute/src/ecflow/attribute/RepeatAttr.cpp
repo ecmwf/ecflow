@@ -4,6 +4,7 @@
 #include "ecflow/attribute/RepeatAttr.hpp"
 
 #include <cctype>
+#include <chrono>
 #include <iomanip>
 #include <limits>
 #include <optional>
@@ -11,12 +12,13 @@
 #include <stdexcept>
 #include <type_traits>
 
-#include "ecflow/core/Calendar.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Log.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/CalendarDate.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/formatter/DefsWriter.hpp"
 
 namespace {
@@ -118,7 +120,7 @@ StepRange<long> step_range(long start, long end, long delta) {
 }
 
 StepRange<ecf::Instant> step_range(const ecf::Instant& start, const ecf::Instant& end, const ecf::Duration& delta) {
-    return StepRange<ecf::Instant>(start, end, delta > ecf::Duration{std::chrono::seconds{0}});
+    return StepRange<ecf::Instant>(start, end, delta > ecf::Duration());
 }
 
 ///
@@ -300,7 +302,7 @@ int option_as_date(const std::string& argument, const char* option, const std::s
     }
     int value = option_as_int(argument, option, context);
     try {
-        (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(argument));
+        (void)ecf::Date::from_iso_string(argument);
     }
     catch (const std::exception&) {
         throw std::runtime_error(MESSAGE(context << ": the value of " << option << " (" << argument
@@ -316,7 +318,7 @@ int option_as_date(const std::string& argument, const char* option, const std::s
 ///
 ecf::Instant option_as_instant(const std::string& argument, const char* option, const std::string& context) {
     try {
-        return ecf::Instant::parse(argument);
+        return ecf::repeat::parse_instant(argument);
     }
     catch (const std::exception&) {
         throw std::runtime_error(MESSAGE(context << ": the value of " << option << " (" << argument
@@ -331,13 +333,91 @@ ecf::Instant option_as_instant(const std::string& argument, const char* option, 
 ///
 ecf::Duration option_as_duration(const std::string& argument, const char* option, const std::string& context) {
     try {
-        return ecf::Duration::parse(argument);
+        return ecf::repeat::parse_duration(argument);
     }
     catch (const std::exception&) {
         throw std::runtime_error(MESSAGE(context << ": the value of " << option << " (" << argument
                                                  << ") is not a valid duration, expected H[:MM[:SS]]"));
     }
 }
+
+///
+/// @brief The form in which a date and time of a Repeat is saved as JSON.
+///
+/// The names and the levels of the JSON come from the types and from their versions, and the count is in nanoseconds,
+/// whatever the unit in memory. This form is read by every version of ecFlow: it cannot change.
+///
+class SavedInstant {
+public:
+    ///
+    /// @brief Creates the instant 1970-01-01T00:00:00, to be replaced by the one loaded.
+    ///
+    SavedInstant() = default;
+
+    ///
+    /// @brief Creates the saved form of an instant.
+    ///
+    /// @param[in] value The instant to save.
+    ///
+    explicit SavedInstant(ecf::Instant value)
+        : value_(value.as_chrono()) {}
+
+    ///
+    /// @brief Returns the instant.
+    ///
+    /// @return The instant given or loaded.
+    ///
+    ecf::Instant get() const { return ecf::Instant(value_); }
+
+    ///
+    /// @brief Saves or loads the value.
+    ///
+    /// @tparam Archive The type of the archive.
+    /// @param[in,out] ar The archive.
+    ///
+    template <class Archive>
+    void serialize(Archive& ar, std::uint32_t const /*version*/) {
+        ar(value_);
+    }
+
+private:
+    ecf::Instant::time_point_t value_; ///< The time since 1970, in the unit held in memory.
+};
+
+///
+/// @brief The form in which the step of a Repeat is saved as JSON, in the same way as SavedInstant.
+///
+class SavedStep {
+public:
+    ///
+    /// @brief Creates the saved form of a step.
+    ///
+    /// @param[in] value The step to save, cut to whole seconds.
+    ///
+    explicit SavedStep(ecf::Duration value)
+        : value_(std::chrono::duration_cast<std::chrono::seconds>(value.as_chrono())) {}
+
+    ///
+    /// @brief Returns the step.
+    ///
+    /// @return The step given or loaded, in whole seconds.
+    ///
+    ecf::Duration get() const { return ecf::Duration(value_); }
+
+    ///
+    /// @brief Saves or loads the value.
+    ///
+    /// @tparam Archive The type of the archive.
+    /// @param[in,out] ar The archive.
+    ///
+    template <class Archive>
+    void serialize(Archive& ar, std::uint32_t const /*version*/) {
+        ar(value_);
+    }
+
+private:
+    std::chrono::seconds value_; ///< The step; a fraction of a second is dropped when loading.
+};
 
 } // namespace
 
@@ -488,8 +568,8 @@ RepeatDate::RepeatDate(const std::string& variable, int start, int end, int delt
 
     // Use date lib to check YMD
     try {
-        (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(theStart));
-        (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(theEnd));
+        (void)ecf::Date::from_iso_string(theStart);
+        (void)ecf::Date::from_iso_string(theEnd);
     }
     catch (std::exception& e) {
         throw std::runtime_error(MESSAGE("Invalid Repeat date: The start/end is not a valid date."
@@ -555,24 +635,17 @@ void RepeatDate::update_repeat_genvar_value() const {
     std::string date_as_string = valueAsString();
     if (valid()) {
         try {
-            auto the_date = boost::gregorian::from_undelimited_string(date_as_string);
-            if (the_date.is_special()) {
-                log(Log::ERR,
-                    MESSAGE("RepeatDate::update_repeat_genvar(): invalid current date: " << date_as_string
-                                                                                         << " is_special"));
-                return;
-            }
-
-            auto year = static_cast<int>(the_date.year());
+            auto the_date = ecf::Date::from_iso_string(date_as_string);
+            auto year     = static_cast<int>(the_date.year());
             yyyy_.set_value(as_4_digits(year));
 
-            auto month = the_date.month().as_number();
+            auto month = the_date.month();
             mm_.set_value(as_2_digits(month));
 
-            auto day_of_month = the_date.day().as_number();
+            auto day_of_month = the_date.day();
             dom_.set_value(as_2_digits(day_of_month));
 
-            auto day_of_week = the_date.day_of_week().as_number();
+            auto day_of_week = the_date.day_of_week();
             dow_.set_value(std::to_string(day_of_week));
 
             auto last_value = last_valid_value();
@@ -767,7 +840,7 @@ void RepeatDate::change(const std::string& value) {
 
     // Use date lib to check YMD
     try {
-        (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(value));
+        (void)ecf::Date::from_iso_string(value);
     }
     catch (std::exception& e) {
         throw std::runtime_error(
@@ -813,47 +886,64 @@ RepeatDateTime::RepeatDateTime(const std::string& variable,
                                const std::string& start,
                                const std::string& end,
                                const std::string& delta)
-    : RepeatDateTime(variable, Instant::parse(start), Instant::parse(end), Duration::parse(delta)) {
+    : RepeatDateTime(variable,
+                     ecf::repeat::parse_instant(start),
+                     ecf::repeat::parse_instant(end),
+                     ecf::repeat::parse_duration(delta)) {
 }
 
 RepeatDateTime::RepeatDateTime(const std::string& variable, Instant start, Instant end, Duration delta)
     : RepeatBase(variable),
-      start_(start),
-      end_(end),
-      delta_(delta),
-      value_(start) {
+      start_(ecf::repeat::whole_seconds(start)),
+      end_(ecf::repeat::whole_seconds(end)),
+      delta_(ecf::repeat::whole_seconds(delta)),
+      value_(start_) {
     if (!ecf::algorithm::is_valid_name(variable)) {
         throw std::runtime_error("RepeatDateTime::RepeatDateTime: Invalid name: " + variable);
     }
 
-    if (delta == Duration{std::chrono::seconds{0}}) {
-        throw std::runtime_error(MESSAGE("Invalid Repeat datetime: the delta cannot be zero"
-                                         << "repeat " << variable << " " << start << " " << end << " " << delta));
+    const std::string definition = MESSAGE("repeat " << variable << " " << ecf::repeat::format(start) << " "
+                                                     << ecf::repeat::format(end) << " " << ecf::repeat::format(delta));
+
+    if (delta_ == Duration()) {
+        throw std::runtime_error(MESSAGE("Invalid Repeat datetime: the delta cannot be zero" << definition));
     }
 
-    auto theStart = ecf::convert_to<std::string>(start);
+    auto theStart = ecf::repeat::format(start);
     if (theStart.size() != 15) {
         throw std::runtime_error(
             MESSAGE("Invalid Repeat datetime: The start is not a valid date+time. Please use yyyymmddTMMHHSS format."
-                    << "repeat " << variable << " " << start << " " << end << " " << delta));
+                    << definition));
     }
-    auto theEnd = ecf::convert_to<std::string>(end);
+    auto theEnd = ecf::repeat::format(end);
     if (theEnd.size() != 15) {
         throw std::runtime_error(
             MESSAGE("Invalid Repeat datetime: The end is not a valid date+time. Please use yyyymmddTHHMMSS format."
-                    << "repeat " << variable << " " << start << " " << end << " " << delta));
+                    << definition));
     }
 
     if (!step_range(start, end, delta).is_ordered()) {
-        if (delta_ > Duration{std::chrono::seconds{0}}) {
+        if (delta_ > Duration()) {
             throw std::runtime_error(MESSAGE(
                 "Invalid Repeat datetime: The end must be greater than the start date+time, when delta is positive "
-                << "repeat " << variable << " " << start << " " << end << " " << delta));
+                << definition));
         }
         throw std::runtime_error(
             MESSAGE("Invalid Repeat datetime: The start must be greater than the end date+time, when delta is negative "
-                    << "repeat " << variable << " " << start << " " << end << " " << delta));
+                    << definition));
     }
+
+    const std::string context = MESSAGE("Invalid Repeat datetime: " << definition << ": ");
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(start), context + "the start");
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(end), context + "the end");
+    const long step    = delta.total_seconds();
+    const long largest = ecf::repeat::largest_saved_seconds.count();
+    if (step < -largest || step > largest) {
+        throw std::runtime_error(context + "the step is longer than 2562047:47:16, and cannot be saved");
+    }
+    // A completed Repeat has a value past the end, by one step at most. Forcing it complete again moves the value one
+    // step further, which is not checked: it matters only within a few steps of the limits.
+    ecf::repeat::require_savable(ecf::repeat::to_seconds(end) + step, context + "the value one step after the end");
 }
 
 void RepeatDateTime::gen_variables(std::vector<Variable>& vec) const {
@@ -888,24 +978,24 @@ void RepeatDateTime::update_repeat_genvar_value() const {
     std::string date_as_string = valueAsString();
     if (valid()) {
         try {
-            auto dt = boost::posix_time::from_iso_string(date_as_string);
-            // Using boost posix_time/gregorian, since C++17 still does not include calendar types.
+            auto dt = ecf::Instant::from_iso_string(date_as_string);
+            // Using ecf::Instant, since C++17 still does not include calendar types.
 
             auto d = dt.date();
 
             // Date
 
-            generated_[name_ + "_DATE"].set_value(boost::gregorian::to_iso_string(d));
+            generated_[name_ + "_DATE"].set_value(ecf::to_iso_string(d));
 
             // Date Components
 
             auto year = static_cast<int>(d.year());
             generated_[name_ + "_YYYY"].set_value(as_4_digits(year));
 
-            auto month = d.month().as_number();
+            auto month = d.month();
             generated_[name_ + "_MM"].set_value(as_2_digits(month));
 
-            auto day = d.day().as_number();
+            auto day = d.day();
             generated_[name_ + "_DD"].set_value(as_2_digits(day));
 
             auto julian = d.julian_day();
@@ -915,7 +1005,7 @@ void RepeatDateTime::update_repeat_genvar_value() const {
 
             // Time
 
-            generated_[name_ + "_TIME"].set_value(boost::posix_time::to_iso_string(t));
+            generated_[name_ + "_TIME"].set_value(ecf::to_iso_string(t));
 
             // Time Components
 
@@ -947,12 +1037,12 @@ bool RepeatDateTime::compare(RepeatBase* rb) const {
 }
 
 void RepeatDateTime::setToLastValue() {
-    set_value(coerce_from_instant_into_seconds(end_));
+    set_value(ecf::repeat::to_seconds(end_));
 }
 
 long RepeatDateTime::last_valid_value() const {
     Instant valid = valid_value(value_);
-    return coerce_from_instant_into_seconds(valid);
+    return ecf::repeat::to_seconds(valid);
 }
 
 Instant RepeatDateTime::valid_value(const Instant& value) const {
@@ -960,23 +1050,23 @@ Instant RepeatDateTime::valid_value(const Instant& value) const {
 }
 
 long RepeatDateTime::last_valid_value_minus(int val) const {
-    Instant last_value    = coerce_from_seconds_into_instant(last_valid_value());
-    Instant updated_value = last_value - Duration{std::chrono::seconds{val}};
-    return coerce_from_instant_into_seconds(updated_value);
+    Instant last_value    = ecf::repeat::from_seconds(last_valid_value());
+    Instant updated_value = last_value - Duration::of_seconds(val);
+    return ecf::repeat::to_seconds(updated_value);
 }
 
 long RepeatDateTime::last_valid_value_plus(int val) const {
-    Instant last_value    = coerce_from_seconds_into_instant(last_valid_value());
-    Instant updated_value = last_value + Duration{std::chrono::seconds{val}};
-    return coerce_from_instant_into_seconds(updated_value);
+    Instant last_value    = ecf::repeat::from_seconds(last_valid_value());
+    Instant updated_value = last_value + Duration::of_seconds(val);
+    return ecf::repeat::to_seconds(updated_value);
 }
 
 void RepeatDateTime::reset() {
-    set_value(coerce_from_instant_into_seconds(start_));
+    set_value(ecf::repeat::to_seconds(start_));
 }
 
 std::string RepeatDateTime::dump() const {
-    return MESSAGE(toString() << " value(" << value_ << ")");
+    return MESSAGE(toString() << " value(" << ecf::repeat::format(value_) << ")");
 }
 
 bool RepeatDateTime::operator==(const RepeatDateTime& rhs) const {
@@ -999,15 +1089,9 @@ bool RepeatDateTime::operator==(const RepeatDateTime& rhs) const {
 }
 
 std::string RepeatDateTime::valueAsString() const {
-    try {
-        long value      = last_valid_value();
-        Instant instant = coerce_from_seconds_into_instant(value);
-        return ecf::convert_to<std::string>(instant);
-    }
-    catch (ecf::bad_conversion&) {
-        LOG_ASSERT(false, "RepeatDateTime::valueAsString(): could not convert value " << value_ << " to a string");
-    }
-    return {};
+    long value      = last_valid_value();
+    Instant instant = ecf::repeat::from_seconds(value);
+    return ecf::repeat::format(instant);
 }
 
 std::string RepeatDateTime::value_as_string(int index) const {
@@ -1020,30 +1104,20 @@ std::string RepeatDateTime::value_as_string(int index) const {
 }
 
 std::string RepeatDateTime::next_value_as_string() const {
-    Instant next = coerce_from_seconds_into_instant(last_valid_value()) + delta_;
+    Instant next = ecf::repeat::from_seconds(last_valid_value()) + delta_;
 
-    try {
-        return ecf::convert_to<std::string>(valid_value(next));
-    }
-    catch (ecf::bad_conversion&) {
-    }
-    return {};
+    return ecf::repeat::format(valid_value(next));
 }
 
 std::string RepeatDateTime::prev_value_as_string() const {
-    Instant previous = coerce_from_seconds_into_instant(last_valid_value()) - delta_;
+    Instant previous = ecf::repeat::from_seconds(last_valid_value()) - delta_;
 
-    try {
-        return ecf::convert_to<std::string>(valid_value(previous));
-    }
-    catch (ecf::bad_conversion&) {
-    }
-    return {};
+    return ecf::repeat::format(valid_value(previous));
 }
 
 void RepeatDateTime::increment() {
     auto new_value = value_ + delta_;
-    set_value(ecf::coerce_from_instant_into_seconds(new_value));
+    set_value(ecf::repeat::to_seconds(new_value));
 }
 
 void RepeatDateTime::change(const std::string& value) {
@@ -1052,7 +1126,7 @@ void RepeatDateTime::change(const std::string& value) {
         auto options              = parse_options(value, context);
         if (!options.begin && !options.end && !options.step) {
             auto current = option_as_instant(*options.current, "--current", context); // as a plain value
-            changeValue(ecf::coerce_from_instant_into_seconds(current));
+            changeValue(ecf::repeat::to_seconds(current));
             return;
         }
 
@@ -1064,37 +1138,37 @@ void RepeatDateTime::change(const std::string& value) {
         RepeatDateTime candidate(name_, start, end, delta);
         if (options.current) {
             auto current = option_as_instant(*options.current, "--current", context);
-            candidate.changeValue(ecf::coerce_from_instant_into_seconds(current));
+            candidate.changeValue(ecf::repeat::to_seconds(current));
         }
         else {
             // the options change the begin, the end or the step
-            auto step      = delta.as_seconds().count();
+            auto step      = delta.total_seconds();
             bool continues = step_range(start, end, delta).contains(value_) &&
-                             is_on_step_grid((value_ - start).as_seconds().count(), step);
+                             is_on_step_grid((value_ - start).total_seconds(), step);
             if (!valid() && !continues) {
                 // A finished Repeat stays finished: its value moves one step past the new last value
-                auto last        = (end - start).as_seconds().count() / step * step;
-                candidate.value_ = start + Duration{std::chrono::seconds{last + step}};
+                auto last        = (end - start).total_seconds() / step * step;
+                candidate.value_ = start + Duration::of_seconds(last + step);
             }
             else {
                 // Keep the value within the range, and on the step grid, moving it towards the start
                 auto clamped     = step_range(start, end, delta).clamp(value_);
-                auto offset      = (clamped - start).as_seconds().count();
-                candidate.value_ = start + Duration{std::chrono::seconds{offset / step * step}};
+                auto offset      = (clamped - start).total_seconds();
+                candidate.value_ = start + Duration::of_seconds(offset / step * step);
             }
         }
 
         start_ = candidate.start_;
         end_   = candidate.end_;
         delta_ = candidate.delta_;
-        set_value(ecf::coerce_from_instant_into_seconds(candidate.value_));
+        set_value(ecf::repeat::to_seconds(candidate.value_));
         return;
     }
 
     long new_date;
     try {
-        auto instant = Instant::parse(value);
-        new_date     = ecf::coerce_from_instant_into_seconds(instant);
+        auto instant = ecf::repeat::parse_instant(value);
+        new_date     = ecf::repeat::to_seconds(instant);
     }
     catch (std::exception& e) {
         throw std::runtime_error(
@@ -1105,23 +1179,28 @@ void RepeatDateTime::change(const std::string& value) {
 }
 
 void RepeatDateTime::changeValue(long value) {
+    ecf::repeat::require_savable(value,
+                                 MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new value " << value
+                                                                         << " (seconds since 1970)"));
 
-    auto new_date = ecf::coerce_from_seconds_into_instant(value);
+    auto new_date = ecf::repeat::from_seconds(value);
     if (!step_range(start_, end_, delta_).contains(new_date)) {
         // n.b. the value is reported as an instant for a positive step, and in seconds for a negative step
-        if (delta_ > Duration{std::chrono::seconds{0}}) {
-            throw std::runtime_error(
-                MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new date should be in the range["
-                                                        << start_ << " : " << end_ << "] but found " << new_date));
+        if (delta_ > Duration()) {
+            throw std::runtime_error(MESSAGE("RepeatDateTime::changeValue: "
+                                             << toString() << "\nThe new date should be in the range["
+                                             << ecf::repeat::format(start_) << " : " << ecf::repeat::format(end_)
+                                             << "] but found " << ecf::repeat::format(new_date)));
         }
         throw std::runtime_error(
-            MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new date should be in the range[" << start_
-                                                    << " : " << end_ << "] but found " << value));
+            MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new date should be in the range["
+                                                    << ecf::repeat::format(start_) << " : " << ecf::repeat::format(end_)
+                                                    << "] but found " << value));
     }
 
     // Ensure that new value is in step
     auto diff = new_date - start_;
-    if (!is_on_step_grid(diff.as_seconds().count(), delta_.as_seconds().count())) {
+    if (!is_on_step_grid(diff.total_seconds(), delta_.total_seconds())) {
         throw std::runtime_error(MESSAGE("RepeatDateTime::changeValue: " << toString() << "\nThe new date " << value
                                                                          << " is not in line with the delta/step"));
     }
@@ -1135,7 +1214,7 @@ void RepeatDateTime::set_value(long value) {
     // hence the value may be outside the valid range.
     // This can occur when an incremental sync happens,
     // hence, allow memento to copy the value as is.
-    value_ = coerce_from_seconds_into_instant(value);
+    value_ = ecf::repeat::from_seconds(value);
     update_repeat_genvar_value();
     incr_state_change_no();
 }
@@ -1161,7 +1240,7 @@ RepeatDateList::RepeatDateList(const std::string& variable, const std::vector<in
         }
 
         try {
-            (void)boost::gregorian::date(boost::gregorian::from_undelimited_string(date_i));
+            (void)ecf::Date::from_iso_string(date_i);
         }
         catch (std::exception& e) {
             throw std::runtime_error(
@@ -1223,24 +1302,17 @@ void RepeatDateList::update_repeat_genvar_value() const {
     if (valid()) {
         std::string date_as_string = valueAsString();
         try {
-            auto the_date = boost::gregorian::from_undelimited_string(date_as_string);
-            if (the_date.is_special()) {
-                log(Log::ERR,
-                    MESSAGE("RepeatDateList::update_repeat_genvar_value(): "
-                            << toString() << "\n invalid current date: " << date_as_string << " is special "));
-                return;
-            }
-
-            auto year = static_cast<int>(the_date.year());
+            auto the_date = ecf::Date::from_iso_string(date_as_string);
+            auto year     = static_cast<int>(the_date.year());
             yyyy_.set_value(as_4_digits(year));
 
-            auto month = the_date.month().as_number();
+            auto month = the_date.month();
             mm_.set_value(as_2_digits(month));
 
-            auto day_of_month = the_date.day().as_number();
+            auto day_of_month = the_date.day();
             dom_.set_value(as_2_digits(day_of_month));
 
-            auto day_of_week = the_date.day_of_week().as_number();
+            auto day_of_week = the_date.day_of_week();
             dow_.set_value(std::to_string(day_of_week));
 
             auto julian_day = CalendarDate(last_valid_value()).as_julian_day().value();
@@ -1473,6 +1545,10 @@ bool RepeatDateList::operator==(const RepeatDateList& rhs) const {
 RepeatDateTimeList::RepeatDateTimeList(const std::string& variable, const std::vector<Instant>& l)
     : RepeatBase(variable),
       list_(l) {
+    for (Instant& instant : list_) {
+        instant = ecf::repeat::whole_seconds(instant);
+    }
+
     if (!ecf::algorithm::is_valid_name(variable)) {
         throw std::runtime_error("RepeatDateTimeList: Invalid name: " + variable);
     }
@@ -1481,12 +1557,14 @@ RepeatDateTimeList::RepeatDateTimeList(const std::string& variable, const std::v
     }
 
     for (const Instant& i : list_) {
-        auto ts = ecf::convert_to<std::string>(i);
+        auto ts = ecf::repeat::format(i);
         if (ts.size() != 15) {
             throw std::runtime_error(
                 MESSAGE("Invalid Repeat datetimelist : " << variable << " the datetime " << ts
                                                          << " is not valid. Please use yyyymmddTHHMMSS format."));
         }
+        ecf::repeat::require_savable(ecf::repeat::to_seconds(i),
+                                     MESSAGE("Invalid Repeat datetimelist : " << variable << " the datetime " << ts));
     }
 }
 
@@ -1522,19 +1600,19 @@ void RepeatDateTimeList::update_repeat_genvar_value() const {
     if (valid()) {
         std::string date_as_string = valueAsString();
         try {
-            auto dt = boost::posix_time::from_iso_string(date_as_string);
+            auto dt = ecf::Instant::from_iso_string(date_as_string);
 
             auto d = dt.date();
 
-            generated_[name_ + "_DATE"].set_value(boost::gregorian::to_iso_string(d));
+            generated_[name_ + "_DATE"].set_value(ecf::to_iso_string(d));
 
             auto year = static_cast<int>(d.year());
             generated_[name_ + "_YYYY"].set_value(as_4_digits(year));
 
-            auto month = d.month().as_number();
+            auto month = d.month();
             generated_[name_ + "_MM"].set_value(as_2_digits(month));
 
-            auto day = d.day().as_number();
+            auto day = d.day();
             generated_[name_ + "_DD"].set_value(as_2_digits(day));
 
             auto julian = d.julian_day();
@@ -1542,7 +1620,7 @@ void RepeatDateTimeList::update_repeat_genvar_value() const {
 
             auto t = dt.time_of_day();
 
-            generated_[name_ + "_TIME"].set_value(boost::posix_time::to_iso_string(t));
+            generated_[name_ + "_TIME"].set_value(ecf::to_iso_string(t));
 
             int hours = t.hours();
             generated_[name_ + "_HOURS"].set_value(as_2_digits(hours));
@@ -1567,14 +1645,14 @@ int RepeatDateTimeList::start() const {
     if (list_.empty()) {
         return 0;
     }
-    return coerce_from_instant_into_seconds(list_[0]);
+    return ecf::repeat::to_seconds(list_[0]);
 }
 
 int RepeatDateTimeList::end() const {
     if (list_.empty()) {
         return 0;
     }
-    return coerce_from_instant_into_seconds(list_[list_.size() - 1]);
+    return ecf::repeat::to_seconds(list_[list_.size() - 1]);
 }
 
 long RepeatDateTimeList::value() const {
@@ -1582,7 +1660,7 @@ long RepeatDateTimeList::value() const {
         return 0;
     }
     if (currentIndex_ >= 0 && currentIndex_ < static_cast<int>(list_.size())) {
-        return coerce_from_instant_into_seconds(list_[currentIndex_]);
+        return ecf::repeat::to_seconds(list_[currentIndex_]);
     }
     return 0;
 }
@@ -1592,13 +1670,13 @@ long RepeatDateTimeList::last_valid_value() const {
         return 0;
     }
     if (currentIndex_ >= 0 && currentIndex_ < static_cast<int>(list_.size())) {
-        return coerce_from_instant_into_seconds(list_[currentIndex_]);
+        return ecf::repeat::to_seconds(list_[currentIndex_]);
     }
     if (currentIndex_ < 0) {
-        return coerce_from_instant_into_seconds(list_[0]);
+        return ecf::repeat::to_seconds(list_[0]);
     }
     if (currentIndex_ >= static_cast<int>(list_.size())) {
-        return coerce_from_instant_into_seconds(list_[list_.size() - 1]);
+        return ecf::repeat::to_seconds(list_[list_.size() - 1]);
     }
     return 0;
 }
@@ -1608,9 +1686,9 @@ long RepeatDateTimeList::last_valid_value_minus(int val) const {
     if (lv == 0) {
         return 0;
     }
-    Instant last    = coerce_from_seconds_into_instant(lv);
-    Instant updated = last - Duration{std::chrono::seconds{val}};
-    return coerce_from_instant_into_seconds(updated);
+    Instant last    = ecf::repeat::from_seconds(lv);
+    Instant updated = last - Duration::of_seconds(val);
+    return ecf::repeat::to_seconds(updated);
 }
 
 long RepeatDateTimeList::last_valid_value_plus(int val) const {
@@ -1618,9 +1696,9 @@ long RepeatDateTimeList::last_valid_value_plus(int val) const {
     if (lv == 0) {
         return 0;
     }
-    Instant last    = coerce_from_seconds_into_instant(lv);
-    Instant updated = last + Duration{std::chrono::seconds{val}};
-    return coerce_from_instant_into_seconds(updated);
+    Instant last    = ecf::repeat::from_seconds(lv);
+    Instant updated = last + Duration::of_seconds(val);
+    return ecf::repeat::to_seconds(updated);
 }
 
 bool RepeatDateTimeList::compare(RepeatBase* rb) const {
@@ -1661,12 +1739,7 @@ std::string RepeatDateTimeList::valueAsString() const {
     if (index >= static_cast<int>(list_.size())) {
         index = static_cast<int>(list_.size() - 1);
     }
-    try {
-        return ecf::convert_to<std::string>(list_[index]);
-    }
-    catch (ecf::bad_conversion&) {
-    }
-    return {};
+    return ecf::repeat::format(list_[index]);
 }
 
 std::string RepeatDateTimeList::value_as_string(int index) const {
@@ -1679,12 +1752,7 @@ std::string RepeatDateTimeList::value_as_string(int index) const {
     if (index >= static_cast<int>(list_.size())) {
         index = static_cast<int>(list_.size() - 1);
     }
-    try {
-        return ecf::convert_to<std::string>(list_[index]);
-    }
-    catch (ecf::bad_conversion&) {
-    }
-    return {};
+    return ecf::repeat::format(list_[index]);
 }
 
 std::string RepeatDateTimeList::next_value_as_string() const {
@@ -1711,7 +1779,7 @@ void RepeatDateTimeList::change(const std::string& value) {
 
     Instant target;
     try {
-        target = Instant::parse(selection);
+        target = ecf::repeat::parse_instant(selection);
     }
     catch (std::exception&) {
         throw std::runtime_error(
@@ -2478,11 +2546,21 @@ void RepeatDate::serialize(Archive& ar, std::uint32_t const version) {
 
 template <class Archive>
 void RepeatDateTime::serialize(Archive& ar, std::uint32_t const version) {
+    SavedInstant start(start_);
+    SavedInstant end(end_);
+    SavedStep delta(delta_);
+    SavedInstant value(value_);
     ar(cereal::base_class<RepeatBase>(this),
-       CEREAL_NVP(start_),
-       CEREAL_NVP(end_),
-       CEREAL_NVP(delta_),
-       CEREAL_NVP(value_));
+       cereal::make_nvp("start_", start),
+       cereal::make_nvp("end_", end),
+       cereal::make_nvp("delta_", delta),
+       cereal::make_nvp("value_", value));
+    if constexpr (Archive::is_loading::value) {
+        start_ = start.get();
+        end_   = end.get();
+        delta_ = delta.get();
+        value_ = value.get();
+    }
 }
 
 template <class Archive>
@@ -2506,7 +2584,14 @@ void RepeatDateList::serialize(Archive& ar, std::uint32_t const version) {
 
 template <class Archive>
 void RepeatDateTimeList::serialize(Archive& ar, std::uint32_t const version) {
-    ar(cereal::base_class<RepeatBase>(this), CEREAL_NVP(list_), CEREAL_NVP(currentIndex_));
+    std::vector<SavedInstant> list(list_.begin(), list_.end());
+    ar(cereal::base_class<RepeatBase>(this), cereal::make_nvp("list_", list), CEREAL_NVP(currentIndex_));
+    if constexpr (Archive::is_loading::value) {
+        list_.clear();
+        for (const auto& instant : list) {
+            list_.push_back(instant.get());
+        }
+    }
 }
 
 template <class Archive>

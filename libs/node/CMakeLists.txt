@@ -14,6 +14,8 @@ set(test_srcs
   test/TestChangeMgrSingleton.cpp
   test/TestClientSuiteMgr.cpp
   test/TestCopyConstructor.cpp
+  test/TestDateTimeBehaviour.cpp
+  test/TestDateTimeSerialisation.cpp
   test/TestDefStatus.cpp
   test/TestDefs.cpp
   test/TestEffectivePermissions.cpp

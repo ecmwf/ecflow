@@ -92,6 +92,7 @@ set(u_tests
   u_TestCopy
   u_TestCron
   u_TestCronConstructor
+  u_TestDateTimeBehaviour
   u_TestDefs
   u_TestDefsCheck
   u_TestDefsConstructor

@@ -8,6 +8,7 @@
 #include <boost/asio.hpp>
 
 #include "ecflow/base/AbstractServer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/core/os/AccountDatabase.hpp"
 #include "ecflow/core/os/Privileges.hpp"
 #include "ecflow/server/CheckPtSaver.hpp"
@@ -162,8 +163,7 @@ public:
     bool lock(const std::string& user) override;
     void unlock() override;
     const std::string& lockedUser() const override;
-    void traverse_node_tree_and_job_generate(const boost::posix_time::ptime& time_now,
-                                             bool user_cmd_context) const override;
+    void traverse_node_tree_and_job_generate(const ecf::Instant& time_now, bool user_cmd_context) const override;
     int poll_interval() const override;
     void debug_server_on() override;
     void debug_server_off() override;

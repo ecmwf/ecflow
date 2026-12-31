@@ -8,10 +8,10 @@
 #include "ServerTestHarness.hpp"
 #include "TestFixture.hpp"
 #include "ecflow/attribute/VerifyAttr.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/PrintStyle.hpp"
 #include "ecflow/core/Timer.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Suite.hpp"
@@ -57,9 +57,8 @@ ECF_TEST_CASE(test_single_real_time) {
         // i.e if local time is 9:59 and we create a TimeSlot like
         //       task->addTime( ecf::TimeAttr( ecf::TimeSlot(theTm.tm_hour,theTm.tm_min+3) )  );
         // The minute will be 62, which is illegal and will not parse
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(1);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(1);
 
         // For each 2 seconds of poll in the server update calendar by 1 minute
         // Note: if we use 1 seconds poll to update calendar by 1 minute, then
@@ -119,8 +118,7 @@ ECF_TEST_CASE(test_single_time_trigger) {
         // i.e if local time is 9:59 and we create a TimeSlot like
         //       task->addTime( ecf::TimeAttr( ecf::TimeSlot(theTm.tm_hour,theTm.tm_min+3) )  );
         // The minute will be 62, which is illegal and will not parse
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
 
         // For each 2 seconds of poll in the server update calendar by 1 minute
         // Note: if we use 1 seconds poll to update calendar by 1 minute, then
@@ -176,11 +174,10 @@ ECF_TEST_CASE(test_time_multiple_single_slot) {
     {
         // Initialise clock with todays date and time, then create a time attribute
         // with todays time + minute.
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(1);
-        auto time2 = time1 + boost::posix_time::minutes(TestFixture::job_submission_interval());
-        auto time3 = time2 + boost::posix_time::minutes(TestFixture::job_submission_interval());
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(1);
+        auto time2        = time1 + ecf::Duration::of_minutes(TestFixture::job_submission_interval());
+        auto time3        = time2 + ecf::Duration::of_minutes(TestFixture::job_submission_interval());
 
         suite_ptr suite = theDefs.add_suite("test_time_multiple_single_slot");
         ClockAttr clockAttr(theLocalTime, false);
@@ -280,10 +277,9 @@ ECF_TEST_CASE(test_time_real_series) {
     {
         // Initialise clock with todays date and time, then create a time attribute
         // with a time series, so that task runs 3 times
-        auto theLocalTime =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(10, 0, 0));
-        auto time1 = theLocalTime + boost::posix_time::minutes(1);
-        auto time2 = time1 + boost::posix_time::minutes(TestFixture::job_submission_interval() * 2);
+        auto theLocalTime = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(10, 0, 0));
+        auto time1        = theLocalTime + ecf::Duration::of_minutes(1);
+        auto time2        = time1 + ecf::Duration::of_minutes(TestFixture::job_submission_interval() * 2);
 
         suite_ptr suite = theDefs.add_suite("test_time_real_series");
         suite->add_variable("SLEEPTIME", "1");
@@ -338,9 +334,8 @@ ECF_TEST_CASE(test_single_real_time_near_midnight) {
         // Make sure job completes after midnight.
         // The task SHOULD stay complete and *NOT* requeue
         // Since TestHarness requires suite completion, we dont need to do anything.
-        auto time_start =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(23, 59, 0));
-        auto clock_start = time_start - boost::posix_time::minutes(1);
+        auto time_start  = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(23, 59, 0));
+        auto clock_start = time_start - ecf::Duration::of_minutes(1);
 
         suite_ptr suite = theDefs.add_suite("test_single_real_time_near_midnight");
         ClockAttr clockAttr(clock_start, false);
@@ -405,10 +400,9 @@ ECF_TEST_CASE(test_time_real_series_near_midnight) {
         // make sure that last job, *runs* and completes after midnight.
         // It should stay complete and not requeue.
         // Test harness, will check suite task->family->suite completes, hence no need to do anything
-        auto last_time =
-            boost::posix_time::ptime(boost::gregorian::date(2010, 6, 21), boost::posix_time::time_duration(23, 59, 0));
-        auto first_time  = last_time - boost::posix_time::minutes(TestFixture::job_submission_interval() * 2);
-        auto clock_start = first_time - boost::posix_time::minutes(1);
+        auto last_time   = ecf::Instant(ecf::Date(2010, 6, 21), ecf::Duration(23, 59, 0));
+        auto first_time  = last_time - ecf::Duration::of_minutes(TestFixture::job_submission_interval() * 2);
+        auto clock_start = first_time - ecf::Duration::of_minutes(1);
 
         suite_ptr suite = theDefs.add_suite("test_time_real_series_near_midnight");
         suite->add_variable("SLEEPTIME", ecf::convert_to<std::string>(TestFixture::job_submission_interval() * 2));

@@ -5,6 +5,7 @@
 
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Log.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/JobsParam.hpp"
 #include "ecflow/node/Task.hpp"
 
@@ -22,19 +23,19 @@ namespace ecf {
 JobProfiler::JobProfiler(Task* node, JobsParam& jobsParam, size_t threshold)
     : node_(node),
       jobsParam_(jobsParam),
-      start_time_(boost::posix_time::microsec_clock::universal_time()),
+      start_time_(ecf::Instant::utc_now_microseconds()),
       threshold_(threshold) {
     // If job generation takes longer than the time to *reach* next_poll_time_, then time out.
     // Hence we start out with 60 seconds, and time for job generation should decrease. Until reset back to 60
     // Should allow greater child/user command communication.
-    if (!jobsParam_.next_poll_time().is_special() && start_time_ >= jobsParam_.next_poll_time()) {
+    if (!jobsParam_.next_poll_time().is_unset() && start_time_ >= jobsParam_.next_poll_time()) {
         jobsParam_.set_timed_out_of_job_generation(start_time_);
     }
 }
 
 JobProfiler::~JobProfiler() {
     if (node_) {
-        auto duration     = boost::posix_time::microsec_clock::universal_time() - start_time_;
+        auto duration     = ecf::Instant::utc_now_microseconds() - start_time_;
         size_t time_taken = duration.total_milliseconds();
 
         // When testing we set submitJobsInterval to < 0

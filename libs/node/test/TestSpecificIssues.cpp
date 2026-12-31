@@ -4,6 +4,7 @@
 #include <iostream>
 
 #include "ecflow/core/CalendarUpdateParams.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
 #include "ecflow/node/Jobs.hpp"
@@ -281,13 +282,13 @@ ECF_TEST_CASE(test_ECFLOW_417_hybrid_clock) {
     // Now update calendar for more than 24 hours, and calendar date should *NOT* change for hybrid
     {
         auto time_now            = s1->calendar().suiteTime();
-        auto serverPollPeriod    = boost::posix_time::time_duration(0, 1, 0, 0);
+        auto serverPollPeriod    = ecf::Duration(0, 1, 0);
         std::string expectedDate = "2015-Oct-10";
 
         for (int hour = 1; hour <= 60; hour++) {
 
             // Update calendar every hour, for 60 hours
-            time_now += boost::posix_time::hours(1);
+            time_now += ecf::Duration::of_hours(1);
             CalendarUpdateParams param(time_now, serverPollPeriod, true, /* serverRunning */ false /* forTest */);
 
             defs->updateCalendar(param);

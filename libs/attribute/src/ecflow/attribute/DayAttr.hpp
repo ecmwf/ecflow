@@ -5,7 +5,7 @@
 
 #include <vector>
 
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 namespace cereal {
 class access;
@@ -24,8 +24,8 @@ public:
         : day_(day) {}
     explicit DayAttr(const std::string& str)
         : day_(DayAttr::getDay(str)) {}
-    explicit DayAttr(const boost::gregorian::date& date)
-        : day_(static_cast<DayAttr::Day_t>(date.day_of_week().as_number())),
+    explicit DayAttr(const ecf::Date& date)
+        : day_(static_cast<DayAttr::Day_t>(date.day_of_week())),
           date_(date) {}
 
     bool operator==(const DayAttr& rhs) const;
@@ -117,9 +117,9 @@ public:
 
     // access
     DayAttr::Day_t day() const { return day_; }
-    const boost::gregorian::date& date() const { return date_; }
+    const ecf::Date& date() const { return date_; }
 
-    boost::gregorian::date next_matching_date(const ecf::Calendar& c) const;
+    ecf::Date next_matching_date(const ecf::Calendar& c) const;
 
     void set_expired(); // ********* TREAT this Day Attribute as deleted **********
     bool expired() const { return expired_; }
@@ -133,7 +133,7 @@ private:
     void clearFree();
     void clear_expired();
     bool is_free(const ecf::Calendar&) const; // ignores free_
-    boost::gregorian::date matching_date(const ecf::Calendar& c) const;
+    ecf::Date matching_date(const ecf::Calendar& c) const;
 
 public:
     void write(std::string&) const;
@@ -144,7 +144,7 @@ private:
     bool free_{false};                // persisted for use by why() on client side
     bool expired_{false};             // added for ecflow 5.4.0
 
-    boost::gregorian::date date_; // corresponding to day_
+    ecf::Date date_; // corresponding to day_
 
     friend class cereal::access;
     template <class Archive>

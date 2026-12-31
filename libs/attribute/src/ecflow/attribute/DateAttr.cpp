@@ -7,12 +7,12 @@
 #include <stdexcept>
 
 #include "ecflow/core/Calendar.hpp"
-#include "ecflow/core/Chrono.hpp"
 #include "ecflow/core/Converter.hpp"
 #include "ecflow/core/Ecf.hpp"
 #include "ecflow/core/Extract.hpp"
 #include "ecflow/core/Message.hpp"
 #include "ecflow/core/Serialization.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 using namespace ecf;
 
@@ -75,7 +75,7 @@ void DateAttr::checkDate(int day, int month, int year, bool allow_wild_cards) {
 
         // The following validates the given date
         //  -- i.e. an bad_year/_month/_day_of_month exception is thrown in case the date is invalid
-        boost::gregorian::date(year, month, day);
+        ecf::Date(year, month, day);
     }
 }
 
@@ -158,7 +158,7 @@ bool DateAttr::checkForRequeue(const ecf::Calendar& calendar) const {
     // checkForRequeue is called when we are deciding whether to re-queue the node.
     // If this date is in the future, we should re-queue
     if (day_ != 0 && month_ != 0 && year_ != 0) {
-        return boost::gregorian::date(year_, month_, day_) > calendar.date();
+        return ecf::Date(year_, month_, day_) > calendar.date();
     }
 
     bool futureDayMatches   = true;
@@ -197,9 +197,9 @@ bool DateAttr::why(const ecf::Calendar& c, std::string& theReasonWhy) const {
         return false;
     }
 
-    theReasonWhy += MESSAGE(" is date dependent ( next run on "
-                            << boost::gregorian::to_simple_string(next_matching_date(c)) << " the current date is "
-                            << c.day_of_month() << "/" << c.month() << "/" << c.year() << " )");
+    theReasonWhy += MESSAGE(" is date dependent ( next run on " << ecf::to_simple_string(next_matching_date(c))
+                                                                << " the current date is " << c.day_of_month() << "/"
+                                                                << c.month() << "/" << c.year() << " )");
     return true;
 }
 
@@ -345,14 +345,14 @@ void DateAttr::getDate(const std::string& date, int& day, int& month, int& year)
 
         // The following validates the given date
         //  -- i.e. an bad_year/_month/_day_of_month exception is thrown in case the date is invalid
-        boost::gregorian::date(year, month, day);
+        ecf::Date(year, month, day);
     }
 }
 
-boost::gregorian::date DateAttr::next_matching_date(const ecf::Calendar& c) const {
+ecf::Date DateAttr::next_matching_date(const ecf::Calendar& c) const {
     auto next_matching_date = c.date(); // today's date
 
-    auto one_day = boost::gregorian::date_duration(1);
+    constexpr int one_day = 1;
 
     bool day_matches   = (day_ == 0) ? true : false;
     bool month_matches = (month_ == 0) ? true : false;

@@ -36,7 +36,7 @@
 
 #include "ecflow/attribute/ZombieAttr.hpp"
 #include "ecflow/core/Child.hpp"
-#include "ecflow/core/Chrono.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 /// Use default copy constructor ,assignment operator and destructor
 class Zombie {
@@ -83,7 +83,7 @@ public:
     std::string user_action_str() const;
     std::string explanation() const;
 
-    const boost::posix_time::ptime& creation_time() const { return creation_time_; }
+    const ecf::Instant& creation_time() const { return creation_time_; }
 
     bool empty() const { return path_to_task_.empty(); }
 
@@ -128,15 +128,15 @@ private:
     int calls_{0};                                         // Number of times we have communicated with server.
     ecf::Child::ZombieType zombie_type_{ecf::Child::USER}; // [ ecf, ecf_pid, ecf_pid_passwd, ecf_passwd, path, user ]
     ecf::Child::CmdType last_child_cmd_{
-        ecf::Child::INIT};                   // [ init | event | meter | label | wait | queue | abort | complete ]
-    std::string path_to_task_;               // set on construction
-    std::string jobs_password_;              // set on construction
-    std::string process_or_remote_id_;       // set on construction
-    std::string user_cmd_;                   // user cmd that created this zombie, empty otherwise
-    std::string host_;                       // The client host name
-    ZombieAttr attr_;                        // Default or attribute obtained from node tree.
-    boost::posix_time::ptime creation_time_; // When zombie was created. Needed to control lifetime
-    bool user_action_set_{false};            // Differentiate manual from automated, response, manual take precedence
+        ecf::Child::INIT};             // [ init | event | meter | label | wait | queue | abort | complete ]
+    std::string path_to_task_;         // set on construction
+    std::string jobs_password_;        // set on construction
+    std::string process_or_remote_id_; // set on construction
+    std::string user_cmd_;             // user cmd that created this zombie, empty otherwise
+    std::string host_;                 // The client host name
+    ZombieAttr attr_;                  // Default or attribute obtained from node tree.
+    ecf::Instant creation_time_;       // When zombie was created. Needed to control lifetime
+    bool user_action_set_{false};      // Differentiate manual from automated, response, manual take precedence
 
     friend class cereal::access;
     template <class Archive>

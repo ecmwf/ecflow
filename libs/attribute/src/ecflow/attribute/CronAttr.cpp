@@ -13,6 +13,7 @@
 #include "ecflow/core/Message.hpp"
 #include "ecflow/core/Serialization.hpp"
 #include "ecflow/core/Str.hpp"
+#include "ecflow/core/chrono/Chrono.hpp"
 
 using namespace ecf;
 
@@ -318,7 +319,7 @@ bool CronAttr::why(const ecf::Calendar& c, std::string& theReasonWhy) const {
         if (timeSeries_.is_valid()) {
 
             // This can apply to single and series
-            boost::posix_time::time_duration calendar_time = timeSeries_.duration(c);
+            ecf::Duration calendar_time = timeSeries_.duration(c);
             if (calendar_time < timeSeries_.start().duration()) {
                 timeSeries_.why(c, theReasonWhy);
                 return true;
@@ -468,7 +469,7 @@ bool CronAttr::last_week_day_of_month_matches(const ecf::Calendar& c) const {
     for (int cron_last_week_day_of_month : last_week_days_of_month_) {
         if (cal_day_of_week == cron_last_week_day_of_month) {
 
-            if (diff_current_date_and_last_day_of_month.days() < 7) {
+            if (diff_current_date_and_last_day_of_month < 7) {
                 return true;
             }
         }
@@ -505,12 +506,12 @@ bool CronAttr::checkInvariants(std::string& errormsg) const {
 
 //--------------------------------------------------------------
 
-boost::gregorian::date CronAttr::next_date(const ecf::Calendar& calendar) const {
+ecf::Date CronAttr::next_date(const ecf::Calendar& calendar) const {
     // Find the next date that matches, day of week, day of year, and month
     // that is greater than today's date.
     // This *ASSUMES* day of week, day of month, and month are evaluated with _AND_ together
-    auto one_day     = boost::gregorian::date_duration(1);
-    auto future_date = calendar.date(); // today's date
+    constexpr int one_day = 1;
+    auto future_date      = calendar.date(); // today's date
 
 #ifdef DEBUG_CRON_SIM
     cout << "cron : " << toString() << "\n";
@@ -530,16 +531,16 @@ boost::gregorian::date CronAttr::next_date(const ecf::Calendar& calendar) const 
 
         // deal with case where we have: cron -w 0,1
         for (int weekDay : weekDays_) {
-            if (future_date.day_of_week().as_number() == weekDay) {
+            if (future_date.day_of_week() == weekDay) {
                 week_day_matches = true;
                 break;
             }
         }
         // *IMPORTANT* the days in weekDays_ and last_week_days_of_month_ can *NOT* overlap.
         for (int weekDay : last_week_days_of_month_) {
-            if (future_date.day_of_week().as_number() == weekDay) {
-                boost::gregorian::date_duration diff = future_date - future_date.end_of_month();
-                if (diff.days() < 7) {
+            if (future_date.day_of_week() == weekDay) {
+                auto diff = future_date - future_date.end_of_month();
+                if (diff < 7) {
                     the_last_week_day_of_month_matches = true;
                 }
                 break;
