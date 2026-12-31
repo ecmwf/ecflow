@@ -19,6 +19,8 @@
 # All progress and error messages are written to stderr. A release already unpacked in the destination
 # directory is reused, without being downloaded again.
 #
+# Used as a preliminary step of the CI builds (see .ci/runner/build.sh.j2 and .ci/hpc/build.sh.j2).
+#
 # Run with --help to see all available options.
 #
 
