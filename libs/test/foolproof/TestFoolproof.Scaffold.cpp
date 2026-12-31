@@ -553,6 +553,10 @@ ECF_TEST_CASE(test_locking_known_tcp_ports) {
     using namespace ecf;
     using namespace ecf::test::scaffold;
 
+    // The ports are fixed: their locks are kept apart from those of the other test runs of the host
+    const auto directory = MakeDirectory{}.create();
+    WithTestEnvironmentVariable locks("ECF_PORT_LOCK_DIR", fs::absolute(directory.path()).string());
+
     auto port_a = MakePort{}.with(SpecificPortValue{24444}).create();
     auto port_b = MakePort{}.with(SpecificPortValue{24445}).create();
     auto port_c = MakePort{}.with(SpecificPortValue{24446}).create();
@@ -622,6 +626,10 @@ ECF_TEST_CASE(test_locking_releases_only_owned_port) {
 ECF_TEST_CASE(test_locking_known_udp_ports) {
     using namespace ecf;
     using namespace ecf::test::scaffold;
+
+    // The ports are fixed: their locks are kept apart from those of the other test runs of the host
+    const auto directory = MakeDirectory{}.create();
+    WithTestEnvironmentVariable locks("ECF_PORT_LOCK_DIR", fs::absolute(directory.path()).string());
 
     // Occupy UDP port 24447, as a running ecflow_udp would
     boost::asio::io_context io;

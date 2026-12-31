@@ -16,7 +16,8 @@ ECF_TEST_SUITE(S_Client)
 ECF_TEST_SUITE(T_SCPort)
 
 ///
-/// @brief Verifies that a port held by a socket that does not listen is not taken as available.
+/// @brief Verifies that a port held by a socket that does not listen is not taken as available, and is left without a
+///        lock.
 ///
 /// On Linux, such a port refuses connections, as a free port does, although no server can bind it.
 ///
@@ -41,8 +42,8 @@ ECF_TEST_CASE(test_find_available_port_skips_a_port_bound_without_listening) {
 
     const int found = std::stoi(ecf::SCPort::find_available_port(std::to_string(locked)));
     ECF_CHECK_GT(found, held);
-    // The lock of the port held shows that the search tried it
-    ECF_CHECK(fs::exists(LockFile::port_lock_path(std::to_string(held))));
+    ECF_CHECK(fs::exists(LockFile::port_lock_path(std::to_string(found))));
+    ECF_CHECK(!fs::exists(LockFile::port_lock_path(std::to_string(held))));
 }
 
 ECF_TEST_SUITE_END()

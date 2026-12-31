@@ -38,8 +38,8 @@ public:
     ///
     /// @brief Locks the first available port, searching upwards from the given port.
     ///
-    /// A port is available when it has no lock file, can be bound, and refuses connections. The lock file of the port
-    /// returned is kept, and so are those created for the ports found to be in use.
+    /// A port is available when it has no lock file, can be bound, and refuses connections. Only the lock file of the
+    /// port returned is kept.
     ///
     /// @param[in] port The port to start the search from
     /// @return The locked port; the caller removes its lock file.

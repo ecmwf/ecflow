@@ -8,9 +8,8 @@
 //! case they fail.
 //!
 //! Ports are reserved with the scheme of the other test suites: a lock file
-//! `<port>.lock` in the lock directory (`ECF_PORT_LOCK_DIR`, else the source
-//! directory of ecFlow), followed by a bind probe; the lock is held until the
-//! server is stopped.
+//! `<port>.lock` in the lock directory (see [`lock_directory`]), followed by a
+//! bind probe; the lock is held until the server is stopped.
 //!
 //! [`PermissionsServer`] runs a server in a temporary directory of its own,
 //! from a configuration file `<host>.<port>.ecf.cfg` holding the given server
@@ -26,7 +25,9 @@
 
 use std::ffi::OsString;
 use std::fmt::Write as _;
+use std::fs::DirBuilder;
 use std::net::TcpListener;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
@@ -114,12 +115,35 @@ impl Drop for PortLock {
     }
 }
 
-/// The lock directory shared with the other test suites.
+/// The lock directory shared with the C++ and Python tests: the one named by
+/// `ECF_PORT_LOCK_DIR`, else a directory of the user on the host, created when
+/// missing. Panics when the latter cannot be created, or when another user
+/// could change its content.
 pub fn lock_directory() -> PathBuf {
-    std::env::var_os("ECF_PORT_LOCK_DIR").map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."),
-        PathBuf::from,
-    )
+    if let Some(directory) = std::env::var_os("ECF_PORT_LOCK_DIR") {
+        return PathBuf::from(directory);
+    }
+    // The standard library does not give the user, who is taken to own the files
+    // created in the temporary directory
+    let user = tempfile::tempfile()
+        .and_then(|file| file.metadata())
+        .expect("temporary file")
+        .uid();
+    let directory = PathBuf::from(format!("/var/tmp/ecflow-test-port-locks-{user}"));
+    if let Err(error) = DirBuilder::new().mode(0o700).create(&directory) {
+        assert!(
+            error.kind() == std::io::ErrorKind::AlreadyExists,
+            "cannot create the port lock directory {}: {error}",
+            directory.display()
+        );
+    }
+    let found = std::fs::symlink_metadata(&directory).expect("port lock directory");
+    assert!(
+        found.is_dir() && found.uid() == user && found.mode() & 0o022 == 0,
+        "unsafe port lock directory: {}",
+        directory.display()
+    );
+    directory
 }
 
 /// Clears the variables of [`CLEARED`], and restores their values when
