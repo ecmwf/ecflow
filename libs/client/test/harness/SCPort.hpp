@@ -35,6 +35,16 @@ public:
      */
     static bool is_free_port(int port, bool debug = false);
 
+    ///
+    /// @brief Locks the first available port, searching upwards from the given port.
+    ///
+    /// A port is available when it has no lock file, can be bound, and refuses connections. The lock file of the port
+    /// returned is kept, and so are those created for the ports found to be in use.
+    ///
+    /// @param[in] port The port to start the search from
+    /// @return The locked port; the caller removes its lock file.
+    /// @throws std::runtime_error if the given port is not a number.
+    ///
     static std::string find_available_port(const std::string& port);
 
     // find free port on local host. Not 100% accurate, use in test

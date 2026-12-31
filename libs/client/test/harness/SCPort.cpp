@@ -217,7 +217,9 @@ std::string SCPort::find_available_port(const std::string& port) {
     // (1) Search for port that is not locked (i.e. for which there is no `.lock` file)
     for (int selected_port = EcfPortLock::try_next_port_lock(current_port, true); /* always advance */;
          selected_port     = EcfPortLock::try_next_port_lock(selected_port, true)) {
-        if (SCPort::is_free_port(selected_port, true)) {
+        // A port held by a socket that does not listen can refuse connections, as a free port does: only binding the
+        // port, as the server does, tells them apart
+        if (EcfPortLock::is_tcp_port_free(selected_port) && SCPort::is_free_port(selected_port, true)) {
             // We found the free port that we wanted!
             return ecf::convert_to<std::string>(selected_port);
         }
