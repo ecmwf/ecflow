@@ -150,16 +150,12 @@ def test_job_creation_to_specified_directory(
     shutil.rmtree(generated_dir)
 
 
-def test_job_creation_to_temp_directory(task_vec_and_defs, ecf_home):
+def test_job_creation_to_temp_directory(task_vec_and_defs, ecf_home, own_tmpdir):
     task_vec, defs = task_vec_and_defs
 
-    # When run via rsh then TMPDIR may not be defined, hence expect exception to be thrown
-    try:
-        job_ctrl = JobCreationCtrl()
-        job_ctrl.generate_temp_dir()
-        defs.check_job_creation(job_ctrl)
-        print(job_ctrl.get_error_msg())
-        shutil.rmtree(job_ctrl.get_dir_for_job_creation(), ignore_errors=True)
-        _delete_jobs(task_vec, ecf_home)
-    except RuntimeError as e:
-        pytest.skip(f"Could not generate temp dir: {e}")
+    job_ctrl = JobCreationCtrl()
+    job_ctrl.generate_temp_dir()
+    defs.check_job_creation(job_ctrl)
+    print(job_ctrl.get_error_msg())
+    shutil.rmtree(job_ctrl.get_dir_for_job_creation(), ignore_errors=True)
+    _delete_jobs(task_vec, ecf_home)

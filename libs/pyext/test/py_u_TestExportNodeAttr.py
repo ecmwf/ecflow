@@ -2164,19 +2164,19 @@ class TestJobCreationCtrl:
     # generate_temp_dir()
     # ------------------------------------------------------------------
 
-    def test_generate_temp_dir_returns_none(self):
+    def test_generate_temp_dir_returns_none(self, own_tmpdir):
         """generate_temp_dir() is a void method; returns None."""
         jc = ecf.JobCreationCtrl()
         result = jc.generate_temp_dir()
         assert result is None
 
-    def test_generate_temp_dir_sets_non_empty_dir(self):
+    def test_generate_temp_dir_sets_non_empty_dir(self, own_tmpdir):
         """After generate_temp_dir(), get_dir_for_job_creation() returns a non-empty path."""
         jc = ecf.JobCreationCtrl()
         jc.generate_temp_dir()
         assert jc.get_dir_for_job_creation() != ""
 
-    def test_generate_temp_dir_overrides_explicit_dir(self):
+    def test_generate_temp_dir_overrides_explicit_dir(self, own_tmpdir):
         """generate_temp_dir() replaces any previously set directory."""
         jc = ecf.JobCreationCtrl()
         jc.set_dir_for_job_creation("/tmp/explicit")
@@ -2184,7 +2184,7 @@ class TestJobCreationCtrl:
         assert jc.get_dir_for_job_creation() != "/tmp/explicit"
         assert jc.get_dir_for_job_creation() != ""
 
-    def test_generate_temp_dir_is_idempotent_path(self):
+    def test_generate_temp_dir_is_idempotent_path(self, own_tmpdir):
         """Calling generate_temp_dir() twice produces the same temp directory path."""
         jc = ecf.JobCreationCtrl()
         jc.generate_temp_dir()
@@ -2193,7 +2193,7 @@ class TestJobCreationCtrl:
         d2 = jc.get_dir_for_job_creation()
         assert d1 == d2
 
-    def test_generate_temp_dir_path_is_str(self):
+    def test_generate_temp_dir_path_is_str(self, own_tmpdir):
         """The directory set by generate_temp_dir() is a Python str."""
         jc = ecf.JobCreationCtrl()
         jc.generate_temp_dir()
