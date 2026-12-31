@@ -11,11 +11,8 @@ builds:
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
+        -DBOOST_ROOT: /usr
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DENABLE_CONFIG_MODE_BOOST: OFF
         -DENABLE_ALL_TESTS: ON
@@ -37,54 +34,23 @@ builds:
       install_test: true
       install_test_command: /usr/bin/ecflow_client --version
 
-  - name: "deb-debian-11-server"
-    type: system-package
-    enabled: true
-    config:
-      os: debian-11
-      dependencies:
-        - ecmwf/ecbuild
-      cmake_options:
-        -DPython3_EXECUTABLE: /usr/bin/python3
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
-        -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
-        -DENABLE_STATIC_BOOST_LIBS: OFF
-        -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
-        -DENABLE_ALL_TESTS: ON
-        -DENABLE_AVISO: OFF
-        -DENABLE_SSL: ON
-        -DENABLE_SERVER: ON
-        -DENABLE_UI: OFF
-        -DCPACK_PACKAGE_NAME: ecflow
-      ctest_options:
-        - -L nightly
-        - -E s_test|s_zombies
-      dependency_branch: develop
-      parallelism_factor: 8
-      install_prefix: /usr
-      install_test: true
-      install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
-
   - name: "deb-debian-12-server"
     type: system-package
     enabled: true
     config:
+      compiler_cc: gcc-12
+      compiler_cxx: g++-12
+      compiler_fc: gfortran-12
       os: debian-12
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
         -DENABLE_ALL_TESTS: ON
-        -DENABLE_AVISO: OFF
+        -DENABLE_AVISO: ON
+        -DENABLE_STATIC_AVISO_LIBS: ON
         -DENABLE_SSL: ON
         -DENABLE_SERVER: ON
         -DENABLE_UI: OFF
@@ -95,6 +61,8 @@ builds:
       dependency_branch: develop
       parallelism_factor: 8
       install_prefix: /usr
+      # Provision the Aviso client library, found by CMake through AVISO_FFI_ROOT
+      prepare_command: 'root=$(bash releng/buildit/provision_aviso.sh --dest "$RUNNER_TEMP/aviso-ffi") && echo "AVISO_FFI_ROOT=$root" >> "$GITHUB_ENV"'
       install_test: true
       install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
 
@@ -102,19 +70,19 @@ builds:
     type: system-package
     enabled: true
     config:
+      compiler_cc: gcc-14
+      compiler_cxx: g++-14
+      compiler_fc: gfortran-14
       os: debian-13
       dependencies:
         - ecmwf/ecbuild
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
         -DBoost_DEBUG: ON
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DINSTALL_PYTHON3_DIR: lib/python3/dist-packages
         -DENABLE_ALL_TESTS: ON
-        -DENABLE_AVISO: OFF
+        -DENABLE_AVISO: ON
+        -DENABLE_STATIC_AVISO_LIBS: ON
         -DENABLE_SSL: ON
         -DENABLE_SERVER: ON
         -DENABLE_UI: OFF
@@ -125,6 +93,8 @@ builds:
       dependency_branch: develop
       parallelism_factor: 8
       install_prefix: /usr
+      # Provision the Aviso client library, found by CMake through AVISO_FFI_ROOT
+      prepare_command: 'root=$(bash releng/buildit/provision_aviso.sh --dest "$RUNNER_TEMP/aviso-ffi") && echo "AVISO_FFI_ROOT=$root" >> "$GITHUB_ENV"'
       install_test: true
       install_test_command: /usr/bin/ecflow_client --version && /usr/bin/ecflow_http --version
 
@@ -132,13 +102,16 @@ builds:
     type: "tarball"
     enabled: true
     config:
+      # The Rocky 8 image provides gcc and g++, and Boost 1.66 under /usr.
+      ci_image: rocky8-gcc8-gfortran8-boost-qt5
+      ecbuild_version: "3.16.0"
       cmake_options:
-        -DBOOST_ROOT: ${BOOST_ROOT_DIR}
-        -DBOOST_INCLUDEDIR: ${BOOST_INCLUDE_DIR}
-        -DBOOST_LIBRARYDIR: ${BOOST_LIB_DIR}
-        -DOPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}
+        -DBOOST_ROOT: /usr
+        -DENABLE_CONFIG_MODE_BOOST: OFF
         -DENABLE_STATIC_BOOST_LIBS: OFF
         -DENABLE_AVISO: OFF
+        -DENABLE_UI: OFF
+        -DENABLE_PYTHON: OFF
       confluence_space: "ECFLOW"
       confluence_page_title: "Releases"
 
@@ -167,162 +140,108 @@ builds:
         - -m .cd/conda/conda_build_config_py313.yaml
 
   - name: ecflow-hpc
-    type: hpc
+    type: hpc-atos
     enabled: true
     config:
-      platform: gnu-8.5.0
-      install_type: module
-      install_lib_dir: lib
-      dry_run_install: true
-      dry_run_install_prefix: $SCRATCH/test-install-ecflow
-
-      parallel: 64
-      self_test: true
-
-      stages:
-        - name: python313
-          modules:
-            - boost/1.87.0
-            - python3/3.13.13-01
-            - qt/6.6.1
-            - cmake/new
-            - ecbuild/new
-          test_command: &test_cmd "ctest --output-on-failure -j 8 -L nightly"
-          cmake_options: &common_cmake_options
-            -DCMAKE_VERBOSE_MAKEFILE: ON
-            -DENABLE_ALL_TESTS: ON
-            -DENABLE_AVISO: OFF
-            -DENABLE_STATIC_BOOST_LIBS: ON
-            -DENABLE_WARNINGS: ON
-            -DCMAKE_BUILD_TYPE: Release
-            -DCMAKE_CXX_FLAGS: -Wno-deprecated-declarations
-            -DCMAKE_PYTHON_INSTALL_TYPE: local
-            -DINSTALL_LIB_DIR: lib
-            -DUI_SYSTEM_SERVERS_LIST: /ec/vol/ecflow_def/servers.list.all
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
-          # Note: Python 3.13.13-01, provides Pybind11 3.0.4.
-
-        - name: python312
-          modules:
-            - boost/1.87.0
-            - python3/3.12.9-01
-            - cmake/new
-            - ecbuild/new
-          test_command: *test_cmd
-          cmake_options:
-            <<: *common_cmake_options
-            -DENABLE_UI: OFF
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.12.9-01/lib/python3.12/site-packages/pybind11/share/cmake/pybind11
-          # Note: Python 3.13.13-01, provides Pybind11 3.0.4.
-          #
-          # Important:
-          #   The CMAKE_PREFIX_PATH above points to Python 3.13.13-01, but the Python version used is 3.12.9-01!
-          #   This is intentional, to avoid using Pybind11 3.0.1 which is known to have issues handling py::dynamic_attr.
-          install_command: |
-            cmake --install . --component python
-
-        - name: python311
-          modules:
-            - boost/1.87.0
-            - python3/3.11.8-01
-            - cmake/new
-            - ecbuild/new
-          test_command: *test_cmd
-          cmake_options:
-            <<: *common_cmake_options
-            -DENABLE_UI: OFF
-            -DBoost_ROOT: /usr/local/apps/boost/1.87.0/GNU/8.5
-            -DBoost_INCLUDE_DIR: /usr/local/apps/boost/1.87.0/GNU/8.5/include
-            -DPython3_ROOT_DIR: /usr/local/apps/python3/3.11.8-01
-            -DPython3_EXECUTABLE: /usr/local/apps/python3/3.11.8-01/bin/python3
-            -DPython3_INCLUDE_DIRS: /usr/local/apps/python3/3.11.8-01/include/python3.11
-            -DPython3_LIBRARIES: /usr/local/apps/python3/3.11.8-01/lib64/libpython3.11.so
-            -DPython3_LIBRARY_DIRS: /usr/local/apps/python3/3.11.8-01/lib64
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.11.8-01/lib/python3.11/site-packages/pybind11/share/cmake/pybind11
-          # Note: Python 3.11.8-01, provides Pybind11 2.11.1.
-          install_command: |
-            cmake --install . --component python
-
-        - name: python310
-          modules:
-            - boost/1.87.0
-            - python3/3.10.10-01
-            - cmake/new
-            - ecbuild/new
-          test_command: *test_cmd
-          cmake_options:
-            <<: *common_cmake_options
-            -DENABLE_UI: OFF
-            -DBoost_ROOT: /usr/local/apps/boost/1.87.0/GNU/8.5
-            -DBoost_INCLUDE_DIR: /usr/local/apps/boost/1.87.0/GNU/12.2/include
-            -DPython3_ROOT_DIR: /usr/local/apps/python3/3.10.10-01
-            -DPython3_EXECUTABLE: /usr/local/apps/python3/3.10.10-01/bin/python3
-            -DPython3_INCLUDE_DIRS: /usr/local/apps/python3/3.10.10-01/include/python3.10
-            -DPython3_LIBRARIES: /usr/local/apps/python3/3.10.10-01/lib64/libpython3.10.so
-            -DPython3_LIBRARY_DIRS: /usr/local/apps/python3/3.10.10-01/lib64
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
-          # Note: Python 3.10.10-01, provides Pybind11 2.10.3.
-          install_command: |
-            cmake --install . --component python
-
-        - name: python38
-          modules:
-            - boost/1.87.0
-            - python3/3.8.8-01
-            - cmake/new
-            - ecbuild/new
-          test_command: *test_cmd
-          cmake_options:
-            <<: *common_cmake_options
-            -DENABLE_UI: OFF
-            -DBoost_ROOT: /usr/local/apps/boost/1.87.0/GNU/8.5
-            -DBoost_INCLUDE_DIR: /usr/local/apps/boost/1.87.0/GNU/8.5/include
-            -DPython3_ROOT_DIR: /usr/local/apps/python3/3.8.8-01
-            -DPython3_EXECUTABLE: /usr/local/apps/python3/3.8.8-01/bin/python3
-            -DPython3_INCLUDE_DIRS: /usr/local/apps/python3/3.8.8-01/include/python3.8
-            -DPython3_LIBRARIES: /usr/local/apps/python3/3.8.8-01/lib64/libpython3.8.so
-            -DPython3_LIBRARY_DIRS: /usr/local/apps/python3/3.8.8-01/lib64
-            -DCMAKE_PREFIX_PATH: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
-          # Note: Python 3.10.10-01, provides Pybind11 2.10.3.
-          #
-          # Important:
-          #   The CMAKE_PREFIX_PATH above points to Python 3.10.10-01, but the Python version used is 3.8.8-01!
-          #   This is intentional, to avoid using Pybind11 2.6.2 which is below the minimum required.
-          install_command: |
-            cmake --install . --component python
-
-      lock_permissions: true
+      site: ac-batch
+      job_script: ./.cd/hpc/build.sh.j2
+      # The matrix leg read by the job script and by the build-on-hpc action of ci-infrastructure.
+      leg:
+        build-type: Release
+        modules:
+          - load prgenv/gnu
+          - unload gcc
+          - load gcc/old
+          - load boost/1.87.0
+          - load ninja
+          - load python3/3.13.13-01
+          - load qt/6.6.1
+          - load cmake/new
+          - load ecbuild/new
+        c-compiler-binary: gcc
+        cxx-compiler-binary: g++
+        boost-root: /usr/local/apps/boost/1.87.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)
+        python-root: /usr/local/apps/python3/3.13.13-01
+        tests: true
+        ctest-args: -L nightly -j 8
+        # Room for the Python modules of extra-pythons, built after the full build.
+        time: "02:00:00"
+        ntasks: 1
+        cpus-per-task: 64
+        mem: 64GB
+        # A release package is built from scratch.
+        sccache: false
+        cmake-options:
+          - -DENABLE_AVISO=OFF
+          - -DENABLE_STATIC_BOOST_LIBS=ON
+          - -DENABLE_WARNINGS=ON
+          - -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
+          - -DCMAKE_PYTHON_INSTALL_TYPE=local
+          - -DINSTALL_LIB_DIR=lib
+          - -DUI_SYSTEM_SERVERS_LIST=/ec/vol/ecflow_def/servers.list.all
+          # Python 3.13.13-01 provides pybind11 3.0.4.
+          - -Dpybind11_DIR=/usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
+        # The Python module only, for each further Python version.
+        extra-pythons:
+          # pybind11 3.0.4 of Python 3.13.13-01: the pybind11 3.0.1 of Python 3.12.9-01 mishandles py::dynamic_attr.
+          - module: python3/3.12.9-01
+            root: /usr/local/apps/python3/3.12.9-01
+            pybind11-dir: /usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.11.1.
+          - module: python3/3.11.8-01
+            root: /usr/local/apps/python3/3.11.8-01
+            pybind11-dir: /usr/local/apps/python3/3.11.8-01/lib/python3.11/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.10.3.
+          - module: python3/3.10.10-01
+            root: /usr/local/apps/python3/3.10.10-01
+            pybind11-dir: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
+          # pybind11 2.10.3 of Python 3.10.10-01: the pybind11 2.6.2 of Python 3.8.8-01 is below the minimum.
+          - module: python3/3.8.8-01
+            root: /usr/local/apps/python3/3.8.8-01
+            pybind11-dir: /usr/local/apps/python3/3.10.10-01/lib/python3.10/site-packages/pybind11/share/cmake/pybind11
 
   - name: ecflow-hpc-ag
-    type: hpc
+    type: hpc-atos
     enabled: true
     config:
       site: ag-batch
-      queue: ng
-      gpus: 0
-      platform: gnu-11.5.0
-      install_type: module
-      install_lib_dir: lib
-      dry_run_install: true
-      dry_run_install_prefix: $SCRATCH/test-install-ecflow-ag
-      parallel: 64
-      self_test: true
-      sync_module: false
-      stages:
-        - name: python312
-          modules:
-            - boost/1.87.0
-            - python3/3.12.9-01
-            - cmake/new
-            - ecbuild
-          test_command: >-
-            ctest --output-on-failure -j 8 -L nightly -E "s_foolproof|s_test|s_zombies"
-          install_command: |
-            cmake --install .
-          cmake_options:
-            <<: *common_cmake_options
-            ENABLE_UI: OFF
-      lock_permissions: true
+      job_script: ./.cd/hpc/build.sh.j2
+      leg:
+        build-type: Release
+        qos: ng
+        modules:
+          - load prgenv/gnu
+          - unload gcc
+          - load gcc/11.5.0
+          - load boost/1.87.0
+          - load ninja
+          - load python3/3.12.9-01
+          - load cmake/new
+          - load ecbuild
+        c-compiler-binary: gcc
+        cxx-compiler-binary: g++
+        boost-root: /usr/local/apps/boost/1.87.0/GNU/$(gcc -dumpfullversion | cut -d. -f1,2)
+        python-root: /usr/local/apps/python3/3.12.9-01
+        tests: true
+        ctest-args: -L nightly -j 8 -E "s_foolproof|s_test|s_zombies"
+        time: "01:00:00"
+        ntasks: 1
+        cpus-per-task: 64
+        mem: 64GB
+        # sbatch on ag-batch rejects the ssdtmp generic resource.
+        ssdtmp: ""
+        sccache: false
+        cmake-options:
+          - -DENABLE_AVISO=OFF
+          - -DENABLE_UI=OFF
+          - -DENABLE_STATIC_BOOST_LIBS=ON
+          - -DENABLE_WARNINGS=ON
+          - -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations
+          - -DCMAKE_PYTHON_INSTALL_TYPE=local
+          - -DINSTALL_LIB_DIR=lib
+          - -DUI_SYSTEM_SERVERS_LIST=/ec/vol/ecflow_def/servers.list.all
+          # pybind11 3.0.4 of Python 3.13.13-01: the pybind11 3.0.1 of Python 3.12.9-01 mishandles py::dynamic_attr.
+          - -Dpybind11_DIR=/usr/local/apps/python3/3.13.13-01/lib/python3.13/site-packages/pybind11/share/cmake/pybind11
 
 release:
   enabled: true
