@@ -368,15 +368,24 @@ ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     ECF_REQUIREM(client.checkPtDefs(ecf::CheckPt::ON_TIME, 1) == 0, client.errorMsg());
     ECF_REQUIREM(client.restartServer() == 0, client.errorMsg());
 
-    // Each checkpoint is a new file, written aside and renamed into place: its identity tells one checkpoint from the
-    // next
-    using FileId = std::pair<dev_t, ino_t>;
-    auto file_id = [](const std::string& path) -> std::optional<FileId> {
+    // Each checkpoint is a new file, written aside and renamed into place: the time of its last modification, which a
+    // rename keeps, tells one checkpoint from the next. The inode is not used: a folder shared by Docker can give a
+    // renamed file another one
+    using FileId = std::chrono::nanoseconds;
+    auto id_of   = [](const struct stat& st) -> FileId {
+#if defined(__APPLE__)
+        const auto& modified = st.st_mtimespec;
+#else
+        const auto& modified = st.st_mtim;
+#endif
+        return std::chrono::seconds(modified.tv_sec) + std::chrono::nanoseconds(modified.tv_nsec);
+    };
+    auto file_id = [&id_of](const std::string& path) -> std::optional<FileId> {
         struct stat st{};
         if (::stat(path.c_str(), &st) != 0) {
             return std::nullopt;
         }
-        return FileId{st.st_dev, st.st_ino};
+        return id_of(st);
     };
     auto checkpoint_id = [&checkpt, &file_id]() { return file_id(checkpt); };
 
@@ -401,8 +410,8 @@ ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     // backup, which keeps its identity: the backup must still be the given checkpoint, so that none was published
     // between it and the one read; and no other checkpoint may follow the one read for longer than the interval
     auto next_checkpoint_holds =
-        [&checkpt, &checkpoint_id, &file_id](const std::optional<FileId>& before,
-                                             const std::vector<std::pair<std::string, std::string>>& expected) {
+        [&checkpt, &checkpoint_id, &file_id, &id_of](const std::optional<FileId>& before,
+                                                     const std::vector<std::pair<std::string, std::string>>& expected) {
             for (int attempt = 0; attempt < 100; ++attempt) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 const int fd = ::open(checkpt.c_str(), O_RDONLY);
@@ -423,7 +432,7 @@ ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
                 }();
                 ::close(fd);
                 ECF_REQUIREM(read, {"Unable to read the checkpoint ", checkpt});
-                const FileId read_id{st.st_dev, st.st_ino};
+                const FileId read_id = id_of(st);
                 if (before && read_id == *before) {
                     continue;
                 }
