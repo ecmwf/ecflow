@@ -8,7 +8,6 @@
 #include <csignal>
 #include <cstdint>
 #include <cstring>
-#include <fcntl.h>
 #include <fstream>
 #include <functional>
 #include <future>
@@ -26,7 +25,6 @@
 
 #include <netinet/in.h>
 #include <sys/socket.h>
-#include <sys/stat.h>
 
 #include "InheritedSignals.hpp"
 #include "PermissionsServer.hpp"
@@ -39,12 +37,14 @@
 #include "ecflow/node/Suite.hpp"
 #include "ecflow/test/scaffold/BoundPorts.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
+#include "ecflow/test/scaffold/LockWitness.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::Credentials;
 using ecf::test::PermissionsServer;
 using ecf::test::RestService;
+using ecf::test::scaffold::LockWitness;
 
 namespace {
 
@@ -449,71 +449,6 @@ private:
     httplib::Server server_;
     std::atomic<bool> done_{false};
     std::thread thread_;
-};
-
-///
-/// @brief Holds a lock file open, to tell whether that file was removed, even when another file takes its name.
-///
-/// Another test, or another job of the same user, can reserve a released port at once, and create a new lock file with
-/// the same name; the open descriptor still refers to the original file.
-///
-class LockWitness {
-public:
-    ///
-    /// @brief Opens the lock file, and records its identity.
-    ///
-    /// @param[in] path The lock file, which must exist
-    /// @throws std::system_error when the file cannot be opened or queried.
-    ///
-    explicit LockWitness(fs::path path)
-        : path_{std::move(path)},
-          fd_{::open(path_.c_str(), O_RDONLY | O_CLOEXEC)} {
-        if (fd_ == -1) {
-            const int error = errno;
-            throw std::system_error(error, std::generic_category(), "LockWitness: cannot open " + path_.string());
-        }
-        struct stat status{};
-        if (::fstat(fd_, &status) != 0) {
-            const int error = errno;
-            ::close(fd_);
-            throw std::system_error(error, std::generic_category(), "LockWitness: cannot query " + path_.string());
-        }
-        device_ = status.st_dev;
-        inode_  = status.st_ino;
-    }
-
-    LockWitness(const LockWitness&)            = delete;
-    LockWitness& operator=(const LockWitness&) = delete;
-
-    ~LockWitness() { ::close(fd_); }
-
-    ///
-    /// @brief Returns whether the original lock file was removed.
-    ///
-    /// The open descriptor keeps the original file, and its identity, from being reused, so that a new lock file with
-    /// the same name is told apart from it. The link count is not used: on NFS, an open file that is removed keeps a
-    /// hidden name until it is closed.
-    ///
-    /// @return True when the name of the lock file no longer refers to the original file.
-    /// @throws std::system_error when the name cannot be queried.
-    ///
-    [[nodiscard]] bool removed() const {
-        struct stat status{};
-        if (::lstat(path_.c_str(), &status) != 0) {
-            const int error = errno;
-            if (error == ENOENT) {
-                return true;
-            }
-            throw std::system_error(error, std::generic_category(), "LockWitness: cannot query " + path_.string());
-        }
-        return status.st_dev != device_ || status.st_ino != inode_;
-    }
-
-private:
-    fs::path path_;
-    int fd_;
-    dev_t device_{};
-    ino_t inode_{};
 };
 
 ///

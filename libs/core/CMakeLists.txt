@@ -18,6 +18,7 @@ ecflow_add_library(
     test/scaffold/ecflow/test/scaffold/FakePrivileges.hpp
     test/scaffold/ecflow/test/scaffold/ListenReportWait.hpp
     test/scaffold/ecflow/test/scaffold/LockFile.hpp
+    test/scaffold/ecflow/test/scaffold/LockWitness.hpp
     test/scaffold/ecflow/test/scaffold/Naming.hpp
     test/scaffold/ecflow/test/scaffold/Process.hpp
     test/scaffold/ecflow/test/scaffold/Provisioning.hpp
