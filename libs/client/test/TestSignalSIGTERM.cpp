@@ -6,8 +6,8 @@
 #include <string>
 #include <unistd.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -18,6 +18,12 @@ ECF_TEST_SUITE(S_Client)
 
 ECF_TEST_SUITE(T_SignalSIGTERM)
 
+///
+/// @brief Waits until the server reports the sigterm flag, checking once per second, for up to nine seconds.
+///
+/// @param[in] theClient The client of the server to which the signal was sent
+/// @throws ecf::test::Abort if the server cannot be queried, or does not report the flag in time.
+///
 static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
     int count = 0;
     while (true) {
@@ -28,7 +34,7 @@ static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
             // cout << "break after " << count << "s\n";
             break;
         }
-        ECF_REQUIREM(count > 9, "Server never received SIGTERM after 9 seconds");
+        ECF_REQUIREM(count < 9, "Server never received SIGTERM after 9 seconds");
     }
 }
 
@@ -46,7 +52,7 @@ static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
 ECF_TEST_CASE(test_signal_SIGTERM) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_signal_SIGTERM", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_signal_SIGTERM", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

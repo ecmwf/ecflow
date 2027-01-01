@@ -254,9 +254,10 @@ class Protocol(Enum):
 # =======================================================================================
 class EcfPortLock(object):
     """Reserves a port for a test server, with the lock scheme of the C++ test
-    scaffold: a <port>.lock file in a host-wide directory shared by Python test
-    runs of the same user, followed by a bind probe. ECF_PORT_LOCK_DIR overrides
-    the directory when the test environment provides an explicit shared path."""
+    scaffold: a <port>.lock file in a host-wide directory shared by the C++, Python
+    and Rust test runs of the same user, followed by a bind probe. ECF_PORT_LOCK_DIR
+    overrides the directory when the test environment provides an explicit shared
+    path."""
 
     def __init__(self):
         print("   EcfPortLock:__init__")

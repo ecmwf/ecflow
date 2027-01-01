@@ -3,8 +3,8 @@
 
 #include <stdexcept>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/WhiteListFile.hpp"
@@ -30,19 +30,17 @@ ECF_TEST_SUITE(T_WhiteListFile)
 ///
 ECF_TEST_CASE(test_loading_of_white_list_file) {
     Host the_host;
-    std::string port = SCPort::next();
     std::string host = ClientEnvironment::hostSpecified();
-    if (host.empty()) {
 
-        // make sure NO whitelist file is present before the server is started.
-        // This allows any user to send requests to the server
-        // Only do this locally, as white list file on remote machine may not be accessible
-        fs::remove(the_host.ecf_lists_file(port));
-    }
+    // make sure NO whitelist file is present before the server is started.
+    // This allows any user to send requests to the server
+    // Only done locally, as white list file on remote machine may not be accessible
+    const AvailablePort available([&](const std::string& tried) { fs::remove(the_host.ecf_lists_file(tried)); });
 
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_loading_of_white_list_file", port);
+    InvokeServer invokeServer("Client:: ...test_loading_of_white_list_file", available);
+    const std::string port = invokeServer.port();
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -98,12 +96,12 @@ ECF_TEST_CASE(test_server_has_write_access_in_non_empty_whitelist) {
         // make sure NO whitelist file is present before the server is started.
         // This allows any user to send requests to the server
         // Only do this locally, as white list file on remote machine may not be accessible
-        std::string port = SCPort::next();
-        fs::remove(the_host.ecf_lists_file(port));
+        const AvailablePort available([&](const std::string& tried) { fs::remove(the_host.ecf_lists_file(tried)); });
 
         // This will remove check pt and backup file before server start, to avoid the server from loading previous test
         // data
-        InvokeServer invokeServer("Client:: ...test_server_has_write_access_in_non_empty_whitelist", port);
+        InvokeServer invokeServer("Client:: ...test_server_has_write_access_in_non_empty_whitelist", available);
+        const std::string port = invokeServer.port();
         ECF_REQUIREM(invokeServer.server_started(),
                      {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

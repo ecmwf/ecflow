@@ -9,13 +9,17 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "PermissionsServer.hpp"
+#include "PortTaker.hpp"
 #include "SCPort.hpp"
 #include "ecflow/attribute/Permissions.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/LockFile.hpp"
+#include "ecflow/test/scaffold/LockWitness.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -112,17 +116,77 @@ ECF_TEST_CASE(test_permissions_harness_http) {
 /// @brief Verifies that a server refused at start-up is stopped, and its port released.
 ///
 ECF_TEST_CASE(test_permissions_harness_start_failure_cleans_up) {
-    std::string port;
+    using ecf::test::scaffold::LockFile;
+    using ecf::test::scaffold::LockWitness;
+
+    // The lock file is recognised by its identity, since another test can reserve the port as soon as it is released
+    std::optional<LockWitness> lock;
+    int starts           = 0;
+    const auto hold_lock = [&](const fs::path&, const std::string& port) {
+        ++starts;
+        lock.emplace(LockFile::port_lock_path(port));
+    };
+    std::string message;
     try {
         // An invalid server attribute stops the start-up of the server
-        PermissionsServer server(Credentials{"admin", "admin-secret"}, {}, R"("not a list")", std::chrono::seconds(5));
+        PermissionsServer server(Credentials{"admin", "admin-secret"},
+                                 {},
+                                 R"("not a list")",
+                                 std::chrono::seconds(5),
+                                 std::nullopt,
+                                 std::nullopt,
+                                 false,
+                                 {},
+                                 hold_lock);
         ECF_FAIL("the harness accepted a server that did not start");
     }
     catch (const std::runtime_error& e) {
-        port = port_named_by(e.what());
+        message = e.what();
     }
-    ECF_REQUIRE(!port.empty());
-    ECF_CHECK(ecf::test::scaffold::EcfPortLock::is_free(std::stoi(port)));
+    ECF_CHECKM(!port_named_by(message).empty(), message);
+    ECF_REQUIRE(lock);
+    ECF_CHECK(lock->removed());
+    // Another port would not change this failure
+    ECF_CHECK_EQUAL(starts, 1);
+}
+
+///
+/// @brief Verifies that a server whose port is taken before it starts is started on another port, with the files of
+///        that port only, and that the port taken is released.
+///
+ECF_TEST_CASE(test_permissions_harness_moves_to_another_port_when_its_port_is_taken) {
+    using ecf::test::scaffold::LockFile;
+    using ecf::test::scaffold::LockWitness;
+
+    ecf::test::PortTaker taker;
+    std::vector<std::string> tried;
+    // The lock file is recognised by its identity, since another test can reserve the port as soon as it is released
+    std::optional<LockWitness> lock;
+    PermissionsServer server(Credentials{"admin", "admin-secret"},
+                             {},
+                             "",
+                             std::chrono::seconds(30),
+                             std::nullopt,
+                             std::nullopt,
+                             false,
+                             {},
+                             [&](const fs::path&, const std::string& port) {
+                                 tried.push_back(port);
+                                 if (tried.size() == 1) {
+                                     lock.emplace(LockFile::port_lock_path(port));
+                                     taker.take(port);
+                                 }
+                             });
+    // Another process can take the second port too
+    ECF_REQUIRE_GE(tried.size(), 2u);
+    ECF_CHECK_NE(tried.front(), tried.back());
+    ECF_CHECK_EQUAL(server.port(), tried.back());
+    ECF_CHECK(lock->removed());
+    for (const auto& entry : fs::recursive_directory_iterator(server.directory())) {
+        const auto name = entry.path().filename().string();
+        ECF_CHECKM(name.find("." + tried[0] + ".") == std::string::npos, {"left from the first port: ", name});
+    }
+    ECF_CHECK_EQUAL(server.administrator()->pingServer(), 0);
 }
 
 ///
@@ -130,12 +194,13 @@ ECF_TEST_CASE(test_permissions_harness_start_failure_cleans_up) {
 ///
 ECF_TEST_CASE(test_permissions_harness_stop_kills_when_refused) {
     PermissionsServer server(Credentials{"admin", "admin-secret"}, {}, "");
-    const auto port = server.port();
-    ECF_CHECK(!ecf::test::scaffold::EcfPortLock::is_free(std::stoi(port)));
+    // The lock file is recognised by its identity, since another test can reserve the port as soon as it is released
+    const ecf::test::scaffold::LockWitness lock(ecf::test::scaffold::LockFile::port_lock_path(server.port()));
+    ECF_CHECK(!lock.removed());
 
     ECF_CHECK(!server.stop(Credentials{"mallory", "mallory-secret"}));
     ECF_CHECK(!server.running());
-    ECF_CHECK(ecf::test::scaffold::EcfPortLock::is_free(std::stoi(port)));
+    ECF_CHECK(lock.removed());
 }
 
 ///

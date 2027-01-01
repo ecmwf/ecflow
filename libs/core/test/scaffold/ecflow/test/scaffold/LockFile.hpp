@@ -8,13 +8,15 @@
 #include <fcntl.h>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <unistd.h>
 
+#include <sys/stat.h>
+
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Filesystem.hpp"
-#include "ecflow/core/ecflow_source_build_dir.h"
 #include "ecflow/test/scaffold/Naming.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
@@ -39,15 +41,41 @@ public:
     /// @brief Resolves the directory in which lock files are stored.
     ///
     /// All test processes must agree on the same directory, so that a lock created by one process is visible to the
-    /// others; the project source directory is used by default, and can be overridden with the ECF_PORT_LOCK_DIR
-    /// environment variable.
+    /// others. The default is a directory of the user on the host, created when missing, which the C++, Python and Rust
+    /// tests of every checkout share: the EcfPortLock of ecflow_test_util.py and the lock_directory of the Rust tests
+    /// name the same one. The ECF_PORT_LOCK_DIR environment variable overrides it.
+    ///
+    /// The default is in /var/tmp, and not in /tmp nor in TMPDIR, which can be private to each job of a batch system.
     ///
     /// @return The lock directory
+    /// @throws std::runtime_error if the default directory cannot be created, or is not safe to use
     ///
     static fs::path lock_directory() {
-        std::string path = CMAKE_ECFLOW_SOURCE_DIR();
-        ecf::environment::get("ECF_PORT_LOCK_DIR", path);
-        return fs::path{path};
+        if (auto path = ecf::environment::fetch("ECF_PORT_LOCK_DIR"); path) {
+            return fs::path{path.value()};
+        }
+        const fs::path path = "/var/tmp/ecflow-test-port-locks-" + std::to_string(::getuid());
+        ensure_private_directory(path);
+        return path;
+    }
+
+    ///
+    /// @brief Creates the given directory when it is missing, and checks that no other user can change its content.
+    ///
+    /// @param[in] path The path of the directory; its parent exists, and can be writable by every user
+    /// @throws std::runtime_error if the directory cannot be created, or if @p path is not a directory (a symbolic link
+    ///         is refused), belongs to another user, or is writable by the group or by others
+    ///
+    static void ensure_private_directory(const fs::path& path) {
+        if (::mkdir(path.c_str(), S_IRWXU) != 0 && errno != EEXIST) {
+            throw std::runtime_error("Unable to create the test port lock directory " + path.string() + ": " +
+                                     std::strerror(errno));
+        }
+        struct stat st{};
+        if (::lstat(path.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::getuid() ||
+            (st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+            throw std::runtime_error("Unsafe test port lock directory: " + path.string());
+        }
     }
 
     ///
@@ -55,6 +83,7 @@ public:
     ///
     /// @param[in] port The port, as text
     /// @return The path of the lock file, inside lock_directory()
+    /// @throws std::runtime_error if the default lock directory cannot be created, or is not safe to use
     ///
     static fs::path port_lock_path(const std::string& port) { return lock_directory() / (port + ".lock"); }
 

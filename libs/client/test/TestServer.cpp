@@ -4,9 +4,9 @@
 #include <algorithm>
 #include <chrono>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
 #include "MirrorTestHelper.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -33,7 +33,7 @@ ECF_TEST_SUITE(T_Server)
 ///        zombie for the local task but none for the mirrored task.
 ///
 ECF_TEST_CASE(test_replace_mirrored_and_local_tasks) {
-    InvokeServer server("Client:: ...test_replace_mirrored_and_local_tasks:", SCPort::next());
+    InvokeServer server("Client:: ...test_replace_mirrored_and_local_tasks:", AvailablePort{});
     ECF_REQUIRE(server.server_started());
     ClientInvoker client(server.host(), server.port());
     auto existing = Defs::create();
@@ -82,7 +82,7 @@ ECF_TEST_CASE(test_replace_mirrored_and_local_tasks) {
 ///        that an incremental sync brings the change to the client.
 ///
 ECF_TEST_CASE(test_mirror_removal_incrementally_syncs_unknown_state) {
-    InvokeServer server("Client:: ...test_mirror_removal_incrementally_syncs_unknown_state:", SCPort::next());
+    InvokeServer server("Client:: ...test_mirror_removal_incrementally_syncs_unknown_state:", AvailablePort{});
     ECF_REQUIRE(server.server_started());
     ClientInvoker client(server.host(), server.port());
     auto existing = Defs::create();
@@ -111,7 +111,7 @@ ECF_TEST_CASE(test_mirror_removal_incrementally_syncs_unknown_state) {
 ///        requests, and that a missing job output raises FileHandlingError.
 ///
 ECF_TEST_CASE(test_file_error_code_state_across_requests) {
-    InvokeServer server("Client:: ...test_file_error_code_state_across_requests:", SCPort::next());
+    InvokeServer server("Client:: ...test_file_error_code_state_across_requests:", AvailablePort{});
     ECF_REQUIRE(server.server_started());
     ClientInvoker client(server.host(), server.port());
     auto defs  = Defs::create();
@@ -159,7 +159,7 @@ ECF_TEST_CASE(test_file_error_code_state_across_requests) {
 ///
 ECF_TEST_CASE(test_server_version) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_server_version:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_version:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -189,7 +189,7 @@ ECF_TEST_CASE(test_server_version) {
 ///
 ECF_TEST_CASE(test_server_state_changes) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_server_state_changes:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_state_changes:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -279,7 +279,7 @@ ECF_TEST_CASE(test_server_state_changes) {
 ///
 ECF_TEST_CASE(test_server_state_changes_with_auto_sync) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_server_state_changes_with_auto_sync:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_state_changes_with_auto_sync:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -341,7 +341,7 @@ ECF_TEST_CASE(test_server_state_changes_with_auto_sync) {
 ///
 ECF_TEST_CASE(test_server_stress_test) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_server_stress_test:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_stress_test:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -429,7 +429,7 @@ ECF_TEST_CASE(test_server_stress_test) {
 ECF_TEST_CASE(test_server_group_stress_test) {
     /// This is exactly the same test as above, but uses the group command
     /// This should be faster as the network traffic should be a lot less
-    InvokeServer invokeServer("Client:: ...test_server_group_stress_test:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_group_stress_test:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -484,7 +484,7 @@ ECF_TEST_CASE(test_server_stress_test_2) {
     /// More extensive stress test, using as many user based command as possible.
     ///
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_server_stress_test_2:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_stress_test_2:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

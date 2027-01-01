@@ -162,6 +162,7 @@ if (ENABLE_SERVER)
     test/TestPersonaCmd.cpp
     test/TestPersonaDefinitions.cpp
     test/TestPlugCmd.cpp
+    test/TestSCPort.cpp
     test/TestServer.cpp
     test/TestServerAndLifeCycle.cpp
     test/TestServerLoad.cpp

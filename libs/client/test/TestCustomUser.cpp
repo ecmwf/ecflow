@@ -3,10 +3,12 @@
 
 #include <iostream>
 #include <list>
+#include <optional>
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
+#include "PortTaker.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Ecf.hpp"
@@ -57,27 +59,13 @@ private:
 ///
 ECF_TEST_CASE(test_custom_user) {
     Host the_host;
-    std::string host        = ClientEnvironment::hostSpecified();
-    std::string port        = SCPort::next();
-    std::string passwd_file = the_host.ecf_custom_passwd_file(port);
-    std::string passwd      = "xxxx";
-    if (host.empty()) {
-        // make sure NO passed file is present before the server is started.
-        // Only do this locally, as passwd file on remote machine may not be accessible
-        fs::remove(passwd_file);
-    }
-    else {
+    std::string host = ClientEnvironment::hostSpecified();
+    std::string passwd_file;
+    std::string passwd = "xxxx";
+    if (!host.empty()) {
         // The test only works if server is started locally.
         std::cout << "...Client:: ...test_custom_user ignoring when HOST specified\n";
         return;
-    }
-
-    {
-        // Create a valid passwd file; Before server start; make sure server closes before password file is deleted:
-        // cout << "\nCreating CUSTOM passwd_file " << passwd_file << "\n\n";
-        std::string errorMsg;
-        ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
-        ECF_REQUIREM(fs::exists(passwd_file), "passwd file NOT created");
     }
 
     { // *** Need a separate scope so that server shuts down whilst password file is *STILL* present
@@ -85,12 +73,21 @@ ECF_TEST_CASE(test_custom_user) {
 
         // Set ECF_USER and ECF_PASSWD environment variable. Use same file for client and server
         // add on construction, and remove at destruction.
-        Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env custom_user(passwd_file);
+        std::optional<Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env> custom_user;
+        const AvailablePort available([&](const std::string& port) {
+            fs::remove(passwd_file); // that of a port tried before, if any
+            passwd_file = the_host.ecf_custom_passwd_file(port);
+            // Create a valid passwd file; Before server start; make sure server closes before password file is deleted:
+            std::string errorMsg;
+            ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, passwd, errorMsg), errorMsg);
+            ECF_REQUIREM(fs::exists(passwd_file), "passwd file NOT created");
+            custom_user.emplace(passwd_file);
+        });
 
         // This will remove check pt and backup file before server start,
         // to avoid the server from loading previous test data
         // make sure server closes before password file is deleted:
-        InvokeServer invokeServer("Client:: ...test_custom_user", port);
+        InvokeServer invokeServer("Client:: ...test_custom_user", available);
         ECF_REQUIREM(invokeServer.server_started(),
                      {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -156,19 +153,12 @@ ECF_TEST_CASE(test_default_custom_passwd_file_of_client) {
 
     // The password file of the server, in a fresh directory removed with it, whatever the outcome of the test; the
     // server is given the file explicitly, through ECF_CUSTOM_PASSWD (see below)
-    std::string port      = SCPort::next();
     auto server_directory = MakeDirectory{}.create();
-    std::string passwd_file =
-        (server_directory.path() / (the_host.name() + "." + port + "." + Ecf::CUSTOM_PASSWD_FILE())).string();
-    {
-        std::string errorMsg;
-        ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg), errorMsg);
-    }
+    std::string passwd_file;
 
     // The client reads only its default file, $HOME/.ecflowrc/ecf.custom_passwd
     auto home = MakeDirectory{}.create();
     fs::create_directories(home.path() / ".ecflowrc");
-    fs::copy_file(passwd_file, home.path() / ".ecflowrc" / "ecf.custom_passwd");
     WithTestEnvironmentVariable with_home("HOME", home.path().string());
     WithoutTestEnvironmentVariable without_passwd("ECF_PASSWD");
     WithoutTestEnvironmentVariable without_custom_passwd("ECF_CUSTOM_PASSWD");
@@ -182,9 +172,18 @@ ECF_TEST_CASE(test_default_custom_passwd_file_of_client) {
             explicit_files.emplace_back("ECF_CUSTOM_PASSWD", fs::absolute(passwd_file).string());
             explicit_files.emplace_back("ECF_USER", get_login_name());
         };
-        name_the_server_file();
+        const AvailablePort available([&](const std::string& port) {
+            passwd_file =
+                (server_directory.path() / (the_host.name() + "." + port + "." + Ecf::CUSTOM_PASSWD_FILE())).string();
+            std::string errorMsg;
+            ECF_REQUIREM(PasswdFile::createWithAccess(passwd_file, the_host.name(), port, "xxxx", errorMsg), errorMsg);
+            fs::copy_file(
+                passwd_file, home.path() / ".ecflowrc" / "ecf.custom_passwd", fs::copy_options::overwrite_existing);
+            explicit_files.clear();
+            name_the_server_file();
+        });
 
-        InvokeServer invokeServer("Client:: ...test_default_custom_passwd_file_of_client", port);
+        InvokeServer invokeServer("Client:: ...test_default_custom_passwd_file_of_client", available);
         ECF_REQUIREM(invokeServer.server_started(),
                      {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
         explicit_files.clear(); // from here on, the client has only its default file
@@ -201,6 +200,44 @@ ECF_TEST_CASE(test_default_custom_passwd_file_of_client) {
 
         name_the_server_file();
     }
+}
+
+///
+/// @brief Verifies that a server whose port is taken before it starts is started on another port also for a custom
+/// user,
+///        who has a password for the port taken only.
+///
+ECF_TEST_CASE(test_custom_user_moves_to_another_port_when_the_port_is_taken) {
+    using namespace ecf::test::scaffold;
+
+    if (!ClientEnvironment::hostSpecified().empty()) {
+        std::cout << "Ignoring test when ECF_HOST specified..." << std::endl;
+        return;
+    }
+
+    const auto directory = MakeDirectory{}.create();
+    const ecf::Host host;
+    ecf::test::PortTaker taker;
+    int tried = 0;
+    std::optional<Add_ECF_CUSTOM_PASSWD_and_ECF_USER_env> custom_user;
+    const AvailablePort available([&](const std::string& port) {
+        const auto file = directory.path() / (port + ".custom_passwd");
+        std::string error;
+        ECF_REQUIREM(PasswdFile::createWithAccess(file.string(), host.name(), port, "xxxx", error), error);
+        custom_user.reset();
+        custom_user.emplace(file.string());
+        if (++tried == 1) {
+            taker.take(port);
+        }
+    });
+
+    InvokeServer server("Client:: ...test_custom_user_moves_to_another_port_when_the_port_is_taken", available);
+    ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
+    ECF_CHECK_GE(tried, 2);
+
+    ClientInvoker client(server.host(), server.port());
+    client.set_throw_on_error(false);
+    ECF_CHECKM(client.pingServer() == 0, client.errorMsg());
 }
 
 ECF_TEST_SUITE_END()

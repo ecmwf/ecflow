@@ -9,9 +9,11 @@ ecflow_add_library(
     STATIC
   SOURCES
     # Headers
+    AvailablePort.hpp
     InvokeServer.hpp
     PermissionsBenchmark.hpp
     PermissionsServer.hpp
+    PortTaker.hpp
     SCPort.hpp
     # Sources
     SCPort.cpp

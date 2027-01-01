@@ -7,9 +7,11 @@
 #include <fstream> // for ofstream
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <system_error>
 #include <thread>
 
+#include "AvailablePort.hpp"
 #include "LocalServerLauncher.hpp"
 #include "SCPort.hpp"
 #include "TestHelper.hpp"
@@ -24,6 +26,7 @@
 #include "ecflow/node/NodeAlgorithms.hpp"
 #include "ecflow/node/Task.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
 
 #ifdef DEBUG
@@ -221,14 +224,7 @@ void TestFixture::init(const std::string& project_test_dir) {
         //
         // Going to perform the tests using a server launched as part of the test setup.
 
-        // Update ClientInvoker with local host and port
-        host_                = ecf::string_constants::localhost;
-        port_                = ecf::SCPort::find_available_port(port_);
-        local_port_reserved_ = true;
-        client().set_host_port(host_, port_);
-
-        std::cout << "   _LOCAL_ SERVER running on the _LOCAL_ platform";
-        std::cout << " (" << host_ << ":" << port_ << ").\n";
+        host_ = ecf::string_constants::localhost;
 
         bool use_http = false;
         if (auto found = ecf::environment::fetch("ECF_TEST_USING_HTTP"); found) {
@@ -237,14 +233,37 @@ void TestFixture::init(const std::string& project_test_dir) {
             client().debug(true);
         }
 
-        // Throws, and fails the set-up of the tests, when the server does not report that it listens on its port
-        // clang-format off
-        local_server_ = LocalServerLauncher{}
-            .with_host(host_)
-            .with_port(port_)
-            .using_http(use_http)
-            .launch();
-        // clang-format on
+        for (int attempt = 1; !local_server_.process; ++attempt) {
+            // Update ClientInvoker with local host and port
+            port_                = ecf::SCPort::find_available_port(port_);
+            local_port_reserved_ = true;
+            client().set_host_port(host_, port_);
+
+            std::cout << "   _LOCAL_ SERVER running on the _LOCAL_ platform";
+            std::cout << " (" << host_ << ":" << port_ << ").\n";
+
+            try {
+                // Throws when the server does not report that it listens on its port
+                // clang-format off
+                local_server_ = LocalServerLauncher{}
+                    .with_host(host_)
+                    .with_port(port_)
+                    .using_http(use_http)
+                    .launch();
+                // clang-format on
+            }
+            catch (const std::runtime_error& e) {
+                // Fails the set-up of the tests, unless another process took the port after it was reserved
+                if (attempt == ecf::AvailablePort::max_attempts ||
+                    !ecf::test::scaffold::reports_port_in_use(e.what(), port_)) {
+                    throw;
+                }
+                std::cout << "   Port " << port_ << " was taken before the server started; trying another port\n";
+                fs::remove(Host{}.ecf_log_file(port_));
+                EcfPortLock::remove(port_);
+                local_port_reserved_ = false;
+            }
+        }
     }
 
     // Ping the server to see if it runs: a local server has already reported that it listens, and an external server

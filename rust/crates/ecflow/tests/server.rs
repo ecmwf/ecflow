@@ -14,6 +14,8 @@
 //! `rerun_without_password_files`). The server, which refuses an empty value,
 //! is started without both variables.
 
+mod common;
+
 use std::fs::{File, OpenOptions};
 use std::net::TcpListener;
 use std::ops::Range;
@@ -205,14 +207,13 @@ const RESERVATION_TEST_PORTS: Range<u16> = 14900..15000;
 
 /// A port reserved for a test server, as the C++ and Python tests reserve
 /// theirs: a `<port>.lock` file, created exclusively in the directory they
-/// share (`ECF_PORT_LOCK_DIR`, by default the root of the ecFlow sources), and
-/// a bind probe. Without the lock, two servers started at once, by the tests
-/// run in parallel, may probe the same port: one then fails to bind, and its
-/// client talks to the other. The tests of the crate use the ports 14000 to
-/// 14999, which no other test uses, below the ephemeral range (from 32768) the
-/// system hands out to outgoing connections: the live servers 14000 to 14899,
-/// the test of the reservation itself the others. The lock is removed when
-/// dropped.
+/// share (see `common::lock_directory`), and a bind probe. Without the lock,
+/// two servers started at once, by the tests run in parallel, may probe the
+/// same port: one then fails to bind, and its client talks to the other. The
+/// tests of the crate use the ports 14000 to 14999, which no other test uses,
+/// below the ephemeral range (from 32768) the system hands out to outgoing
+/// connections: the live servers 14000 to 14899, the test of the reservation
+/// itself the others. The lock is removed when dropped.
 struct PortLock {
     port: u16,
     path: PathBuf,
@@ -221,11 +222,7 @@ struct PortLock {
 
 impl PortLock {
     fn reserve() -> Self {
-        let directory = std::env::var_os("ECF_PORT_LOCK_DIR").map_or_else(
-            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."),
-            PathBuf::from,
-        );
-        Self::reserve_in(&directory, SERVER_PORTS)
+        Self::reserve_in(&common::lock_directory(), SERVER_PORTS)
     }
 
     /// Reserves a port of `ports` with its lock in `directory`; any error other

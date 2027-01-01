@@ -3,8 +3,8 @@
 
 #include <fstream>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -91,7 +91,7 @@ ECF_TEST_CASE_WITH(test_migration, ArgsFixture) {
     }
     else {
         /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-        InvokeServer invokeServer("Client:: ...test_migration:", SCPort::next());
+        InvokeServer invokeServer("Client:: ...test_migration:", AvailablePort{});
         ECF_REQUIREM(
             invokeServer.server_started(),
             {"Migration test failed server failed to start on: ", invokeServer.host(), ":", invokeServer.port()});

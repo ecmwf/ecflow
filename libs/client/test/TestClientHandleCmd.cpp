@@ -3,8 +3,8 @@
 
 #include <iostream>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/System.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -21,7 +21,7 @@ ECF_TEST_SUITE(T_ClientHandleCmd)
 ///
 ECF_TEST_CASE(test_client_handle_cmd) {
     /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-    InvokeServer invokeServer("Client:: ...test_client_handle_cmd ", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_client_handle_cmd ", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
     ClientInvoker theClient(invokeServer.host(), invokeServer.port());

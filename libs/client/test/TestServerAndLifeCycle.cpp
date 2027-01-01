@@ -3,8 +3,8 @@
 
 #include <vector>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
@@ -47,7 +47,7 @@ ECF_TEST_CASE(test_client_lifecyle) {
     // data
     // ** NOTE: We disable job generation in the server **/
     InvokeServer invokeServer(
-        "Client:: ...test_client_lifecycle", SCPort::next(), true /*disable job generation in server*/);
+        "Client:: ...test_client_lifecycle", AvailablePort{}, true /*disable job generation in server*/);
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

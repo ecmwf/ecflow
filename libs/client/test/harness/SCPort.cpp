@@ -10,6 +10,7 @@
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 using ecf::test::scaffold::EcfPortLock;
 
@@ -122,6 +123,9 @@ bool SCPort::is_free_port(int port, bool debug) {
         std::cout << "  ClientInvoker::is_free_port: checking port " << port << "\n";
     }
 
+    // A custom user without a password for the port is refused before connecting, which would make every port busy
+    const ecf::test::scaffold::WithoutTestEnvironmentVariable without_user("ECF_USER");
+
     ClientInvoker client;
     client.set_retry_connection_period(std::chrono::seconds{1}); // avoid long wait
     client.set_connection_attempts(1);                           // avoid long wait
@@ -216,15 +220,16 @@ std::string SCPort::find_available_port(const std::string& port) {
 
     // (1) Search for port that is not locked (i.e. for which there is no `.lock` file)
     for (int selected_port = EcfPortLock::try_next_port_lock(current_port, true); /* always advance */;
-         selected_port     = EcfPortLock::try_next_port_lock(selected_port, true)) {
-        if (SCPort::is_free_port(selected_port, true)) {
+         selected_port     = EcfPortLock::try_next_port_lock(selected_port + 1, true)) {
+        const auto selected = ecf::convert_to<std::string>(selected_port);
+        // A port held by a socket that does not listen can refuse connections, as a free port does: only binding the
+        // port, as the server does, tells them apart
+        if (EcfPortLock::is_tcp_port_free(selected_port) && SCPort::is_free_port(selected_port, true)) {
             // We found the free port that we wanted!
-            return ecf::convert_to<std::string>(selected_port);
+            return selected;
         }
-        else {
-            // This port is in use (maybe by a server running on another workspace)
-            EcfPortLock::try_port_lock(selected_port);
-        }
+        // This port is in use, by a process that holds no lock: the lock is released, as nobody would remove it later
+        EcfPortLock::remove(selected);
     }
 }
 

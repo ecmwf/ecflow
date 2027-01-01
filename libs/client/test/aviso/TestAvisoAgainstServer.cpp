@@ -9,9 +9,9 @@
 #include <string>
 #include <thread>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
 #include "LocalAvisoServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/node/AvisoAttr.hpp"
@@ -22,7 +22,7 @@
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
-using ecf::SCPort;
+using ecf::AvailablePort;
 using ecf::System;
 using ecf::test::LocalAvisoServer;
 
@@ -147,7 +147,7 @@ ECF_TEST_SUITE_WITH(T_AvisoAgainstServer, WithLocalAvisoServer)
 ///        generated variables expose the content of the notification.
 ///
 ECF_TEST_CASE(releases_task_when_notification_is_published) {
-    InvokeServer invokeServer("Client:: ...releases_task_when_notification_is_published", SCPort::next());
+    InvokeServer invokeServer("Client:: ...releases_task_when_notification_is_published", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -177,7 +177,7 @@ ECF_TEST_CASE(releases_task_when_notification_is_published) {
 ///        next one published.
 ///
 ECF_TEST_CASE(waits_for_new_notification_after_requeue) {
-    InvokeServer invokeServer("Client:: ...waits_for_new_notification_after_requeue", SCPort::next());
+    InvokeServer invokeServer("Client:: ...waits_for_new_notification_after_requeue", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -210,7 +210,7 @@ ECF_TEST_CASE(resumes_after_stored_revision) {
         server.publish("test_event", R"({ "date": "20261006", "time": "1200" })");
     }
 
-    InvokeServer invokeServer("Client:: ...resumes_after_stored_revision", SCPort::next());
+    InvokeServer invokeServer("Client:: ...resumes_after_stored_revision", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -228,7 +228,7 @@ ECF_TEST_CASE(resumes_after_stored_revision) {
 ///        requeued after each release.
 ///
 ECF_TEST_CASE(releases_task_once_per_notification) {
-    InvokeServer invokeServer("Client:: ...releases_task_once_per_notification", SCPort::next());
+    InvokeServer invokeServer("Client:: ...releases_task_once_per_notification", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -256,7 +256,7 @@ ECF_TEST_CASE(releases_task_once_per_notification) {
 ///        consuming all of them.
 ///
 ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
-    InvokeServer invokeServer("Client:: ...releases_task_once_for_all_notifications_when_collapsing", SCPort::next());
+    InvokeServer invokeServer("Client:: ...releases_task_once_for_all_notifications_when_collapsing", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -291,7 +291,7 @@ ECF_TEST_CASE(releases_task_once_for_all_notifications_when_collapsing) {
 ///        further release is observed for one second after another forced completion.
 ///
 ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
-    InvokeServer invokeServer("Client:: ...requeues_task_on_completion_when_repeating", SCPort::next());
+    InvokeServer invokeServer("Client:: ...requeues_task_on_completion_when_repeating", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
     ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -326,7 +326,7 @@ ECF_TEST_CASE(requeues_task_on_completion_when_repeating) {
 ///
 ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
     InvokeServer invokeServer("Client:: ...requeues_task_when_its_job_completes_when_repeating",
-                              SCPort::next(),
+                              AvailablePort{},
                               true /* disable_job_generation */);
     ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", invokeServer.port()});
 
@@ -369,15 +369,16 @@ ECF_TEST_CASE(requeues_task_when_its_job_completes_when_repeating) {
 ///        once for each notification that was still pending.
 ///
 ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
-    const std::string port = SCPort::next();
+    std::string port; // that of the first server, used by the next ones
 
     {
         // The first server is released by notification 1, and checkpoints with notifications 2 and 3 not consumed
         InvokeServer invokeServer("Client:: ...continues_releasing_once_per_notification_after_server_restart",
-                                  port,
+                                  AvailablePort{},
                                   false /* disable_job_generation */,
                                   true /* remove_checkpt_file_before_server_start */,
                                   false /* remove_checkpt_file_after_server_exit */);
+        port = invokeServer.port();
         ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());
@@ -431,7 +432,7 @@ ECF_TEST_CASE(continues_releasing_once_per_notification_after_server_restart) {
 ///        checkpoints, restored first as active and then as queued.
 ///
 ECF_TEST_CASE(continues_repeating_after_server_restart) {
-    const std::string port = SCPort::next();
+    std::string port; // that of the first server, used by the next ones
 
     // Each server runs with job generation disabled; the job reports through the child commands
     auto make_job = [](const InvokeServer& invokeServer) {
@@ -446,10 +447,11 @@ ECF_TEST_CASE(continues_repeating_after_server_restart) {
     {
         // The first server is released by notification 1, and checkpoints with the task active
         InvokeServer invokeServer("Client:: ...continues_repeating_after_server_restart",
-                                  port,
+                                  AvailablePort{},
                                   true /* disable_job_generation */,
                                   true /* remove_checkpt_file_before_server_start */,
                                   false /* remove_checkpt_file_after_server_exit */);
+        port = invokeServer.port();
         ECF_REQUIREM(invokeServer.server_started(), {"Server failed to start on port ", port});
 
         ClientInvoker client(invokeServer.host(), invokeServer.port());

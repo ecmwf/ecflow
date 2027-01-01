@@ -305,6 +305,9 @@ def test_unconfigured_runs_share_host_lock_directory(tmp_path, monkeypatch):
         monkeypatch.chdir(second)
         other = Test.EcfPortLock()
         assert other._lock_file(port) == lock._lock_file(port)
+        # The C++ and Rust tests name the same directory
+        directory = "/var/tmp/ecflow-test-port-locks-" + str(os.getuid())
+        assert os.path.dirname(lock._lock_file(port)) == directory
         assert not other.do_lock(port)
     finally:
         lock.remove(port)

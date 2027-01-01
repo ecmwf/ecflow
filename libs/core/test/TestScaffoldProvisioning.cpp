@@ -14,14 +14,18 @@
 #include <vector>
 
 #include <boost/asio.hpp>
+#include <sys/stat.h>
 #include <sys/wait.h>
 
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/test/scaffold/BoundPorts.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
+#include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 using ecf::test::scaffold::empty_password_file_variables;
+using ecf::test::scaffold::LockFile;
 using ecf::test::scaffold::MakeDirectory;
 using ecf::test::scaffold::server_command_with_home;
 using ecf::test::scaffold::server_command_without_empty_password_file_variables;
@@ -151,6 +155,47 @@ ECF_TEST_CASE(test_bound_ports_of_an_exited_process) {
     ECF_REQUIRE_EQUAL(::waitpid(pid, &status, 0), pid);
     ECF_CHECK(listening_tcp_ports(pid).empty());
     ECF_CHECK(bound_udp_ports(pid).empty());
+}
+
+///
+/// @brief Verifies that the port locks are kept, by default, in the directory that the Python and Rust tests use.
+///
+ECF_TEST_CASE(test_lock_directory_is_shared_by_default) {
+    WithoutTestEnvironmentVariable unset("ECF_PORT_LOCK_DIR");
+    const fs::path expected = "/var/tmp/ecflow-test-port-locks-" + std::to_string(::getuid());
+    ECF_CHECK_EQUAL(LockFile::lock_directory(), expected);
+    ECF_CHECK(fs::is_directory(expected));
+}
+
+///
+/// @brief Verifies that ECF_PORT_LOCK_DIR overrides the directory of the locks.
+///
+ECF_TEST_CASE(test_lock_directory_is_overridden_by_the_environment) {
+    WithTestEnvironmentVariable set("ECF_PORT_LOCK_DIR", "/some/directory");
+    ECF_CHECK_EQUAL(LockFile::lock_directory(), fs::path("/some/directory"));
+}
+
+///
+/// @brief Verifies that a missing lock directory is created for its user only, and that one that others can change is
+///        refused.
+///
+ECF_TEST_CASE(test_lock_directory_is_private) {
+    const auto parent  = MakeDirectory{}.create();
+    const fs::path own = fs::absolute(parent.path()) / "locks";
+    LockFile::ensure_private_directory(own);
+    LockFile::ensure_private_directory(own); // it exists already
+    ECF_CHECK((fs::status(own).permissions() & fs::perms::all) == fs::perms::owner_all);
+
+    const fs::path link = own.parent_path() / "link";
+    fs::create_directory_symlink(own, link);
+    ECF_CHECK_THROW(LockFile::ensure_private_directory(link), std::runtime_error);
+
+    for (const mode_t mode : {0770, 0707}) {
+        ECF_REQUIRE_EQUAL(::chmod(own.c_str(), mode), 0);
+        ECF_CHECK_THROW(LockFile::ensure_private_directory(own), std::runtime_error);
+    }
+
+    ECF_CHECK_THROW(LockFile::ensure_private_directory(own.parent_path() / "missing" / "locks"), std::runtime_error);
 }
 
 ///
@@ -331,6 +376,23 @@ ECF_TEST_CASE(test_without_empty_password_file_variables_leaves_other_values_unc
     }
     ECF_CHECK(!value_of("ECF_PASSWD").has_value());
     ECF_CHECK(value_of("ECF_CUSTOM_PASSWD") == std::optional<std::string>{"/path/to/custom.passwd"});
+}
+
+///
+/// @brief Verifies that only a failure to bind or to listen on the given port, because it is in use, is recognised as a
+///        port in use.
+///
+ECF_TEST_CASE(test_port_in_use_is_recognised_in_the_output_of_a_server) {
+    using ecf::test::scaffold::reports_port_in_use;
+
+    const auto in_use = boost::system::error_code(boost::asio::error::address_in_use).message();
+    const auto denied = boost::system::error_code(boost::asio::error::access_denied).message();
+
+    ECF_CHECK(reports_port_in_use("Could not bind port 3144: " + in_use + "\n", "3144"));
+    ECF_CHECK(reports_port_in_use("starting\nCould not listen on port 3144: " + in_use + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("Could not bind port 3145: " + in_use + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("Could not bind port 3144: " + denied + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("", "3144"));
 }
 
 ECF_TEST_SUITE_END()

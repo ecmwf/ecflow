@@ -309,6 +309,22 @@ Once successfully built, ecFlow tests are executed using the following command.
 
    ctest --test-dir build
 
+.. note::
+
+   Each test that starts a server reserves the port of the server with a lock
+   file, ``<port>.lock``. By default, the lock files are created in the directory
+   ``/var/tmp/ecflow-test-port-locks-<uid>``, where ``<uid>`` is the numeric
+   identifier of the user.
+
+   - The directory is shared by all the builds of the same user on the machine, so
+     that tests running at the same time do not use the same port.
+   - The environment variable ``ECF_PORT_LOCK_DIR`` selects another directory,
+     given by its absolute path. The directory must already exist and be writable;
+     otherwise, some tests never end.
+   - A test that is killed can leave its lock file behind, and the next tests then
+     skip that port. Such files can be deleted when no test of any build is
+     running.
+
 
 Install ecFlow
 --------------
