@@ -3,9 +3,9 @@
 
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
 #include "MyDefsFixture.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
@@ -30,7 +30,7 @@ ECF_TEST_SUITE(T_CheckPtDefsCmd)
 ECF_TEST_CASE(test_check_pt_defs_cmd) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_check_pt_defs_cmd", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_check_pt_defs_cmd", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -175,7 +175,7 @@ ECF_TEST_CASE(test_check_pt_defs_cmd) {
 ///        halting the server, for a decreasing number of suites.
 ///
 ECF_TEST_CASE(test_restore_from_check_pt) {
-    InvokeServer invokeServer("Client:: ...test_restore_from_check_pt", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_restore_from_check_pt", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -224,18 +224,21 @@ ECF_TEST_CASE(test_restore_from_check_pt_using_new_server) {
         return;
     }
 
-    auto style       = PrintStyle::STATE;
-    std::string port = SCPort::next();
+    auto style = PrintStyle::STATE;
+    std::string port;
 
     MyDefsFixture theDefsFixture; // make sure generated server variable use this port.
-    defs_ptr defs_to_be_check_pointed = theDefsFixture.create_defs(port);
-
-    ECF_REQUIREM(defs_to_be_check_pointed->suites().size() >= 2, "expected at least 2 suites");
+    defs_ptr defs_to_be_check_pointed;
+    const AvailablePort available([&](const std::string& tried) {
+        port                     = tried;
+        defs_to_be_check_pointed = theDefsFixture.create_defs(port);
+        ECF_REQUIREM(defs_to_be_check_pointed->suites().size() >= 2, "expected at least 2 suites");
+    });
 
     {
         // Start a new server. However make sure that on server exit, we not delete check pt files
         InvokeServer invokeServer("Client:: ...test_restore_from_check_pt_using_new_server",
-                                  port,
+                                  available,
                                   false, /* bool disable_job_generation = false */
                                   true,  /* bool remove_checkpt_file_before_server_start = true */
                                   false  /* bool remove_checkpt_file_after_server_exit = true */
@@ -294,7 +297,7 @@ ECF_TEST_CASE(test_check_pt_edit_history) {
 
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_check_pt_edit_history", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_check_pt_edit_history", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

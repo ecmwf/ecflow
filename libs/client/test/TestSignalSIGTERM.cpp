@@ -6,8 +6,8 @@
 #include <string>
 #include <unistd.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -52,7 +52,7 @@ static void wait_for_sigterm_in_server(ClientInvoker& theClient) {
 ECF_TEST_CASE(test_signal_SIGTERM) {
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_signal_SIGTERM", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_signal_SIGTERM", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

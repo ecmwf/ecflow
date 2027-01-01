@@ -5,8 +5,8 @@
 #include <memory>
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/attribute/PersonaAttr.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -87,7 +87,7 @@ ECF_TEST_CASE(test_load_replace_and_local_plug_keep_personas) {
         return; // the test needs servers of its own, never one given by ECF_HOST
     }
 
-    InvokeServer server("", SCPort::next());
+    InvokeServer server("", AvailablePort{});
     ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
     ClientInvoker client(server.host(), server.port());
     client.set_throw_on_error(false);
@@ -125,7 +125,7 @@ ECF_TEST_CASE(test_archive_and_restore_keep_personas) {
         return; // the test needs servers of its own, never one given by ECF_HOST
     }
 
-    InvokeServer server("", SCPort::next());
+    InvokeServer server("", AvailablePort{});
     ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
     ClientInvoker client(server.host(), server.port());
     client.set_throw_on_error(false);
@@ -178,8 +178,8 @@ ECF_TEST_CASE(test_remote_plug_keeps_personas) {
         return; // the test needs servers of its own, never one given by ECF_HOST
     }
 
-    InvokeServer server1("", SCPort::next());
-    InvokeServer server2("", SCPort::next());
+    InvokeServer server1("", AvailablePort{});
+    InvokeServer server2("", AvailablePort{});
     ECF_REQUIREM(server1.server_started(), {"Server 1 failed to start on ", server1.port()});
     ECF_REQUIREM(server2.server_started(), {"Server 2 failed to start on ", server2.port()});
     ClientInvoker client1(server1.host(), server1.port());

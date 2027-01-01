@@ -3,8 +3,8 @@
 
 #include <fstream>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/node/Submittable.hpp"
@@ -30,7 +30,7 @@ ECF_TEST_CASE(test_group_cmd) {
 
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_group_cmd", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_group_cmd", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -51,7 +51,7 @@ ECF_TEST_CASE(test_client_group_lifecyle) {
 
     // ** NOTE: We disable job generation in the server **/
     InvokeServer invokeServer(
-        "Client:: ...test_client_group_lifecyle", SCPort::next(), true /*disable job generation in server*/);
+        "Client:: ...test_client_group_lifecyle", AvailablePort{}, true /*disable job generation in server*/);
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

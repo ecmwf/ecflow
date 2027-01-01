@@ -5,8 +5,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/base/cts/user/LoadDefsCmd.hpp"
 #include "ecflow/node/Defs.hpp"
 #include "ecflow/node/Family.hpp"
@@ -98,7 +98,7 @@ ECF_TEST_CASE(test_load_defs_cmd_handleRequest) {
 ///
 ECF_TEST_CASE(test_load_defs_check_only) {
     /// Test that when check only is called the definition is NOT loaded
-    InvokeServer invokeServer("Client:: ...test_load_defs_check_only", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_load_defs_check_only", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -133,7 +133,7 @@ ECF_TEST_CASE(test_load_defs_check_only) {
 ECF_TEST_CASE(test_load_defs) {
     /// Test that loading a defs a second time, with the same suite, throws a errors
     /// unless the -force option is used.
-    InvokeServer invokeServer("Client:: ...test_load_defs", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_load_defs", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

@@ -7,6 +7,7 @@
 #include <fstream>
 #include <functional>
 #include <future>
+#include <iostream>
 #include <list>
 #include <memory>
 #include <optional>
@@ -16,6 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "AvailablePort.hpp"
 #include "SCPort.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Ecf.hpp"
@@ -76,6 +78,8 @@ inline std::string encrypted_password(const std::string& password, const std::st
 /// - The environment variables read by servers and clients are cleared for the lifetime of the object, before the
 ///   port is chosen.
 /// - The port stays reserved until the server is stopped.
+/// - When another process takes the port before the server listens on it, the server is started again on another port,
+///   in the same directory, emptied first. Any other failure, and any failure on a fixed port, is not retried.
 /// - When the object is destroyed, the server is terminated under the administrator's credentials, and killed when it
 ///   does not terminate within a bounded wait, or when its state cannot be queried, without a request.
 /// - When the construction fails, the server is killed, and no request is sent to the port.
@@ -88,7 +92,7 @@ public:
     /// @param[in] admin The identity used for set-up and tear-down; it is listed in the password files
     /// @param[in] users Further identities, listed in the password files
     /// @param[in] permissions The server Permissions attribute, as its JSON form; none when empty
-    /// @param[in] timeout The time allowed for the server to report that it listens
+    /// @param[in] timeout The time allowed for the server to report that it listens, on each port tried
     /// @param[in] fixed_port A port to use instead of reserving one, for tests of the harness itself; the harness
     ///            neither locks nor releases it
     /// @param[in] executable An executable to launch instead of ecflow_server, for tests of the harness itself
@@ -97,7 +101,7 @@ public:
     /// @param[in] settings Further members of `/ecflow/server` in the configuration file, as JSON text, e.g.
     ///            `"whitelist": {"ignore": true}`; none when empty. With `"http": true`, the clients use HTTP.
     /// @param[in] prepare Called with the home and the port of the server before the server is launched, e.g. to place
-    ///            checkpoint files there; nothing when empty
+    ///            checkpoint files there; called again for each other port tried; nothing when empty
     /// @throws std::runtime_error when the server exits before reporting that it listens, or does not report within the
     ///         timeout, with a message naming the port as "on port <port>", followed by the output of a server that
     ///         exited; the process launched, if any, is killed (never sent a request) and the port released.
@@ -119,46 +123,28 @@ public:
           reservation_{fixed_port ? Reservation(*fixed_port, false) : Reservation(SCPort::next(), true)},
           directory_{scaffold::MakeDirectory{}.create()},
           http_{!settings.empty() && nlohmann::json::parse("{" + settings + "}").value("http", false)} {
-        try {
-            const auto host = Host{}.name();
-            if (!open_to_login_user) {
-                write_passwords(home() / Host{}.prefix_host_and_port(port(), Ecf::PASSWD_FILE()));
+        for (int attempt = 1;; ++attempt) {
+            try {
+                start(permissions, timeout, executable, open_to_login_user, settings, prepare);
+                owned_ = true;
+                return;
             }
-            write_passwords(home() / Host{}.prefix_host_and_port(port(), Ecf::CUSTOM_PASSWD_FILE()));
-            std::ofstream(directory_.path() / (host + "." + port() + ".ecf.cfg"))
-                << R"({"version": 1, "ecflow": {"server": {)"
-                << (permissions.empty() ? std::string{} : R"("permissions": )" + permissions + ", ")
-                << (settings.empty() ? std::string{} : settings + ", ")
-                << R"("variables": {"ECF_HOME": "home", "ECF_LOG": "server.log", "ECF_CHECKMODE": "CHECK_NEVER"}}}})";
-
-            if (prepare) {
-                fs::create_directories(home());
-                prepare(home(), port());
+            catch (const PortInUse&) {
+                kill();
+                if (fixed_port || attempt == AvailablePort::max_attempts) {
+                    throw;
+                }
             }
-
-            // The server is started without the password file variables emptied for the clients
-            const auto command = scaffold::server_command_without_empty_password_file_variables(
-                executable.value_or(fs::path(File::find_ecf_server_path())),
-                {"--port=" + port(), "--listen_report_file=" + listen_report().string()});
-            process_ = std::make_unique<scaffold::Process>(command.executable, command.arguments, directory_.path());
-
-            switch (scaffold::wait_for_listen_report(*process_, listen_report(), std::stoi(port()), timeout)) {
-                case scaffold::ListenReportOutcome::listening:
-                    break;
-                case scaffold::ListenReportOutcome::exited:
-                    throw std::runtime_error(
-                        "PermissionsServer: the server exited before reporting that it listens on port " + port() +
-                        ", output:\n" + process_->read_stdout() + process_->read_stderr());
-                case scaffold::ListenReportOutcome::timed_out:
-                    throw std::runtime_error("PermissionsServer: the server did not report that it listens on port " +
-                                             port());
+            catch (...) {
+                // Until the server launched reports that it listens, nothing is sent to the port
+                kill();
+                throw;
             }
-            owned_ = true;
-        }
-        catch (...) {
-            // Until the server launched reports that it listens, nothing is sent to the port
-            kill();
-            throw;
+            // Another process took the port after it was reserved: the server starts afresh on another one
+            std::cout << "PermissionsServer: port " << port()
+                      << " was taken before the server started; trying another port" << std::endl;
+            empty_directory();
+            reservation_.renew(SCPort::next());
         }
     }
 
@@ -281,6 +267,90 @@ public:
     [[nodiscard]] fs::path home() const { return directory_.path() / "home"; }
 
 private:
+    ///
+    /// @brief Reports that the server exited because another process held its port.
+    ///
+    struct PortInUse : std::runtime_error
+    {
+        using std::runtime_error::runtime_error;
+    };
+
+    ///
+    /// @brief Writes the files of the server, launches it, and waits for it to report that it listens on its port.
+    ///
+    /// The parameters are those of the constructor. The process launched is left to the caller when the start fails.
+    ///
+    /// @param[in] permissions The server Permissions attribute, as its JSON form; none when empty
+    /// @param[in] timeout The time allowed for the server to report that it listens
+    /// @param[in] executable An executable to launch instead of ecflow_server
+    /// @param[in] open_to_login_user Whether the server has no password file for users that are not custom
+    /// @param[in] settings Further members of `/ecflow/server` in the configuration file; none when empty
+    /// @param[in] prepare Called with the home and the port of the server before the launch; nothing when empty
+    /// @throws PortInUse when the server exits because another process holds its port.
+    /// @throws std::runtime_error when the server exits for another reason, or does not report within the timeout.
+    /// @throws std::exception when the process cannot be launched.
+    ///
+    void start(const std::string& permissions,
+               std::chrono::seconds timeout,
+               const std::optional<fs::path>& executable,
+               bool open_to_login_user,
+               const std::string& settings,
+               const std::function<void(const fs::path&, const std::string&)>& prepare) {
+        const auto host = Host{}.name();
+        if (!open_to_login_user) {
+            write_passwords(home() / Host{}.prefix_host_and_port(port(), Ecf::PASSWD_FILE()));
+        }
+        write_passwords(home() / Host{}.prefix_host_and_port(port(), Ecf::CUSTOM_PASSWD_FILE()));
+        std::ofstream(directory_.path() / (host + "." + port() + ".ecf.cfg"))
+            << R"({"version": 1, "ecflow": {"server": {)"
+            << (permissions.empty() ? std::string{} : R"("permissions": )" + permissions + ", ")
+            << (settings.empty() ? std::string{} : settings + ", ")
+            << R"("variables": {"ECF_HOME": "home", "ECF_LOG": "server.log", "ECF_CHECKMODE": "CHECK_NEVER"}}}})";
+
+        if (prepare) {
+            fs::create_directories(home());
+            prepare(home(), port());
+        }
+
+        // The server is started without the password file variables emptied for the clients
+        const auto command = scaffold::server_command_without_empty_password_file_variables(
+            executable.value_or(fs::path(File::find_ecf_server_path())),
+            {"--port=" + port(), "--listen_report_file=" + listen_report().string()});
+        process_ = std::make_unique<scaffold::Process>(command.executable, command.arguments, directory_.path());
+
+        switch (scaffold::wait_for_listen_report(*process_, listen_report(), std::stoi(port()), timeout)) {
+            case scaffold::ListenReportOutcome::listening:
+                break;
+            case scaffold::ListenReportOutcome::exited: {
+                const auto output  = process_->read_stdout() + process_->read_stderr();
+                const auto message = "PermissionsServer: the server exited before reporting that it listens on port " +
+                                     port() + ", output:\n" + output;
+                if (scaffold::reports_port_in_use(output, port())) {
+                    throw PortInUse(message);
+                }
+                throw std::runtime_error(message);
+            }
+            case scaffold::ListenReportOutcome::timed_out:
+                throw std::runtime_error("PermissionsServer: the server did not report that it listens on port " +
+                                         port());
+        }
+    }
+
+    ///
+    /// @brief Removes the content of the start-up directory, which names the port of a server that did not start.
+    ///
+    /// @throws std::exception if an entry cannot be removed.
+    ///
+    void empty_directory() const {
+        std::vector<fs::path> entries;
+        for (const auto& entry : fs::directory_iterator(directory_.path())) {
+            entries.push_back(entry.path());
+        }
+        for (const auto& entry : entries) {
+            fs::remove_all(entry);
+        }
+    }
+
     // Whether the launched process has not terminated; called from the destructor, so a failed query counts as
     // terminated, and the process is then killed
     [[nodiscard]] bool alive() const noexcept {
@@ -292,7 +362,9 @@ private:
         }
     }
 
-    // Owns the lock of a port reserved by SCPort::next(), from its acquisition
+    ///
+    /// @brief Owns the lock of a port reserved by SCPort::next(), from its acquisition until its release.
+    ///
     class Reservation {
     public:
         Reservation(std::string port, bool owned)
@@ -307,6 +379,17 @@ private:
                 scaffold::EcfPortLock::remove(port_);
                 released_ = true;
             }
+        }
+
+        ///
+        /// @brief Releases the port, and takes over the lock of another one.
+        ///
+        /// @param[in] port The other port, reserved by SCPort::next()
+        ///
+        void renew(std::string port) {
+            release();
+            port_     = std::move(port);
+            released_ = false;
         }
 
     private:

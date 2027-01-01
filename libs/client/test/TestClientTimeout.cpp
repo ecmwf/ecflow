@@ -6,8 +6,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
@@ -42,7 +42,7 @@ ECF_TEST_CASE(test_client_timeout, *ecf::test::disabled()) {
 
     // The following removes check pt and backup file before server start,
     // to avoid the server from loading previous test data
-    InvokeServer invokeServer("Client:: ...test_client_timeout", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_client_timeout", AvailablePort{});
 
     // The timeout is configured to vary according to the client request
     // however we can override for testing.

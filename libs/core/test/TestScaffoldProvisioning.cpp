@@ -19,6 +19,7 @@
 
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/test/scaffold/BoundPorts.hpp"
+#include "ecflow/test/scaffold/ListenReportWait.hpp"
 #include "ecflow/test/scaffold/LockFile.hpp"
 #include "ecflow/test/scaffold/Provisioning.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -375,6 +376,23 @@ ECF_TEST_CASE(test_without_empty_password_file_variables_leaves_other_values_unc
     }
     ECF_CHECK(!value_of("ECF_PASSWD").has_value());
     ECF_CHECK(value_of("ECF_CUSTOM_PASSWD") == std::optional<std::string>{"/path/to/custom.passwd"});
+}
+
+///
+/// @brief Verifies that only a failure to bind or to listen on the given port, because it is in use, is recognised as a
+///        port in use.
+///
+ECF_TEST_CASE(test_port_in_use_is_recognised_in_the_output_of_a_server) {
+    using ecf::test::scaffold::reports_port_in_use;
+
+    const auto in_use = boost::system::error_code(boost::asio::error::address_in_use).message();
+    const auto denied = boost::system::error_code(boost::asio::error::access_denied).message();
+
+    ECF_CHECK(reports_port_in_use("Could not bind port 3144: " + in_use + "\n", "3144"));
+    ECF_CHECK(reports_port_in_use("starting\nCould not listen on port 3144: " + in_use + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("Could not bind port 3145: " + in_use + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("Could not bind port 3144: " + denied + "\n", "3144"));
+    ECF_CHECK(!reports_port_in_use("", "3144"));
 }
 
 ECF_TEST_SUITE_END()

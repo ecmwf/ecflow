@@ -18,6 +18,8 @@
 #include <unistd.h>
 #include <vector>
 
+#include "AvailablePort.hpp"
+#include "SCPort.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Environment.hpp"
@@ -32,7 +34,8 @@
 #include "ecflow/test/scaffold/UnitTest.hpp"
 
 ///
-/// @brief Runs a local ecFlow server for a client test, on the given port, for as long as the object exists.
+/// @brief Runs a local ecFlow server for a client test, on the given port or on any available port, for as long as the
+///        object exists.
 ///
 /// The server:
 ///
@@ -40,6 +43,10 @@
 /// - writes its output to the file ecflow_server.<port>.<pid>.<n>.out there, named after the port, the test program
 ///   and the object, and reports there, with --listen_report_file, that it listens on its port;
 /// - is taken as started only on that report, so that another process answering on the port is never taken for it.
+///
+/// With an AvailablePort, the object reserves the port, and starts the server on another port when a process takes the
+/// port before the server listens on it, after removing the log that the server wrote. Any other failure, and any
+/// failure on a given port, is not retried.
 ///
 /// The start removes the log and checkpoint files of the port, unless another server of the current directory reports
 /// that it listens on the port, and the files are then its own.
@@ -50,7 +57,7 @@
 ///   its state cannot be queried, in which case no request is sent;
 /// - then removes its report, its output (unless it was killed), the lock and the files of its port;
 /// - kills a server not started, sends no request to the port, prints its output and removes it, and leaves the files
-///   of the port, and its lock unless the object created it, to whatever holds the port.
+///   of the port, and its lock unless the object owns it, to whatever holds the port.
 ///
 /// With ECF_HOST, the server is an external one, neither started nor stopped.
 ///
@@ -63,6 +70,16 @@ public:
     InvokeServer(InvokeServer&&)                 = delete;
     InvokeServer& operator=(InvokeServer&&)      = delete;
 
+    ///
+    /// @brief Starts a local server on the given port, or uses the external server named by ECF_HOST.
+    ///
+    /// @param[in] msg The message to print, and to write to the log of the server; none when empty
+    /// @param[in] port The port of the server, which is not replaced by another one
+    /// @param[in] disable_job_generation Whether the server is started without generating jobs
+    /// @param[in] remove_checkpt_file_before_server_start Whether the checkpoint files of the port are removed first
+    /// @param[in] remove_checkpt_file_after_server_exit Whether the checkpoint files are removed at the end
+    /// @throws std::exception as doStart(), or if a request to the external server fails.
+    ///
     explicit InvokeServer(const std::string& msg,
                           const std::string& port                      = ecf::string_constants::default_port_number,
                           bool disable_job_generation                  = false,
@@ -72,36 +89,60 @@ public:
           host_(ClientEnvironment::hostSpecified()),
           remove_checkpt_file_after_server_exit_(remove_checkpt_file_after_server_exit) {
         if (host_.empty()) {
-            if (!msg.empty()) {
-                std::cout << msg << "   port(" << port_ << ")";
-#ifdef ECF_OPENSSL
-                if (ecf::environment::has(ecf::environment::ECF_SSL)) {
-                    std::cout << " (ssl)";
-                }
-#endif
-                std::cout << std::endl;
-            }
-
+            announce(msg);
             doStart(msg, disable_job_generation, remove_checkpt_file_before_server_start);
         }
         else {
-            // Start of test, clear any existing defs on remote/localhost server
-            // Assuming this has been started on input port
-            std::string test_name = msg;
-            test_name += " on ";
-            test_name += host_;
-            test_name += ecf::string_constants::colon;
-            test_name += port_;
+            use_external_server(msg);
+        }
+    }
 
-            std::cout << test_name << std::endl;
-
-            ClientInvoker theClient(host_, port_);
-            theClient.logMsg(test_name);
-            ECF_REQUIREM(theClient.delete_all() == 0,
-                         {CtsApi::to_string(CtsApi::delete_node()),
-                          " failed should return 0. Should Delete ALL existing defs in the server\n",
-                          theClient.errorMsg()});
-            server_started_ = true;
+    ///
+    /// @brief Starts a local server on any available port, trying another port when the port is taken meanwhile.
+    ///
+    /// With ECF_HOST, the external server is used instead, and the preparation is not called.
+    ///
+    /// @param[in] msg The message to print, and to write to the log of the server; none when empty
+    /// @param[in] available The request for a port, with the preparation of the test for each port tried
+    /// @param[in] disable_job_generation Whether the server is started without generating jobs
+    /// @param[in] remove_checkpt_file_before_server_start Whether the checkpoint files of the port are removed first
+    /// @param[in] remove_checkpt_file_after_server_exit Whether the checkpoint files are removed at the end
+    /// @throws std::exception, or any other exception, thrown by the preparation or by doStart(); the port is then
+    ///         released.
+    ///
+    InvokeServer(const std::string& msg,
+                 const ecf::AvailablePort& available,
+                 bool disable_job_generation                  = false,
+                 bool remove_checkpt_file_before_server_start = true,
+                 bool remove_checkpt_file_after_server_exit   = true)
+        : host_(ClientEnvironment::hostSpecified()),
+          remove_checkpt_file_after_server_exit_(remove_checkpt_file_after_server_exit) {
+        if (!host_.empty()) {
+            port_ = ecf::SCPort::next();
+            use_external_server(msg);
+            return;
+        }
+        for (int attempt = 1;; ++attempt) {
+            port_ = ecf::SCPort::next();
+            // The reservation belongs to this object, which releases it also when the server does not start
+            created_lock_ = true;
+            try {
+                available.prepare(port_);
+            }
+            catch (...) {
+                ecf::test::scaffold::EcfPortLock::remove(port_);
+                throw;
+            }
+            announce(msg);
+            doStart(msg, disable_job_generation, remove_checkpt_file_before_server_start);
+            if (server_started_ || !port_in_use_) {
+                return;
+            }
+            if (attempt == ecf::AvailablePort::max_attempts) {
+                return;
+            }
+            std::cout << "InvokeServer: port " << port_ << " was taken before the server started; trying another port"
+                      << std::endl;
         }
     }
 
@@ -153,12 +194,55 @@ public:
 
 private:
     ///
+    /// @brief Prints the message of the test, with the port of the server.
+    ///
+    /// @param[in] msg The message; nothing is printed when empty
+    ///
+    void announce(const std::string& msg) const {
+        if (msg.empty()) {
+            return;
+        }
+        std::cout << msg << "   port(" << port_ << ")";
+#ifdef ECF_OPENSSL
+        if (ecf::environment::has(ecf::environment::ECF_SSL)) {
+            std::cout << " (ssl)";
+        }
+#endif
+        std::cout << std::endl;
+    }
+
+    ///
+    /// @brief Takes the external server named by ECF_HOST, and deletes its definitions.
+    ///
+    /// @param[in] msg The message to print, and to write to the log of the server
+    /// @throws std::exception if a request to the server fails.
+    ///
+    void use_external_server(const std::string& msg) {
+        // Start of test, clear any existing defs on remote/localhost server
+        // Assuming this has been started on input port
+        std::string test_name = msg;
+        test_name += " on ";
+        test_name += host_;
+        test_name += ecf::string_constants::colon;
+        test_name += port_;
+
+        std::cout << test_name << std::endl;
+
+        ClientInvoker theClient(host_, port_);
+        theClient.logMsg(test_name);
+        ECF_REQUIREM(theClient.delete_all() == 0,
+                     {CtsApi::to_string(CtsApi::delete_node()),
+                      " failed should return 0. Should Delete ALL existing defs in the server\n",
+                      theClient.errorMsg()});
+        server_started_ = true;
+    }
+
+    ///
     /// @brief Starts a local server on the port of this object, and waits until it reports that it listens.
     ///
     /// The log file of the port is removed before, unless another server of this directory uses it. When the server
     /// exits, or does not report in time, the failure is printed, the server is killed, and server_started() stays
     /// false.
-    ///
     ///
     /// @param[in] msg The message to write to the log of the server; none when empty
     /// @param[in] disable_job_generation Whether the server is started without generating jobs
@@ -170,35 +254,36 @@ private:
     void doStart(const std::string& msg,
                  bool disable_job_generation                  = false,
                  bool remove_checkpt_file_before_server_start = true) {
-        // Remove check pt and backup check pt file, else server will load it & remove log file
-        // The files of a port served by another server of this directory are left to that server
-        ecf::Host h;
-        if (!served_from_here()) {
-            if (remove_checkpt_file_before_server_start) {
-                fs::remove(h.ecf_checkpt_file(port_));
-                fs::remove(h.ecf_backup_checkpt_file(port_));
-            }
-            fs::remove(h.ecf_log_file(port_));
-        }
-
-        const std::string theServerInvokePath = ecf::File::find_ecf_server_path();
-        ECF_REQUIREM(!theServerInvokePath.empty(),
-                     "InvokeServer::doStart: `ecflow_server` executable must be available");
-        ECF_REQUIREM(fs::exists(theServerInvokePath),
-                     {"InvokeServer::doStart: `ecflow_server` executable available at:", theServerInvokePath});
-
-        // The files of this object only, so that another object on the same port neither removes nor overwrites them
-        const auto name =
-            "ecflow_server." + port_ + "." + std::to_string(::getpid()) + "." + std::to_string(++instances);
-        report_ = fs::absolute(fs::current_path()) / (name + ".listen");
-        output_ = fs::absolute(fs::current_path()) / (name + ".out");
-
-        std::vector<std::string> args{"-d", "--port=" + port_, "--listen_report_file=" + report_.string()};
-        if (disable_job_generation) {
-            args.emplace_back("--dis_job_gen");
-        }
-
         try {
+            // Remove check pt and backup check pt file, else server will load it & remove log file
+            // The files of a port served by another server of this directory are left to that server
+            ecf::Host h;
+            if (!served_from_here()) {
+                if (remove_checkpt_file_before_server_start) {
+                    fs::remove(h.ecf_checkpt_file(port_));
+                    fs::remove(h.ecf_backup_checkpt_file(port_));
+                }
+                fs::remove(h.ecf_log_file(port_));
+            }
+
+            const std::string theServerInvokePath = ecf::File::find_ecf_server_path();
+            ECF_REQUIREM(!theServerInvokePath.empty(),
+                         "InvokeServer::doStart: `ecflow_server` executable must be available");
+            ECF_REQUIREM(fs::exists(theServerInvokePath),
+                         {"InvokeServer::doStart: `ecflow_server` executable available at:", theServerInvokePath});
+
+            // The files of this object only, so that another object on the same port neither removes nor overwrites
+            // them
+            const auto name =
+                "ecflow_server." + port_ + "." + std::to_string(::getpid()) + "." + std::to_string(++instances);
+            report_ = fs::absolute(fs::current_path()) / (name + ".listen");
+            output_ = fs::absolute(fs::current_path()) / (name + ".out");
+
+            std::vector<std::string> args{"-d", "--port=" + port_, "--listen_report_file=" + report_.string()};
+            if (disable_job_generation) {
+                args.emplace_back("--dis_job_gen");
+            }
+
             // Create a port file. To avoid creating multiple servers on the same port number
             // A lock that exists already is the reservation of the caller, or that of whatever holds the port; the
             // creation is atomic, so that the object owns only a lock it actually created
@@ -251,9 +336,15 @@ private:
         }
     }
 
-    // Kills the server of a failed start, prints its output, and removes its files, and the lock of the port when the
-    // server held the port or the object created the lock
+    ///
+    /// @brief Cleans up after a failed start, and records whether the port was in use.
+    ///
+    /// The server is killed, its output printed, and its files removed, with the lock of the port when the server held
+    /// the port or the object owns the lock. The log is removed too, when the port of an owned lock was in use. Never
+    /// throws.
+    ///
     void discard_failed_start() noexcept {
+        port_in_use_ = false;
         try {
             if (process_) {
                 // Reaped, or killed when it still runs
@@ -263,10 +354,16 @@ private:
             std::string output;
             if (ecf::File::open(output_.string(), output)) {
                 std::cout << "InvokeServer: output of the server:\n" << output << std::endl;
+                port_in_use_ = ecf::test::scaffold::reports_port_in_use(output, port_);
             }
             std::error_code ignored;
             fs::remove(output_, ignored);
             fs::remove(report_, ignored);
+            if (port_in_use_ && created_lock_ && !served_from_here()) {
+                // The server writes to its log before it opens the port. The log is removed before the lock, after
+                // which another test can reserve the port and create a log of the same name.
+                fs::remove(host_name_.ecf_log_file(port_), ignored);
+            }
             if (server_started_ || created_lock_) {
                 ecf::test::scaffold::EcfPortLock::remove(port_);
             }
@@ -386,5 +483,6 @@ private:
     std::unique_ptr<ecf::test::scaffold::Process> process_;
     fs::path report_;          // The file in which the server reports that it listens
     fs::path output_;          // The file receiving the output of the server
-    bool created_lock_{false}; // Whether the object created the lock of the port
+    bool created_lock_{false}; ///< Whether the lock of the port belongs to the object
+    bool port_in_use_{false};  ///< Whether the last start failed because another process held the port
 };

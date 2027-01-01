@@ -4,8 +4,8 @@
 #include <chrono>
 #include <string>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/base/ConnectionDiagnosis.hpp"
 #include "ecflow/base/ConnectionFailureMapping.hpp"
 #include "ecflow/base/ServerProtocolProbe.hpp"
@@ -44,7 +44,7 @@ ECF_TEST_SUITE(T_ConnectionDiagnosisAgainstServer)
 ///        the effective one.
 ///
 ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
-    InvokeServer invokeServer("Client:: ...test_a_successful_request_records_no_failure:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_a_successful_request_records_no_failure:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -61,7 +61,7 @@ ECF_TEST_CASE(test_a_successful_request_records_no_failure) {
 /// @brief Verifies that probing a server that speaks plain TCP/IP recognises that protocol, and neither HTTP nor TLS.
 ///
 ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
-    InvokeServer invokeServer("Client:: ...test_the_probe_recognises_a_real_plain_server:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_the_probe_recognises_a_real_plain_server:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -79,7 +79,7 @@ ECF_TEST_CASE(test_the_probe_recognises_a_real_plain_server) {
 ///        the server before it is probed.
 ///
 ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_mismatch) {
-    InvokeServer invokeServer("Client:: ...test_an_http_client_against_a_plain_server:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_an_http_client_against_a_plain_server:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -114,7 +114,7 @@ ECF_TEST_CASE(test_an_http_client_against_a_plain_server_is_diagnosed_as_a_misma
 ///        diagnosis, the reply and the explanation.
 ///
 ECF_TEST_CASE(test_probing_after_a_mismatch_names_the_protocol_the_server_speaks) {
-    InvokeServer invokeServer("Client:: ...test_probing_after_a_mismatch:", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_probing_after_a_mismatch:", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

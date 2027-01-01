@@ -12,8 +12,8 @@
 #include <thread>
 #include <unistd.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/Filesystem.hpp"
@@ -134,10 +134,11 @@ ECF_TEST_CASE(test_server_restarts_on_its_port_while_a_job_outlives_it) {
     }
 
     OutlivingJob job;
-    const std::string port = SCPort::next();
+    std::string port; // that of the first server, used by the second one
 
     {
-        InvokeServer server("Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it", port);
+        InvokeServer server("Client:: ...test_server_restarts_on_its_port_while_a_job_outlives_it", AvailablePort{});
+        port = server.port();
         ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", port});
 
         ClientInvoker client(server.host(), port);

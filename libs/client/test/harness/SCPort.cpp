@@ -10,6 +10,7 @@
 #include "ecflow/core/Environment.hpp"
 #include "ecflow/core/Str.hpp"
 #include "ecflow/test/scaffold/EcfPortLock.hpp"
+#include "ecflow/test/scaffold/Provisioning.hpp"
 
 using ecf::test::scaffold::EcfPortLock;
 
@@ -121,6 +122,9 @@ bool SCPort::is_free_port(int port, bool debug) {
     if (debug) {
         std::cout << "  ClientInvoker::is_free_port: checking port " << port << "\n";
     }
+
+    // A custom user without a password for the port is refused before connecting, which would make every port busy
+    const ecf::test::scaffold::WithoutTestEnvironmentVariable without_user("ECF_USER");
 
     ClientInvoker client;
     client.set_retry_connection_period(std::chrono::seconds{1}); // avoid long wait

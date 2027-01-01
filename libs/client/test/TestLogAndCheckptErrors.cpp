@@ -7,8 +7,8 @@
 
 #include <sys/stat.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
@@ -65,7 +65,7 @@ ECF_TEST_CASE(test_log_and_checkpt_write_errors) {
         if (debug_me) {
             std::cout << "->start the server\n";
         }
-        InvokeServer invokeServer("Client:: ...test_log_and_checkpt_write_errors", SCPort::next());
+        InvokeServer invokeServer("Client:: ...test_log_and_checkpt_write_errors", AvailablePort{});
         ECF_REQUIREM(invokeServer.server_started(),
                      {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
         if (debug_me) {

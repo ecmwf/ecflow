@@ -19,8 +19,8 @@
 
 #include <sys/stat.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/CheckPt.hpp"
@@ -64,7 +64,7 @@ std::string as_content(const std::vector<std::string>& lines) {
 struct Credentials
 {
     Host host;
-    std::string port  = SCPort::next();
+    std::string port; ///< The port of the server, given by the harness
     std::string login = get_login_name();
 
     std::string passwd_content() const {
@@ -174,15 +174,19 @@ ECF_TEST_CASE(test_persona_operations_with_the_white_list) {
 
     Credentials credentials;
     const auto& login = credentials.login;
-    ecf::test::scaffold::WithTestFile passwd(
-        ecf::test::scaffold::NamedTestFile{credentials.host.ecf_custom_passwd_file(credentials.port)},
-        credentials.passwd_content());
-    ecf::test::scaffold::WithTestFile lists(
-        ecf::test::scaffold::NamedTestFile{credentials.host.ecf_lists_file(credentials.port)},
-        as_content({"4.4.14", login, writer, "-" + reader, limited + " /open"}));
-    ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", passwd.path().string());
+    std::optional<ecf::test::scaffold::WithTestFile> passwd;
+    std::optional<ecf::test::scaffold::WithTestFile> lists;
+    std::optional<ecf::test::scaffold::WithTestEnvironmentVariable> custom_passwd;
+    const AvailablePort available([&](const std::string& port) {
+        credentials.port = port;
+        passwd.emplace(ecf::test::scaffold::NamedTestFile{credentials.host.ecf_custom_passwd_file(port)},
+                       credentials.passwd_content());
+        lists.emplace(ecf::test::scaffold::NamedTestFile{credentials.host.ecf_lists_file(port)},
+                      as_content({"4.4.14", login, writer, "-" + reader, limited + " /open"}));
+        custom_passwd.emplace("ECF_CUSTOM_PASSWD", passwd->path().string());
+    });
 
-    InvokeServer invokeServer("Client:: ...test_persona_operations_with_the_white_list", credentials.port);
+    InvokeServer invokeServer("Client:: ...test_persona_operations_with_the_white_list", available);
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -272,12 +276,16 @@ ECF_TEST_CASE(test_persona_log_and_edit_history) {
 
     Credentials credentials;
     const auto& login = credentials.login;
-    ecf::test::scaffold::WithTestFile passwd(
-        ecf::test::scaffold::NamedTestFile{credentials.host.ecf_custom_passwd_file(credentials.port)},
-        credentials.passwd_content());
-    ecf::test::scaffold::WithTestEnvironmentVariable custom_passwd("ECF_CUSTOM_PASSWD", passwd.path().string());
+    std::optional<ecf::test::scaffold::WithTestFile> passwd;
+    std::optional<ecf::test::scaffold::WithTestEnvironmentVariable> custom_passwd;
+    const AvailablePort available([&](const std::string& port) {
+        credentials.port = port;
+        passwd.emplace(ecf::test::scaffold::NamedTestFile{credentials.host.ecf_custom_passwd_file(port)},
+                       credentials.passwd_content());
+        custom_passwd.emplace("ECF_CUSTOM_PASSWD", passwd->path().string());
+    });
 
-    InvokeServer invokeServer("Client:: ...test_persona_log_and_edit_history", credentials.port);
+    InvokeServer invokeServer("Client:: ...test_persona_log_and_edit_history", available);
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 
@@ -354,7 +362,7 @@ ECF_TEST_CASE(test_persona_change_is_written_by_the_next_checkpoint) {
     const std::string checkpt = (fs::absolute(directory.path()) / "persona.check").string();
     ecf::test::scaffold::WithTestEnvironmentVariable check("ECF_CHECK", checkpt);
     ecf::test::scaffold::WithTestEnvironmentVariable check_old("ECF_CHECKOLD", checkpt + ".b");
-    InvokeServer invokeServer("Client:: ...test_persona_change_is_written_by_the_next_checkpoint", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_persona_change_is_written_by_the_next_checkpoint", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

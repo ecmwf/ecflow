@@ -4,8 +4,8 @@
 #include <cstdlib>
 #include <fstream>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "TestHelper.hpp"
 #include "ecflow/client/ClientEnvironment.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
@@ -369,7 +369,7 @@ ECF_TEST_CASE(test_perf_for_large_defs) {
     }
     else {
         /// This will remove checkpt and backup , to avoid server from loading it. (i.e from previous test)
-        InvokeServer invokeServer("Client:: ...test_perf_for_large_defs:", SCPort::next());
+        InvokeServer invokeServer("Client:: ...test_perf_for_large_defs:", AvailablePort{});
         ECF_REQUIREM(invokeServer.server_started(),
                      {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

@@ -23,16 +23,17 @@ public:
     /// make sure we have a unique port, each time next_only() is called;
     static std::string next_only(bool debug = false);
 
-    /**
-     * Check if there is *no* ecFlow server running on the given port.
-     *
-     * The check is performed by connecting to the port (on localhost) and issuing a ping request.
-     *
-     * \returns false, if: (1) the server answers with a ping response;
-     *                     (2) the request is accepted, but fails due to failed authentication;
-     *                     (3) there is a mismatch communication protocol (4.x vs 5.x)
-     *          true, otherwise
-     */
+    ///
+    /// @brief Checks that nothing is listening on the given port of the local host, by sending a ping request to it.
+    ///
+    /// The request is sent without the custom user named by ECF_USER, so that the result does not depend on the
+    /// password files of the test.
+    ///
+    /// @param[in] port The port to check
+    /// @param[in] debug Whether the progress of the check is printed
+    /// @return True when the connection is refused; false when a server answers, even with an error, or when the
+    ///         request fails for any other reason.
+    ///
     static bool is_free_port(int port, bool debug = false);
 
     ///

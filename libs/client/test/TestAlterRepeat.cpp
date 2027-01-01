@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/attribute/RepeatAttr.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/node/Defs.hpp"
@@ -43,7 +43,7 @@ Repeat repeat_of(ClientInvoker& client, const std::string& path) {
 ///        examples, and that a refused zero step changes nothing.
 ///
 ECF_TEST_CASE(help_examples_of_change_repeat) {
-    InvokeServer server("Client:: ...help_examples_of_change_repeat:", SCPort::next());
+    InvokeServer server("Client:: ...help_examples_of_change_repeat:", AvailablePort{});
     ECF_REQUIREM(server.server_started(), {"Server failed to start on ", server.host(), ":", server.port()});
 
     ClientInvoker client(server.host(), server.port());

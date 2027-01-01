@@ -4,8 +4,8 @@
 #include <string>
 #include <unistd.h>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
-#include "SCPort.hpp"
 #include "ecflow/client/ClientInvoker.hpp"
 #include "ecflow/core/File.hpp"
 #include "ecflow/test/scaffold/UnitTest.hpp"
@@ -30,7 +30,7 @@ ECF_TEST_CASE(test_server_load) {
 
     // This will remove check pt and backup file before server start, to avoid the server from loading previous test
     // data
-    InvokeServer invokeServer("Client:: ...test_server_load", SCPort::next());
+    InvokeServer invokeServer("Client:: ...test_server_load", AvailablePort{});
     ECF_REQUIREM(invokeServer.server_started(),
                  {"Server failed to start on ", invokeServer.host(), ":", invokeServer.port()});
 

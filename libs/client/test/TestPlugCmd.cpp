@@ -3,6 +3,7 @@
 
 #include <iostream>
 
+#include "AvailablePort.hpp"
 #include "InvokeServer.hpp"
 #include "SCPort.hpp"
 #include "ecflow/base/cts/user/ClientHandleCmd.hpp"
@@ -336,8 +337,8 @@ ECF_TEST_CASE(test_server_plug_cmd) {
         // Invoke two servers. *which* will both terminate at the end of this scope
         // This will remove check pt and backup file before server start, to avoid the server from loading previous test
         // data
-        InvokeServer invokeServer1("", SCPort::next());
-        InvokeServer invokeServer2("", SCPort::next());
+        InvokeServer invokeServer1("", AvailablePort{});
+        InvokeServer invokeServer2("", AvailablePort{});
         ECF_REQUIREM(invokeServer1.server_started(),
                      {"Server failed to start on ", invokeServer1.host(), ":", invokeServer1.port()});
         ECF_REQUIREM(invokeServer2.server_started(),

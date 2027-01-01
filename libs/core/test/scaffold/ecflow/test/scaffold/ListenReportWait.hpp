@@ -5,7 +5,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <string>
 #include <thread>
+
+#include <boost/asio/error.hpp>
 
 #include "ecflow/core/Filesystem.hpp"
 #include "ecflow/core/ListenReport.hpp"
@@ -60,6 +63,23 @@ wait_for_listen_report(const Process& process,
             std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
         std::this_thread::sleep_for(std::max(std::min(interval, left), std::chrono::milliseconds(1)));
     }
+}
+
+///
+/// @brief Determines whether the output of a server that exited states that its port was already in use.
+///
+/// Only this cause is worth another attempt on another port: any other one would be the same there. The server finds
+/// it when it binds the port or, when two servers bind the port before either listens, when it listens.
+///
+/// @param[in] output The output of the server
+/// @param[in] port The port given to the server
+/// @return True when the server could not bind or listen on the port, because another socket holds it.
+///
+[[nodiscard]] inline bool reports_port_in_use(const std::string& output, const std::string& port) {
+    // The text of the cause is that of the C library, which differs between systems
+    const auto cause = boost::system::error_code(boost::asio::error::address_in_use).message();
+    return output.find("Could not bind port " + port + ": " + cause) != std::string::npos ||
+           output.find("Could not listen on port " + port + ": " + cause) != std::string::npos;
 }
 
 } // namespace ecf::test::scaffold
