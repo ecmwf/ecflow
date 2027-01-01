@@ -45,6 +45,8 @@ public:
     /// tests of every checkout share: the EcfPortLock of ecflow_test_util.py and the lock_directory of the Rust tests
     /// name the same one. The ECF_PORT_LOCK_DIR environment variable overrides it.
     ///
+    /// The default is in /var/tmp, and not in /tmp nor in TMPDIR, which can be private to each job of a batch system.
+    ///
     /// @return The lock directory
     /// @throws std::runtime_error if the default directory cannot be created, or is not safe to use
     ///
